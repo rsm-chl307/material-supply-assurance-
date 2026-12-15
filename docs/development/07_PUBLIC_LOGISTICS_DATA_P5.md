@@ -65,7 +65,7 @@ uv run msa-logistics profile-mpb --raw ../../data/public/mpb_99641/raw \
 ## 6. Limitations and open items
 
 - **No ocean transit time and no Taiwan arrival-port field.** There is no shipment association either (Vessel ≠ Shipment).
-- **Low-volume months must be masked or explained.** Possible approaches: ask the Maritime and Port Bureau, or exclude those months. Owner decision.
+- **Low-volume months are excluded** from analyses and calibration until explained (Owner decision, ADR-026).
 - **Generator calibration is a separate planned task** (P2-WP4 extension). Candidates:
   - port-disruption length;
   - Lunar New Year seasonality;

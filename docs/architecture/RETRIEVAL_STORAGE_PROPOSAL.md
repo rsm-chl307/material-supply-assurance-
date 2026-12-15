@@ -1,6 +1,6 @@
 # Retrieval storage in PostgreSQL / pgvector: PROPOSAL
 
-> **Status: PROPOSAL (2026-12-15).** No table, role or index has been created. This design needs Owner approval before any DDL runs in `msa_dev` (HANDOFF §4).
+> **Status: APPROVED (ADR-026, 2026-12-15) and implemented in local `msa_dev`** by `apps/backend/migrations/versions/0002_retrieval.py`. The proposal text below is unchanged.
 
 | Item | Value |
 |---|---|

@@ -8,7 +8,7 @@ It only describes **current state and next work**. Details live in the linked fi
 |---|---|
 | Last updated | 2026-12-15 |
 | Last verified commit | the commit that last changed this file: `git log -1 --format=%h -- HANDOFF.md` (branch `dev/foundation`) |
-| Verified test counts at that commit | domain-contracts 110 · llm-gateway 41 · synthetic-data 113 · eta_prediction 28 · shortage_risk 29 · spec_compliance 296 · action_recommendation 40 · backend 58 + 1 skipped (opt-in local-DB test) · logistics-collector 62 (0 failed) |
+| Verified test counts at that commit | domain-contracts 110 · llm-gateway 41 · synthetic-data 113 · eta_prediction 28 · shortage_risk 29 · spec_compliance 296 · action_recommendation 40 · backend 61 + 7 skipped (opt-in local-DB tests; 68 pass with the DB) · logistics-collector 62 (0 failed) |
 
 ## 1. Before you change anything: verify the state
 
@@ -55,7 +55,7 @@ No uncommitted in-flight work as of the last verified commit.
 | V7 / V8 / V9 paid OpenAI calls (`gpt-6-luna`, `text-embedding-3-small`) | Key goes in `~/.config/material-supply-assurance/secrets.env`. Each run needs its own authorization with a cost estimate. Kill switch `MSA_LLM_KILL_SWITCH=1` stays on otherwise. Budget: US$5 total, application cap US$4.50, embeddings included (ADR-023). |
 | `packages/logistics-contracts` final schema (P5-WP1) | Needs Owner authorization (see its README) |
 | TWPort XML collector / any continuous collection (P5-WP3) | Gated |
-| Database schema / migrations for the backend | PROPOSALS awaiting Owner approval: `apps/backend/docs/PERSISTENCE_PROPOSAL.md` (6 decisions) and `docs/architecture/RETRIEVAL_STORAGE_PROPOSAL.md` (3 decisions). No DDL until approved. |
+| New database tables | Approved model (ADR-026): add tables as Alembic SQL revisions in `apps/backend/migrations`, following `PERSISTENCE_PROPOSAL.md` §4. A **new schema, role or database** still needs the Owner. Real or public data must not go into `msa_dev` (SYNTHETIC only). |
 | Cloud deployment, V1–V6 infrastructure tests (P9) | Gated |
 | `text-embedding-3-large`, rerankers | Only if V9 shows the small model is insufficient |
 
@@ -79,7 +79,7 @@ Each card is a complete brief. Before starting, read the files it names plus AGE
   - Lunar New Year seasonality;
   - vessel port stay, if modelled.
 - **Do not:** use the profile for transit, customs, inland or IQC / QA parameters.
-- **Before starting:** wait for the Owner's decision on the low-volume months.
+- **Low-volume months:** exclude the 26 low-volume months (Owner decision, ADR-026).
 
 ### T3: Retrieval baseline (P3-WP3, offline)
 
@@ -87,22 +87,17 @@ Each card is a complete brief. Before starting, read the files it names plus AGE
 - **Do:**
   - BM25 baseline over the `DocumentChunk`s from `spec_compliance.parsing`;
   - an embedding provider interface with a local BGE-M3 implementation (`data/models/bge-m3/`, CPU);
-  - pgvector storage in `msa_dev`, with one table per embedding model and version, never overwriting;
+  - pgvector storage: the tables already exist (`retrieval.*`, revision 0002). Write as an indexer: add a login role to `msa_indexer_rw` (new role → ask the Owner) or use the migrator only for local experiments;
   - hybrid retrieval;
   - Recall@k on the synthetic documents.
   - The OpenAI provider is written but **not called** (that is V9, gated).
 - **Watch:**
   - 7 GB RAM, no GPU: embed in small batches;
-  - database tables need an Owner-approved design (§4): propose the DDL first.
-
-### T4b: Persistence (after Owner approval only)
-
-- **Source:** `apps/backend/docs/PERSISTENCE_PROPOSAL.md` (six Owner decisions) and the retrieval-table design (T3).
-- **Do:** implement migrations and writer roles exactly as approved.
-- **Also:** the P8-WP2 approval workflow must enforce the incomplete-SPEC cap and four-eyes (ADR-021).
+  - CPU embedding is about 5.9 chunks/s with about 2 GB RSS; PyTorch CPU installation is authorized (ADR-025).
 
 ### Done since the last handover update
 
+- **Persistence foundation** (ADR-026, CA-015): bootstrap, Alembic revisions 0001–0003 applied to `msa_dev`. `MSA_MIGRATOR_DATABASE_URL` is in the secrets file.
 - **T2** MPB 99641 reader + profile: `services/logistics-collector`, report `docs/research/logistics/MPB_99641_PROFILE.md` (CA-013).
 - **T4** backend skeleton: `apps/backend`, in CI (CA-014).
 - **T1** end-to-end spec-compliance benchmark: `docs/validation/SPEC_COMPLIANCE_BENCHMARK_SYNTHETIC.md`; 0 false PASS. The incomplete-SPEC cap must also be enforced by the backend approval workflow (P8-WP2).

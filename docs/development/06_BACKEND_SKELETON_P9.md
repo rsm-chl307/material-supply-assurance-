@@ -58,12 +58,27 @@ set -a; source ~/.config/material-supply-assurance/secrets.env; set +a; uv run p
 
 58 passed and 1 skipped. The skipped test is the opt-in local-DB test, which skips when `MSA_DATABASE_URL` is unset. It passed when run against the local `msa_dev` database.
 
+## 5b. Persistence foundation (ADR-026, main agent, CA-015)
+
+- **Bootstrap** (`db/bootstrap.sql`): roles, nine schemas owned by `msa_migrator`, default privileges. The database owner is `msa_migrator`, so the application login cannot create objects in `public`. A test found this gap (PostgreSQL 15+ ownership of `public`), and it is now closed.
+- **Alembic revisions:**
+
+  | Revision | Content |
+  |---|---|
+  | 0001 | Append-only `audit.event` with a hash chain and `audit.verify_chain()` |
+  | 0002 | Retrieval tables |
+  | 0003 | Version table locked |
+
+- **Applied** to local `msa_dev` (head 0003).
+- **Tests:** 68 passed with the local database; 61 passed and 7 skipped without it (CI).
+
 ## 6. Limitations and open items
 
 - **Licence.** `psycopg` is LGPL-3.0, used unmodified as a library.
 - **Test client.** The dev dependency `httpx2` replaces the deprecated `httpx` TestClient path.
 - **Kill switch wiring.** A change to the kill switch needs a restart. The gateway's database flag is not wired in yet.
-- **Owner decisions.** Six persistence decisions are listed in the proposal, plus the retrieval-table design.
+- **Hash chain limits.** It gives tamper *evidence*, not prevention: a superuser or the table owner can disable triggers, but `verify_chain()` then reports the change.
+- **No business tables yet.** They come with P8-WP2.
 
 ## 7. Handover notes
 

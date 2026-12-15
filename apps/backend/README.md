@@ -73,3 +73,44 @@ uv run pytest            # test_localdb.py is skipped unless MSA_DATABASE_URL is
 ```
 
 Dependency note: `psycopg` (readiness probe) is licensed LGPL-3.0, used unmodified as a library.
+
+## Database (ADR-026)
+
+The local `msa_dev` database holds **SYNTHETIC / development data only**.
+
+**Bootstrap** (once per database, as the PostgreSQL administrator). It creates:
+- the roles;
+- the schemas `core`, `work`, `audit`, `prediction`, `logistics`, `logistics_api`, `llm_ledger`, `retrieval` and `agent_state`, all owned by `msa_migrator`;
+- the grants.
+
+It never sets passwords.
+
+```bash
+su postgres -c "psql -v dbname=msa_dev -v app_login=msa_dev -f -" < db/bootstrap.sql
+```
+
+**Migrations** use Alembic with hand-written SQL only (no autogenerate, no ORM). They connect as `msa_migrator` through `MSA_MIGRATOR_DATABASE_URL`:
+
+```bash
+set -a; source ~/.config/material-supply-assurance/secrets.env; set +a
+uv run alembic upgrade head          # apply
+uv run alembic upgrade head --sql    # render SQL for review, no database needed
+```
+
+| Revision | Content |
+|---|---|
+| 0001 | `audit.event`: append-only (no UPDATE / DELETE / TRUNCATE grant, plus triggers), with a SHA-256 hash chain. `audit.verify_chain()` returns the first broken `seq` or NULL. |
+| 0002 | Retrieval tables (`docs/architecture/RETRIEVAL_STORAGE_PROPOSAL.md`) |
+| 0003 | Applications cannot write the Alembic version table |
+
+**Business tables** are added with the features that use them (P8-WP2 onward).
+
+**Tests.**
+- `tests/test_migrations.py` renders the SQL offline everywhere.
+- Its database tests are opt-in: they run when both database URLs are set, and every write is rolled back.
+- The database tests cover:
+  - the hash chain;
+  - append-only enforcement, including tamper detection;
+  - role permissions;
+  - pgvector search.
+

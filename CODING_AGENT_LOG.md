@@ -99,6 +99,7 @@
 | CA-012 | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 規格合規端到端基準測試（T1） | Completed | 見 git log |
 | CA-013 | 2026-12-15 | Subagent（Claude Opus 5.5） | 99641 歷史資料分析＋logistics-collector（T2） | Completed | 見 git log |
 | CA-014 | 2026-12-15 | Subagent（Claude Opus 5.5） | FastAPI 後端骨架（T4） | Completed | 見 git log |
+| CA-015 | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 持久化基礎（ADR-026） | Completed | 見 git log |
 | CA-010 | 2026-12-15 | Subagent（Claude Opus 5.5） | 數位 PDF／Excel 解析與結構化切塊（P3-WP2） | Completed | 見 git log |
 | CA-008Q | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 四眼原則 demo 關閉＋docs/development 階段文件 | Completed | 見 git log |
 | CA-011 | 2026-12-15 | Subagent（Claude Opus 5.5） | 規則式行動建議（P8-WP1） | Completed（誤觸停止後重新啟動） | 見 git log |
@@ -131,6 +132,20 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-015 — 持久化基礎：角色、schema、稽核表、檢索資料表（ADR-026）
+
+- 日期：2026-12-15；執行者：Claude Code（主 agent）
+- Owner 指示：「1～9 依照你的建議，99641 偏低月份先排除」→ ADR-026（第 7 項採用雜湊鏈、第 8 項 checkpoint 另開 `agent_state` schema，由主 agent 定案並記錄）
+- 完成：
+  - `apps/backend/db/bootstrap.sql`：角色、9 個 schema（擁有者 msa_migrator）、預設權限；不設定任何密碼
+  - Alembic（只寫 SQL）：0001 `audit.event`（只能新增、雜湊鏈、`verify_chain()`）、0002 檢索資料表（pgvector HNSW）、0003 鎖住版本表
+  - 已套用至本機 `msa_dev`（head 0003）；`MSA_MIGRATOR_DATABASE_URL` 寫入 repo 外的機密檔
+  - 測試中發現權限缺口：PostgreSQL 15+ 資料庫擁有者自動擁有 public schema，應用程式帳號可建表 → 資料庫擁有者改為 msa_migrator，已修正
+  - 99641 偏低的 26 個月份：排除（文件與交接已更新）
+- 測試：backend 有本機 DB 68 passed；無 DB 61 passed／7 skipped（CI 路徑）
+- 限制：雜湊鏈為竄改偵測而非防止；業務資料表待 P8-WP2；檢索 indexer 尚無登入角色
+- Commit：見任務索引
 
 ### CA-013 — 99641 歷史資料讀取與分析（T2，P5-WP2 部分）【由 subagent 執行】
 

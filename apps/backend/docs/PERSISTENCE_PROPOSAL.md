@@ -1,4 +1,4 @@
-# Backend persistence design — PROPOSAL
+# Backend persistence design — APPROVED (ADR-026, 2026-12-15) — originally a PROPOSAL
 
 | Field | Value |
 |---|---|
