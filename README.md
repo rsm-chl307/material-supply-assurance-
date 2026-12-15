@@ -48,12 +48,14 @@ Python 3.12 + [uv](https://docs.astral.sh/uv/), one environment per component (A
 scripts/check_all.sh                       # import guard + ruff + mypy --strict + pytest, every component
 cd packages/domain-contracts && uv sync && uv run pytest
 cd packages/llm-gateway      && uv sync && uv run pytest
+cd packages/synthetic-data   && uv run msa-synthetic generate --preset small --out ../../data/synthetic/small
 ```
 
 | Component | Purpose |
 |---|---|
 | `packages/domain-contracts` | Core business contracts with provenance and lineage; generated JSON Schemas |
 | `packages/llm-gateway` | Single choke point for paid model calls; spend caps and kill switch (offline, mock client only) |
+| `packages/synthetic-data` | Synthetic supply-chain generator with ground truth, scale presets up to ~266k records (all output `SYNTHETIC`) |
 
 CI: `.github/workflows/ci.yml` (offline; no secrets). Conventions: `docs/architecture/TESTING_CONVENTIONS.md`.
 

@@ -1,0 +1,51 @@
+[project]
+name = "msa-synthetic-data"
+version = "0.1.0"
+description = "Configurable synthetic supply-chain data generator with ground truth (PROJECT_SCOPE.md §3.4, ADR-019)"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "pydantic>=2.10,<3",
+    "msa-domain-contracts",
+]
+
+[tool.uv.sources]
+msa-domain-contracts = { path = "../domain-contracts", editable = true }
+
+[project.scripts]
+msa-synthetic = "synthetic_data.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "mypy>=1.13",
+]
+
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/synthetic_data"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = ["scale: larger volume tests (still offline, a few seconds)"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["synthetic_data", "domain_contracts", "conftest"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "src"
+plugins = ["pydantic.mypy"]

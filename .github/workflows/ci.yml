@@ -34,6 +34,7 @@ jobs:
         component:
           - packages/domain-contracts
           - packages/llm-gateway
+          - packages/synthetic-data
     defaults:
       run:
         working-directory: ${{ matrix.component }}

@@ -48,6 +48,10 @@ Paid API calls (any OpenAI call, embeddings included) · GCP/Cloudflare/Neon/Res
 - `git diff` reviewed for secrets, data files and scope drift.
 - Completion report in the AGENTS.md §11 format (status, files, tests, evidence, cost, limitations, decisions, next step).
 
+### 1.5a Quality bar (Owner instruction 2026-12-15, ADR-019)
+
+The target is **near-enterprise grade (準企業級)**, not an MVP: each component is built for realistic volume (scale presets, measured performance, streaming I/O), heterogeneity, reproducibility, auditability and failure handling from its first version. Synthetic data must still operate at meaningful scale. Ambition applies to depth and quality *within* approved scope; it does not expand scope or relax any gate in §1.4.
+
 ### 1.6 Commit / push cadence (Owner request 2026-12-15)
 
 - Work on `dev/foundation` (later per-phase branches if the Owner prefers); never push directly to `main`; merging to `main` / PRs only with Owner approval.
@@ -215,14 +219,22 @@ Each run records purpose, environment, versions, command, data, result, token us
 | 2026-12-15 | P1-WP4 Provenance & versioning | DONE | record provenance, field lineage, JSON round-trip test |
 | 2026-12-15 | P1-WP5 LLM gateway spend guard | DONE WITH LIMITATIONS | 11 TFR V10 scenarios covered by mocked tests; the "deterministic endpoints still work with the switch on" half of test 7 awaits the backend (P9); cap values pending D5 |
 | 2026-12-15 | P1-WP6 Test harness & glossary | DONE (seed utilities deferred to first stochastic code, P2) | `docs/architecture/GLOSSARY.md`, `TESTING_CONVENTIONS.md` |
+| 2026-12-15 | D8 placement + quality bar | CONFIRMED by Owner → ADR-019 | `DECISION_LOG.md` §E; §1.5a |
+| 2026-12-15 | P2-WP1 Generator core | DONE | `packages/synthetic-data`: presets small/standard/enterprise, order-independent seeded RNG, manifest; same seed → byte-identical output (test) |
+| 2026-12-15 | P2-WP2 Transaction chain | DONE | PO → split shipments → partial receipts → IQC (retest) → QA release (one release per receipt line; delay / ON_HOLD) → inventory; reconciliation, FK and future-leak checks pass at 5 observation times and on the complete view |
+| 2026-12-15 | P2-WP3 Exception scenarios + ground truth | DONE | all 10 scenario types injected with labels; tests check data↔label in both directions |
+| 2026-12-15 | P2-WP4 Stage-duration assumptions | DONE WITH LIMITATIONS | every parameter labelled; all are ASSUMPTION (no public shipment-level data, TFR §4); holiday dates VERIFY |
+| 2026-12-15 | P2 scale check | MEASURED | enterprise preset: 266,113 records, 7.2 s, 481 MB peak RSS (README) |
 
 ## 7. Immediate next step
 
-**Done:** P1 (see §6). **Next:** P2 synthetic generator (offline, no external gate) — **blocked on placement**: ADR-017's layout has no slot for a generator and AGENTS.md §5 forbids inventing paths.
+**Done:** P1 and P2 (see §6). **Next (offline, no external gate):** P3 non-LLM parts (spec model, digital PDF/Excel parsing on synthetic documents) and the P5 ETA stage baselines on synthetic data; P6 availability logic. LLM, download and collection steps stay gated (§5).
+
+*Earlier text (before P2):* P2 synthetic generator (offline, no external gate) — blocked on placement: ADR-017's layout had no slot for a generator and AGENTS.md §5 forbids inventing paths.
 
 | # | Decision | Proposal (not decided) | Blocks |
 |---|---|---|---|
-| D8 | Location of the synthetic data generator | `packages/synthetic-data` (consumes `domain-contracts`; produces SYNTHETIC records + assumption manifest; no ETA/risk logic) | P2 |
+| D8 | Location of the synthetic data generator | `packages/synthetic-data` — **CONFIRMED by Owner 2026-12-15 (ADR-019)** | P2 |
 
 D3–D6 remain open: D3 before the backend skeleton, D4 before agent/ML code, D5 before real cap values, D6 for `tmp/` handling.
 
