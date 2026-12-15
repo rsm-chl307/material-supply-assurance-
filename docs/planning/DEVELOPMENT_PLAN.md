@@ -204,6 +204,28 @@ Prerequisite: Owner decision on permitted event sources and licensing (Stage 0 C
 
 Each run records purpose, environment, versions, command, data, result, token usage/cost, limitations, PASS/FAIL/BLOCKED.
 
-## 6. Immediate next step
+## 6. Progress log
+
+| Date | Item | Status | Evidence |
+|---|---|---|---|
+| 2026-12-15 | P0 D1, D2, D7 | CONFIRMED by Owner → ADR-018 | `DECISION_LOG.md` §E |
+| 2026-12-15 | P1-WP1 Tooling | DONE | `pyproject.toml` + `uv.lock` per package; `scripts/check_all.sh` |
+| 2026-12-15 | P1-WP2 CI | DONE | GitHub Actions run 49521961175 green on `dev/foundation` (guards, domain-contracts 71 passed, llm-gateway 41 passed) |
+| 2026-12-15 | P1-WP3 Core domain contracts | DONE WITH LIMITATIONS | `packages/domain-contracts`; logistics-event contract deferred to `packages/logistics-contracts` (P5, needs the evaluation in its README); canonical ID format still OPEN (OQ §7 #2) |
+| 2026-12-15 | P1-WP4 Provenance & versioning | DONE | record provenance, field lineage, JSON round-trip test |
+| 2026-12-15 | P1-WP5 LLM gateway spend guard | DONE WITH LIMITATIONS | 11 TFR V10 scenarios covered by mocked tests; the "deterministic endpoints still work with the switch on" half of test 7 awaits the backend (P9); cap values pending D5 |
+| 2026-12-15 | P1-WP6 Test harness & glossary | DONE (seed utilities deferred to first stochastic code, P2) | `docs/architecture/GLOSSARY.md`, `TESTING_CONVENTIONS.md` |
+
+## 7. Immediate next step
+
+**Done:** P1 (see §6). **Next:** P2 synthetic generator (offline, no external gate) — **blocked on placement**: ADR-017's layout has no slot for a generator and AGENTS.md §5 forbids inventing paths.
+
+| # | Decision | Proposal (not decided) | Blocks |
+|---|---|---|---|
+| D8 | Location of the synthetic data generator | `packages/synthetic-data` (consumes `domain-contracts`; produces SYNTHETIC records + assumption manifest; no ETA/risk logic) | P2 |
+
+D3–D6 remain open: D3 before the backend skeleton, D4 before agent/ML code, D5 before real cap values, D6 for `tmp/` handling.
+
+*Original text (2026-12-15, before P1):*
 
 **P0:** Owner answers D1, D2, D7 (minimum). Then **P1-WP1 → WP2 → WP3** on `dev/foundation`, committing and pushing after each verified step.

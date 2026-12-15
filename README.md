@@ -42,7 +42,20 @@ The collector is a **data-acquisition service**, separate from the business modu
 
 ## Build, run and test
 
-No runnable component exists yet. Commands will be added here only after they have been executed and verified.
+Python 3.12 + [uv](https://docs.astral.sh/uv/), one environment per component (ADR-018). Verified 2026-12-15, locally and in CI:
+
+```bash
+scripts/check_all.sh                       # import guard + ruff + mypy --strict + pytest, every component
+cd packages/domain-contracts && uv sync && uv run pytest
+cd packages/llm-gateway      && uv sync && uv run pytest
+```
+
+| Component | Purpose |
+|---|---|
+| `packages/domain-contracts` | Core business contracts with provenance and lineage; generated JSON Schemas |
+| `packages/llm-gateway` | Single choke point for paid model calls; spend caps and kill switch (offline, mock client only) |
+
+CI: `.github/workflows/ci.yml` (offline; no secrets). Conventions: `docs/architecture/TESTING_CONVENTIONS.md`.
 
 ## Guardrails (summary)
 

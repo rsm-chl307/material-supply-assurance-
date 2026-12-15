@@ -87,6 +87,30 @@ class TestFieldLineage:
                 provenance=synthetic("received_at", "recieved_at"),
             )
 
+    def test_lineage_round_trips_through_json(self) -> None:
+        """WP4 acceptance: record + field lineage survive serialisation unchanged."""
+        prov = Provenance(
+            data_origin=DataOrigin.PUBLIC_PROXY,
+            source_reference="dataset:mpb-99641#row-17",
+            retrieved_at=T0,
+            recorded_at=T0,
+            field_lineage=(
+                FieldLineage(
+                    field="received_at",
+                    data_origin=DataOrigin.SYNTHETIC,
+                    derived_from=("eta_stage:DESTINATION_INLAND",),
+                    note="assumed 1-day inland leg",
+                ),
+            ),
+        )
+        gr = GoodsReceipt(receipt_id="GR1", plant_id="P1", received_at=T0, provenance=prov)
+        restored = GoodsReceipt.model_validate_json(gr.model_dump_json())
+        assert restored == gr
+        lineage = restored.provenance.lineage_for("received_at")
+        assert lineage is not None
+        assert lineage.data_origin is DataOrigin.SYNTHETIC  # field origin differs from record
+        assert restored.provenance.data_origin is DataOrigin.PUBLIC_PROXY
+
 
 class TestIdsAndUnits:
     @pytest.mark.parametrize("bad", ["", " ", "has space", "-leading", "x" * 65])
