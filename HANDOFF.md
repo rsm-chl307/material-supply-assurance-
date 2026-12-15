@@ -55,7 +55,7 @@ No uncommitted in-flight work as of the last verified commit.
 | V7 / V8 / V9 paid OpenAI calls (`gpt-6-luna`, `text-embedding-3-small`) | Key goes in `~/.config/material-supply-assurance/secrets.env`. Each run needs its own authorization with a cost estimate. Kill switch `MSA_LLM_KILL_SWITCH=1` stays on otherwise. Budget: US$5 total, application cap US$4.50, embeddings included (ADR-023). |
 | `packages/logistics-contracts` final schema (P5-WP1) | Needs Owner authorization (see its README) |
 | TWPort XML collector / any continuous collection (P5-WP3) | Gated |
-| Database schema / migrations for the backend | Propose a design and get Owner approval first |
+| Database schema / migrations for the backend | PROPOSALS awaiting Owner approval: `apps/backend/docs/PERSISTENCE_PROPOSAL.md` (6 decisions) and `docs/architecture/RETRIEVAL_STORAGE_PROPOSAL.md` (3 decisions). No DDL until approved. |
 | Cloud deployment, V1–V6 infrastructure tests (P9) | Gated |
 | `text-embedding-3-large`, rerankers | Only if V9 shows the small model is insufficient |
 
