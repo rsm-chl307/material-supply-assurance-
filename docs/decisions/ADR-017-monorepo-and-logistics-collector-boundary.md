@@ -47,7 +47,7 @@
 - Each app/service/package must remain independently buildable and testable; CI (when added) should run per-component jobs.
 - The collector and backend may share the PostgreSQL instance, but with separate roles and schema ownership; the exact schema is **not** decided here.
 - Any implementation of providers, schemas, migrations, scheduling or deployment still needs separate Owner authorization.
-- Open follow-ups: what happens to the existing `ais-collector` repository on GitHub (archive vs delete — not decided here; this ADR does not delete it); where the missing research files `FINDINGS.md` and `AIS_SOURCE_RESEARCH.md` from that work should live; Python tooling choice per service.
+- Open follow-ups: what happens to the existing `ais-collector` repository on GitHub (archive vs delete — not decided here; this ADR does not delete it); Python tooling choice per service.
 
 ## Validation status
 

@@ -3,9 +3,6 @@
 - 產品：Material Supply Assurance Platform
 - 評估日期：2026-12-15
 - 範圍：只做研究、架構評估與技術可行性分析。沒有實作、沒有建立 Collector、沒有修改既有架構，也沒有任何付費或註冊操作。
-- 前置文件：
-  - [../docs/FINDINGS.md](../docs/FINDINGS.md)：AISstream 調查（服務 2026-12-31 關閉）
-  - [../docs/AIS_SOURCE_RESEARCH.md](../docs/AIS_SOURCE_RESEARCH.md)：AIS 來源、台灣港務資料、授權分級、成本
 
 **證據等級**
 
@@ -210,7 +207,7 @@
 | 能改善港口壅塞預測嗎？ | 可以，但台灣港務的進港預報與錨泊資料可以直接觀察壅塞 | 港務 XML type 3／4／5 [V] |
 | 能識別航線偏差嗎？ | 可以，這是 AIS 獨有的能力 | — |
 | 能提供船期資料沒有的資訊嗎？ | 即時位置與速度、偏航、未公告的停靠 | — |
-| 值得承擔成本、維護與授權風險嗎？ | **目前不值得**：免費來源不涵蓋台灣遠洋航線；商業來源需付費，而且 ML 訓練授權需另訂合約（Kpler cl.4.5 預設禁止）| AIS_SOURCE_RESEARCH.md §F |
+| 值得承擔成本、維護與授權風險嗎？ | **目前不值得**：免費來源不涵蓋台灣遠洋航線；商業來源需付費，而且 ML 訓練授權需另訂合約（Kpler cl.4.5 預設禁止）| — |
 
 ### 2.3 不可忽略的限制
 
@@ -257,8 +254,6 @@ PO ──< PO Line ──< Shipment Line >── Shipment
 ## 4. 資料來源研究
 
 ### A. Vessel／Maritime（AIS）
-
-詳見 [AIS_SOURCE_RESEARCH.md](../docs/AIS_SOURCE_RESEARCH.md)。本表只摘錄重點。
 
 | 來源 | 資料 | 歷史 | 台灣覆蓋 | 指定船舶 | API | 費用 | 商用與 Demo 授權 | 適合度 |
 |---|---|---|---|---|---|---|---|---|
@@ -422,7 +417,7 @@ PO ──< PO Line ──< Shipment Line >── Shipment
 ### Spike 5：Cost & Licensing
 
 - **Hypothesis**：MVP 可在 US$0 固定支出下完成，所有公開 Demo 資料都有明確授權。
-- **Required Data**：各來源的條款（已在本報告與 AIS_SOURCE_RESEARCH.md 整理）。
+- **Required Data**：各來源的條款（已在本報告整理）。
 - **Experiment**：建立「來源 × 用途（內部研究、ML 訓練、公開 Demo、轉散布）」矩陣；未確認項目向供應商書面詢問（需 Owner 核准）。
 - **Success**：MVP 使用的每個來源，在每個用途上都是 🟢 或已取得書面同意。
 - **Failure**：主要來源在 ML 或 Demo 用途上是 🔴 或 🟡。這時 Demo 改用 Synthetic 或 Public Proxy，並明確標示。
@@ -504,10 +499,6 @@ ETA Prediction Engine (Monte Carlo, P50/P80/P90) → Risk Engine
 ---
 
 ## 附錄：主要來源（查證日期 2026-12-15）
-
-**AIS、港務與授權**
-
-- 詳見 [docs/AIS_SOURCE_RESEARCH.md](../docs/AIS_SOURCE_RESEARCH.md) 附錄。
 
 **AIS 價值文獻**
 

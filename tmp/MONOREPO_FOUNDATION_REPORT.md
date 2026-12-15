@@ -81,7 +81,7 @@ Inspection findings: one commit (`5111bb7 PROJECT START`) on `main`; no backend,
 | `FINDINGS.md` (AISstream investigation) | LOGISTICS_DATA_FEASIBILITY.md | `docs/research/logistics/FINDINGS.md` |
 | `AIS_SOURCE_RESEARCH.md` (AIS sources, Taiwan port data, licensing, cost) | LOGISTICS_DATA_FEASIBILITY.md | `docs/research/logistics/AIS_SOURCE_RESEARCH.md` |
 
-When supplied, the links inside the report can be updated to `./FINDINGS.md` and `./AIS_SOURCE_RESEARCH.md` (requires Owner approval to edit the report text).
+**Update 2026-12-15:** the Owner confirmed both files no longer exist and approved removing the references; the five references were deleted from the report (links and citations only; no findings text removed).
 
 ## 5. Architecture notes
 
