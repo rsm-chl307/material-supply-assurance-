@@ -130,3 +130,11 @@ Status: CONFIRMED direction; model access, API feature support, live price/limit
 3. If a confirmed decision is infeasible, document evidence, impact, alternatives, and ask the owner before changing it.
 4. Record new decisions with ID, date, context, selected option, rejected options, consequences, and validation status.
 5. Distinguish decision completion from technical verification completion.
+
+## E. Decisions recorded after the baseline
+
+New decisions are appended here with date and status; earlier rows above are not edited. Detailed records live in `docs/decisions/`.
+
+| ID | Date | Decision | Supersedes / refines | Status |
+|---|---|---|---|---|
+| ADR-017 | 2026-12-15 | Single repository `material-supply-assurance` organised as **Monorepo + Modular Services** (`apps/`, `services/`, `packages/`, `modules/`, `data/`, `docs/`). Logistics data collection is developed as the independent service `services/logistics-collector/` with shared contracts in `packages/logistics-contracts/`. The separate `ais-collector` repository (no collector code; research only) is no longer maintained. AIS is an optional provider; planned phase-1 providers are Taiwan port XML and MPB dataset 99641. No monorepo build tool. Detail: [`docs/decisions/ADR-017-monorepo-and-logistics-collector-boundary.md`](docs/decisions/ADR-017-monorepo-and-logistics-collector-boundary.md). | Resolves the PROVISIONAL repository/collector structure in A1 and the repository question in B1; ADR-015 remains superseded. B1 source/architecture evidence gates and all authorization gates are unchanged. | CONFIRMED (Owner instruction 2026-12-15) |

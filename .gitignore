@@ -1,0 +1,34 @@
+# Secrets and local environment (AGENTS.md §7)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*credentials*.json
+service-account*.json
+
+# Data: keep only documentation placeholders under data/ (data/README.md)
+data/**
+!data/
+!data/README.md
+!data/*/
+!data/*/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Node / frontend
+node_modules/
+
+# OS / editor
+.DS_Store
+Thumbs.db

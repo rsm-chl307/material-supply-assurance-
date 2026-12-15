@@ -176,3 +176,44 @@ At the end of each stage or task, report:
 9. **Next authorized step:** do not assume approval for gated work.
 
 A task is not complete merely because code was written. It is complete only when its acceptance criteria and evidence are reported.
+
+## 12. Monorepo structure and boundaries
+
+Recorded by ADR-017 (2026-12-15, CONFIRMED). See `docs/architecture/MONOREPO_ARCHITECTURE.md`.
+
+### 12.1 Directory responsibilities
+
+| Path | Responsibility | Must not |
+|---|---|---|
+| `apps/` | User-facing applications (planned: `apps/backend/` FastAPI API, `apps/frontend/`) — HTTP/UI, auth, request handling, orchestration entry points | Fetch from external logistics providers; hold domain calculations that belong to modules |
+| `services/` | Independently deployed background services (first: `services/logistics-collector/`) — data acquisition, normalization, validation, dedup, storage with provenance | Compute ETA / risk / compliance; import module internals; run inside the backend process |
+| `packages/` | Versioned shared contracts and small shared libraries (first: `packages/logistics-contracts/`) | Contain business logic or provider-specific code |
+| `modules/` | Product business capabilities: Spec Compliance, ETA Prediction, Event Intelligence, Shortage Risk, Action Recommendation | Call external data providers directly; bypass backend validation for authoritative writes |
+| `data/` | Local data workspace (`public/`, `synthetic/`, `processed/`); contents are git-ignored | Hold committed datasets, supplier PDFs, secrets |
+| `docs/` | `architecture/`, `data/`, `decisions/`, `research/`, `validation/` | Duplicate the authoritative registers kept at the repository root |
+| `tmp/` | Temporary reports requested by the Owner | Hold durable documentation |
+
+Root registers (`PROJECT_SCOPE.md`, `DECISION_LOG.md`, `OPEN_QUESTIONS.md`) stay at the repository root and remain authoritative; `docs/decisions/` holds detailed ADRs that are listed in `DECISION_LOG.md`.
+
+### 12.2 Shared contracts
+
+- Data exchanged between a service and a module, or between modules, is defined in `packages/`, not re-declared privately.
+- Contracts are versioned. A breaking change updates every producer and consumer in the same change, with tests for each.
+- Contracts carry provenance (`REAL_OBSERVED` / `PUBLIC_PROXY` / `SYNTHETIC`) and must not encode a shipment↔vessel association that is not document-backed.
+- Do not define a final schema without the evaluation listed in the package README and Owner authorization.
+
+### 12.3 Independent build, test, and deployment
+
+- Each app, service and package keeps its own dependency file, tests and (where deployable) container/deploy configuration. Do not create a root-level unified `requirements.txt` or force all components into one Python process.
+- Do not introduce Nx, Turborepo, Bazel or similar tools without a concrete, documented need and Owner approval.
+- Services and the backend may share the PostgreSQL instance, but each writer uses its own role and owns its own schema/tables; consumers read through documented tables/views.
+
+### 12.4 Cross-component changes
+
+- A change that touches more than one top-level component must state the affected components, run each component's tests, and run contract tests where a contract changed.
+- Do not import another component's internal modules; use the documented interface or contract.
+
+### 12.5 Structural changes
+
+- Do not move, rename or delete existing directories or files to fit a preferred layout. Propose the change with impact first and get Owner approval.
+- Create a reserved directory only when its first real content is added; record planned-but-absent paths in the relevant README instead of creating empty code.
