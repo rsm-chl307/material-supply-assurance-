@@ -152,6 +152,13 @@ class ParseReport:
     def ok(self) -> bool:
         return not self.errors
 
+    @property
+    def unresolved_rows(self) -> int:
+        """Rows whose parameter or value could not be resolved (unmapped / ambiguous label,
+        unparseable row). For a SPEC document any such row means the parsed requirement set is
+        **incomplete**: a check would silently be missing, so it must not support a PASS."""
+        return len(self.unmapped_labels) + len(self.ambiguous_labels) + len(self.unparseable_rows)
+
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = _jsonable(asdict(self))
         out["ok"] = self.ok

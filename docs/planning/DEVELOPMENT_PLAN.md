@@ -243,6 +243,7 @@ Each run records purpose, environment, versions, command, data, result, token us
 | 2026-12-15 | P4-WP2 (part) Synthetic COA / SPEC documents | DONE (subagent, verified) | `synthetic_data.documents`; 16 defect types with ground truth; LLM extraction part of P4-WP2 remains gated (V8) |
 | 2026-12-15 | Handover | DONE | `HANDOFF.md`, `CLAUDE.md`, AGENTS.md §10.3 |
 | 2026-12-15 | MPB 99641 history | DOWNLOADED (Owner approved) | 81 monthly files, 62 MB, `data/public/mpb_99641/manifest.json` |
+| 2026-12-15 | P4-WP4 (synthetic part) End-to-end benchmark | DONE (SYNTHETIC) | `docs/validation/SPEC_COMPLIANCE_BENCHMARK_SYNTHETIC.md`: 0 false PASS; incomplete-SPEC cap added |
 
 ## 7. Immediate next step
 

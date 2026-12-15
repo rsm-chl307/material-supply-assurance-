@@ -7,7 +7,8 @@
 | A | Contracts 0.3.0, unit normalization, value parsing, rule engine, approval workflow, parameter catalogue | **Done** |
 | Prep | Document format brief `docs/data/SYNTHETIC_SPEC_DOCUMENTS.md` | Done |
 | B1 | Digital PDF / XLSX parsing and structure-aware chunking, P3-WP2 (CA-010, subagent) | **Done**; verified by the main agent |
-| B2 | Synthetic SPEC / COA documents, ADR-006 / P4-WP2 (CA-009, subagent) | In progress |
+| B2 | Synthetic SPEC / COA documents, ADR-006 / P4-WP2 (CA-009, subagent) | **Done**; verified by the main agent |
+| B3 | End-to-end Synthetic Benchmark, P4-WP4 synthetic part (CA-012, main agent) | **Done**: `docs/validation/SPEC_COMPLIANCE_BENCHMARK_SYNTHETIC.md` |
 | Gated | Retrieval benchmark V9, LLM extraction V8, BGE-M3 | Blocked |
 
 References: PROJECT_SCOPE.md §5, ADR-005 (digital PDF / Excel, no OCR), ADR-006 (synthetic COA with defects), A8 tiered gates, ADR-021 (four-eyes; off in demo).
@@ -88,11 +89,26 @@ Outputs:
 - **Ids are deterministic.** `MEAS-` / `REQ-` + sha256(document_id | row_index); `row_index` is the 0-based index over all data rows in reading order.
 - **No AGPL dependencies.** pdfplumber, pdfminer.six, openpyxl and pypdfium2 are MIT / Apache-2.0 / BSD; PyMuPDF is not used.
 
+### Part B3: end-to-end benchmark (`spec_compliance.benchmark`, `msa-spec benchmark`)
+
+**Two modes, scored separately so errors can be attributed:**
+- `truth_spec`: approved requirements come from the truth file. This isolates COA parsing plus the rule engine.
+- `parsed_spec`: the full pipeline. SPEC documents are parsed into drafts and approved through the demo-profile workflow (ADR-021).
+
+**Incomplete-SPEC cap.** The benchmark found that an unparsed SPEC row silently drops a requirement. In the first run this produced 14 false-PASS verdicts. Policy since then:
+- A requirement set parsed from a SPEC document with unresolved rows (`ParseReport.unresolved_rows`) is incomplete.
+- An incomplete set can never support a PASS verdict; the result is capped at NEEDS_REVIEW.
+- A mutation test checks the cap.
+- **The backend approval workflow must enforce the same rule** (P8-WP2).
+
+**Label coverage.** 18 realistic supplier wordings were added as explicit variants in `parsing/labels.py`. Label coverage rose from 2,069 to 2,587 of 2,587 rows. The generator was not changed to fit the parser.
+
 ## 4. How to run and verify
 
 ```bash
 cd modules/spec_compliance && uv run pytest && uv run ruff check . && uv run mypy src tests
 uv run msa-spec parse path/to/doc.pdf --origin SYNTHETIC [--family SOLAR_GLASS] [--records]
+uv run msa-spec benchmark --dataset data/synthetic/docs_standard --report REPORT.md [--json M.json]
 ```
 
 ## 5. Results and evidence (test cases are SYNTHETIC)
@@ -100,6 +116,14 @@ uv run msa-spec parse path/to/doc.pdf --origin SYNTHETIC [--family SOLAR_GLASS] 
 - A8 unit and boundary tests: 100%.
 - "Missing critical data falsely marked Pass": 0 across 2,000 randomised cases (seed 20261215).
 - Mutation check: four defects injected into `rules.py`, all caught.
+- **End-to-end benchmark** (`standard` documents, seed 20261215; 375 documents):
+
+  | Mode | Check reason match | Document verdict match | False PASS |
+  |---|---|---|---|
+  | `truth_spec` | 2,088 / 2,088 | 360 / 360 | **0** |
+  | `parsed_spec` | 2,064 / 2,088 | 346 / 360 | **0** |
+
+  The 14 `parsed_spec` verdict differences are PASS → NEEDS_REVIEW, caused by one unparsed SPEC value (`150 typ. MPa`: the marker sits between the number and the unit). That value is reported, not guessed, and the cap prevents a false PASS.
 
 ## 6. Limitations and open items
 

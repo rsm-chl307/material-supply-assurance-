@@ -154,3 +154,20 @@ An empty result cell yields **no** measurement. It is reported in the parse repo
 **Parse report:** document metadata, unmapped labels, unparseable rows, ignored columns (such as judgement), and table count.
 
 A parse problem is **reported, never guessed around**.
+
+## 8. Clarifications after implementation (v1.1, 2026-12-15)
+
+Recorded by the main agent after the generator (CA-009) and the parser (CA-010) were integrated. Nothing in v1 is removed; additive truth fields are allowed.
+
+| Topic | Rule |
+|---|---|
+| `coa_rows.row_index` | 0-based over **all** data rows of the document in reading order (across pages, excluding repeated header rows). It includes empty-result rows and rows with unmapped labels. |
+| `documents.family` | Filled for COAs too. The parser takes a COA's family from the caller. |
+| Unit inside a label | A unit written only in a label (`Thickness (mm)`) is **not** a unit. A MISSING_UNIT defect leaves the unit cell empty and the value without an inline unit. |
+| Header keys | `Supplier` / `Supplier ID` and `Material` / `Material Code` are alternative keys carrying the **id**. If both appear, they must agree. |
+| Clean categorical / BIN row | Expected `PASS / ALLOWED`; WITHIN_LIMITS applies to numeric requirements only. |
+| TYPICAL requirement | Expected `INFORMATIONAL / TYPICAL_ONLY`. |
+| PDF exponents | The bundled reportlab font lacks superscripts ⁰ and ⁴–⁹, so PDFs write `×10^15`, `x10^15` or `E+15`. Superscripts appear only in XLSX. |
+| Allowed categorical values | Joined with ` / ` in the requirement cell. |
+| Unresolved SPEC rows | A SPEC document with unmapped, ambiguous or unparseable rows yields an **incomplete** requirement set, which can never support a PASS verdict (`spec_compliance.benchmark.verdict_outcome`). |
+

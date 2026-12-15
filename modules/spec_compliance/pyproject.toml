@@ -16,6 +16,7 @@ msa-spec = "spec_compliance.cli:main"
 
 [tool.uv.sources]
 msa-domain-contracts = { path = "../../packages/domain-contracts", editable = true }
+msa-synthetic-data = { path = "../../packages/synthetic-data", editable = true }
 
 [dependency-groups]
 dev = [
@@ -24,6 +25,7 @@ dev = [
     "mypy>=1.13",
     "reportlab>=4.2,<5",
     "types-openpyxl>=3.1.5.20261204",
+    "msa-synthetic-data",  # tests build synthetic SPEC/COA sets (public API only)
 ]
 
 [build-system]

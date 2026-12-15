@@ -8,7 +8,7 @@ It only describes **current state and next work**. Details live in the linked fi
 |---|---|
 | Last updated | 2026-12-15 |
 | Last verified commit | the commit that last changed this file: `git log -1 --format=%h -- HANDOFF.md` (branch `dev/foundation`) |
-| Verified test counts at that commit | domain-contracts 110 · llm-gateway 41 · synthetic-data 113 · eta_prediction 28 · shortage_risk 29 · spec_compliance 289 · action_recommendation 40 (0 failed, 0 skipped) |
+| Verified test counts at that commit | domain-contracts 110 · llm-gateway 41 · synthetic-data 113 · eta_prediction 28 · shortage_risk 29 · spec_compliance 296 · action_recommendation 40 (0 failed, 0 skipped) |
 
 ## 1. Before you change anything: verify the state
 
@@ -71,26 +71,6 @@ No uncommitted in-flight work as of the last verified commit.
 
 Each card is a complete brief. Before starting, read the files it names plus AGENTS.md.
 
-### T1: End-to-end spec-compliance benchmark on the synthetic documents
-
-- **Source:**
-  - ADR-006; plan P4-WP2 and P4-WP4;
-  - interface brief `docs/data/SYNTHETIC_SPEC_DOCUMENTS.md` (the contract between generator and parser).
-- **State:** the generator (CA-009, `msa-synthetic documents`) and the parser (CA-010, `msa-spec parse`) are committed. The generator's cross-check found 18 generator label variants that the parser cannot map (listed in `CODING_AGENT_LOG.md` CA-009), causing 104 verdict mismatches on the `standard` set; apart from those, parser + rules agreed with every expected outcome.
-- **Steps:**
-  1. Decide per label: add realistic variants to `spec_compliance/parsing/labels.py` (`VARIANTS`). Do **not** change the generator to fit the parser; that would make the test circular. Report parser label coverage as its own metric, measured before and after.
-  2. **End-to-end benchmark:** generator → `spec_compliance.parsing.parse_document(path, family=<truth family>)` → `rules.evaluate`, compared with `truth/expected_outcomes.jsonl` and `expected_verdicts.jsonl`.
-     - Approve the parsed SPEC drafts through `RequirementWorkflow(four_eyes=False)`, the demo profile (ADR-021).
-     - Report per defect type: parse success, outcome accuracy, unmapped labels, and false PASS (must be 0).
-     - Write it to `docs/validation/SPEC_COMPLIANCE_BENCHMARK_SYNTHETIC.md`, labelled SYNTHETIC (keep it separate from Public Document Benchmark results, A8).
-     - Put the benchmark code in `modules/spec_compliance` (e.g. `benchmark.py` plus the CLI `msa-spec benchmark`). Tests build documents through the synthetic_data public API (dev dependency; re-lock).
-  3. Note the brief deviations the generator recorded (CA-009): clean categorical rows expect `PASS / ALLOWED`; PDFs write exponents as `×10^15` because the bundled font lacks superscripts 4–9. Update `docs/data/SYNTHETIC_SPEC_DOCUMENTS.md` to match (main-agent file).
-- **Acceptance:**
-  - all tests pass;
-  - false PASS = 0;
-  - every unmapped label is either added to `spec_compliance/parsing/labels.py` (`VARIANTS`) or reported.
-- **Docs:** `docs/development/04_SPEC_COMPLIANCE_P3_P4.md` and `01_SYNTHETIC_DATA_P2.md`.
-
 ### T2: Profile the MPB 99641 history (real public data layer, analysis only)
 
 - **Source:** ADR-024(d); `docs/research/logistics/PUBLIC_DATA_SOURCE_EVALUATION.md` §4–5.
@@ -131,6 +111,10 @@ Each card is a complete brief. Before starting, read the files it names plus AGE
   - `apps/backend` FastAPI skeleton: health endpoint, settings from environment, kill-switch check;
   - no business logic: it calls the modules and validates through the contracts;
   - persistence design proposal (schemas per writer role, migration tool) **for Owner approval before implementing**.
+
+### Done since the last handover update
+
+- **T1** end-to-end spec-compliance benchmark: `docs/validation/SPEC_COMPLIANCE_BENCHMARK_SYNTHETIC.md`; 0 false PASS. The incomplete-SPEC cap must also be enforced by the backend approval workflow (P8-WP2).
 
 ## 6. Known pitfalls
 

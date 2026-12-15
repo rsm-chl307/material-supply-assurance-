@@ -96,6 +96,9 @@
 | CA-008A | 2026-12-15 | Claude Code／Claude Opus 5.5 | Spec Compliance 契約＋規則引擎＋審核流程 | Completed | `32da608` |
 | CA-008P | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 平行前置：契約 0.4.0（ShortageForecast 共用化、建議可追溯欄位）＋文件格式規範 | Completed | `2356dbf` |
 | CA-009 | 2026-12-15 | Subagent（Claude Opus 5.5）＋主 agent | 合成 COA／規格文件產生器（ADR-006、P4-WP2）＋交接文件、99641 下載 | Completed | 見 git log |
+| CA-012 | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 規格合規端到端基準測試（T1） | Completed | 見 git log |
+| CA-013 | 2026-12-15 | Subagent（Claude Opus 5.5） | 99641 歷史資料分析＋logistics-collector（T2） | In Progress | — |
+| CA-014 | 2026-12-15 | Subagent（Claude Opus 5.5） | FastAPI 後端骨架（T4） | In Progress | — |
 | CA-010 | 2026-12-15 | Subagent（Claude Opus 5.5） | 數位 PDF／Excel 解析與結構化切塊（P3-WP2） | Completed | 見 git log |
 | CA-008Q | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 四眼原則 demo 關閉＋docs/development 階段文件 | Completed | 見 git log |
 | CA-011 | 2026-12-15 | Subagent（Claude Opus 5.5） | 規則式行動建議（P8-WP1） | Completed（誤觸停止後重新啟動） | 見 git log |
@@ -128,6 +131,20 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-012 — 規格合規端到端基準測試（P4-WP4 合成部分，HANDOFF T1）
+
+- 日期：2026-12-15；執行者：Claude Code（主 agent）；同時進行中的 subagent：CA-013（T2）、CA-014（T4）
+- 依據：ADR-006；DEVELOPMENT_PLAN P4-WP4；Owner 同意本輪平行切分
+- 完成：
+  - `spec_compliance.benchmark` 與 CLI `msa-spec benchmark`（`truth_spec`／`parsed_spec` 兩種模式）
+  - 補上 18 個真實常見的欄位名稱同義詞（`parsing/labels.py`）：欄位覆蓋率 2069→2587／2587
+  - 發現並修正安全缺口：規格書有未解析列時，需求會被默默漏掉，首次執行時產生 14 個誤判 PASS；新增「規格不完整則判定最多 NEEDS_REVIEW」防護（`ParseReport.unresolved_rows`、`verdict_outcome`），並以 mutation 測試確認
+  - 報告 `docs/validation/SPEC_COMPLIANCE_BENCHMARK_SYNTHETIC.md`；格式規範 v1.1 澄清事項
+- 測試：spec_compliance `uv run pytest` 296 passed（新增 7）；mutation：移除防護後 2 個測試失敗
+- 結果（SYNTHETIC，standard 375 份）：truth_spec 檢查 2088/2088、判定 360/360、誤判 PASS 0；parsed_spec 檢查 2064/2088、判定 346/360、誤判 PASS 0（14 份因規格值 `150 typ. MPa` 無法解析而被防護降為 NEEDS_REVIEW）
+- 限制：合成文件版面單一；例外條款未測；A8 門檻仍為暫定；後端核准流程尚需實作同一防護（P8-WP2）
+- Commit：見任務索引
 
 ### CA-009 — 合成 COA／規格文件產生器（ADR-006、P4-WP2）【由 subagent 執行】＋交接文件、99641 下載
 
