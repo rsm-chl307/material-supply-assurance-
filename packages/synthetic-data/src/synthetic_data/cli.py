@@ -1,4 +1,8 @@
-"""Command line: ``msa-synthetic generate --preset small --out data/synthetic/small``."""
+"""Command line.
+
+``msa-synthetic generate --preset small --out data/synthetic/small`` (supply-chain dataset)
+``msa-synthetic documents --preset standard --seed 1 --out data/synthetic/documents`` (SPEC/COA)
+"""
 
 from __future__ import annotations
 
@@ -8,6 +12,19 @@ import time
 from pathlib import Path
 
 from synthetic_data.config import PRESETS, GeneratorConfig
+from synthetic_data.documents import (
+    DEFAULT_PRESET as DOCUMENT_DEFAULT_PRESET,
+)
+from synthetic_data.documents import (
+    PRESETS as DOCUMENT_PRESETS,
+)
+from synthetic_data.documents import (
+    DocumentConfig,
+    DocumentConfigError,
+    DocumentsInvalidError,
+    build_document_set,
+    write_documents,
+)
 from synthetic_data.world import build_world
 from synthetic_data.writer import DatasetInvalidError, write_dataset
 
@@ -17,6 +34,38 @@ def _config(args: argparse.Namespace) -> GeneratorConfig:
     if args.seed is not None:
         cfg = GeneratorConfig.model_validate({**cfg.model_dump(), "seed": args.seed})
     return cfg
+
+
+def _documents(args: argparse.Namespace) -> int:
+    try:
+        if args.config:
+            cfg = DocumentConfig.from_toml(args.config)
+        else:
+            cfg = DOCUMENT_PRESETS[args.preset or DOCUMENT_DEFAULT_PRESET]
+        if args.seed is not None:
+            cfg = DocumentConfig.model_validate({**cfg.model_dump(), "seed": args.seed})
+        started = time.perf_counter()
+        ds = build_document_set(cfg)
+        built = time.perf_counter()
+        manifest = write_documents(ds, args.out, overwrite=args.overwrite)
+    except (ValueError, DocumentConfigError, DocumentsInvalidError) as exc:
+        print(f"refused: {exc}", file=sys.stderr)
+        return 2
+    except FileExistsError as exc:
+        print(f"refused: {exc}", file=sys.stderr)
+        return 1
+    done = time.perf_counter()
+    counts = manifest["counts"]
+    print(
+        f"wrote {sum(sum(v.values()) for v in counts['documents'].values())} documents to "
+        f"{args.out} (build {built - started:.1f}s, validate+render+write {done - built:.1f}s)"
+    )
+    for doc_type, by_fmt in counts["documents"].items():
+        print(f"  {doc_type}: " + ", ".join(f"{k}={v}" for k, v in by_fmt.items()))
+    print("  defects: " + ", ".join(f"{k}={v}" for k, v in counts["defects"].items()))
+    print(f"  expected verdicts: {counts['expected_verdicts']}")
+    print(f"  multi-page PDFs: {counts['multipage_pdfs']}")
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -30,7 +79,17 @@ def main(argv: list[str] | None = None) -> int:
     gen.add_argument("--out", type=Path, required=True)
     gen.add_argument("--overwrite", action="store_true")
     sub.add_parser("presets", help="list presets")
+    docs = sub.add_parser("documents", help="generate synthetic SPEC / COA documents")
+    dsrc = docs.add_mutually_exclusive_group()
+    dsrc.add_argument("--preset", choices=sorted(DOCUMENT_PRESETS))
+    dsrc.add_argument("--config", type=Path, help="TOML config (may name a base 'preset')")
+    docs.add_argument("--seed", type=int)
+    docs.add_argument("--out", type=Path, required=True)
+    docs.add_argument("--overwrite", action="store_true")
     args = parser.parse_args(argv)
+
+    if args.command == "documents":
+        return _documents(args)
 
     if args.command == "presets":
         for name, cfg in PRESETS.items():

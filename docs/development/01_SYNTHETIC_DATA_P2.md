@@ -60,7 +60,12 @@ uv run pytest
   3. Write a `ScenarioLabel`.
   4. Add a both-direction test.
 - **Consumers re-censor.** Consumers that need earlier cutoffs re-censor using `truth/shipment_bookings.jsonl` (see `eta_prediction.history`).
-- **Document generator (in progress).** SPEC / COA documents are being added under `synthetic_data.documents`, following `docs/data/SYNTHETIC_SPEC_DOCUMENTS.md` (CA-009).
+- **Document generator (done, CA-009, subagent; verified).**
+  - Command: `msa-synthetic documents --preset standard --seed 20261215 --out DIR`.
+  - Output: SPEC / COA documents as PDF (reportlab, `invariant=1`, bundled Vera font) and XLSX (openpyxl), plus truth files per the format brief.
+  - The `standard` preset has 375 documents, with exactly 12 of each of the 16 defect types.
+  - Expected outcomes form an independent oracle: the generator does not import `spec_compliance`.
+  - Deviations from the brief are recorded in `CODING_AGENT_LOG.md` CA-009.
 
 ## 8. Commits
 

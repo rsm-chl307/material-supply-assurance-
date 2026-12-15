@@ -95,7 +95,7 @@
 | CA-007b | 2026-12-15 | Claude Code／Claude Opus 5.5 | 缺料樂觀上界（Owner 決策） | Completed（SYNTHETIC） | `c25e169` |
 | CA-008A | 2026-12-15 | Claude Code／Claude Opus 5.5 | Spec Compliance 契約＋規則引擎＋審核流程 | Completed | `32da608` |
 | CA-008P | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 平行前置：契約 0.4.0（ShortageForecast 共用化、建議可追溯欄位）＋文件格式規範 | Completed | `2356dbf` |
-| CA-009 | 2026-12-15 | Subagent（Claude Opus 5.5） | 合成 COA／規格文件產生器（ADR-006、P4-WP2） | In Progress | — |
+| CA-009 | 2026-12-15 | Subagent（Claude Opus 5.5）＋主 agent | 合成 COA／規格文件產生器（ADR-006、P4-WP2）＋交接文件、99641 下載 | Completed | 見 git log |
 | CA-010 | 2026-12-15 | Subagent（Claude Opus 5.5） | 數位 PDF／Excel 解析與結構化切塊（P3-WP2） | Completed | 見 git log |
 | CA-008Q | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 四眼原則 demo 關閉＋docs/development 階段文件 | Completed | 見 git log |
 | CA-011 | 2026-12-15 | Subagent（Claude Opus 5.5） | 規則式行動建議（P8-WP1） | Completed（誤觸停止後重新啟動） | 見 git log |
@@ -128,6 +128,24 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-009 — 合成 COA／規格文件產生器（ADR-006、P4-WP2）【由 subagent 執行】＋交接文件、99641 下載
+
+- 日期：2026-12-15；執行者：Subagent（Claude Opus 5.5）＋主 agent 驗證、整合；交接文件與下載由主 agent 執行
+- 依據：ADR-006；DEVELOPMENT_PLAN P4-WP2；格式規範 `docs/data/SYNTHETIC_SPEC_DOCUMENTS.md`；Owner 指示（交接文件、核准下載 99641、記得更新本 log）
+- 完成：
+  - `synthetic_data.documents` 與 CLI `msa-synthetic documents`：SPEC／COA 的 PDF（reportlab）與 XLSX（openpyxl），16 種瑕疵各恰好 12 筆（standard），對照答案檔；同 seed 位元組一致
+  - standard preset：375 份文件、預期判定 PASS 204／NEEDS_REVIEW 96／FAIL 60（subagent 回報）
+  - 交接：新增 `HANDOFF.md`、`CLAUDE.md`（引用 AGENTS.md 與 HANDOFF.md）；AGENTS.md 新增 §10.3 及「每個 agent 都必須更新本 log」的規定
+  - `scripts/set_secret.sh`（隱藏輸入寫入 API key）
+  - 99641 下載：81 個月檔（2020-01～2026-10，資料集本身缺 2024-05），62 MB，manifest 含 SHA-256，git-ignored
+- 主 agent 驗證：
+  - 變更範圍僅 `packages/synthetic-data`；不 import `modules/`；無網路、無機密
+  - 在乾淨 HEAD worktree 套用並重新 lock eta_prediction、shortage_risk、action_recommendation 後執行 `scripts/check_all.sh`：contracts 110、llm-gateway 41、synthetic-data 113、eta_prediction 28、shortage_risk 29、spec_compliance 289、action_recommendation 40（0 failed、0 skipped）
+- 限制與待辦：
+  - 產生器有 18 個欄位名稱解析器無法對應（例如 "Average thickness"、"Wafer size"、"Open circuit voltage (Voc)"），standard 集造成 104 個判定不一致；除此之外解析器＋規則引擎與預期完全一致（subagent 交叉檢查，主 agent 未重跑）→ HANDOFF T1
+  - 與格式規範的偏差：乾淨的類別列預期 PASS／ALLOWED；PDF 指數寫成 ×10^15（內建字型缺上標 4–9）→ 規範文件待更新（T1）
+- Commit：見任務索引
 
 ### CA-011 — 規則式行動建議（P8-WP1）【由 subagent 執行】
 

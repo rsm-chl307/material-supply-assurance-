@@ -17,6 +17,8 @@ This file defines repository-wide engineering and agent operating rules. The aut
 
 Read all three before planning or implementing a material feature.
 
+**Handover:** any agent or developer taking over the work reads [`HANDOFF.md`](HANDOFF.md) next. It holds the current state, in-flight work, gates and task cards, and is kept current under §10.3.
+
 ## 2. Authority and decision status
 
 Use these status labels consistently:
@@ -134,7 +136,7 @@ For each approved task:
 4. **Test early:** run focused tests after the smallest meaningful change.
 5. **Regress:** run all affected tests and relevant project regression tests.
 6. **Review:** inspect the diff for unintended changes, secrets, data leakage, and scope drift.
-7. **Document:** update relevant documentation and validation records.
+7. **Document:** update relevant documentation and validation records, and **always update `CODING_AGENT_LOG.md`** (§10.1), the stage document in `docs/development/` (§10.2) and `HANDOFF.md` (§10.3) before the work counts as done. This applies to every agent, including agents taking over the work (for example Codex), and to work delegated to subagents.
 8. **Report:** state files changed, commands run, exact pass / fail / skipped counts, limitations, and remaining blockers.
 
 If the Owner asks for Plan Mode or research only, do not edit implementation code. If a task is blocked, stop at that boundary and report the precise blocker; do not bypass it or continue dependent stages.
@@ -249,6 +251,16 @@ Owner instruction, 2026-12-15 (ADR-022). Whenever a stage is completed, record w
 - **Language and scope.** Written in English (§11). Summarise and link; do not duplicate component READMEs, validation reports or the root registers.
 - **Completeness.** A stage is not complete until its development document is written or updated, together with `CODING_AGENT_LOG.md` (§10.1).
 - **Delegated work.** For work done by subagents, the main agent writes or verifies the document.
+
+### 10.3 Handover file (`HANDOFF.md`)
+
+Owner instruction, 2026-12-15. The work must be transferable at any moment to another coding agent (for example Codex) or a developer, without the previous agent's conversation or memory.
+
+- `HANDOFF.md` describes only the **current state**: last verified commit and test counts, in-flight work, gates, next task cards and known pitfalls. It links to authoritative files instead of copying them.
+- Update it in the same commit that completes a stage or changes any of those items.
+- In that same commit, update `CODING_AGENT_LOG.md` too (§10.1): tick checklist items, update the task index and next task, and add a record. Any agent that takes over keeps this log; it is the shared progress record across agents.
+- Commit at every safe stopping point; never leave important state only in uncommitted files or in agent-specific memory.
+- A task card is a complete brief: source (plan / decision), steps, allowed paths, acceptance criteria and documentation to update.
 
 ## 11. Completion report format
 

@@ -78,6 +78,50 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy src tests
 
 A config TOML may name a base `preset` and override any field, for example `seed`, `n_plants` or `[rates]`. `data/synthetic/` is git-ignored: generated datasets are never committed.
 
+## Synthetic SPEC / COA documents (`documents` subcommand)
+
+ADR-006 / DEVELOPMENT_PLAN P4-WP2: digital PDF and XLSX specification sheets and Certificates of Analysis with **injected, known defects** and ground truth, for parser and rule-engine tests (P3-WP2). The interface is `docs/data/SYNTHETIC_SPEC_DOCUMENTS.md` (v1); code is in `src/synthetic_data/documents/`.
+
+```bash
+uv run msa-synthetic documents --preset standard --seed 20261215 --out ../../data/synthetic/documents
+uv run msa-synthetic documents --config my.toml --out ../../data/synthetic/docs-mine --overwrite
+```
+
+- **Everything is SYNTHETIC.** Specification limits are generator-defined assumptions (`documents/catalogue.py`, two grades per family, each with a rationale). They are not any supplier's or customer's specification. The manifest lists every limit with basis `ASSUMPTION`, and every PDF page carries a "SYNTHETIC TEST DOCUMENT" footer.
+- **Exact volumes.** Each of the 16 defect types in brief §6 appears exactly `defect_counts[type]` times, with at most `max_defects_per_coa` (default 2) per COA, each on a different parameter. `min_clean_coas` COAs are reserved defect-free. If a count cannot be placed (for example, censored values need a MAX requirement, which only glass and junction-box specs have), generation stops with an error instead of placing fewer.
+- **Independent oracle.** `expected_outcomes.jsonl` comes from how each row was built, not from `modules/spec_compliance`. Before writing, `documents/validation.py` checks it against a separate copy of the brief §6 table and checks every built value against its limits with `Decimal` arithmetic.
+  - Clean categorical / bin rows expect `PASS / ALLOWED`; the brief's `WITHIN_LIMITS` is for numeric limits.
+  - TYPICAL requirements expect `INFORMATIONAL / TYPICAL_ONLY`.
+- **Variety.** Column order and header synonyms change per document. Labels come from at least three variants per parameter. Units are written in the unit column or inline in the value cell. Some COAs report several samples per parameter. Judgement words vary (`PASS/FAIL`, `OK/NG`, `Accept/Reject`).
+  - `multipage_pdf_count` PDFs are spread over 2-3 pages, with the table header repeated on each page.
+  - Header keys `Supplier` / `Supplier ID` and `Material` / `Material Code` are written as one key or both, always with the identifier as value.
+- **Byte-identical.** The same seed and config give the same bytes:
+  - PDFs use reportlab `invariant=1` and the Bitstream Vera font bundled with reportlab, embedded with a ToUnicode map.
+  - XLSX files have fixed document properties and are re-zipped with fixed entry timestamps.
+  - Draws are keyed by `(seed, purpose, document id)`, so a document's header does not depend on how many documents are generated.
+- **Fail-closed, atomic write.** Validation runs first. Rendering goes to a staging directory, which is then renamed into place. The writer never replaces a directory it did not create, and refuses an existing output unless `--overwrite` is given.
+
+| Output | Content |
+|---|---|
+| `documents/{spec,coa}/<id>.pdf\|.xlsx` | Rendered documents |
+| `truth/documents.jsonl` | Per document: type, format, path, supplier, material, family, lot, spec, pages / sheet, column headers |
+| `truth/spec_versions.jsonl`, `truth/spec_requirements.jsonl` | `SpecificationVersion` and `SpecRequirement` records, APPROVED, SYNTHETIC provenance |
+| `truth/spec_rows.jsonl` | *(addition to the brief)* where each requirement row was written in the SPEC document |
+| `truth/coa_rows.jsonl` | Per COA data row, in reading order (`row_index` 0-based over all data rows, including empty results): label used, result and unit text exactly as written, page or sheet + cell, `is_sample`, row text |
+| `truth/defects.jsonl`, `truth/expected_outcomes.jsonl`, `truth/expected_verdicts.jsonl` | Injected defects, expected outcome per COA × requirement, expected verdict per COA |
+
+**Presets.** `small` (tests): 80 COAs, 5 of each defect. `standard` (the default): 360 COAs + 15 SPECs, 12 of each defect, 12 forced multi-page PDFs. `enterprise`: 5,000 COAs, 150 of each defect.
+
+Measured 2026-12-15 (WSL2, Python 3.12, single process), seed 20261215:
+
+- `standard`: 375 documents, 12 MB, 9.2 s wall clock.
+- `enterprise`: 5,050 documents, 149 MB, 110 s wall clock.
+
+**Limits of the documents.**
+- PDF exponents are written `x10^15` / `E+15`. The bundled font has no superscript digits 0 and 4-9; XLSX may use superscript digits.
+- All synthetic limits are inclusive.
+- Documents are clean digital layouts. There are no scans, merged cells or rotated text (ADR-005: no OCR).
+
 ## Limitations
 
 - Every duration is an assumption; results say nothing about real lead times.

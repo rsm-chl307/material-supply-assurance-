@@ -7,6 +7,8 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "pydantic>=2.10,<3",
     "msa-domain-contracts",
+    "reportlab>=4.2,<5",
+    "openpyxl>=3.1,<4",
 ]
 
 [tool.uv.sources]
@@ -49,3 +51,9 @@ python_version = "3.12"
 strict = true
 mypy_path = "src"
 plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+# reportlab and openpyxl ship without type information; their use is confined to the two
+# renderer modules in synthetic_data.documents.
+module = ["reportlab", "reportlab.*", "openpyxl", "openpyxl.*"]
+ignore_missing_imports = true
