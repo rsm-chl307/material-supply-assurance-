@@ -1,0 +1,56 @@
+# Offline CI (ADR-018 / D7). No secrets, no paid APIs, no deployment, no network-dependent tests.
+name: ci
+
+on:
+  push:
+    branches: [main, "dev/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guards:
+    name: repository guards
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Only the LLM gateway may import a provider SDK
+        run: uv run --no-project --python 3.12 python scripts/check_llm_imports.py
+
+  component:
+    name: ${{ matrix.component }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        component:
+          - packages/domain-contracts
+          - packages/llm-gateway
+    defaults:
+      run:
+        working-directory: ${{ matrix.component }}
+    env:
+      # Belt and braces: even if a future test reached a real client, live calls stay disabled.
+      MSA_LLM_KILL_SWITCH: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: ${{ matrix.component }}/uv.lock
+      - name: Install (locked)
+        run: uv sync --locked --python 3.12
+      - name: Lint
+        run: uv run ruff check . && uv run ruff format --check .
+      - name: Type check
+        run: uv run mypy src tests
+      - name: Tests
+        run: uv run pytest
