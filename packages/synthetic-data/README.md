@@ -14,6 +14,7 @@ The end-to-end chain from PROJECT_SCOPE.md §4.1, as `packages/domain-contracts`
 |---|---|
 | `observed/*.jsonl` (16 tables) | What an operator could see at `as_of`. Nothing after `as_of` leaks in. Open items are **kept** in their current state (right-censoring): open shipments, `PENDING` inspections, `ON_HOLD` quantities. |
 | `truth/stage_timings.jsonl` | Start/end of all six ETA stages per shipment (ground truth, including the future). |
+| `truth/shipment_bookings.jsonl` | Booking time per shipment, so consumers can re-censor at an earlier cutoff. |
 | `truth/receipt_line_outcomes.jsonl` | Physical Arrival and Available-to-Use labels per receipt line, evaluated separately. |
 | `truth/scenario_labels.jsonl` | One label per injected exception: entity, stage, magnitude. |
 | `truth/shortage_labels.jsonl` | Shortage ground truth per plant × material, flagged `injected` or emergent. |

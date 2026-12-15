@@ -1,11 +1,11 @@
 # modules/
 
-Product business capabilities (PROJECT_SCOPE.md §1.2). **No module code exists yet (2026-12-15).** Sub-directories will be created when each module's implementation is authorized.
+Product business capabilities (PROJECT_SCOPE.md §1.2). Sub-directories are created when each module's implementation is authorized. Status 2026-12-15: `eta_prediction` implemented (offline, synthetic evaluation).
 
-| Module | Path (reserved, not created) | Scope reference |
+| Module | Path | Scope reference |
 |---|---|---|
 | Spec Compliance | `modules/spec_compliance/` | PROJECT_SCOPE.md §5 |
-| ETA Prediction | `modules/eta_prediction/` | §6 |
+| ETA Prediction | `modules/eta_prediction/` — **implemented** | §6 |
 | Event Intelligence | `modules/event_intelligence/` | §8 |
 | Shortage Risk | `modules/shortage_risk/` | §7 |
 | Action Recommendation | `modules/action_recommendation/` | §9 |

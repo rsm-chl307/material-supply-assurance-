@@ -34,6 +34,7 @@ from synthetic_data.truth import (
     ReceiptLineOutcome,
     ScenarioLabel,
     ScenarioType,
+    ShipmentBooking,
     ShortageLabel,
     StageTiming,
 )
@@ -262,6 +263,12 @@ class World:
                     )
                 )
         return out
+
+    def bookings(self) -> list[ShipmentBooking]:
+        return [
+            ShipmentBooking(shipment_id=s.shipment_id, po_id=s.po.po_id, booked_at=s.booking_at)
+            for s in self.shipments
+        ]
 
     def receipt_outcomes(self) -> list[ReceiptLineOutcome]:
         out: list[ReceiptLineOutcome] = []

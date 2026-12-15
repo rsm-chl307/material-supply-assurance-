@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import itertools
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 from pydantic import ValidationError
@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from conftest import T0, synthetic
 from domain_contracts.logistics import EtaStage, Shipment, ShipmentStatus, TransportMode
 from domain_contracts.prediction import (
+    QUANTILE_LEVELS,
     BorrowingLevel,
     EtaPrediction,
     PredictionAvailability,
@@ -132,6 +133,53 @@ class TestPrediction:
     def test_probability_bounds(self) -> None:
         with pytest.raises(ValidationError):
             _prediction(prob_by_required_date=1.2)
+
+    @staticmethod
+    def _grid() -> tuple[datetime, ...]:
+        # p50/p80/p90 of _prediction() sit at grid positions 10, 16 and 18.
+        values = [T0 + timedelta(days=5 + i * 0.5) for i in range(len(QUANTILE_LEVELS))]
+        values[10] = T0 + timedelta(days=10)
+        values[16] = T0 + timedelta(days=13)
+        values[18] = T0 + timedelta(days=15)
+        for i in range(11, 16):
+            values[i] = T0 + timedelta(days=10 + (i - 10) * 0.5)
+        values[17] = T0 + timedelta(days=14)
+        values[19] = T0 + timedelta(days=16)
+        values[20] = T0 + timedelta(days=20)
+        return tuple(values)
+
+    def test_quantile_grid_round_trips(self) -> None:
+        p = _prediction(quantiles=self._grid(), quality_borrowing_level=BorrowingLevel.ROUTE_MODE)
+        assert EtaPrediction.model_validate_json(p.model_dump_json()) == p
+
+    def test_quantile_grid_rules(self) -> None:
+        grid = self._grid()
+        with pytest.raises(ValidationError, match="needs 21 values"):
+            _prediction(quantiles=grid[:-1])
+        with pytest.raises(ValidationError, match="non-decreasing"):
+            _prediction(quantiles=(grid[1], grid[0], *grid[2:]))
+        shifted = list(grid)
+        shifted[16] = grid[16] - timedelta(hours=1)
+        with pytest.raises(ValidationError, match="agree with p50"):
+            _prediction(quantiles=tuple(shifted))
+        with pytest.raises(ValidationError, match="must not carry numeric outputs"):
+            _prediction(
+                availability=PredictionAvailability.UNKNOWN,
+                unknown_reason="none",
+                p50=None,
+                p80=None,
+                p90=None,
+                required_date=None,
+                prob_by_required_date=None,
+                quantiles=grid,
+            )
+
+    def test_quality_level_only_for_available_to_use(self) -> None:
+        with pytest.raises(ValidationError, match="quality_borrowing_level"):
+            _prediction(
+                target=PredictionTarget.PHYSICAL_ARRIVAL,
+                quality_borrowing_level=BorrowingLevel.ROUTE_MODE,
+            )
 
 
 class TestRiskAndRecommendation:

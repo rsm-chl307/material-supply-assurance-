@@ -30,7 +30,7 @@ def test_same_seed_byte_identical_output(tmp_path: Path) -> None:
     write_dataset(build_world(SMALL), tmp_path / "b")
     a, b = tree_bytes(tmp_path / "a"), tree_bytes(tmp_path / "b")
     assert a == b
-    assert len(a) == 1 + 16 + 5
+    assert len(a) == 1 + 16 + 6
 
 
 def test_manifest_contents(tmp_path: Path, world: World) -> None:

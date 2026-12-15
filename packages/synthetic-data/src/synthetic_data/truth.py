@@ -93,3 +93,11 @@ class DisruptionWindow(_Truth):
     port: str
     start: AwareDatetime
     end: AwareDatetime
+
+
+class ShipmentBooking(_Truth):
+    """When a shipment became visible (booked). Lets consumers re-censor at an earlier cutoff."""
+
+    shipment_id: EntityId
+    po_id: EntityId
+    booked_at: AwareDatetime

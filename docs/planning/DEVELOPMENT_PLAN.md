@@ -225,6 +225,11 @@ Each run records purpose, environment, versions, command, data, result, token us
 | 2026-12-15 | P2-WP3 Exception scenarios + ground truth | DONE | all 10 scenario types injected with labels; tests check data↔label in both directions |
 | 2026-12-15 | P2-WP4 Stage-duration assumptions | DONE WITH LIMITATIONS | every parameter labelled; all are ASSUMPTION (no public shipment-level data, TFR §4); holiday dates VERIFY |
 | 2026-12-15 | P2 scale check | MEASURED | enterprise preset: 266,113 records, 7.2 s, 481 MB peak RSS (README) |
+| 2026-12-15 | Contract 0.2.0 | DONE | `EtaPrediction.quantiles` (21-point grid) + `quality_borrowing_level` (Scope §6.5); additive; schemas regenerated; all consumers tested |
+| 2026-12-15 | P5-WP5 Stage baselines | DONE | `modules/eta_prediction`: empirical baseline + Kaplan-Meier candidate, hierarchical borrowing with recorded level, UNKNOWN without basis |
+| 2026-12-15 | P5-WP6 Monte Carlo ETA | DONE | PA / AU separately; completed stages fixed; seed/config/input versions persisted; reproducibility, order-independence and convergence tests |
+| 2026-12-15 | P5-WP7 Evaluation harness | DONE (SYNTHETIC) | `docs/validation/ETA_BASELINE_EVALUATION_SYNTHETIC.md`: rolling origin, unseen-supplier holdout; baseline kept (KM not better on MAE) |
+| 2026-12-15 | P5-WP1..4 Logistics contracts / collectors / milestone import | BLOCKED (gated) | logistics-contracts README requires a separately authorized schema step and gated sample profiling |
 
 ## 7. Immediate next step
 

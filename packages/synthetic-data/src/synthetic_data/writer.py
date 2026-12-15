@@ -130,6 +130,7 @@ def write_dataset(
         files[f"observed/{name}.jsonl"] = _write_jsonl(staging / "observed" / f"{name}.jsonl", rows)
     truth: dict[str, Sequence[BaseModel]] = {
         "stage_timings": world.stage_timings(),
+        "shipment_bookings": world.bookings(),
         "receipt_line_outcomes": world.receipt_outcomes(),
         "scenario_labels": world.labels,
         "shortage_labels": world.shortages,

@@ -35,6 +35,7 @@ jobs:
           - packages/domain-contracts
           - packages/llm-gateway
           - packages/synthetic-data
+          - modules/eta_prediction
     defaults:
       run:
         working-directory: ${{ matrix.component }}

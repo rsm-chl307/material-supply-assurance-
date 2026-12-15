@@ -1,5 +1,5 @@
 {
-  "$comment": "domain-contracts schema_version 0.1.0; generated",
+  "$comment": "domain-contracts schema_version 0.2.0; generated",
   "$defs": {
     "BorrowingLevel": {
       "description": "Hierarchical data borrowing level that produced the estimate (\u00a76.3).",
@@ -312,6 +312,26 @@
     "provenance": {
       "$ref": "#/$defs/Provenance"
     },
+    "quality_borrowing_level": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/BorrowingLevel"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "quantiles": {
+      "default": [],
+      "items": {
+        "format": "date-time",
+        "type": "string"
+      },
+      "title": "Quantiles",
+      "type": "array"
+    },
     "random_seed": {
       "anyOf": [
         {
@@ -338,7 +358,7 @@
       "title": "Required Date"
     },
     "schema_version": {
-      "default": "0.1.0",
+      "default": "0.2.0",
       "title": "Schema Version",
       "type": "string"
     },
