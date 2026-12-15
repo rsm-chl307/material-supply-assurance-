@@ -161,6 +161,23 @@ Do not commit, push, publish, or deploy unless explicitly requested.
 - Prefer small, reviewable changes over broad rewrites.
 - Before modifying an existing user-authored file, inspect its current content and Git diff.
 
+### 10.1 Coding Agent log (`CODING_AGENT_LOG.md`)
+
+Owner instruction, 2026-12-15:
+
+- **Update after every completed stage.** When a stage or task finishes, update `CODING_AGENT_LOG.md` before starting the next one:
+  - tick the checklist items in §A that the evidence supports;
+  - update the task index in §B;
+  - add a record using the §C template, newest first;
+  - update the next planned task in §D.
+  - Blocked or aborted work is logged too, with its blocker.
+- **Record only what actually happened.** Every record carries the commit, test commands, exact results, limitations and Owner decisions. A test that was not run is written as "未執行" with the reason.
+- **The checklist does not have to match the actual flow 1:1.** Existing log content (stage checklist, next-task section) may be changed **only** in two cases:
+  1. development shows that the original flow does not fit the actual needs; or
+  2. the flow has to be extended.
+  
+  Every such change is recorded in the log's "流程調整紀錄" note with date and reason. Convenience, or making progress look complete, is not a valid reason. Past task records are never rewritten.
+
 ## 11. Completion report format
 
 At the end of each stage or task, report:
@@ -174,6 +191,7 @@ At the end of each stage or task, report:
 7. **Limitations and risks:** what remains unverified.
 8. **Owner decisions required:** concise, specific questions only.
 9. **Next authorized step:** do not assume approval for gated work.
+10. **Log updated:** confirm `CODING_AGENT_LOG.md` was updated (§10.1).
 
 A task is not complete merely because code was written. It is complete only when its acceptance criteria and evidence are reported.
 
