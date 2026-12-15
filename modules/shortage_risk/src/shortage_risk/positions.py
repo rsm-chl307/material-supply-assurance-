@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 from enum import StrEnum
 
@@ -41,6 +42,7 @@ class SupplyLine:
     plant_id: str
     material_id: str
     quantity: Decimal
+    required_date: date  # the PO line's required date (used only by the optimistic bound)
 
 
 @dataclass(slots=True)
@@ -128,7 +130,14 @@ def build_positions(inp: Inputs) -> PositionResult:
         if remaining > 0:
             pos((plant, pl.material_id)).on_order += remaining
             supply.append(
-                SupplyLine(pl.po_line_id, SupplyState.ON_ORDER, plant, pl.material_id, remaining)
+                SupplyLine(
+                    pl.po_line_id,
+                    SupplyState.ON_ORDER,
+                    plant,
+                    pl.material_id,
+                    remaining,
+                    pl.required_date,
+                )
             )
 
     for sl in inp.shipment_lines:
@@ -152,7 +161,14 @@ def build_positions(inp: Inputs) -> PositionResult:
         if remaining > 0:
             state = SupplyState.IN_TRANSIT if in_transit > 0 else SupplyState.IN_QUALITY
             supply.append(
-                SupplyLine(sl.shipment_line_id, state, plant, po_line.material_id, remaining)
+                SupplyLine(
+                    sl.shipment_line_id,
+                    state,
+                    plant,
+                    po_line.material_id,
+                    remaining,
+                    po_line.required_date,
+                )
             )
 
     for pair, p in sorted(positions.items()):

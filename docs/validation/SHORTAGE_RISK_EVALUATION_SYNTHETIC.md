@@ -111,6 +111,7 @@ Pairs are split by ETA coverage. When some open supply has no usable Available-t
 
 - Plant x material pairs: **249**; realised shortage rate 32.5%; mean predicted 57.1%.
 - Brier score: Monte Carlo **0.2258** vs deterministic P50 plan **0.2410**.
+- Optimistic bound (unknown supply on its required date): mean 30.2%, Brier 0.0545.
 
 | band (illustrative) | n | mean predicted | observed rate |
 |---|---|---|---|
@@ -118,6 +119,8 @@ Pairs are split by ETA coverage. When some open supply has no usable Available-t
 | MEDIUM | 7 | 26.4% | 0.0% |
 | HIGH | 9 | 50.8% | 22.2% |
 | CRITICAL | 135 | 98.5% | 58.5% |
+
+For these pairs the `*_optimistic` fields ASSUME unknown supply becomes available on its PO line required date. The primary (conservative) and optimistic values bracket the plausible range. The observed rate is expected to fall between the two means, but this is not guaranteed, because real supply can also arrive after its required date.
 
 
 ## Limitations

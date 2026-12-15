@@ -231,6 +231,7 @@ Each run records purpose, environment, versions, command, data, result, token us
 | 2026-12-15 | P5-WP7 Evaluation harness | DONE (SYNTHETIC) | `docs/validation/ETA_BASELINE_EVALUATION_SYNTHETIC.md`: rolling origin, unseen-supplier holdout; baseline kept (KM not better on MAE) |
 | 2026-12-15 | P5-WP1..4 Logistics contracts / collectors / milestone import | BLOCKED (gated) | logistics-contracts README requires a separately authorized schema step and gated sample profiling |
 | 2026-12-15 | P6 Shortage Risk | DONE (SYNTHETIC) | `modules/shortage_risk`: positions (5 states, cross-checked), demand plan + scenarios, Monte Carlo on ETA quantile grids, `docs/validation/SHORTAGE_RISK_EVALUATION_SYNTHETIC.md` (ETA-covered Brier 0.0298 vs deterministic 0.0429; UNKNOWN-supply pairs over-predicted — Owner decision D9) |
+| 2026-12-15 | P6 optimistic bound | DONE (SYNTHETIC) | Owner decision: `*_optimistic` fields assume UNKNOWN supply arrives on its PO required date; UNKNOWN-supply pairs: conservative 57.1% / optimistic 30.2% / observed 32.5% |
 
 ## 7. Immediate next step
 

@@ -40,6 +40,7 @@ class PairOutcome:
     actual: bool
     band: str
     unknown_supply: bool
+    optimistic: float
 
 
 @dataclass(slots=True)
@@ -148,6 +149,7 @@ def evaluate_run(
                     _balance_short(stock0, actual[pair], dvec),
                     band(f.shortage_probability),
                     f.unknown_supply_lines > 0,
+                    f.shortage_probability_optimistic,
                 )
             )
     info = {
@@ -189,6 +191,7 @@ def metrics(rows: list[PairOutcome]) -> dict[str, Any]:
     y = np.array([float(r.actual) for r in rows])
     p = np.array([r.predicted for r in rows])
     d = np.array([r.deterministic for r in rows])
+    o = np.array([r.optimistic for r in rows])
     by_band: dict[str, dict[str, float]] = {}
     for name in ("LOW", "MEDIUM", "HIGH", "CRITICAL"):
         mask = np.array([r.band == name for r in rows])
@@ -204,6 +207,8 @@ def metrics(rows: list[PairOutcome]) -> dict[str, Any]:
         "mean_predicted": float(p.mean()),
         "brier": float(((p - y) ** 2).mean()),
         "brier_deterministic": float(((d - y) ** 2).mean()),
+        "mean_optimistic": float(o.mean()),
+        "brier_optimistic": float(((o - y) ** 2).mean()),
         "bands": by_band,
     }
 
@@ -222,6 +227,12 @@ def _section(title: str, rows: list[PairOutcome]) -> list[str]:
         "| band (illustrative) | n | mean predicted | observed rate |",
         "|---|---|---|---|",
     ]
+    if any(r.unknown_supply for r in rows):
+        out.insert(
+            4,
+            f"- Optimistic bound (unknown supply on its required date): mean "
+            f"{100 * m['mean_optimistic']:.1f}%, Brier {m['brier_optimistic']:.4f}.",
+        )
     for name, b in m["bands"].items():
         out.append(
             f"| {name} | {int(b['n'])} | {100 * b['mean_predicted']:.1f}% | "
@@ -278,6 +289,13 @@ def render_markdown(ev: ShortageEvaluation, forecasts_note: str = "") -> str:
     lines += _section(
         "Some open supply has an UNKNOWN ETA (conservative exclusion) — pooled", uncovered
     )
+    lines += [
+        "For these pairs the `*_optimistic` fields ASSUME unknown supply becomes available on "
+        "its PO line required date. The primary (conservative) and optimistic values bracket "
+        "the plausible range. The observed rate is expected to fall between the two means, but "
+        "this is not guaranteed, because real supply can also arrive after its required date.",
+        "",
+    ]
     lines += [
         "",
         "## Limitations",

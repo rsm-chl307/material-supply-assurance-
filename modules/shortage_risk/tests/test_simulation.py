@@ -63,16 +63,18 @@ def run(
     as_of: datetime | None = None,
     cfg: ShortageConfig | None = None,
     extra: dict[str, EtaPrediction] | None = None,
+    extra_due: int = 5,
 ) -> ShortageForecast:
     as_of = as_of or template.predicted_at
     cfg = cfg or ShortageConfig(horizon_days=30, simulations=1000)
     positions = {PAIR: Position(*PAIR, "PC", available=Decimal(stock))}
     lines, preds = [], dict(extra or {})
     for i, (qty, day, spread) in enumerate(supply):
-        lines.append(SupplyLine(f"L{i}", SupplyState.IN_TRANSIT, *PAIR, Decimal(qty)))
+        lines.append(SupplyLine(f"L{i}", SupplyState.IN_TRANSIT, *PAIR, Decimal(qty), as_of.date()))
         preds[f"L{i}"] = arriving(template, as_of, day, spread)
     if extra:
-        lines += [SupplyLine(k, SupplyState.ON_ORDER, *PAIR, Decimal(100)) for k in extra]
+        due = as_of.date() + timedelta(days=extra_due)
+        lines += [SupplyLine(k, SupplyState.ON_ORDER, *PAIR, Decimal(100), due) for k in extra]
     plan = DemandPlan(
         None, {PAIR: {as_of.date() + timedelta(days=d): Decimal(q) for d, q in demand.items()}}, ()
     )
@@ -164,6 +166,42 @@ class TestUnknownSupply:
         )
         assert f.unknown_supply_lines == 3 and f.unknown_supply_qty == 300
         assert f.known_supply == 0 and f.shortage_probability == 1.0  # never assumed to arrive
+        # optimistic bound: the 300 arrive on day 5, before the day-10 demand
+        assert f.shortage_probability_optimistic == 0.0
+        assert f.risk_band == "CRITICAL" and f.risk_band_optimistic == "LOW"
+        assert f.optimistic_assumption.startswith("ASSUMPTION")
+
+    def test_optimistic_bound_overdue_and_late(self, template: EtaPrediction) -> None:
+        unknown = template.model_copy(update={"availability": PredictionAvailability.UNKNOWN})
+        overdue = run(
+            template, stock=0, demand={1: 100}, supply=[], extra={"U": unknown}, extra_due=-20
+        )
+        assert overdue.shortage_probability_optimistic == 0.0  # overdue -> day 1
+        late = run(
+            template, stock=0, demand={10: 100}, supply=[], extra={"U": unknown}, extra_due=12
+        )
+        start = template.predicted_at.date()
+        assert late.shortage_probability_optimistic == 1.0
+        assert late.first_shortage_p50_optimistic == start + timedelta(days=10)
+        assert late.expected_max_shortfall_optimistic == pytest.approx(100)
+
+    def test_optimistic_never_above_primary(self, template: EtaPrediction) -> None:
+        unknown = template.model_copy(update={"availability": PredictionAvailability.UNKNOWN})
+        for due in (-3, 4, 9, 15, 40):
+            f = run(
+                template,
+                stock=20,
+                demand={6: 60, 12: 60},
+                supply=[(50, 8, 10)],
+                extra={"U": unknown},
+                extra_due=due,
+            )
+            assert f.shortage_probability_optimistic <= f.shortage_probability
+            assert f.expected_max_shortfall_optimistic <= f.expected_max_shortfall + 1e-9
+
+    def test_no_unknown_supply_bounds_coincide(self, template: EtaPrediction) -> None:
+        f = run(template, stock=0, demand={10: 100}, supply=[(100, 10, 10)])
+        assert f.shortage_probability_optimistic == f.shortage_probability
 
 
 class TestBandsAndImpact:

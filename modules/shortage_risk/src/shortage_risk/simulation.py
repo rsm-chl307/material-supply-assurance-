@@ -6,8 +6,12 @@ available now + cumulative arrivals - cumulative demand; unmet demand is carried
 A day is short when the balance is negative.
 
 Supply without a usable AVAILABLE prediction (UNKNOWN, missing, stale or wrong target) is **not**
-assumed to arrive: it is excluded and reported as ``unknown_supply_*`` so the shortage
-probability is never silently optimistic. Inter-plant transfers are not modelled.
+assumed to arrive in the primary result: it is excluded and reported as ``unknown_supply_*`` so
+the shortage probability is never silently optimistic. Next to it, ``*_optimistic`` fields give
+the bound obtained by ASSUMING every unknown line becomes available on its PO line required date
+(the next day if that date has passed), using the same random draws. The optimistic probability
+is therefore never higher than the primary one; the true value is expected between the two.
+Inter-plant transfers are not modelled.
 
 Risk bands are the illustrative placeholders of §7 (Low 0-20%, Medium 20-40%, High 40-70%,
 Critical 70-100%); they are **not** calibrated thresholds.
@@ -42,6 +46,10 @@ ILLUSTRATIVE_BANDS: tuple[tuple[float, str], ...] = (
     (1.00, "CRITICAL"),
 )
 BAND_NOTE = "illustrative placeholder bands (PROJECT_SCOPE.md §7); not calibrated thresholds"
+OPTIMISTIC_NOTE = (
+    "ASSUMPTION: supply without a usable ETA becomes available on its PO line required date "
+    "(next day if overdue); lower bound of shortage risk, not a forecast"
+)
 _LEVELS = np.asarray(QUANTILE_LEVELS)
 
 
@@ -81,6 +89,11 @@ class ShortageForecast(BaseModel):
     first_shortage_p10: date | None
     daily_probability: tuple[float, ...]
     risk_band: str
+    shortage_probability_optimistic: float = Field(ge=0, le=1)
+    expected_max_shortfall_optimistic: float = Field(ge=0)
+    first_shortage_p50_optimistic: date | None
+    risk_band_optimistic: str
+    optimistic_assumption: str = OPTIMISTIC_NOTE
     band_note: str = BAND_NOTE
     is_critical_material: bool
     starting_available: Decimal
@@ -125,6 +138,21 @@ def sample_days(pred: EtaPrediction, as_of: datetime, u: np.ndarray) -> np.ndarr
     return days
 
 
+def _summarise(
+    balance: np.ndarray, start: date
+) -> tuple[np.ndarray, float, date | None, date | None, np.ndarray]:
+    short: np.ndarray = balance[:, 1:] < 0
+    any_short = short.any(axis=1)
+    first = np.where(any_short, short.argmax(axis=1) + 1, -1)
+    firsts = first[first > 0]
+    p50 = p10 = None
+    if firsts.size:
+        p50 = start + timedelta(days=int(np.quantile(firsts, 0.5, method="lower")))
+        p10 = start + timedelta(days=int(np.quantile(firsts, 0.1, method="lower")))
+    shortfall: np.ndarray = np.maximum(-balance[:, 1:], 0).max(axis=1)
+    return short, float(any_short.mean()), p50, p10, shortfall
+
+
 def simulate(
     positions: dict[Pair, Position],
     supply: list[SupplyLine],
@@ -156,6 +184,7 @@ def simulate(
         rng = np.random.default_rng(seed)
         n = cfg.simulations
         arrivals = np.zeros((n, h + 1))
+        assumed = np.zeros(h + 1)
         unknown_qty = Decimal(0)
         unknown_lines = 0
         known = Decimal(0)
@@ -164,22 +193,18 @@ def simulate(
             if pred is None or not usable(pred, as_of):
                 unknown_qty += line.quantity
                 unknown_lines += 1
+                offset = max(1, (line.required_date - start).days)
+                if offset <= h:
+                    assumed[offset] += float(line.quantity)
                 continue
             known += line.quantity
             days = np.clip(sample_days(pred, as_of, rng.random(n)), 1, h + 1)
             inside = days <= h
             np.add.at(arrivals, (np.nonzero(inside)[0], days[inside]), float(line.quantity))
         balance = stock0 + np.cumsum(arrivals - demand_vec, axis=1)
-        short = balance[:, 1:] < 0
-        any_short = short.any(axis=1)
-        prob = float(any_short.mean())
-        first = np.where(any_short, short.argmax(axis=1) + 1, -1)
-        firsts = first[first > 0]
-        p50 = p10 = None
-        if firsts.size:
-            p50 = start + timedelta(days=int(np.quantile(firsts, 0.5, method="lower")))
-            p10 = start + timedelta(days=int(np.quantile(firsts, 0.1, method="lower")))
-        shortfall = np.maximum(-balance[:, 1:], 0).max(axis=1)
+        short, prob, p50, p10, shortfall = _summarise(balance, start)
+        balance_opt = balance + np.cumsum(assumed)
+        _, prob_opt, p50_opt, _, shortfall_opt = _summarise(balance_opt, start)
         out.append(
             ShortageForecast(
                 plant_id=pair[0],
@@ -196,6 +221,10 @@ def simulate(
                 first_shortage_p10=p10,
                 daily_probability=tuple(round(float(v), 4) for v in short.mean(axis=0)),
                 risk_band=band(prob),
+                shortage_probability_optimistic=prob_opt,
+                expected_max_shortfall_optimistic=float(shortfall_opt.mean()),
+                first_shortage_p50_optimistic=p50_opt,
+                risk_band_optimistic=band(prob_opt),
                 is_critical_material=critical.get(pair[1], False),
                 starting_available=Decimal(str(stock0)),
                 horizon_demand=Decimal(str(float(demand_vec.sum()))),
