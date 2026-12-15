@@ -1,0 +1,178 @@
+# AGENTS.md — Material Supply Assurance Platform
+
+## 1. Project identity
+
+- **Repository:** `material-supply-assurance`
+- **Product:** Material Supply Assurance Platform
+- **Chinese name:** 原物料供應保障平台
+- **Primary purpose:** provide trustworthy material compliance, inbound shipment visibility, probabilistic arrival / availability estimates, material-shortage risk analysis, event intelligence, and decision support for a Taiwan-destination supply chain.
+- **Primary users:** Procurement, QA, Production / Materials Planning, and Management.
+- **Development model:** single-owner project, with Claude Code assisting implementation.
+
+This file defines repository-wide engineering and agent operating rules. The authoritative product requirements and decisions are in:
+
+1. `PROJECT_SCOPE.md` — what the product must do.
+2. `DECISION_LOG.md` — owner-approved decisions and their rationale.
+3. `OPEN_QUESTIONS.md` — unresolved questions, validation tasks, and evidence status.
+
+Read all three before planning or implementing a material feature.
+
+## 2. Authority and decision status
+
+Use these status labels consistently:
+
+- **CONFIRMED:** explicitly approved by the Owner. Do not change without explicit Owner approval.
+- **PROVISIONAL:** selected as the current direction but still subject to a stated validation or benchmark.
+- **OPEN:** a product or technical decision remains unresolved.
+- **VERIFY:** a factual, technical, licensing, availability, or cost claim must be checked against current evidence.
+- **BLOCKED:** work cannot proceed until a dependency or Owner decision is resolved.
+
+When documents conflict:
+
+1. Do not silently choose one interpretation.
+2. Identify the exact conflict and affected requirements.
+3. Preserve existing content and history.
+4. Propose a resolution with impact and evidence.
+5. Ask the Owner before changing a CONFIRMED decision.
+
+`DECISION_LOG.md` is the record of approved decisions. `PROJECT_SCOPE.md` must reflect those decisions. `OPEN_QUESTIONS.md` tracks validation and unresolved matters; it must not reopen an approved decision merely because implementation is inconvenient.
+
+## 3. Product and scope principles
+
+- Build the complete approved product scope in dependency order; do not reinterpret the project as a two-week MVP.
+- The destination market is **Taiwan**.
+- The five material families in the approved prototype scope are:
+  - Solar Glass
+  - Encapsulant Film (POE / EPE; EVA retained as a comparison)
+  - Aluminum Frame
+  - TOPCon Solar Cell
+  - Junction Box
+- The inbound ETA design covers six stages:
+  1. Supplier Manufacturing
+  2. Origin Inland Transportation
+  3. Export Customs
+  4. Ocean / Air Transportation
+  5. Import Customs
+  6. Destination Inland Transportation
+- Keep stage-level ETA components modular. Select statistical, rule-based, or ML methods according to evidence and data availability.
+- Distinguish **Physical Arrival ETA** from **Available-to-Use ETA**. Available-to-Use is the primary business KPI.
+- Support PO / PO Line forecasts before shipment creation, then Shipment / Shipment Line tracking, including split and partial deliveries.
+- Preserve probabilistic outputs (P50 / P80 / P90) and calibration evaluation. Do not reduce ETA to an unsupported single-point promise.
+- Keep Material Shortage Risk, Event Intelligence, and Action Recommendation within the boundaries specified in `PROJECT_SCOPE.md`.
+- Do not expand into a full MRP, unrestricted procurement optimizer, autonomous purchasing, or other excluded scope unless the Owner explicitly approves it.
+
+## 4. Data integrity and evidence
+
+Use this evidence hierarchy and label every dataset / result:
+
+1. **Real Observed** — genuine observed operational data with traceable provenance.
+2. **Public / Proxy** — public datasets or proxy observations; document how closely they represent the target process.
+3. **Synthetic / Assumption-based** — generated data or assumed parameters; explicitly disclose generation logic and assumptions.
+
+Rules:
+
+- Never describe synthetic or proxy results as validated real-world commercial performance.
+- Synthetic labels can validate pipelines, calculations, and known injected defects; they do not by themselves establish real-world predictive accuracy.
+- Record source, retrieval date, license / terms, geographic and temporal coverage, sample size, label definition, missingness, and known bias where applicable.
+- Preserve right-censored observations when relevant; do not silently discard them.
+- Do not fabricate shipment-to-vessel associations. A vessel track is not proof that a particular shipment was aboard.
+- Do not assume AIS is mandatory. Follow the evidence-based logistics strategy recorded in `DECISION_LOG.md` and `OPEN_QUESTIONS.md`.
+- Do not collect, publish, or commit confidential, personal, or restricted third-party data.
+
+## 5. Architecture and engineering boundaries
+
+Follow the architecture selected in `DECISION_LOG.md` and detailed in `PROJECT_SCOPE.md`.
+
+Core principles:
+
+- **Deterministic-first:** numerical calculations, unit conversions, compliance rules, risk calculations, allocation, and validation belong in deterministic code.
+- **LLM for language tasks:** document understanding, extraction proposals, evidence-grounded explanations, and notification drafting. An LLM must not be the final authority for numerical compliance decisions.
+- **Backend validation:** agents may create drafts / candidates / analyses; formal business-state changes must pass backend validation and retain an audit trail.
+- **Human approval:** reserve human approval for material, low-confidence / high-impact, or otherwise explicitly gated actions. Backend validation is not automatically a human approval step.
+- **Modularity:** keep domain logic, API layer, agent orchestration, ML, data ingestion, UI, and infrastructure appropriately separated.
+- **LangGraph:** use the approved Supervisor + Specialized Agents design. Route simple tasks directly to focused workflows; use the Supervisor for cross-domain tasks and event-driven coordination where appropriate.
+- **MCP:** internal-first tool interface, designed to preserve future external MCP-client compatibility. Do not expose it publicly by default.
+- **Replaceability:** external providers and data collectors should be behind interfaces where practical. Do not add abstraction without a concrete need.
+- **Persistence and traceability:** version important inputs, predictions, model/configuration versions, and business-state changes.
+
+Do not invent directory paths or modules. Inspect the current repository and follow its established conventions before proposing structural changes.
+
+## 6. Model and evaluation rules
+
+- Establish a simple, reproducible baseline before introducing ML.
+- Adopt an ML model only when evaluation demonstrates value over the appropriate baseline.
+- Use group-aware and chronological splits for shipment prediction; prevent records from the same shipment leaking across splits.
+- Add unseen supplier / route generalization tests where the available data supports them.
+- Evaluate Physical Arrival and Available-to-Use predictions separately.
+- Core ETA evaluation includes MAE, P80 calibration, and prediction-interval width. Keep diagnostic subgroup analysis without multiplying unnecessary acceptance gates.
+- Preserve the approved tiered quality-gate approach for Spec Compliance. Initial numeric targets are provisional until calibrated against benchmark evidence.
+- Keep Synthetic Benchmark and Public Document Benchmark results separate. Do not call a set “Expert-reviewed” unless an actual qualified expert reviewed it.
+- Include reproducibility controls such as random seeds, input versions, model versions, and simulation settings for Monte Carlo workflows.
+- Test calibration, interval coverage, and convergence; do not rely only on point-error metrics.
+- Every evaluation report must state dataset type, sample size, split strategy, metric definition, baseline, limitations, and exact run configuration.
+
+## 7. Security, privacy, and cost controls
+
+- Never commit API keys, passwords, tokens, private certificates, or `.env` secrets.
+- Use environment variables or the approved local secret mechanism. Keep secret files outside the repository and document required variable names without values.
+- Do not print secrets in logs, test output, screenshots, or reports.
+- The LLM API spend ceiling is **US$5** unless the Owner explicitly changes it. ChatGPT subscription access is not API credit.
+- Before any API call, identify the model, estimated token usage, estimated cost, and applicable cap. Use small samples first.
+- Do not make paid API calls, activate billable cloud resources, deploy, or start long-running external data collection without explicit Owner authorization.
+- Implement application-level quotas and a kill switch for live demo / LLM features. Do not rely solely on provider-side budget alerts.
+- Demo defaults to precomputed replay. Live LLM functionality must be access-controlled and quota-limited.
+- Prefer zero recurring fixed cost. Treat free-tier limits, card requirements, regional pricing, egress, build, storage, and background execution as items to verify rather than assume.
+- Do not send private or restricted data to external LLM providers.
+
+## 8. Implementation workflow
+
+For each approved task:
+
+1. **Inspect:** read the relevant scope, decision, open-question, code, tests, and current Git status.
+2. **Plan:** state the intended change, files likely affected, dependencies, risks, and acceptance criteria.
+3. **Bound:** implement only the authorized scope; avoid unrelated refactoring.
+4. **Test early:** run focused tests after the smallest meaningful change.
+5. **Regress:** run all affected tests and relevant project regression tests.
+6. **Review:** inspect the diff for unintended changes, secrets, data leakage, and scope drift.
+7. **Document:** update relevant documentation and validation records.
+8. **Report:** state files changed, commands run, exact pass / fail / skipped counts, limitations, and remaining blockers.
+
+If the Owner asks for Plan Mode or research only, do not edit implementation code. If a task is blocked, stop at that boundary and report the precise blocker; do not bypass it or continue dependent stages.
+
+Do not commit, push, publish, or deploy unless explicitly requested.
+
+## 9. Testing and quality
+
+- Follow the repository's existing test framework and commands; do not invent commands before inspecting project configuration.
+- Add unit tests for deterministic business logic and edge cases.
+- Add integration tests for API, database, agent, and provider boundaries using mocks or local fixtures where possible.
+- External network calls must not be required for ordinary unit tests.
+- Test failure paths, missing data, stale data, malformed units, duplicate events, idempotency, partial shipments, and invalid state transitions where relevant.
+- Tests must not consume paid API quota unless explicitly authorized.
+- Do not weaken, delete, skip, or rewrite existing tests merely to obtain a passing result.
+- Report skipped tests explicitly. Never claim full acceptance if required tests were skipped or failed.
+
+## 10. Documentation and change management
+
+- Keep `PROJECT_SCOPE.md`, `DECISION_LOG.md`, and `OPEN_QUESTIONS.md` synchronized.
+- Do not erase decision history. Record superseding decisions with date, rationale, affected decision ID, and Owner approval.
+- Record external research with official source URL and access date; distinguish verified facts from estimates and assumptions.
+- Keep implementation reports in the repository's established documentation location. Use `tmp/` for temporary reports when requested by the Owner.
+- Prefer small, reviewable changes over broad rewrites.
+- Before modifying an existing user-authored file, inspect its current content and Git diff.
+
+## 11. Completion report format
+
+At the end of each stage or task, report:
+
+1. **Status:** PASS / PASS WITH LIMITATIONS / BLOCKED / FAIL.
+2. **Scope completed:** what was actually done.
+3. **Files changed:** exact paths.
+4. **Tests:** exact commands and pass / fail / skipped counts.
+5. **Evidence:** official URLs, benchmark outputs, or reproducible artifacts.
+6. **Cost:** API and cloud usage; state zero only when verified.
+7. **Limitations and risks:** what remains unverified.
+8. **Owner decisions required:** concise, specific questions only.
+9. **Next authorized step:** do not assume approval for gated work.
+
+A task is not complete merely because code was written. It is complete only when its acceptance criteria and evidence are reported.

@@ -1,0 +1,132 @@
+# Material Supply Assurance Platform — Decision Log
+
+- Status: consolidated owner decisions.
+- Decision labels: **CONFIRMED** = explicitly selected by owner; **PROVISIONAL / VERIFY** = selected direction but implementation fact, provider availability, quota, or price remains to be verified; **OPEN** = no final owner choice captured.
+- Do not silently change a CONFIRMED decision. If implementation evidence requires a change, record the evidence and request owner approval.
+
+## A. Engineering and product decisions
+
+| ID | Decision | Owner choice / confirmed direction | Rationale / constraints | Status |
+|---|---|---|---|---|
+| A1 | Product identity and repository | Product name: Material Supply Assurance Platform / 原物料供應保障平台. Hybrid repo direction: main product monorepo plus a separate logistics collector repo was the original direction; main repo name tentatively `material-supply-assurance`. | Keep core product modular; do not force logistics collection into core before source strategy is proven. Exact repository naming and whether a separate collector remains are gated by B1 evidence. | Product name CONFIRMED; repo name/collector structure PROVISIONAL |
+| A2 | Deployment | Cloud Run backend, preferred `asia-east1`, scale-to-zero; Neon Free PostgreSQL + pgvector; Cloudflare Pages frontend primary; Cloud Run fallback; Jobs/Scheduler subject to validation. | Free-first, low fixed spend, portable Docker services, avoid long request-bound jobs. | Direction CONFIRMED; quotas/costs VERIFY |
+| A3 | Embedding | Hosted API first; OpenAI primary candidate `text-embedding-3-small`; compare BGE-M3; test `text-embedding-3-large` only if quality is insufficient. English source docs + Traditional Chinese queries. | Quality threshold at lowest practical cost; benchmark decides final model. | Strategy CONFIRMED; final model VERIFY |
+| A4 | Reranker | Do not add initially. Establish BM25 + Dense Hybrid Search baseline; add reranker only if benchmark fails. | Avoid unnecessary latency, cost, and maintenance. | CONFIRMED |
+| A5 | Agent framework and writes | LangGraph; task-based Supervisor; simple tasks route directly to specialized workflows; complex cross-module tasks use Supervisor; background events may trigger workflows. Hybrid write model: agents may write Draft/Candidate/Analysis; authoritative records require backend validation; human approval only for defined high-impact/low-confidence cases; audit trail required. | Keep deterministic business logic in Python engines; separate draft and authoritative permissions/storage boundaries. | CONFIRMED |
+| A6 | Email | Free-tier-first; Resend first candidate via HTTPS API; Brevo backup; validate domain/DNS and Taiwan deliverability. | Avoid SMTP as primary integration; preserve webhook/idempotency handling. | Direction CONFIRMED; provider acceptance VERIFY |
+| A7 | MCP | Internal-first MCP server for LangGraph Agents; follow standard and preserve future external-client compatibility, but do not expose publicly initially. Read + Controlled Write; backend validates authoritative writes. | MCP is an interface, not mandatory for every internal function. | CONFIRMED |
+| A8 | Spec quality gates | Tiered Critical / Target / Stretch. Initial thresholds: Retrieval Recall@k 85/95/98%; Extraction Precision 75/85/95%; key-field F1 85/90/95%; evidence citation accuracy 90/95/98%; false Pass with missing critical data = 0; unit/boundary tests = 100%. | Initial proposed targets only; calibrate against benchmark. Critical metrics cannot be averaged away. Synthetic and public benchmark results separate. | Framework CONFIRMED; numeric calibration VERIFY |
+| A9 | ETA evaluation | Three core metrics: MAE, P80 calibration, Prediction Interval Width (P50–P90). P90 is output but not separate initial gate. Evaluate Physical Arrival and Available-to-Use separately. Baseline first; ML only if better. | Keep evaluation understandable and avoid excessive metrics. Numeric thresholds set after historical/proxy data backtesting. | CONFIRMED; numeric thresholds VERIFY |
+
+## B. Technical feasibility decisions
+
+### B1 — Logistics / AIS data strategy
+
+**Owner-confirmed policy:** Determine the real logistics data requirement first; do not assume AIS is necessary or make AIS the product objective. Investigate non-AIS alternatives and hybrid options. Do not commit to a paid data provider or long-term AIS dependency before coverage, shipment association, historical data, licensing, and cost are demonstrated. Data collection at scale may be deferred until the relevant Claude Code implementation phase.
+
+**Options to compare:** AIS-centric, non-AIS-centric, hybrid, and data-driven modular. Candidate source classes include vessel/AIS providers, carrier schedules and tracking, port calls, public port/customs/transport data, and shipment-level user-entered milestones. `Vessel ≠ Shipment`: vessel position alone does not prove the location/status of a particular material shipment.
+
+**Collector repo:** retain `ais-collector`, rename to `logistics-data-collector`, or remove it only after B1 evidence. AISstream service lifecycle and any reported shutdown/registration changes must be rechecked against current official notices before relying on it.
+
+Status: owner policy CONFIRMED; final source/architecture/repository decision OPEN pending evidence.
+
+### B2 — Public specification documents for five materials
+
+**Owner-confirmed:** retain all five materials in investigation scope: Solar Glass; Encapsulant Film (POE/EPE; EVA comparison); Aluminum Frame; TOPCon Solar Cell; Junction Box. Use different data strategies per material based on actual public document availability. Public TDS is not internal purchasing specification or an enterprise acceptance standard. Actual large-scale document collection and benchmark annotation may wait until the corresponding module is developed.
+
+Feasibility classification:
+- A: sufficient high-quality public documents → Public Document Benchmark;
+- B: documents exist but fields/version metadata incomplete → public + synthetic supplementation;
+- C: very limited public documents → synthetic-first, explicitly disclosed;
+- D: no reliable source → reconsider that material's demonstration scope.
+
+Status: CONFIRMED.
+
+### B3 — Six-stage ETA data feasibility
+
+**Q1 data strategy:** Real observed data preferred; public proxy and synthetic/assumption data may supplement.
+
+**Q2 model strategy:** Select method per stage based on evidence: statistical baseline, rule-based estimation, ML, or synthetic/proxy distribution. ML only if it beats baseline.
+
+**Q3 insufficient data:** Real data → real-data estimate; public proxy → labeled proxy estimate; synthetic-only → scenario simulation, not a real-world predictive claim; no defensible basis → `UNKNOWN`, no numeric output.
+
+**Q4 inter-stage dependency:** Initial implementation assumes independent stage durations; architecture must support future correlations/common risk factors. Do not invent correlations without evidence.
+
+**Q5 borrowing data:** Hierarchical borrowing: same supplier+route; same route/mode other suppliers; similar routes; proxy/synthetic. Preserve provenance and evaluate cross-supplier/cross-route generalization.
+
+**Q6 study depth:** Deep feasibility study for all six stages, including actual availability, historical coverage, fields, timestamp/label quality, entity association, cost/licensing, baseline feasibility, and future Spike plan. No large-scale data download/cleaning/annotation in scope-design phase.
+
+Stages: Supplier Manufacturing; Origin Inland Transportation; Export Customs; Ocean/Air Transportation; Import Customs; Destination Inland Transportation.
+
+Status: CONFIRMED.
+
+### B4 — Core business data strategy
+
+| Decision | Owner choice | Confirmed direction |
+|---|---|---|
+| Q1 data source strategy | C | Public data + synthetic business data + expert/domain knowledge |
+| Q2 entity linkage | B | Complete end-to-end relationship across PO, Shipment, receipt, IQC/QA, and available inventory |
+| Q3 synthetic realism | C | Industry/business logic + exception scenarios + ground truth |
+| Q4 data model scope | B | Complete product business data model, not full ERP |
+| Q5 public data use | B | Public verified data as factual base; synthetic records fill enterprise transaction gaps |
+| Q6 synthetic generation | B | Configurable Python Synthetic Data Generator |
+| Q7 provenance granularity | B | Record-level provenance plus field-level lineage for important fields |
+| Q8 versioning | B | Version important data, generator settings, inputs, predictions, and model/config artifacts |
+| Q9 data quality | B | Schema validation + business-rule validation; leave room for broader framework later |
+
+Additional constraints: Generator must support seed/reproducibility, configurable volumes/scenarios, referential integrity, ground truth, and explicit provenance. Expert knowledge is not an observed enterprise record. Public supplier identity does not imply access to that supplier's PO/shipment/IQC records.
+
+Status: CONFIRMED.
+
+### B5 — Infrastructure and operations
+
+| Decision | Owner choice | Confirmed direction |
+|---|---|---|
+| Q1 infrastructure cost | B | Free-tier-first; paid service/upgrade requires prior owner approval |
+| Q2 frontend | A | Cloudflare Pages primary; Cloud Run fallback |
+| Q3 background processing | B | Scheduled + event-triggered hybrid; only affected shipments/stages recalculated |
+
+Cost guardrails: scale to zero; maximum instances; budget alerts; no assumption that alerts automatically stop spend; long jobs off request path; disable schedule/live functions when needed. Verify all current quotas and regional costs.
+
+Status: CONFIRMED direction; actual cost/quotas VERIFY.
+
+### B6 — AI model and API
+
+| Decision | Owner choice | Confirmed direction |
+|---|---|---|
+| Q1 LLM | A | Fixed GPT-6 Luna (`gpt-6-luna`); no automatic multi-provider fallback initially |
+| Q2 Embedding | B | Hosted API first, preserve Local Embedding capability; compare OpenAI small vs BGE-M3; large only if needed |
+| Q3 API outage/quota | B | Graceful Degradation; keep deterministic/non-LLM functions and Replay demo working |
+
+Budget: initial LLM API ceiling US$5. Application-level usage caps and per-agent token/cost tracking required. If fixed model unavailable or inaccessible, stop and report blocker; do not silently substitute another paid model.
+
+Status: CONFIRMED direction; model access, API feature support, live price/limits and spend controls VERIFY.
+
+## C. Prior ADRs retained from original brief
+
+| ADR | Decision | Current status / note |
+|---|---|---|
+| ADR-001 | Imaginary customer; public + synthetic data, transparently disclosed | Superseded/refined by B4 hybrid public + synthetic + expert strategy; CONFIRMED |
+| ADR-002 | External OpenAI LLM API, GPT-6 Luna | CONFIRMED; fixed model choice refined by B6 |
+| ADR-003 | Internal/reference specification documents + RAG → approved structured requirements | CONFIRMED |
+| ADR-004 | Deterministic rule engine for numeric comparison; LLM reads/extracts/explains | CONFIRMED by A5/spec design |
+| ADR-005 | Initial document ingestion supports digital PDF and Excel; OCR deferred | CONFIRMED |
+| ADR-006 | Synthetic COA from public TDS with injected known defects and ground truth | CONFIRMED |
+| ADR-007 | Destination Taiwan | CONFIRMED |
+| ADR-008 | Real data preferred; proxy/synthetic where needed with disclosure | CONFIRMED/refined by B3/B4 |
+| ADR-009 | Original two-week / week-3–4 delivery proposal | Do not treat the schedule as a hard scope limit; user explicitly wants full project scope with dependency-based execution |
+| ADR-010 | Near-zero long-term fixed infrastructure; US$5 LLM API budget | CONFIRMED/refined by B5/B6 |
+| ADR-011 | Replay by default; invite/account gated live LLM with quotas and kill switch | CONFIRMED |
+| ADR-012 | Email notification channel | CONFIRMED |
+| ADR-013 | Neon Free PostgreSQL + pgvector | CONFIRMED direction; capacity/limits VERIFY |
+| ADR-014 | Original Cloudflare Pages + Render + Neon recommendation | Superseded: current owner decision is Cloud Run backend + Cloudflare Pages frontend + Neon; Render is not primary |
+| ADR-015 | Separate AIS collector repo and start collection | Superseded pending B1; do not assume AIS collector is retained or active |
+| ADR-016 | Stage-based ETA distributions and event-driven updates | CONFIRMED/refined by B3 |
+
+## D. Change control
+
+1. Claude Code MUST preserve all CONFIRMED decisions.
+2. A technical constraint does not authorize silent scope/architecture substitution.
+3. If a confirmed decision is infeasible, document evidence, impact, alternatives, and ask the owner before changing it.
+4. Record new decisions with ID, date, context, selected option, rejected options, consequences, and validation status.
+5. Distinguish decision completion from technical verification completion.
