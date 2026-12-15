@@ -239,6 +239,7 @@ Each run records purpose, environment, versions, command, data, result, token us
 | 2026-12-15 | P3-WP2 Document parsing | DONE (subagent, verified) | `spec_compliance.parsing`, `msa-spec parse`; spec_compliance 289 tests; end-to-end with generator pending (CA-009) |
 | 2026-12-15 | D3–D6 | CONFIRMED by Owner → ADR-023 | FastAPI; orchestration layout; US$5 covers embeddings (cap 4.50); `tmp/` scratch ignored |
 | 2026-12-15 | Local env authorizations | CONFIRMED → ADR-024 | PostgreSQL + pgvector local, BGE-M3 download, API key file outside repo, public logistics data evaluation |
+| 2026-12-15 | P8-WP1 Rule-based recommendations | DONE (SYNTHETIC; subagent, verified) | `modules/action_recommendation`, 40 tests; commercial actions PENDING_APPROVAL; added to CI |
 
 ## 7. Immediate next step
 

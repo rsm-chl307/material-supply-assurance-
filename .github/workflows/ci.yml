@@ -38,6 +38,7 @@ jobs:
           - modules/eta_prediction
           - modules/shortage_risk
           - modules/spec_compliance
+          - modules/action_recommendation
     defaults:
       run:
         working-directory: ${{ matrix.component }}

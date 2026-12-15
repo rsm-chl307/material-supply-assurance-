@@ -19,6 +19,7 @@ Stage-by-stage record of **what was built and how**, written so that a new agent
 | 02 | [ETA prediction: baselines, Monte Carlo, evaluation](02_ETA_PREDICTION_P5.md) | P5-WP5..7 | Done (synthetic). P5-WP1..4 blocked (gated). |
 | 03 | [Shortage risk](03_SHORTAGE_RISK_P6.md) | P6 | Done (synthetic) |
 | 04 | [Spec compliance: contracts, rule engine, approval workflow](04_SPEC_COMPLIANCE_P3_P4.md) | P3-WP1/5, P4-WP1 (+ prep for P3-WP2) | Part A and B1 (parsing) done; B2 (synthetic documents) in progress |
+| 05 | [Action recommendation (rule-based, advisory)](05_ACTION_RECOMMENDATION_P8.md) | P8-WP1 | Done (synthetic) |
 
 ## Current state at a glance
 
@@ -29,7 +30,8 @@ Stage-by-stage record of **what was built and how**, written so that a new agent
 | Synthetic data | `packages/synthetic-data` | Supply-chain world plus ground truth |
 | ETA prediction | `modules/eta_prediction` | Physical Arrival / Available-to-Use P50/P80/P90 |
 | Shortage risk | `modules/shortage_risk` | Plant × Material × Date shortage probability |
-| Spec compliance | `modules/spec_compliance` | Units, value parsing, rule engine, approval workflow |
+| Spec compliance | `modules/spec_compliance` | Units, value parsing, rule engine, approval workflow, PDF/XLSX parsing |
+| Action recommendation | `modules/action_recommendation` | Advisory, traceable recommendations (commercial actions gated) |
 
 Verify everything with `scripts/check_all.sh`, which mirrors CI: offline, with the LLM kill switch on.
 

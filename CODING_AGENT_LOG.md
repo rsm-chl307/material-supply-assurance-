@@ -98,7 +98,7 @@
 | CA-009 | 2026-12-15 | Subagent（Claude Opus 5.5） | 合成 COA／規格文件產生器（ADR-006、P4-WP2） | In Progress | — |
 | CA-010 | 2026-12-15 | Subagent（Claude Opus 5.5） | 數位 PDF／Excel 解析與結構化切塊（P3-WP2） | Completed | 見 git log |
 | CA-008Q | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 四眼原則 demo 關閉＋docs/development 階段文件 | Completed | 見 git log |
-| CA-011 | 2026-12-15 | Subagent（Claude Opus 5.5） | 規則式行動建議（P8-WP1） | In Progress（Owner 確認先前為誤觸停止，已重新啟動新的 subagent） | — |
+| CA-011 | 2026-12-15 | Subagent（Claude Opus 5.5） | 規則式行動建議（P8-WP1） | Completed（誤觸停止後重新啟動） | 見 git log |
 
 狀態請使用：`Not Started` / `In Progress` / `Completed` / `Partially Completed` / `Blocked` / `Failed`。
 
@@ -128,6 +128,19 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-011 — 規則式行動建議（P8-WP1）【由 subagent 執行】
+
+- 日期：2026-12-15；執行者：Subagent（Claude Opus 5.5，第一次誤觸停止後由 Owner 指示重新啟動）；主 agent 驗證與整合
+- 依據：DEVELOPMENT_PLAN P8-WP1；PROJECT_SCOPE §9；契約 0.4.0
+- 完成：新模組 `modules/action_recommendation`（7 條規則、CLI `msa-recommend generate|evaluate`、40 個測試）
+- 主 agent 驗證：
+  - 變更範圍僅該模組；src 只 import `domain_contracts`；無網路、無機密；無任何 APPROVED 輸出
+  - subagent 的 uv.lock 依賴未提交的 synthetic-data 變更，已在乾淨 HEAD worktree 重新 lock
+  - 加入 `scripts/check_all.sh` 與 CI matrix 後，在乾淨 worktree 執行 `scripts/check_all.sh`：contracts 110、llm-gateway 41、synthetic-data 70、eta_prediction 28、shortage_risk 29、spec_compliance 289、action_recommendation 40（0 failed、0 skipped）
+  - 評估數字為 subagent 回報（SYNTHETIC），主 agent 未重跑評估
+- 限制：recall 等同風險分級本身；無成本資料；SupplierMaterial 無 id；高壓情境下建議數量多
+- Commit：見任務索引
 
 ### CA-010 — 數位 PDF／Excel 解析與結構化切塊（P3-WP2）【由 subagent 執行】
 
