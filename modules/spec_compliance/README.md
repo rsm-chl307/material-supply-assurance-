@@ -37,6 +37,65 @@ Spec Compliance: PROJECT_SCOPE.md §5, P3-WP1 / P3-WP5 / P4-WP1 of `docs/plannin
 
 Contracts live in `packages/domain-contracts` (`domain_contracts.spec`, schema 0.3.0).
 
+## Document parsing (`parsing/`, P3-WP2)
+
+Deterministic parsing of **digital** SPEC and COA documents, PDF and XLSX (ADR-005: no OCR). The interface brief is `docs/data/SYNTHETIC_SPEC_DOCUMENTS.md`. Libraries: `pdfplumber` (MIT) and `openpyxl` (MIT). PyMuPDF (AGPL) is not used. No network and no LLM calls.
+
+```python
+from spec_compliance.parsing import parse_document
+
+result = parse_document(path, data_origin=DataOrigin.SYNTHETIC, recorded_at=t, family=None)
+```
+
+- `result.measurements`: COA → `SpecMeasurement` records (`DETERMINISTIC_PARSER`).
+- `result.requirements`: SPEC → `SpecRequirement` records, status DRAFT only. Approval is the human workflow.
+- `result.chunks`: HEADER / TABLE_ROW / FREE_TEXT retrieval chunks, with no embeddings.
+- `result.report`: the `ParseReport`, which holds:
+  - metadata and counts;
+  - unmapped and ambiguous labels;
+  - empty results and unparseable rows;
+  - ignored columns;
+  - warnings and errors.
+
+CLI: `uv run msa-spec parse <file> --origin SYNTHETIC [--family SOLAR_GLASS] [--records]` prints JSON. The exit code is 1 when the report has document-level errors.
+
+| Part | What it does |
+|---|---|
+| `pdf.py` | Per page, it first tries **ruled** tables (`find_tables`, grid lines). If there are none, it uses **word positions**: the header line is found by column synonyms, and its cells' left edges define the columns. A multi-page table repeats its header row on each page, and the segments are joined into one table. On page 1, lines above the table are the header block (`Key: value` or `Key value`, also as a gridded key/value table) and the title. Other lines are free text. |
+| `xlsx.py` | Reads sheet `SPEC` / `COA`, or the first sheet with a warning. Header keys are in column A and values in column B. The table header row is found by synonyms. Data rows run to the first blank row. A non-text cell is converted with `str()` and a warning is given. |
+| `labels.py` | Maps a label to its canonical parameter id. The table holds the `catalogue.py` labels, explicit variants and `<family word> <label>` forms. Matching ignores case, whitespace and punctuation, and strips a trailing unit suffix (`Thickness (mm)`, `[µm]`, `, mm`) only when `units.parse_unit` recognises it. Matching is exact on that key, never fuzzy. |
+| `build.py` | Header metadata, records, chunks and the report. Ids are deterministic: `MEAS-` / `REQ-` use a hash of the document id and row index, and `CHUNK-` uses a hash of the document id, kind and ordinal. |
+
+**Rules (brief §7):**
+- **COA:**
+  - `text_value` is the result cell text exactly, and `unit_text` is the unit cell text or `None`. A unit in the label is not used.
+  - Evidence is page + `text_span` (the row) for PDF, and sheet + result cell for XLSX.
+  - An empty result cell gives no measurement and is reported.
+  - Judgement, the supplier's spec copy and method columns are reported as ignored.
+- **SPEC:**
+  - The requirement text goes through `values.parse_value` and the unit through `units.parse_unit`. The unit comes from the unit cell or is written inline; if both are given, they must agree. Its dimension must match the catalogue unit.
+  - Parameters without a catalogue unit become CATEGORICAL (`cell.efficiency_bin` becomes BIN). Their values are split on `/`, `;`, `,` and `or`.
+  - The following are reported as unparseable rows, not guessed: a single value, an ambiguous number, a missing / unknown / conflicting / wrong-dimension unit, an invalid `Critical` flag, and an empty requirement.
+  - `Critical` Y/N sets `is_critical`. If there is no Critical column, the catalogue default is used, with a warning.
+  - `clause_ref` is `<spec_id> v<version> §<clause>`.
+- **Labels:**
+  - An unmapped label is reported.
+  - A label that matches two parameters of the document's family is reported as ambiguous.
+  - A COA has no family header. Pass `family=`. Otherwise the family is inferred only when exactly one family contains every mapped label, and this is reported as a warning.
+- **Document-level problems:** a missing or invalid document number, supplier, material or spec reference, disagreeing document-type sources, a missing required column, or an unreadable file. These are `errors`, and then no records are produced.
+
+**Not supported (reported, or listed here):**
+- scanned PDFs / OCR;
+- right-aligned or centred cells in borderless PDF tables (the words strategy assumes left alignment);
+- wrapped multi-line cells in borderless PDF tables (each line becomes a row);
+- merged XLSX cells;
+- `.xls` / `.csv`;
+- tables without a recognisable header row;
+- a continuation page without its repeated header row;
+- non-English labels.
+
+Tests (`tests/test_parsing*.py`) write SYNTHETIC PDF (reportlab, with the bundled Bitstream Vera font) and XLSX fixtures at test time. They cover ruled and borderless PDF and XLSX, varying column order and synonyms, multi-page tables, inline units, empty results, samples, unmapped / ambiguous labels, unit text oddities, decimal comma pass-through, SPEC drafts, and end-to-end verdicts through `rules.evaluate`.
+
 ## A8 gates covered here (SYNTHETIC test cases)
 
 | Gate | Result |
@@ -52,12 +111,12 @@ Retrieval, extraction and citation gates need the gated benchmark (P3-WP4 / P4-W
 ```bash
 cd modules/spec_compliance
 uv sync
-uv run pytest && uv run ruff check . && uv run mypy src tests
+uv run pytest && uv run ruff check . && uv run ruff format --check . && uv run mypy src tests
 ```
 
 ## Boundaries and limitations
 
 - **Persistence:** the workflow is deterministic logic with in-memory state. Storage, authentication and roles belong to the backend (D3, not authorized yet).
-- **Not done here:** document parsing (P3-WP2, next), retrieval and embeddings (gated: V9 / BGE-M3), and LLM extraction (gated: V8).
+- **Not done here:** retrieval and embeddings (gated: V9 / BGE-M3), and LLM extraction (gated: V8).
 - **Locale assumption:** English-convention numbers (see `values.py`).
 - **Categorical values:** compared case- and width-insensitively. IP ratings are matched exactly, not ordered (IP68 does not automatically satisfy IP67).

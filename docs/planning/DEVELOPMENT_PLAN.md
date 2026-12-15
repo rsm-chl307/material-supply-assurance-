@@ -236,6 +236,7 @@ Each run records purpose, environment, versions, command, data, result, token us
 | 2026-12-15 | Contract 0.4.0 + format brief | DONE | `ShortageForecast` shared (`domain_contracts.shortage`); `ActionRecommendation` traceability fields; `docs/data/SYNTHETIC_SPEC_DOCUMENTS.md` |
 | 2026-12-15 | ADR-020 / ADR-021 / ADR-022 | CONFIRMED by Owner | optimistic bound; four-eyes off in demo profile (self-approval annotated in audit); process rules incl. `docs/development/` stage docs |
 | 2026-12-15 | Stage documentation | DONE | `docs/development/` 00–04 + index (AGENTS.md §10.2) |
+| 2026-12-15 | P3-WP2 Document parsing | DONE (subagent, verified) | `spec_compliance.parsing`, `msa-spec parse`; spec_compliance 289 tests; end-to-end with generator pending (CA-009) |
 
 ## 7. Immediate next step
 

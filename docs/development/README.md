@@ -18,7 +18,7 @@ Stage-by-stage record of **what was built and how**, written so that a new agent
 | 01 | [Synthetic data generator](01_SYNTHETIC_DATA_P2.md) | P2 | Done |
 | 02 | [ETA prediction: baselines, Monte Carlo, evaluation](02_ETA_PREDICTION_P5.md) | P5-WP5..7 | Done (synthetic). P5-WP1..4 blocked (gated). |
 | 03 | [Shortage risk](03_SHORTAGE_RISK_P6.md) | P6 | Done (synthetic) |
-| 04 | [Spec compliance: contracts, rule engine, approval workflow](04_SPEC_COMPLIANCE_P3_P4.md) | P3-WP1/5, P4-WP1 (+ prep for P3-WP2) | Part A done; Part B in progress |
+| 04 | [Spec compliance: contracts, rule engine, approval workflow](04_SPEC_COMPLIANCE_P3_P4.md) | P3-WP1/5, P4-WP1 (+ prep for P3-WP2) | Part A and B1 (parsing) done; B2 (synthetic documents) in progress |
 
 ## Current state at a glance
 

@@ -7,7 +7,12 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "pydantic>=2.10,<3",
     "msa-domain-contracts",
+    "pdfplumber>=0.11,<0.12",
+    "openpyxl>=3.1,<4",
 ]
+
+[project.scripts]
+msa-spec = "spec_compliance.cli:main"
 
 [tool.uv.sources]
 msa-domain-contracts = { path = "../../packages/domain-contracts", editable = true }
@@ -17,6 +22,8 @@ dev = [
     "pytest>=8.3",
     "ruff>=0.8",
     "mypy>=1.13",
+    "reportlab>=4.2,<5",
+    "types-openpyxl>=3.1.5.20261204",
 ]
 
 [build-system]
@@ -51,3 +58,8 @@ python_version = "3.12"
 strict = true
 mypy_path = "src"
 plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+# reportlab ships no type information; it is only used by the test fixture builders.
+module = ["reportlab", "reportlab.*"]
+ignore_missing_imports = true

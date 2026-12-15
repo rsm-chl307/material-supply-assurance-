@@ -6,7 +6,8 @@
 |---|---|---|
 | A | Contracts 0.3.0, unit normalization, value parsing, rule engine, approval workflow, parameter catalogue | **Done** |
 | Prep | Document format brief `docs/data/SYNTHETIC_SPEC_DOCUMENTS.md` | Done |
-| B | Synthetic SPEC / COA documents (CA-009) and PDF / XLSX parsing (CA-010) | In progress, delegated to subagents (AGENTS.md §8.1) |
+| B1 | Digital PDF / XLSX parsing and structure-aware chunking, P3-WP2 (CA-010, subagent) | **Done**; verified by the main agent |
+| B2 | Synthetic SPEC / COA documents, ADR-006 / P4-WP2 (CA-009, subagent) | In progress |
 | Gated | Retrieval benchmark V9, LLM extraction V8, BGE-M3 | Blocked |
 
 References: PROJECT_SCOPE.md §5, ADR-005 (digital PDF / Excel, no OCR), ADR-006 (synthetic COA with defects), A8 tiered gates, ADR-021 (four-eyes; off in demo).
@@ -29,6 +30,22 @@ References: PROJECT_SCOPE.md §5, ADR-005 (digital PDF / Excel, no OCR), ADR-006
   | `rules.py` | The rule engine |
   | `workflow.py` | Requirement approval workflow |
   | `catalogue.py` | Five-family parameter list (ASSUMPTION) |
+
+### Part B1: document parsing (`spec_compliance.parsing`, CLI `msa-spec parse`)
+
+| File | Role |
+|---|---|
+| `pdf.py` | pdfplumber reader. Per page, ruled tables are read first, with a word-position fallback for borderless tables. Table segments that repeat the same header on later pages are joined. |
+| `xlsx.py` | openpyxl reader. Header block in columns A/B; the table runs to the first blank row. |
+| `labels.py` | Label → canonical parameter id. Built from the catalogue plus variants. |
+| `layout.py` | Header keys and column synonyms from the format brief. |
+| `build.py` | Builds records, chunks and the `ParseReport`. |
+| `model.py` | `ParseResult`, `ParseReport`, `DocumentChunk`, `Issue` / `IssueCode`. |
+
+Outputs:
+- **COA** → `SpecMeasurement`, with `DETERMINISTIC_PARSER` and evidence: page + row text for PDF, sheet + cell for XLSX.
+- **SPEC** → `SpecRequirement` **drafts** (status DRAFT).
+- **Chunks** for later retrieval (P3-WP3). No embeddings.
 
 ## 3. Methods and design decisions
 
@@ -62,10 +79,20 @@ References: PROJECT_SCOPE.md §5, ADR-005 (digital PDF / Excel, no OCR), ADR-006
   - APPROVED is immutable: retire it and create a new requirement.
   - Four-eyes is ON by default. The demo profile turns it OFF (`RequirementWorkflow(four_eyes=False)`), and a self-approval is then annotated in the audit record (ADR-021).
 
+- **Parsing reports, never guesses.**
+  - Unmapped or ambiguous labels and unparseable rows are reported, and document-level errors set exit code 1.
+  - An empty result cell yields no measurement.
+  - A unit written only inside a label (`Thickness (mm)`) is deliberately **not** used as the unit. Otherwise a missing-unit defect would turn into a PASS.
+  - The supplier's judgement column is ignored for compliance.
+- **COA family.** Taken from the caller (`family=`). It is inferred only when exactly one family contains every mapped label, with a warning.
+- **Ids are deterministic.** `MEAS-` / `REQ-` + sha256(document_id | row_index); `row_index` is the 0-based index over all data rows in reading order.
+- **No AGPL dependencies.** pdfplumber, pdfminer.six, openpyxl and pypdfium2 are MIT / Apache-2.0 / BSD; PyMuPDF is not used.
+
 ## 4. How to run and verify
 
 ```bash
 cd modules/spec_compliance && uv run pytest && uv run ruff check . && uv run mypy src tests
+uv run msa-spec parse path/to/doc.pdf --origin SYNTHETIC [--family SOLAR_GLASS] [--records]
 ```
 
 ## 5. Results and evidence (test cases are SYNTHETIC)
@@ -80,6 +107,14 @@ cd modules/spec_compliance && uv run pytest && uv run ruff check . && uv run myp
 - **Categorical values.** IP ratings are matched exactly, not ordered.
 - **Parameter catalogue.** It is an assumption pending domain review.
 - **Not yet measured.** Retrieval, extraction and citation gates need the gated benchmark.
+- **Parser gaps** (also in the README):
+  - no OCR or scanned PDFs;
+  - borderless PDF tables assume left-aligned, unwrapped cells;
+  - no merged XLSX cells, `.xls` or `.csv`;
+  - a continuation page must repeat the header row;
+  - labels are English only.
+- **Categorical splitting.** Requirements are split on `/`, `;`, `,` and `or`, so a value like `6063-T5/T6` would split wrongly.
+- **Label variants.** The variant table is an assumption. The end-to-end run against the generator will show any unmapped labels.
 
 ## 7. Handover notes
 
@@ -91,4 +126,4 @@ cd modules/spec_compliance && uv run pytest && uv run ruff check . && uv run myp
 
 ## 8. Commits
 
-`32da608` (Part A), `2356dbf` (format brief + contract 0.4.0), four-eyes demo annotation (this stage's docs commit).
+`32da608` (Part A), `2356dbf` (format brief + contract 0.4.0), `c580699` (four-eyes demo annotation), Part B1 parsing (see `CODING_AGENT_LOG.md` CA-010).

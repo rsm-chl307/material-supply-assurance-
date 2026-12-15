@@ -96,9 +96,9 @@
 | CA-008A | 2026-12-15 | Claude Code／Claude Opus 5.5 | Spec Compliance 契約＋規則引擎＋審核流程 | Completed | `32da608` |
 | CA-008P | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 平行前置：契約 0.4.0（ShortageForecast 共用化、建議可追溯欄位）＋文件格式規範 | Completed | `2356dbf` |
 | CA-009 | 2026-12-15 | Subagent（Claude Opus 5.5） | 合成 COA／規格文件產生器（ADR-006、P4-WP2） | In Progress | — |
-| CA-010 | 2026-12-15 | Subagent（Claude Opus 5.5） | 數位 PDF／Excel 解析與結構化切塊（P3-WP2） | In Progress | — |
+| CA-010 | 2026-12-15 | Subagent（Claude Opus 5.5） | 數位 PDF／Excel 解析與結構化切塊（P3-WP2） | Completed | 見 git log |
 | CA-008Q | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 四眼原則 demo 關閉＋docs/development 階段文件 | Completed | 見 git log |
-| CA-011 | 2026-12-15 | Subagent（Claude Opus 5.5） | 規則式行動建議（P8-WP1） | Paused（subagent 被使用者中止，待 Owner 指示） | — |
+| CA-011 | 2026-12-15 | Subagent（Claude Opus 5.5） | 規則式行動建議（P8-WP1） | In Progress（Owner 確認先前為誤觸停止，已重新啟動新的 subagent） | — |
 
 狀態請使用：`Not Started` / `In Progress` / `Completed` / `Partially Completed` / `Blocked` / `Failed`。
 
@@ -128,6 +128,19 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-010 — 數位 PDF／Excel 解析與結構化切塊（P3-WP2）【由 subagent 執行】
+
+- 日期：2026-12-15；執行者：Subagent（Claude Opus 5.5）；主 agent 驗證與整合
+- 依據：DEVELOPMENT_PLAN P3-WP2；ADR-005（數位 PDF／Excel，不做 OCR）；格式規範 `docs/data/SYNTHETIC_SPEC_DOCUMENTS.md`
+- 完成：`modules/spec_compliance/src/spec_compliance/parsing/`（pdfplumber／openpyxl）、CLI `msa-spec parse`、118 個新測試（fixtures 於測試時產生，未提交二進位檔）
+- 主 agent 驗證：
+  - 變更範圍僅 `modules/spec_compliance`；無網路、無機密、無 PyMuPDF（AGPL）；依賴授權 MIT／BSD／Apache-2.0
+  - 抽查：量測值為 DETERMINISTIC_PARSER、規格僅產生 DRAFT、供應商判定欄不參與合規
+  - 在乾淨 HEAD worktree 套用變更後執行 `scripts/check_all.sh`：contracts 110、llm-gateway 41、synthetic-data 70、eta_prediction 28、shortage_risk 29、spec_compliance 289（0 failed、0 skipped）
+- 備註：worktree 隔離未生效，subagent 直接在主工作目錄作業；路徑互不重疊，已逐檔確認
+- 限制：尚未以產生器實際輸出做端到端驗證（待 CA-009）；無邊框 PDF 表格限左對齊；標籤同義詞為假設
+- Commit：見任務索引
 
 ### CA-008Q — 四眼原則 demo 設定、階段開發文件（docs/development）
 
