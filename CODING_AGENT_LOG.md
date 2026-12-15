@@ -94,6 +94,10 @@
 | CA-007 | 2026-12-15 | Claude Code／Claude Opus 5.5 | P6 Shortage Risk | Completed（SYNTHETIC） | `265461d` |
 | CA-007b | 2026-12-15 | Claude Code／Claude Opus 5.5 | 缺料樂觀上界（Owner 決策） | Completed（SYNTHETIC） | `c25e169` |
 | CA-008A | 2026-12-15 | Claude Code／Claude Opus 5.5 | Spec Compliance 契約＋規則引擎＋審核流程 | Completed | `32da608` |
+| CA-008P | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 平行前置：契約 0.4.0（ShortageForecast 共用化、建議可追溯欄位）＋文件格式規範 | Completed | `2356dbf` |
+| CA-009 | 2026-12-15 | Subagent（Claude Opus 5.5） | 合成 COA／規格文件產生器（ADR-006、P4-WP2） | In Progress | — |
+| CA-010 | 2026-12-15 | Subagent（Claude Opus 5.5） | 數位 PDF／Excel 解析與結構化切塊（P3-WP2） | In Progress | — |
+| CA-011 | 2026-12-15 | Subagent（Claude Opus 5.5） | 規則式行動建議（P8-WP1） | In Progress | — |
 
 狀態請使用：`Not Started` / `In Progress` / `Completed` / `Partially Completed` / `Blocked` / `Failed`。
 
