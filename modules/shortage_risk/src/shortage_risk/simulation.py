@@ -26,29 +26,25 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 import numpy as np
-from pydantic import BaseModel, ConfigDict, Field
 
+from domain_contracts.base import Unit
 from domain_contracts.prediction import (
     QUANTILE_LEVELS,
     EtaPrediction,
     PredictionAvailability,
     PredictionTarget,
 )
-from domain_contracts.provenance import DataOrigin
-from shortage_risk import __version__
+from domain_contracts.provenance import DataOrigin, Provenance
+from domain_contracts.shortage import RiskBand, ShortageForecast
+from shortage_risk import MODULE_NAME, __version__
 from shortage_risk.demand import DemandPlan
 from shortage_risk.positions import Pair, Position, SupplyLine
 
-ILLUSTRATIVE_BANDS: tuple[tuple[float, str], ...] = (
-    (0.20, "LOW"),
-    (0.40, "MEDIUM"),
-    (0.70, "HIGH"),
-    (1.00, "CRITICAL"),
-)
-BAND_NOTE = "illustrative placeholder bands (PROJECT_SCOPE.md §7); not calibrated thresholds"
-OPTIMISTIC_NOTE = (
-    "ASSUMPTION: supply without a usable ETA becomes available on its PO line required date "
-    "(next day if overdue); lower bound of shortage risk, not a forecast"
+ILLUSTRATIVE_BANDS: tuple[tuple[float, RiskBand], ...] = (
+    (0.20, RiskBand.LOW),
+    (0.40, RiskBand.MEDIUM),
+    (0.70, RiskBand.HIGH),
+    (1.00, RiskBand.CRITICAL),
 )
 _LEVELS = np.asarray(QUANTILE_LEVELS)
 
@@ -70,45 +66,7 @@ class ShortageConfig:
         return hashlib.sha256(json.dumps(asdict(self), sort_keys=True).encode()).hexdigest()[:12]
 
 
-class ShortageForecast(BaseModel):
-    """Module output per plant x material (a shared contract is defined when P8 consumes it)."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    plant_id: str
-    material_id: str
-    unit: str
-    as_of: datetime
-    horizon_end: date
-    demand_scenario: str | None
-    data_origin: DataOrigin
-    shortage_probability: float = Field(ge=0, le=1)
-    expected_max_shortfall: float = Field(ge=0)
-    expected_shortage_days: float = Field(ge=0)
-    first_shortage_p50: date | None
-    first_shortage_p10: date | None
-    daily_probability: tuple[float, ...]
-    risk_band: str
-    shortage_probability_optimistic: float = Field(ge=0, le=1)
-    expected_max_shortfall_optimistic: float = Field(ge=0)
-    first_shortage_p50_optimistic: date | None
-    risk_band_optimistic: str
-    optimistic_assumption: str = OPTIMISTIC_NOTE
-    band_note: str = BAND_NOTE
-    is_critical_material: bool
-    starting_available: Decimal
-    horizon_demand: Decimal
-    known_supply: Decimal
-    unknown_supply_qty: Decimal
-    unknown_supply_lines: int
-    simulations: int
-    random_seed: int
-    model_version: str
-    config_version: str
-    input_version: str
-
-
-def band(probability: float) -> str:
+def band(probability: float) -> RiskBand:
     for upper, name in ILLUSTRATIVE_BANDS:
         if probability <= upper:
             return name
@@ -173,7 +131,7 @@ def simulate(
     out: list[ShortageForecast] = []
     for pair in pairs:
         position = positions.get(pair)
-        unit = position.unit if position is not None else ""
+        unit = Unit(position.unit) if position is not None else None
         stock0 = float(position.available) if position is not None else 0.0
         demand_vec = np.zeros(h + 1)
         for day, qty in demand.by_pair.get(pair, {}).items():
@@ -207,13 +165,13 @@ def simulate(
         _, prob_opt, p50_opt, _, shortfall_opt = _summarise(balance_opt, start)
         out.append(
             ShortageForecast(
+                forecast_id=_forecast_id(pair, demand.scenario_id, as_of, cfg, input_version),
                 plant_id=pair[0],
                 material_id=pair[1],
                 unit=unit,
                 as_of=as_of,
                 horizon_end=start + timedelta(days=h),
                 demand_scenario=demand.scenario_id,
-                data_origin=data_origin,
                 shortage_probability=prob,
                 expected_max_shortfall=float(shortfall.mean()),
                 expected_shortage_days=float(short.sum(axis=1).mean()),
@@ -236,9 +194,23 @@ def simulate(
                 model_version=f"shortage-mc-{__version__}",
                 config_version=cfg.version,
                 input_version=input_version,
+                provenance=Provenance(
+                    data_origin=data_origin,
+                    generated_by=MODULE_NAME,
+                    generator_version=__version__,
+                    source_reference=f"shortage-input:{input_version}",
+                    recorded_at=as_of,
+                ),
             )
         )
     return out
+
+
+def _forecast_id(
+    pair: Pair, scenario: str | None, as_of: datetime, cfg: ShortageConfig, input_version: str
+) -> str:
+    blob = f"{pair[0]}|{pair[1]}|{scenario}|{as_of.isoformat()}|{cfg.version}|{input_version}"
+    return "SHF-" + hashlib.sha256(blob.encode()).hexdigest()[:20]
 
 
 def scenario_impact(

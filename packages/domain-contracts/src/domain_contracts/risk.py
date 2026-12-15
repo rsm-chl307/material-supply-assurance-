@@ -11,7 +11,7 @@ from typing import Self
 
 from pydantic import AwareDatetime, Field, model_validator
 
-from domain_contracts.base import EntityId, Record
+from domain_contracts.base import ContractModel, EntityId, Record
 from domain_contracts.logistics import EtaStage
 
 
@@ -54,14 +54,35 @@ class RecommendationStatus(StrEnum):
     WITHDRAWN = "WITHDRAWN"
 
 
+class RecommendationTarget(ContractModel):
+    """What a recommendation is about (traceability, P8-WP1)."""
+
+    plant_id: EntityId
+    material_id: EntityId
+    supplier_id: EntityId | None = None
+    po_line_id: EntityId | None = None
+    shipment_line_id: EntityId | None = None
+    receipt_line_id: EntityId | None = None
+
+
 class ActionRecommendation(Record):
-    """Advisory only. The product never executes procurement or supplier changes itself."""
+    """Advisory only. The product never executes procurement or supplier changes itself.
+
+    ``evidence_ids`` reference the records the rule used (e.g. ShortageForecast.forecast_id,
+    EtaPrediction.prediction_id); ``rule_id`` / ``rule_version`` identify the deterministic rule.
+    """
 
     recommendation_id: EntityId
     action_type: ActionType
     status: RecommendationStatus
     rationale: str = Field(min_length=1)
     risk_event_id: EntityId | None = None
+    target: RecommendationTarget | None = None
+    priority: int | None = Field(default=None, ge=1)  # 1 = most urgent
+    rule_id: str | None = Field(default=None, min_length=1)
+    rule_version: str | None = Field(default=None, min_length=1)
+    evidence_ids: tuple[EntityId, ...] = ()
+    created_at: AwareDatetime | None = None
     requires_human_approval: bool
     decided_by: str | None = Field(default=None, min_length=1)
     decided_at: AwareDatetime | None = None

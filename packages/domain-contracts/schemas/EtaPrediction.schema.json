@@ -1,5 +1,5 @@
 {
-  "$comment": "domain-contracts schema_version 0.3.0; generated",
+  "$comment": "domain-contracts schema_version 0.4.0; generated",
   "$defs": {
     "BorrowingLevel": {
       "description": "Hierarchical data borrowing level that produced the estimate (\u00a76.3).",
@@ -358,7 +358,7 @@
       "title": "Required Date"
     },
     "schema_version": {
-      "default": "0.3.0",
+      "default": "0.4.0",
       "title": "Schema Version",
       "type": "string"
     },

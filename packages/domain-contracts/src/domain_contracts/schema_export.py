@@ -33,6 +33,7 @@ from domain_contracts.receiving import (
     ReceiptLine,
 )
 from domain_contracts.risk import ActionRecommendation, RiskEvent
+from domain_contracts.shortage import ShortageForecast
 from domain_contracts.spec import (
     ComplianceCheck,
     ComplianceVerdict,
@@ -60,6 +61,7 @@ RECORD_MODELS: tuple[type[BaseModel], ...] = (
     InventorySnapshot,
     DemandRequirement,
     EtaPrediction,
+    ShortageForecast,
     RiskEvent,
     ActionRecommendation,
     SpecRequirement,

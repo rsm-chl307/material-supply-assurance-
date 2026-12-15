@@ -45,7 +45,7 @@ uv run pytest && uv run ruff check . && uv run mypy src tests
 
 ## Boundaries and limitations
 
-- `ShortageForecast` is this module's own output model. A shared contract in `packages/` will be defined when P8 Action Recommendation consumes it (AGENTS.md §12.2).
+- Output records are the shared contract `domain_contracts.shortage.ShortageForecast` (schema 0.4.0), consumed by P8 Action Recommendation (AGENTS.md §12.2).
 - Supply lines are sampled independently. Shared drivers (port disruption, holidays) are not modelled, so joint delays may be understated.
 - Pending inspection quantity is assumed fully accepted.
 - No inter-plant transfers and no substitutes.

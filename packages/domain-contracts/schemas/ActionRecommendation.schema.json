@@ -1,5 +1,5 @@
 {
-  "$comment": "domain-contracts schema_version 0.3.0; generated",
+  "$comment": "domain-contracts schema_version 0.4.0; generated",
   "$defs": {
     "ActionType": {
       "enum": [
@@ -165,13 +165,112 @@
       ],
       "title": "RecommendationStatus",
       "type": "string"
+    },
+    "RecommendationTarget": {
+      "additionalProperties": false,
+      "description": "What a recommendation is about (traceability, P8-WP1).",
+      "properties": {
+        "material_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Material Id",
+          "type": "string"
+        },
+        "plant_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Plant Id",
+          "type": "string"
+        },
+        "po_line_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Po Line Id"
+        },
+        "receipt_line_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Receipt Line Id"
+        },
+        "shipment_line_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shipment Line Id"
+        },
+        "supplier_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Supplier Id"
+        }
+      },
+      "required": [
+        "plant_id",
+        "material_id"
+      ],
+      "title": "RecommendationTarget",
+      "type": "object"
     }
   },
   "additionalProperties": false,
-  "description": "Advisory only. The product never executes procurement or supplier changes itself.",
+  "description": "Advisory only. The product never executes procurement or supplier changes itself.\n\n``evidence_ids`` reference the records the rule used (e.g. ShortageForecast.forecast_id,\nEtaPrediction.prediction_id); ``rule_id`` / ``rule_version`` identify the deterministic rule.",
   "properties": {
     "action_type": {
       "$ref": "#/$defs/ActionType"
+    },
+    "created_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Created At"
     },
     "decided_at": {
       "anyOf": [
@@ -212,6 +311,30 @@
       "default": null,
       "title": "Decision Reason"
     },
+    "evidence_ids": {
+      "default": [],
+      "items": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+        "type": "string"
+      },
+      "title": "Evidence Ids",
+      "type": "array"
+    },
+    "priority": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Priority"
+    },
     "provenance": {
       "$ref": "#/$defs/Provenance"
     },
@@ -246,13 +369,50 @@
       "default": null,
       "title": "Risk Event Id"
     },
+    "rule_id": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rule Id"
+    },
+    "rule_version": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rule Version"
+    },
     "schema_version": {
-      "default": "0.3.0",
+      "default": "0.4.0",
       "title": "Schema Version",
       "type": "string"
     },
     "status": {
       "$ref": "#/$defs/RecommendationStatus"
+    },
+    "target": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RecommendationTarget"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "required": [

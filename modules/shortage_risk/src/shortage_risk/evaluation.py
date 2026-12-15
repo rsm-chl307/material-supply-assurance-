@@ -22,11 +22,12 @@ from typing import Any
 import numpy as np
 
 from domain_contracts.prediction import EtaPrediction
+from domain_contracts.shortage import ShortageForecast
 from shortage_risk import __version__
 from shortage_risk.demand import build_demand
 from shortage_risk.inputs import Inputs, load_dataset
 from shortage_risk.positions import Pair, SupplyState, build_positions
-from shortage_risk.simulation import ShortageConfig, ShortageForecast, band, simulate, usable
+from shortage_risk.simulation import ShortageConfig, band, simulate, usable
 
 
 @dataclass(slots=True)

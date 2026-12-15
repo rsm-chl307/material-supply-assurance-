@@ -15,6 +15,7 @@ from domain_contracts.prediction import (
     PredictionTarget,
 )
 from domain_contracts.provenance import DataOrigin
+from domain_contracts.shortage import ShortageForecast
 from shortage_risk.cli import main
 from shortage_risk.demand import DemandPlan
 from shortage_risk.evaluation import evaluate, metrics, render_markdown
@@ -22,7 +23,6 @@ from shortage_risk.inputs import Inputs
 from shortage_risk.positions import Position, SupplyLine, SupplyState
 from shortage_risk.simulation import (
     ShortageConfig,
-    ShortageForecast,
     band,
     sample_days,
     scenario_impact,
@@ -67,7 +67,7 @@ def run(
 ) -> ShortageForecast:
     as_of = as_of or template.predicted_at
     cfg = cfg or ShortageConfig(horizon_days=30, simulations=1000)
-    positions = {PAIR: Position(*PAIR, "PC", available=Decimal(stock))}
+    positions = {PAIR: Position(*PAIR, "PCS", available=Decimal(stock))}
     lines, preds = [], dict(extra or {})
     for i, (qty, day, spread) in enumerate(supply):
         lines.append(SupplyLine(f"L{i}", SupplyState.IN_TRANSIT, *PAIR, Decimal(qty), as_of.date()))
@@ -260,6 +260,6 @@ class TestEndToEnd:
         rows = [
             ShortageForecast.model_validate(json.loads(x)) for x in out.read_text().splitlines()
         ]
-        assert rows and all(r.data_origin is DataOrigin.SYNTHETIC for r in rows)
+        assert rows and all(r.provenance.data_origin is DataOrigin.SYNTHETIC for r in rows)
         assert all(r.horizon_end > date(2000, 1, 1) for r in rows)
         assert main(args) == 1  # refuses to overwrite

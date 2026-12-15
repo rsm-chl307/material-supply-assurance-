@@ -155,6 +155,13 @@ A task is parallel-safe only if all of the following hold:
 - it depends on no unfinished change made by another task, especially a contract change;
 - it needs no gated action.
 
+**Only planned work is delegated.** Every delegated task must trace to an approved source:
+- a work package in `docs/planning/DEVELOPMENT_PLAN.md`;
+- a CONFIRMED decision;
+- an explicit Owner request.
+
+Cite that source in the proposal. Never invent or split off work just to keep subagents busy. Preparatory work counts only when a planned task needs it (e.g. an interface brief, or a shared contract that a planned consumer requires).
+
 **2. Discuss before delegating.** Present the proposed split to the Owner. For each task, state:
 - scope (directories), inputs and acceptance criteria;
 - what stays sequential or blocked, and why;

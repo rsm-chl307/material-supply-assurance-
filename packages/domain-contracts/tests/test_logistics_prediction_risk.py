@@ -278,3 +278,30 @@ class TestTransitions:
         assert set(SHIPMENT_TRANSITIONS) == set(ShipmentStatus)
         assert set(RECOMMENDATION_TRANSITIONS) == set(RecommendationStatus)
         assert set(RISK_EVENT_TRANSITIONS) == set(RiskEventStatus)
+
+
+def test_recommendation_traceability_fields() -> None:
+    from domain_contracts.risk import (
+        ActionRecommendation,
+        ActionType,
+        RecommendationStatus,
+        RecommendationTarget,
+    )
+
+    rec = ActionRecommendation(
+        recommendation_id="REC-1",
+        action_type=ActionType.CHANGE_IQC_PRIORITY,
+        status=RecommendationStatus.DRAFT,
+        rationale="receipt pending while shortage risk high",
+        requires_human_approval=False,
+        target=RecommendationTarget(plant_id="P01", material_id="MAT-1", receipt_line_id="RL-1"),
+        priority=1,
+        rule_id="IQC_PRIORITY",
+        rule_version="0.1.0",
+        evidence_ids=("SHF-abc",),
+        created_at=T0,
+        provenance=synthetic(),
+    )
+    assert ActionRecommendation.model_validate_json(rec.model_dump_json()) == rec
+    with pytest.raises(ValidationError):
+        ActionRecommendation(**(rec.model_dump() | {"priority": 0}))
