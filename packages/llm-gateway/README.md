@@ -1,0 +1,41 @@
+# llm-gateway (`msa-llm-gateway`)
+
+The **single choke point** for every paid LLM or embedding call (V10 application-level spend guard; P1-WP5 of `docs/planning/DEVELOPMENT_PLAN.md`).
+
+> **Status (2026-12-15): offline only.** No provider SDK is installed and no real API call is possible. A concrete OpenAI Responses API client is added only with the Owner-authorized V7 access test.
+
+## What it enforces (in order, before any provider call)
+
+1. **Kill switch** — manual DB flag, `MSA_LLM_KILL_SWITCH` environment override, or auto-trip on provider billing errors. If the switch cannot be read, it counts as **active** (fail-closed).
+2. **Known model** — only models in the versioned price table (`config/price_table.toml`) are allowed.
+3. **Request rules** — text models require `max_output_tokens` ≤ the budget cap and model limit; embedding requests must not set it; input above the model limit is rejected; long-context (> 272K input) is rejected unless the budget allows it.
+4. **Preflight estimate** — conservative local token estimate × safety factor; output reserved at `max_output_tokens`; × reservation safety multiplier. Cached-input discounts are never assumed in advance.
+5. **Atomic reservation** — global lifetime, global daily, per-user daily, per-agent daily and per-request caps are checked and the reservation inserted in one transaction.
+
+After the call: settle the actual cost from response `usage`; on timeout/unknown outcome keep the **full** reservation; on billing errors release, trip the kill switch and never retry; on rate limits release and retry with a new reservation (honouring `Retry-After`). Ledger events are append-only.
+
+## Configuration
+
+| File | Content |
+|---|---|
+| `config/price_table.toml` | Official list prices (USD / 1M tokens) for `gpt-6-luna` and `text-embedding-3-small`, source URL, check date 2026-12-15. Re-verify before any paid run. |
+| `config/budget.example.toml` | Example caps. **Values are proposals pending Owner decision D5** (whether embeddings share the US$5 ceiling; proposed global cap US$4.50). |
+
+## Limitations
+
+- The SQLite ledger is the offline reference implementation; the production ledger (PostgreSQL) is not implemented.
+- The token estimator is a conservative heuristic, not the model tokenizer.
+- Possible regional-processing price uplift is not in the price table (UNVERIFIED); provider-side hard limits remain the final backstop.
+- "Deterministic endpoints keep working when the switch is on" can only be tested once the backend exists (P9); here it is guaranteed structurally (no other package depends on this one).
+
+## Commands (verified 2026-12-15)
+
+```bash
+cd packages/llm-gateway
+uv sync
+uv run pytest
+uv run ruff check . && uv run ruff format --check .
+uv run mypy src tests
+```
+
+The repository-wide rule "only this package may import a provider SDK" is checked by `scripts/check_llm_imports.py`.

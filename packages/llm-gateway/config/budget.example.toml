@@ -1,0 +1,12 @@
+# Example app-level budget. Amounts in USD. Values are PROPOSALS pending Owner decision
+# (DEVELOPMENT_PLAN.md §3 D5: whether embeddings share the US$5 ceiling; proposed global cap 4.50).
+global_lifetime_usd = "4.50"
+global_daily_usd = "1.00"
+per_user_daily_usd = "0.20"
+per_agent_daily_usd = "0.50"
+per_request_max_usd = "0.05"
+max_output_tokens_cap = 25000
+reservation_safety_multiplier = "1.25"
+input_token_safety_factor = "1.15"
+allow_long_context = false
+max_attempts = 3
