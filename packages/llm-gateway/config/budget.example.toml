@@ -1,5 +1,6 @@
-# Example app-level budget. Amounts in USD. Values are PROPOSALS pending Owner decision
-# (DEVELOPMENT_PLAN.md §3 D5: whether embeddings share the US$5 ceiling; proposed global cap 4.50).
+# Example app-level budget. Amounts in USD.
+# ADR-023 (D5, CONFIRMED 2026-12-15): LLM and embedding calls share ONE US$5 ceiling;
+# the application cap is 4.50, leaving a margin below the ceiling. Sub-caps remain proposals.
 global_lifetime_usd = "4.50"
 global_daily_usd = "1.00"
 per_user_daily_usd = "0.20"

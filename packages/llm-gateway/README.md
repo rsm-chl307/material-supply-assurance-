@@ -19,7 +19,7 @@ After the call: settle the actual cost from response `usage`; on timeout/unknown
 | File | Content |
 |---|---|
 | `config/price_table.toml` | Official list prices (USD / 1M tokens) for `gpt-6-luna` and `text-embedding-3-small`, source URL, check date 2026-12-15. Re-verify before any paid run. |
-| `config/budget.example.toml` | Example caps. **Values are proposals pending Owner decision D5** (whether embeddings share the US$5 ceiling; proposed global cap US$4.50). |
+| `config/budget.example.toml` | Example caps. **ADR-023 (D5):** LLM and embedding calls share one US$5 ceiling; application global cap US$4.50. Daily / per-user / per-agent / per-request sub-caps are proposals. |
 
 ## Limitations
 

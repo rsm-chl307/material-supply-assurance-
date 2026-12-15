@@ -94,10 +94,10 @@ P0 Decisions ─┐
 |---|---|---|---|
 | D1 | Python version and per-component tooling | Python 3.12; `uv` per component (`pyproject.toml` + lockfile); `pytest`, `ruff`, `mypy` (or `pyright`) | P1-WP1 |
 | D2 | Contract technology | Pydantic v2 models as source of truth, exported JSON Schema for non-Python consumers | P1-WP3 |
-| D3 | FastAPI confirmation (Stage 0 C6) | Confirm as backend framework | P1-WP2 backend skeleton |
-| D4 | Location of LangGraph orchestration and ML code | `apps/backend` for API + orchestration entry; agent graphs under `modules/<module>/agents`; shared ML utilities as `packages/` only when shared | P1 layout, P8 |
-| D5 | US$5 scope: includes embeddings? (C8) | Yes — single LLM+embedding budget, app cap US$4.50 | P1-WP5 config defaults |
-| D6 | `tmp/` committed or ignored | Commit reports requested by Owner; ignore scratch | Housekeeping |
+| D3 | FastAPI confirmation (Stage 0 C6) | Confirm as backend framework — **CONFIRMED (ADR-023)** | P1-WP2 backend skeleton |
+| D4 | Location of LangGraph orchestration and ML code | `apps/backend` for API + orchestration entry; agent graphs under `modules/<module>/agents`; shared ML utilities as `packages/` only when shared — **CONFIRMED (ADR-023)** | P1 layout, P8 |
+| D5 | US$5 scope: includes embeddings? (C8) | Yes — single LLM+embedding budget, app cap US$4.50 — **CONFIRMED (ADR-023)** | P1-WP5 config defaults |
+| D6 | `tmp/` committed or ignored | Commit reports requested by Owner; ignore scratch — **CONFIRMED (ADR-023)** | Housekeeping |
 | D7 | CI provider | GitHub Actions, offline tests only; no secrets in CI initially | P1-WP2 |
 
 P1 can start with D1, D2, D7 decided; others can follow.
@@ -237,6 +237,8 @@ Each run records purpose, environment, versions, command, data, result, token us
 | 2026-12-15 | ADR-020 / ADR-021 / ADR-022 | CONFIRMED by Owner | optimistic bound; four-eyes off in demo profile (self-approval annotated in audit); process rules incl. `docs/development/` stage docs |
 | 2026-12-15 | Stage documentation | DONE | `docs/development/` 00–04 + index (AGENTS.md §10.2) |
 | 2026-12-15 | P3-WP2 Document parsing | DONE (subagent, verified) | `spec_compliance.parsing`, `msa-spec parse`; spec_compliance 289 tests; end-to-end with generator pending (CA-009) |
+| 2026-12-15 | D3–D6 | CONFIRMED by Owner → ADR-023 | FastAPI; orchestration layout; US$5 covers embeddings (cap 4.50); `tmp/` scratch ignored |
+| 2026-12-15 | Local env authorizations | CONFIRMED → ADR-024 | PostgreSQL + pgvector local, BGE-M3 download, API key file outside repo, public logistics data evaluation |
 
 ## 7. Immediate next step
 
