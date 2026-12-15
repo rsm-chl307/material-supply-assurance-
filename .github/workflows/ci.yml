@@ -40,6 +40,7 @@ jobs:
           - modules/spec_compliance
           - modules/action_recommendation
           - apps/backend
+          - services/logistics-collector
     defaults:
       run:
         working-directory: ${{ matrix.component }}

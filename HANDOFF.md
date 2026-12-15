@@ -8,7 +8,7 @@ It only describes **current state and next work**. Details live in the linked fi
 |---|---|
 | Last updated | 2026-12-15 |
 | Last verified commit | the commit that last changed this file: `git log -1 --format=%h -- HANDOFF.md` (branch `dev/foundation`) |
-| Verified test counts at that commit | domain-contracts 110 · llm-gateway 41 · synthetic-data 113 · eta_prediction 28 · shortage_risk 29 · spec_compliance 296 · action_recommendation 40 · backend 58 + 1 skipped (opt-in local-DB test) (0 failed) |
+| Verified test counts at that commit | domain-contracts 110 · llm-gateway 41 · synthetic-data 113 · eta_prediction 28 · shortage_risk 29 · spec_compliance 296 · action_recommendation 40 · backend 58 + 1 skipped (opt-in local-DB test) · logistics-collector 62 (0 failed) |
 
 ## 1. Before you change anything: verify the state
 
@@ -64,32 +64,22 @@ No uncommitted in-flight work as of the last verified commit.
 | Resource | Details |
 |---|---|
 | PostgreSQL 17 + pgvector 0.8.0 | localhost only; database `msa_dev`. Connection is `MSA_DATABASE_URL` in the secrets file. If needed, start with `pg_ctlcluster 17 main start`. |
-| BGE-M3 model | `data/models/bge-m3/` (revision pinned in `docs/data/README.md`) |
+| BGE-M3 model | `data/models/bge-m3/` (revision pinned in `docs/data/README.md`). PyTorch CPU installation authorized (ADR-025). Measured on CPU: about 5.9 chunks/s, about 2 GB peak RSS. |
 | Public logistics samples | `data/public/logistics_samples/` |
 
 ## 5. Task cards (next authorized work, in recommended order)
 
 Each card is a complete brief. Before starting, read the files it names plus AGENTS.md.
 
-### T2: Profile the MPB 99641 history (real public data layer, analysis only)
+### T2b: Calibrate generator parameters from the MPB profile (P2-WP4 extension)
 
-- **Source:** ADR-024(d); `docs/research/logistics/PUBLIC_DATA_SOURCE_EVALUATION.md` §4–5.
-- **Input:** `data/public/mpb_99641/raw/*.csv|*.ods`.
-  - The CSVs are Big5 (decode as `cp950`) and their cells are padded with spaces.
-  - 2020 files are ODS and need an ODS reader (e.g. `odfpy` via pandas, MIT / Apache — check the licence).
-- **Do:**
-  - a reproducible profiling script plus a report covering:
-    - calls per month by ship type;
-    - fill rates;
-    - IMO coverage;
-    - port-stay (in → out) distributions by ship type;
-    - origin-port mix for cargo ship types;
-    - visible disruptions (Lunar New Year, 2021–2022);
-  - store the report in `docs/research/logistics/`, labelled REAL_OBSERVED (vessel level).
-- **Do not:**
-  - link vessels to shipments;
-  - build a collector or define the logistics-contracts schema (gated).
-- **Placement:** propose where the reusable parser lives (planned: `services/logistics-collector` MPB provider, P5-WP2) before you create a new component.
+- **Source:** `docs/research/logistics/MPB_99641_PROFILE.md` §10.
+- **Do:** move only the supported parameters from ASSUMPTION to PUBLIC_PROXY, citing the profile:
+  - port-disruption length;
+  - Lunar New Year seasonality;
+  - vessel port stay, if modelled.
+- **Do not:** use the profile for transit, customs, inland or IQC / QA parameters.
+- **Before starting:** wait for the Owner's decision on the low-volume months.
 
 ### T3: Retrieval baseline (P3-WP3, offline)
 
@@ -113,6 +103,7 @@ Each card is a complete brief. Before starting, read the files it names plus AGE
 
 ### Done since the last handover update
 
+- **T2** MPB 99641 reader + profile: `services/logistics-collector`, report `docs/research/logistics/MPB_99641_PROFILE.md` (CA-013).
 - **T4** backend skeleton: `apps/backend`, in CI (CA-014).
 - **T1** end-to-end spec-compliance benchmark: `docs/validation/SPEC_COMPLIANCE_BENCHMARK_SYNTHETIC.md`; 0 false PASS. The incomplete-SPEC cap must also be enforced by the backend approval workflow (P8-WP2).
 

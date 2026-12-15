@@ -97,7 +97,7 @@
 | CA-008P | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 平行前置：契約 0.4.0（ShortageForecast 共用化、建議可追溯欄位）＋文件格式規範 | Completed | `2356dbf` |
 | CA-009 | 2026-12-15 | Subagent（Claude Opus 5.5）＋主 agent | 合成 COA／規格文件產生器（ADR-006、P4-WP2）＋交接文件、99641 下載 | Completed | 見 git log |
 | CA-012 | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 規格合規端到端基準測試（T1） | Completed | 見 git log |
-| CA-013 | 2026-12-15 | Subagent（Claude Opus 5.5） | 99641 歷史資料分析＋logistics-collector（T2） | In Progress | — |
+| CA-013 | 2026-12-15 | Subagent（Claude Opus 5.5） | 99641 歷史資料分析＋logistics-collector（T2） | Completed | 見 git log |
 | CA-014 | 2026-12-15 | Subagent（Claude Opus 5.5） | FastAPI 後端骨架（T4） | Completed | 見 git log |
 | CA-010 | 2026-12-15 | Subagent（Claude Opus 5.5） | 數位 PDF／Excel 解析與結構化切塊（P3-WP2） | Completed | 見 git log |
 | CA-008Q | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 四眼原則 demo 關閉＋docs/development 階段文件 | Completed | 見 git log |
@@ -131,6 +131,17 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-013 — 99641 歷史資料讀取與分析（T2，P5-WP2 部分）【由 subagent 執行】
+
+- 日期：2026-12-15；執行者：Subagent（Claude Opus 5.5）；主 agent 驗證與整合
+- 依據：ADR-024(d)、ADR-025；Owner 核准下載 99641 與建立 `services/logistics-collector`
+- 完成：MPB reader（CSV／ODS、Big5／UTF-8-BOM、依內容判斷格式）、內部模型 `MpbPortCall`（非共用契約）、CLI `msa-logistics profile-mpb`、報告 `docs/research/logistics/MPB_99641_PROFILE.md`（REAL_OBSERVED，船舶層級）
+- 主 agent 驗證：範圍僅該元件與報告；無網路相關 import；加入 `scripts/check_all.sh` 與 CI 後在乾淨 worktree 全數通過（logistics-collector 62 passed）；重跑 CLI，報告與提交版本位元組完全相同
+- 結果：81 檔、255,905 列、254,882 次不重複靠港；貨櫃船停港 P50 12.1 h／P90 27.6 h；2021-Q4 高峰 15.3 h；農曆年 7/7 年到港量下降
+- 限制：26 個月檔筆數明顯偏低（疑似發布範圍改變，原因不明，待 Owner 決定）；無海運時間、無到港港口欄位、無貨物關聯
+- 另：BGE-M3＋PyTorch CPU 實測（scratchpad 臨時環境，不進 repo）：1024 維、約 5.9 chunks/s、峰值記憶體約 2 GB、中文查詢可找到英文規格段落
+- Commit：見任務索引
 
 ### CA-014 — FastAPI 後端骨架（T4）【由 subagent 執行】
 

@@ -122,6 +122,7 @@ CREATE TABLE retrieval.eval_run (
 | One embedding table per model version | pgvector columns have a fixed dimension. Insert-only tables keep every benchmark reproducible, and comparing BGE-M3 with OpenAI small needs both side by side. |
 | `simple` text-search configuration | Documents are English and queries may be Traditional Chinese. Language-specific stemming is not assumed; BM25 in Python is the measured baseline. |
 | HNSW, cosine | A good default for under ~100k chunks. The standard synthetic set is about 4–5k chunks, roughly 20 MB of vectors. |
+| CPU embedding | Measured 2026-12-15: BGE-M3 on CPU embeds about 5.9 chunks/s with about 2 GB peak RSS, so a full standard set takes about 15 minutes. Embedding is incremental: chunks already embedded are skipped. |
 | Store paths and hashes, not file contents | The files stay in `data/` (git-ignored). The database holds evidence locations and text chunks only. |
 | `data_origin` on every document | Keeps SYNTHETIC and real documents apart. Whether real data gets a separate database is persistence decision 3. |
 

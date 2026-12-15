@@ -245,6 +245,7 @@ Each run records purpose, environment, versions, command, data, result, token us
 | 2026-12-15 | MPB 99641 history | DOWNLOADED (Owner approved) | 81 monthly files, 62 MB, `data/public/mpb_99641/manifest.json` |
 | 2026-12-15 | P4-WP4 (synthetic part) End-to-end benchmark | DONE (SYNTHETIC) | `docs/validation/SPEC_COMPLIANCE_BENCHMARK_SYNTHETIC.md`: 0 false PASS; incomplete-SPEC cap added |
 | 2026-12-15 | Backend skeleton (ADR-023) | DONE (subagent, verified) | `apps/backend` FastAPI; in CI; persistence PROPOSAL awaiting Owner |
+| 2026-12-15 | P5-WP2 (part) MPB reader + profile | DONE (subagent, verified) | `services/logistics-collector`; `docs/research/logistics/MPB_99641_PROFILE.md` (REAL_OBSERVED, vessel level); shared contract still gated |
 
 ## 7. Immediate next step
 
