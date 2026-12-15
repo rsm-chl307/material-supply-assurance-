@@ -93,7 +93,7 @@
 | CA-006 | 2026-12-15 | Claude Code／Claude Opus 5.5 | P5-WP5～7 ETA Baseline／Monte Carlo／評估 | Completed（SYNTHETIC） | `18618b7` |
 | CA-007 | 2026-12-15 | Claude Code／Claude Opus 5.5 | P6 Shortage Risk | Completed（SYNTHETIC） | `265461d` |
 | CA-007b | 2026-12-15 | Claude Code／Claude Opus 5.5 | 缺料樂觀上界（Owner 決策） | Completed（SYNTHETIC） | `c25e169` |
-| CA-008A | 2026-12-15 | Claude Code／Claude Opus 5.5 | Spec Compliance 契約＋規則引擎＋審核流程 | Completed | 本次 commit |
+| CA-008A | 2026-12-15 | Claude Code／Claude Opus 5.5 | Spec Compliance 契約＋規則引擎＋審核流程 | Completed | `32da608` |
 
 狀態請使用：`Not Started` / `In Progress` / `Completed` / `Partially Completed` / `Blocked` / `Failed`。
 
@@ -151,7 +151,7 @@
   - 4 種植入缺陷都被測試抓到。
 - **未完成項目／限制：** 文件解析（Part B）；檢索與 LLM 擷取需要授權；持久化屬於 backend（D3）。
 - **風險與待 Owner 決策：** 四眼原則預設開啟；單人 demo 可以關閉，但需要你同意。
-- **Commit：** 見任務索引
+- **Commit：** `32da608`
 - **最終狀態：** Completed
 
 ### CA-007b — 缺料樂觀上界
