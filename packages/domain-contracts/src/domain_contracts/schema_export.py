@@ -33,6 +33,14 @@ from domain_contracts.receiving import (
     ReceiptLine,
 )
 from domain_contracts.risk import ActionRecommendation, RiskEvent
+from domain_contracts.spec import (
+    ComplianceCheck,
+    ComplianceVerdict,
+    ExceptionClause,
+    RequirementAudit,
+    SpecMeasurement,
+    SpecRequirement,
+)
 
 RECORD_MODELS: tuple[type[BaseModel], ...] = (
     Supplier,
@@ -54,6 +62,12 @@ RECORD_MODELS: tuple[type[BaseModel], ...] = (
     EtaPrediction,
     RiskEvent,
     ActionRecommendation,
+    SpecRequirement,
+    ExceptionClause,
+    SpecMeasurement,
+    ComplianceCheck,
+    ComplianceVerdict,
+    RequirementAudit,
 )
 
 

@@ -8,6 +8,7 @@ from enum import StrEnum
 from domain_contracts.logistics import ShipmentStatus
 from domain_contracts.master import SpecVersionStatus
 from domain_contracts.risk import RecommendationStatus, RiskEventStatus
+from domain_contracts.spec import RequirementStatus
 
 
 class InvalidTransitionError(ValueError):
@@ -43,6 +44,15 @@ SPEC_VERSION_TRANSITIONS: Mapping[SpecVersionStatus, frozenset[SpecVersionStatus
     _V.DRAFT: frozenset({_V.APPROVED}),
     _V.APPROVED: frozenset({_V.RETIRED}),
     _V.RETIRED: frozenset(),
+}
+
+_Q = RequirementStatus
+REQUIREMENT_TRANSITIONS: Mapping[RequirementStatus, frozenset[RequirementStatus]] = {
+    _Q.DRAFT: frozenset({_Q.REVIEWED, _Q.REJECTED}),
+    _Q.REVIEWED: frozenset({_Q.APPROVED, _Q.DRAFT, _Q.REJECTED}),
+    _Q.APPROVED: frozenset({_Q.RETIRED}),
+    _Q.REJECTED: frozenset(),
+    _Q.RETIRED: frozenset(),
 }
 
 _E = RiskEventStatus

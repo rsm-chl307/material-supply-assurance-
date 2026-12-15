@@ -18,6 +18,7 @@
 > - Stage 3A 的物流資料來源（XML／99641／Collector）因授權閘門 **Blocked**。ETA Baseline 與 Monte Carlo 已先在合成資料上完成，Collector 授權後只需替換輸入 adapter。
 > - Stage 4 的 Shortage Risk Engine 只依賴 ETA 與合成資料，因此提前於 Event Intelligence 完成。
 > - 新增 Stage 2 項目「LLM 支出防護」（`packages/llm-gateway`，CA-004），對應 AGENTS.md §7 的 app-level quota／kill switch。
+> - 自 CA-008 Part B 起改為平行開發（AGENTS.md §8.1）：主 agent 分析可平行的任務並與 Owner 討論，之後交給 subagents，由主 agent 整合驗證後 commit。
 
 ### Stage 0 — 產品與技術規劃
 - [x] 產品定位、核心問題與使用者確認（CA-001）
@@ -53,9 +54,9 @@
 - [ ] 建立材料與文件測試集
 - [ ] 實作 PDF／Excel Parsing
 - [ ] 評估 chunking 與 Hybrid Retrieval
-- [ ] 實作規格欄位擷取與單位正規化
-- [ ] 實作 Deterministic Rule Engine
-- [ ] 建立人工覆核、評估與 Audit Trail
+- [ ] 實作規格欄位擷取與單位正規化（單位正規化與數值解析已完成：CA-008A；從文件擷取欄位待 Part B）
+- [x] 實作 Deterministic Rule Engine（CA-008A）
+- [ ] 建立人工覆核、評估與 Audit Trail（條款審核流程與 Audit Trail 已完成：CA-008A；benchmark 評估待 Part B 及授權）
 
 ### Stage 4 — 供應事件與風險分析
 - [ ] 建立 Event Intelligence pipeline
@@ -91,6 +92,8 @@
 | CA-005 | 2026-12-15 | Claude Code／Claude Opus 5.5 | P2 合成資料產生器（ADR-019） | Completed | `e00116d` |
 | CA-006 | 2026-12-15 | Claude Code／Claude Opus 5.5 | P5-WP5～7 ETA Baseline／Monte Carlo／評估 | Completed（SYNTHETIC） | `18618b7` |
 | CA-007 | 2026-12-15 | Claude Code／Claude Opus 5.5 | P6 Shortage Risk | Completed（SYNTHETIC） | `265461d` |
+| CA-007b | 2026-12-15 | Claude Code／Claude Opus 5.5 | 缺料樂觀上界（Owner 決策） | Completed（SYNTHETIC） | `c25e169` |
+| CA-008A | 2026-12-15 | Claude Code／Claude Opus 5.5 | Spec Compliance 契約＋規則引擎＋審核流程 | Completed | 本次 commit |
 
 狀態請使用：`Not Started` / `In Progress` / `Completed` / `Partially Completed` / `Blocked` / `Failed`。
 
@@ -120,6 +123,46 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-008A — Spec Compliance：契約、單位正規化、規則引擎、審核流程
+
+- **日期／時間：** 2026-12-15
+- **Agent／Model：** Claude Code／Claude Opus 5.5（主 agent 執行；§8.1 平行規則從 Part B 開始實施）
+- **任務目標：** P3-WP1、P3-WP5、P4-WP1，完全離線。
+- **執行前 Git 狀態：** `dev/foundation` @ `6d8fc26`
+- **新增檔案：**
+  - `packages/domain-contracts/src/domain_contracts/spec.py`、`tests/test_spec.py`、6 個新 schema
+  - `modules/spec_compliance/**`
+- **修改檔案：**
+  - `domain_contracts/base.py`（0.3.0）、`transitions.py`、`schema_export.py`、所有 schema（版本號）
+  - CI、`check_all.sh`、README、`modules/README.md`、`DEVELOPMENT_PLAN.md`
+- **刪除檔案：** 無
+- **主要實作內容：**
+  - 規格條款契約：`value_kind`；typical 值不能成為限制。
+  - 例外條款、量測值與證據、檢核結果、判定、稽核紀錄。
+  - 單位正規化：Decimal 精確換算；不認得或大小寫有歧義的單位一律拒絕。
+  - 數值文字解析，以及區間式規則引擎。
+  - 審核流程：只有人可以改狀態；四眼原則；只能追加的 Audit Trail。
+  - 五種材料的參數目錄（ASSUMPTION）。
+- **測試／驗證命令：** `scripts/check_all.sh`；在 `rules.py` 植入 4 種缺陷，做 mutation 檢查。
+- **測試結果：** contracts 97、gateway 41、synthetic-data 70、eta 28、shortage 29、spec_compliance 170，全數 passed。
+  - A8 單位／邊界測試 100%。
+  - 2,000 個隨機案例中，「缺少關鍵資料卻判 PASS」為 0。
+  - 4 種植入缺陷都被測試抓到。
+- **未完成項目／限制：** 文件解析（Part B）；檢索與 LLM 擷取需要授權；持久化屬於 backend（D3）。
+- **風險與待 Owner 決策：** 四眼原則預設開啟；單人 demo 可以關閉，但需要你同意。
+- **Commit：** 見任務索引
+- **最終狀態：** Completed
+
+### CA-007b — 缺料樂觀上界
+
+- **日期／時間：** 2026-12-15
+- **主要實作內容：** 依 Owner 決策新增 `*_optimistic` 欄位，假設沒有 ETA 的供給會在 PO 需求日到貨。
+- **測試結果：** shortage_risk 29 passed。
+  - UNKNOWN 供給組：保守值 57.1%、樂觀值 30.2%、實際 32.5%（SYNTHETIC）。
+- **Commit：** `c25e169`
+- **最終狀態：** Completed
+
 
 ### CA-007 — P6 Shortage Risk
 
@@ -234,25 +277,18 @@
 
 ---
 
-## D. 下一個預定任務：CA-008 Spec Compliance 離線部分（P3／P4-WP1）
+## D. 下一個預定任務：CA-008 Part B 及平行任務（待與 Owner 討論切分）
 
-> 流程調整：原 D 節的 CA-001 Monorepo Foundation 已完成（見 CA-002），此處改為目前的下一個任務。
+> 流程調整：原 D 節的 CA-008 Part A 已完成（見上方紀錄）。依 AGENTS.md §8.1，開始前先與 Owner 討論平行切分。
 
-### 目標
-1. 規格需求／條款契約（value_kind；typical value 不作為規格限制）。
-2. 單位正規化與 Deterministic Rule Engine；缺少關鍵值 → UNKNOWN／NEEDS_REVIEW。
-3. 以合成文件做數位 PDF／Excel 解析（不使用 AGPL 套件）。
+### 候選平行任務
+1. 合成文件產生器：COA／規格 PDF 與 Excel，注入缺陷並附 ground truth（ADR-006）。
+2. 數位 PDF／Excel 解析與結構化切塊（P3-WP2，使用 pdfplumber／openpyxl，皆為 MIT）。
+3. 其他不受授權閘門影響、可與上兩項同時進行的任務（詳見討論）。
 
 ### 範圍限制
-- 不呼叫付費 LLM／Embedding API（V7／V8／V9 需授權）。
-- 不下載 BGE-M3 等本地模型（需授權）。
-- 不建立正式資料庫 Migration。
-
-### 完成驗收
-- [ ] 規則引擎單元測試涵蓋邊界值、缺值與單位錯誤
-- [ ] 解析器在合成文件上有可重現的評估
-- [ ] CI 與 check_all 已納入
-- [ ] 本紀錄已更新
+- 不呼叫付費 LLM／Embedding API；不下載模型；不做正式 DB Migration。
+- 共用檔案與 `packages/` 契約只由主 agent 修改。
 
 ## E. 每次 Agent 結束時的標準回報
 1. 實際完成與未完成項目。

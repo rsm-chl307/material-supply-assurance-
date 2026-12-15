@@ -1,10 +1,10 @@
 # modules/
 
-Product business capabilities (PROJECT_SCOPE.md §1.2). Sub-directories are created when each module's implementation is authorized. Status 2026-12-15: `eta_prediction` and `shortage_risk` implemented (offline, synthetic evaluation).
+Product business capabilities (PROJECT_SCOPE.md §1.2). Sub-directories are created when each module's implementation is authorized. Status 2026-12-15: `eta_prediction`, `shortage_risk` and `spec_compliance` (rule engine part) implemented (offline, synthetic evaluation).
 
 | Module | Path | Scope reference |
 |---|---|---|
-| Spec Compliance | `modules/spec_compliance/` | PROJECT_SCOPE.md §5 |
+| Spec Compliance | `modules/spec_compliance/` — **rule engine implemented** | PROJECT_SCOPE.md §5 |
 | ETA Prediction | `modules/eta_prediction/` — **implemented** | §6 |
 | Event Intelligence | `modules/event_intelligence/` | §8 |
 | Shortage Risk | `modules/shortage_risk/` — **implemented** | §7 |

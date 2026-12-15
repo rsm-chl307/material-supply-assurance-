@@ -37,6 +37,7 @@ jobs:
           - packages/synthetic-data
           - modules/eta_prediction
           - modules/shortage_risk
+          - modules/spec_compliance
     defaults:
       run:
         working-directory: ${{ matrix.component }}
