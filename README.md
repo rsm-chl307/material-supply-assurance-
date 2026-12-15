@@ -33,6 +33,7 @@ Prototype product: N-type TOPCon glass-glass bifacial PV module. Material scope:
 | `docs/research/logistics/` | Logistics / AIS / ETA data research | [LOGISTICS_DATA_FEASIBILITY.md](docs/research/logistics/LOGISTICS_DATA_FEASIBILITY.md) |
 | `docs/validation/` | Validation evidence | [TECHNICAL_FEASIBILITY_REPORT.md](docs/validation/TECHNICAL_FEASIBILITY_REPORT.md) |
 | `docs/data/` | Dataset provenance records | Empty |
+| `docs/planning/` | Development plan, scope-control rules, commit cadence | [DEVELOPMENT_PLAN.md](docs/planning/DEVELOPMENT_PLAN.md) |
 | `tmp/` | Temporary reports requested by the Owner | — |
 
 ### Logistics Collector

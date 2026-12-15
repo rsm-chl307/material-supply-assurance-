@@ -1,0 +1,209 @@
+# Development Plan — Material Supply Assurance Platform
+
+- **Date:** 2026-12-15 · **Status:** PROPOSED (plan document; executing each phase still requires the gates listed below)
+- **Basis:** `PROJECT_SCOPE.md` §13 dependency sequence, `DECISION_LOG.md` (A1–A9, B1–B6, ADR-017), `OPEN_QUESTIONS.md`, Stage 1 evidence (`docs/validation/TECHNICAL_FEASIBILITY_REPORT.md`)
+- **Principle:** complete approved scope, built in dependency order, in small verified work packages. Nothing here authorizes paid calls, deployment, billing, bulk downloads or continuous collection.
+
+---
+
+## 1. Scope control (applies to every work package)
+
+### 1.1 Scope check before starting a work package (WP)
+
+A WP may start only when all are true:
+
+1. It traces to a specific `PROJECT_SCOPE.md` section (listed in the WP table).
+2. Its prerequisites (earlier WPs, Owner decisions, gates) are met.
+3. Its **In / Out** list is written in the WP's first commit or issue.
+4. It does not require a gated action (§1.4) that has not been explicitly authorized.
+
+### 1.2 Stop rules (scope drift)
+
+Stop and raise an Owner Decision Request instead of continuing when a change would:
+
+- add a capability not in `PROJECT_SCOPE.md` or listed in §14 out-of-scope (full MRP/ERP/WMS/TMS, probabilistic demand forecasting, autonomous procurement, optimization solver, OCR, public MCP, unbounded live LLM, AIS dependency);
+- alter a CONFIRMED decision, a metric definition (e.g. A9 P50–P90 width), or a quality gate number;
+- introduce a new external provider, paid service, framework or monorepo tool;
+- require real enterprise data, supplier contact, or a dataset with unclear licence;
+- move/rename existing directories (AGENTS.md §12.5).
+
+Change requests are logged as a new item in `OPEN_QUESTIONS.md` (never by editing a CONFIRMED row) and, once decided, as a new row in `DECISION_LOG.md` §E.
+
+### 1.3 Work-in-progress limits
+
+- One open WP at a time on the working branch; at most one parallel *offline* validation task.
+- A WP should be reviewable in one sitting (guide: ≤ ~400 changed lines of code excluding fixtures/docs). Split otherwise.
+- No "while I'm here" refactors outside the WP's In list.
+
+### 1.4 Gated actions (always require explicit, per-action Owner authorization)
+
+Paid API calls (any OpenAI call, embeddings included) · GCP/Cloudflare/Neon/Resend/Brevo account creation, billing or deployment · dataset downloads (even free ones like MPB 99641) · continuous/long-running collection (TIPC XML) · supplier or third-party contact · changing confirmed decisions.
+
+### 1.5 Definition of Done (per WP)
+
+- Acceptance criteria in the WP table met with evidence (commands + counts).
+- Unit tests for deterministic logic and edge cases; no network in unit tests; existing tests not weakened.
+- Provenance and versioning fields present where the WP produces data or predictions.
+- Docs updated (component README, registers if status changed).
+- `git diff` reviewed for secrets, data files and scope drift.
+- Completion report in the AGENTS.md §11 format (status, files, tests, evidence, cost, limitations, decisions, next step).
+
+### 1.6 Commit / push cadence (Owner request 2026-12-15)
+
+- Work on `dev/foundation` (later per-phase branches if the Owner prefers); never push directly to `main`; merging to `main` / PRs only with Owner approval.
+- Commit at each completed, verified step within a WP (tests green), and push after each commit. At minimum one push per WP completion and per working session.
+- Conventional commit messages (`feat:`, `fix:`, `test:`, `docs:`, `chore:`), referencing the WP ID (e.g. `feat(contracts): core entity models [P1-WP3]`).
+- Never commit secrets, `.env`, datasets, supplier PDFs or generated large artifacts.
+
+---
+
+## 2. Phase overview
+
+```
+P0 Decisions ─┐
+              ├─> P1 Foundation & contracts ─> P2 Synthetic data ─┬─> P3 Spec knowledge ─> P4 Spec Compliance slice
+              │                                                    ├─> P5 Inbound data & ETA baseline ─> P6 Availability & shortage
+              │                                                    │                                   └─> P7 Event Intelligence
+              │                                                    └──────────────────────────────────────> P8 Recommendations & Agents
+              └─ Validation track (gated): V10 guard (offline, P1) → V7 → V8 → V9 (P3) → V1–V6 (P9)
+                                                                                   P9 Hardening & demo (deployment gated)
+```
+
+| Phase | Scope ref | Goal | External/gated dependencies |
+|---|---|---|---|
+| P0 | — | Resolve decisions that block P1 design | Owner answers |
+| P1 | §13.1, §3, §4, §11.2, §12 | Tooling, CI, domain contracts, provenance, LLM spend guard (offline), test harness | None (offline) |
+| P2 | §3.4, B4 | Configurable synthetic data generator with ground truth | None (offline) |
+| P3 | §13.2, §5.1–5.2 | Material/spec foundation, document ingestion, RAG baseline | V7/V9 calls gated; public document use per B2 decisions |
+| P4 | §13.3, §5 | Spec Compliance vertical slice + benchmark | V8 calls gated |
+| P5 | §13.4, §6 | Logistics contracts, collector phase-1 providers, ETA stage baselines, Monte Carlo | MPB download / TIPC collection gated |
+| P6 | §13.5, §7, §4.2 | Receipt/IQC/QA availability, shortage simulation | None (offline) |
+| P7 | §13.6, §8 | Event extraction, evidence scoring, matching, scoped recalculation | LLM calls gated; event source licensing (Stage 0 C11) |
+| P8 | §13.7, §9, §10 | Rule-based recommendations, LangGraph Supervisor + specialists, internal MCP | LLM calls gated |
+| P9 | §13.8, §11 | Deployment, email, access control, replay/live quotas, monitoring, full CI/CD evaluation | V1–V6 tests and deployment gated |
+
+---
+
+## 3. P0 — Owner decisions that block P1 design
+
+| # | Decision | Proposal (not decided) | Blocks |
+|---|---|---|---|
+| D1 | Python version and per-component tooling | Python 3.12; `uv` per component (`pyproject.toml` + lockfile); `pytest`, `ruff`, `mypy` (or `pyright`) | P1-WP1 |
+| D2 | Contract technology | Pydantic v2 models as source of truth, exported JSON Schema for non-Python consumers | P1-WP3 |
+| D3 | FastAPI confirmation (Stage 0 C6) | Confirm as backend framework | P1-WP2 backend skeleton |
+| D4 | Location of LangGraph orchestration and ML code | `apps/backend` for API + orchestration entry; agent graphs under `modules/<module>/agents`; shared ML utilities as `packages/` only when shared | P1 layout, P8 |
+| D5 | US$5 scope: includes embeddings? (C8) | Yes — single LLM+embedding budget, app cap US$4.50 | P1-WP5 config defaults |
+| D6 | `tmp/` committed or ignored | Commit reports requested by Owner; ignore scratch | Housekeeping |
+| D7 | CI provider | GitHub Actions, offline tests only; no secrets in CI initially | P1-WP2 |
+
+P1 can start with D1, D2, D7 decided; others can follow.
+
+---
+
+## 4. Phase details
+
+Each WP lists **In** (what will be built) and **Out** (explicitly not in this WP). Acceptance criteria are the minimum evidence for Done.
+
+### P1 — Foundation & contracts (offline)
+
+| WP | In | Out | Acceptance criteria |
+|---|---|---|---|
+| P1-WP1 Tooling | `pyproject.toml` per component that has code; lint/format/type config; `Makefile` or documented commands | Root unified requirements; monorepo tool | `ruff`, type check and `pytest` run locally with recorded output |
+| P1-WP2 CI | GitHub Actions running lint + unit tests per component on push | Paid API tests; deployment; secrets | Green CI run on `dev/foundation`; workflow has no network-dependent tests |
+| P1-WP3 Core domain contracts | `packages/domain-contracts` (name TBD): Supplier, Material, Spec/Spec Version, Plant, PO/PO Line, Shipment/Shipment Line, Logistics Event ref, Goods Receipt, IQC, QA Release, Inventory Snapshot, Demand (Scope §4.2 fields), ETA Prediction, Risk Event, Recommendation; canonical IDs; units | DB migrations; API endpoints; business calculations | Schema validation tests incl. invalid units, duplicate keys, invalid state transitions, split shipment and partial receipt quantity reconciliation |
+| P1-WP4 Provenance & versioning | `data_origin`, `source_reference`, `generated_by`/version, observation time, field-level lineage for key fields (B4 Q7–Q8) | Calibrated confidence scores | Tests: every contract record requires provenance; lineage round-trips |
+| P1-WP5 LLM gateway spend guard (V10, offline) | Single gateway interface, versioned price table, preflight reservation, caps (global/day/user/agent/request), ledger, kill switch, fail-closed, error-code policy; **mock client only** | Any real OpenAI call; provider-side setup | The 11 mocked tests in TFR §5.2 V10 pass; a lint/test forbids direct `openai` imports outside the gateway |
+| P1-WP6 Test harness & glossary | Fixtures conventions, deterministic seed utilities, domain glossary (`docs/architecture/GLOSSARY.md`) | — | Harness used by WP3–WP5 tests |
+
+### P2 — Synthetic data generator (offline)
+
+| WP | In | Out | Acceptance criteria |
+|---|---|---|---|
+| P2-WP1 Generator core | Configurable volumes, seed, scenario config, assumption manifest, provenance stamping (`SYNTHETIC`) | Full ERP simulator | Same seed → byte-identical output; manifest records generator version and assumptions |
+| P2-WP2 Transaction chain | PO → Shipment Line (splits) → Receipt (partial) → IQC (fail/retest) → QA release (partial) → Available inventory | Demand forecasting model | Quantity reconciliation invariants hold; QA-rejected/unreleased qty never available |
+| P2-WP3 Exception scenarios + ground truth | Supplier delay, partial shipment, shipment delay, customs hold, port disruption, nonconformance, IQC failure, QA delay, shortage — each with ground-truth labels | Claims of real-world realism | Each scenario test verifies injected defect appears with correct label |
+| P2-WP4 Stage-duration assumptions | Per-stage distributions from Stage 1 evidence, labelled assumption/proxy (TFR §4) | Invented correlation coefficients | Each parameter has source or "assumption" label |
+
+### P3 — Material / specification foundation
+
+| WP | In | Out | Acceptance criteria |
+|---|---|---|---|
+| P3-WP1 Material & supplier master | Five materials, spec versions, applicability/exception clauses (data model + seed data) | Real supplier transaction links | Tests for version applicability |
+| P3-WP2 Document ingestion (digital PDF/Excel) | Layout-aware parsing, structure/table chunking, `value_kind` (min/max/range/nominal±tol/typical/bin) | OCR / scanned docs (ADR-005); committing supplier PDFs | Parser tests on synthetic documents; typical-only values never become limits |
+| P3-WP3 Retrieval baseline | BM25 + pgvector hybrid on local Postgres; embedding provider interface (OpenAI small / BGE-M3 local) | Reranker (A4); `text-embedding-3-large` unless gate fails | Offline tests with stub embeddings; V9 benchmark protocol + datasets ready |
+| P3-WP4 V9 benchmark run | **Gated:** OpenAI embedding calls (est. ≈ US$0.04) after V7 and V10 | — | Recall@k per agreed k, separate synthetic/public reports, cost recorded |
+| P3-WP5 Structured requirement approval | Draft → reviewed → approved requirement workflow with audit trail | Auto-approval by LLM | State-transition tests; human edit requires reason |
+
+### P4 — Spec Compliance vertical slice
+
+| WP | In | Out | Acceptance criteria |
+|---|---|---|---|
+| P4-WP1 Unit normalization & rule engine | Deterministic comparison, boundaries, missing-critical → UNKNOWN/NEEDS_REVIEW | LLM pass/fail | 100% unit/boundary tests (A8) |
+| P4-WP2 COA extraction | LLM extraction via gateway with strict schema (Responses API); synthetic COAs with injected defects (ADR-006) | Live calls without authorization | Mocked tests; gated V8 run (< US$0.02) |
+| P4-WP3 Evidence & explanation | Clause references, evidence citation, explanation drafts | — | Citation accuracy measured on benchmark |
+| P4-WP4 Benchmark & gates | Synthetic and public benchmark sets, A8 tiered gates reported separately | "Expert-reviewed" label without expert | Report per AGENTS.md §6 |
+
+### P5 — Inbound data & ETA baseline
+
+| WP | In | Out | Acceptance criteria |
+|---|---|---|---|
+| P5-WP1 Logistics contracts | `packages/logistics-contracts`: event schema, PLN/EST/ACT, provenance, idempotency key | Vessel→shipment inference | Contract tests; fixtures from synthetic + documented sample formats |
+| P5-WP2 Collector: MPB provider | Parser/normalizer for 99641 CSV using small hand-made fixtures | **Download** (gated) | Unit tests offline; after authorization, profiling spike report |
+| P5-WP3 Collector: TIPC XML provider | Parser/normalizer (Big5 XML), dedup across overlapping windows | **Continuous collection / scheduling** (gated) | Unit tests offline |
+| P5-WP4 Milestone import | Manual/CSV import of forwarder/supplier milestones with document-backed shipment↔vessel link | Carrier API, AIS | Validation tests incl. stale, duplicate, out-of-order events |
+| P5-WP5 Stage baselines | Per-stage rule/statistical baselines (TFR §4.2), hierarchical borrowing with recorded level, UNKNOWN when no basis | ML models | Tests per stage; borrowing level persisted |
+| P5-WP6 Monte Carlo ETA | Independent-stage simulation, P50/P80/P90 + P(on time), seed/config persisted, no resampling of completed stages | Correlation coefficients | Convergence and reproducibility tests |
+| P5-WP7 Evaluation harness | Grouped chronological split, MAE, P80 calibration, P50–P90 width; PA and AU separately | Accuracy claims from synthetic data | Evaluation report with dataset type labels |
+
+### P6 — Availability & shortage risk
+
+| WP | In | Out | Acceptance criteria |
+|---|---|---|---|
+| P6-WP1 Receipt/IQC/QA availability | Available-to-Use state machine and quantities | — | No unreleased qty counted as available |
+| P6-WP2 Demand interface | Scope §4.2 fields; Confirmed/Forecast/Scenario | Demand forecasting | Validation tests |
+| P6-WP3 Shortage simulation | Plant × Material × Date Monte Carlo: probability, expected qty, first date, duration | Inter-plant transfers; MRP | Reconciliation and seed reproducibility tests; bands labelled illustrative |
+
+### P7 — Event Intelligence
+
+Prerequisite: Owner decision on permitted event sources and licensing (Stage 0 C11).
+
+| WP | In | Out | Acceptance criteria |
+|---|---|---|---|
+| P7-WP1 Event model & evidence scoring | Event vs Impact confidence, deterministic scoring dimensions | LLM confidence as probability | Unit tests |
+| P7-WP2 Extraction & matching | LLM extraction (gateway), rule-based matching, labelled eval set | Authoritative ETA change from weak evidence | Precision/recall/FP/FN reported |
+| P7-WP3 Scoped recalculation | Shared Risk Event, affected shipments/unfinished stages only, idempotent triggers | — | No double counting test |
+
+### P8 — Action Recommendation & Agents
+
+| WP | In | Out | Acceptance criteria |
+|---|---|---|---|
+| P8-WP1 Rule-based recommendations | Advisory options with known cost/lead time | Optimization solver; autonomous actions | Feasibility/traceability tests |
+| P8-WP2 Draft/authoritative boundary | Separate storage/permissions, backend validation, approval & audit | `draft=true` flag only | Permission tests |
+| P8-WP3 LangGraph workflows | Direct routing for simple tasks; Supervisor for cross-module; checkpointing | Wrapping deterministic functions as agents | Mocked-LLM graph tests |
+| P8-WP4 Internal MCP server | Read + controlled write tools (Scope §10.3) | Public exposure | Tool contract tests |
+
+### P9 — Production hardening & demo (deployment gated)
+
+| WP | In | Out | Acceptance criteria |
+|---|---|---|---|
+| P9-WP1 Replay demo | Precomputed, versioned replay artifacts | Live LLM by default | Replay works with LLM disabled |
+| P9-WP2 Access & quotas | Invite codes, per-invite/daily caps, kill switch UI | Unmetered endpoints | Tests at cap |
+| P9-WP3 Infra tests V1–V6 | **Gated** T1–T6 (each ≤ US$1) | — | Per TFR §5.1 test plans |
+| P9-WP4 Deploy | **Gated** Cloud Run/Jobs/Scheduler, Pages, Neon, email | Paid plans without approval | Deployment checklist + cost record |
+| P9-WP5 Monitoring & CI/CD evaluation | Cost/usage logs, data freshness, evaluation gates in CI (offline by default) | Drift detection claims before real data | — |
+
+---
+
+## 5. Validation track (gated, in documented order)
+
+1. **V10** guard built and tested offline in P1-WP5 (no spend).
+2. **V7** — Owner sets up provider project/limits (TFR §5.2), then one minimal request (< US$0.01).
+3. **V8** — T8-1/T8-2 (< US$0.02).
+4. **V9** — embedding benchmark during P3 (≈ US$0.04).
+5. **V1–V6** — during P9, each test ≤ US$1 cap.
+
+Each run records purpose, environment, versions, command, data, result, token usage/cost, limitations, PASS/FAIL/BLOCKED.
+
+## 6. Immediate next step
+
+**P0:** Owner answers D1, D2, D7 (minimum). Then **P1-WP1 → WP2 → WP3** on `dev/foundation`, committing and pushing after each verified step.

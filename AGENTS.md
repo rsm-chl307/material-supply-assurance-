@@ -190,7 +190,7 @@ Recorded by ADR-017 (2026-12-15, CONFIRMED). See `docs/architecture/MONOREPO_ARC
 | `packages/` | Versioned shared contracts and small shared libraries (first: `packages/logistics-contracts/`) | Contain business logic or provider-specific code |
 | `modules/` | Product business capabilities: Spec Compliance, ETA Prediction, Event Intelligence, Shortage Risk, Action Recommendation | Call external data providers directly; bypass backend validation for authoritative writes |
 | `data/` | Local data workspace (`public/`, `synthetic/`, `processed/`); contents are git-ignored | Hold committed datasets, supplier PDFs, secrets |
-| `docs/` | `architecture/`, `data/`, `decisions/`, `research/`, `validation/` | Duplicate the authoritative registers kept at the repository root |
+| `docs/` | `architecture/`, `data/`, `decisions/`, `planning/`, `research/`, `validation/` | Duplicate the authoritative registers kept at the repository root |
 | `tmp/` | Temporary reports requested by the Owner | Hold durable documentation |
 
 Root registers (`PROJECT_SCOPE.md`, `DECISION_LOG.md`, `OPEN_QUESTIONS.md`) stay at the repository root and remain authoritative; `docs/decisions/` holds detailed ADRs that are listed in `DECISION_LOG.md`.
