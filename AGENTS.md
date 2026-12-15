@@ -141,6 +141,52 @@ If the Owner asks for Plan Mode or research only, do not edit implementation cod
 
 Do not commit, push, publish, or deploy unless explicitly requested.
 
+### 8.1 Parallel development with subagents
+
+Owner instruction, 2026-12-15. Applies from the start of the next work progress (CA-008 Part B onwards).
+
+**1. Analyse (main agent).** At the start of each work progress, identify tasks that can run in parallel without interfering. Typical candidates:
+- unblocked work that can continue while gated items wait for Owner authorization;
+- independent components;
+- tests or benchmarks for a stable interface.
+
+A task is parallel-safe only if all of the following hold:
+- it is confined to its own directories / files;
+- it depends on no unfinished change made by another task, especially a contract change;
+- it needs no gated action.
+
+**2. Discuss before delegating.** Present the proposed split to the Owner. For each task, state:
+- scope (directories), inputs and acceptance criteria;
+- what stays sequential or blocked, and why;
+- the expected interaction risk.
+
+Delegate only after the Owner agrees.
+
+**3. Delegate (subagents).** Give each subagent a complete brief: goal, allowed paths, contracts to use, acceptance criteria, test commands, and these AGENTS.md rules. Subagents that change files work in an isolated git worktree.
+
+Subagents never:
+- commit, push or merge;
+- edit files outside their assigned paths;
+- perform gated actions (paid API calls, model / data downloads, deployment, billing).
+
+**4. Shared files are main-agent only.** Only the main agent edits these:
+- `PROJECT_SCOPE.md`, `DECISION_LOG.md`, `OPEN_QUESTIONS.md`, `AGENTS.md`;
+- `CODING_AGENT_LOG.md`, `docs/planning/`;
+- CI configuration, `scripts/`;
+- `packages/` contracts.
+
+A contract change needed by several tasks is made and merged by the main agent before the dependent subagents start.
+
+**5. Integrate and verify (main agent).**
+- Review each subagent's diff for scope drift, secrets and data leakage.
+- Rerun every affected component's tests and `scripts/check_all.sh`.
+- Treat subagent reports as claims to verify, not as evidence.
+- Then commit and push per the commit cadence.
+
+**6. Record.**
+- Each delegated task gets its own `CODING_AGENT_LOG.md` entry, marked as executed by a subagent.
+- The §11 completion report states which work was delegated and how it was verified.
+
 ## 9. Testing and quality
 
 - Follow the repository's existing test framework and commands; do not invent commands before inspecting project configuration.
