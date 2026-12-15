@@ -1,0 +1,75 @@
+# backend (`msa-backend`)
+
+FastAPI backend for the Material Supply Assurance Platform (ADR-023 **D3** FastAPI, **D4** `apps/backend` holds the API and orchestration entry points).
+
+> **Status (2026-12-15): skeleton only.** System endpoints, settings, kill-switch guard, error shape, request ids and structured logging. No business logic, no database tables, no ORM models, no migrations. Persistence is a design proposal awaiting Owner approval: [`docs/PERSISTENCE_PROPOSAL.md`](docs/PERSISTENCE_PROPOSAL.md).
+
+## Run
+
+```bash
+cd apps/backend
+uv sync
+uv run uvicorn msa_backend.app:app --reload
+```
+
+Settings are read from the environment when `msa_backend.app` is imported. To use the local database, load the secrets file first (never print it): `set -a; source ~/.config/material-supply-assurance/secrets.env; set +a`.
+
+## Endpoints
+
+| Method / path | Purpose |
+|---|---|
+| `GET /health` | Liveness. Touches no dependency. |
+| `GET /ready` | Readiness. Reports database `configured` / `reachable` (URL masked), kill-switch state, and installed versions of `msa-backend`, `msa-domain-contracts`, `fastapi`, `pydantic`. No database configured → `200 ready`. Database configured but unreachable → `503 not_ready`. The kill switch does not affect readiness. |
+| `GET /version` | Backend name, version and `MSA_ENV`. |
+| `GET /contracts/schema-version` | `SCHEMA_VERSION` of `msa-domain-contracts`. |
+| `GET /live-llm/probe` | Placeholder guarded by `require_live_llm()`: `503 llm_kill_switch_on` while the kill switch is on. Makes no LLM call. |
+
+Errors use one JSON shape: `{"error": {"code", "message", "request_id"[, "details"]}}`. Unhandled exceptions return a generic `500 internal_error`; validation errors never echo the submitted input. Every response carries `X-Request-ID` (a caller value matching `[A-Za-z0-9._-]{1,64}` is kept, otherwise a new id is generated).
+
+## Environment variables
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `MSA_ENV` | `dev` | `dev` / `test` / `demo`. Anything else is rejected at startup. |
+| `MSA_DATABASE_URL` | unset | PostgreSQL URL (`postgresql://`, `postgres://`, `postgresql+psycopg://`). Secret: held as `SecretStr`, only ever logged / returned with the password replaced by `***`. Empty = unset. |
+| `MSA_LLM_KILL_SWITCH` | unset → **ON** | Fail-closed. Only `0` / `false` / `no` / `off` turn it off; unset, empty or any other value counts as ON. Read at startup (restart to change). |
+| `MSA_FOUR_EYES` | `true` | Four-eyes approval of specification requirements. `false` is accepted **only** with `MSA_ENV=demo` (ADR-021); otherwise startup fails. |
+| `MSA_DB_CONNECT_TIMEOUT_S` | `2.0` | Readiness probe connect / statement timeout, `0 < t ≤ 10`. libpq rounds the connect timeout up to at least 2 s. |
+| `MSA_LOG_LEVEL` | `INFO` | `DEBUG` / `INFO` / `WARNING` / `ERROR` / `CRITICAL`. |
+
+Logs are JSON lines on stderr (`msa_backend` logger), each request logged with method, path, status, duration and request id.
+
+## Boundaries
+
+- Calls business modules in `modules/` through their public API and validates through `packages/` contracts. Does not import module internals, holds no domain calculations, and never fetches from external logistics providers (AGENTS.md §12.1).
+- No paid LLM / embedding SDK here. Any future live-LLM route goes through `packages/llm-gateway` and `require_live_llm()`, plus authentication and per-invite quotas (PROJECT_SCOPE.md §11.3).
+- Database schemas, roles and migrations need Owner approval before implementation (HANDOFF.md §4).
+
+## Layout
+
+```
+src/msa_backend/
+  app.py              ASGI entry point (app = create_app())
+  factory.py          create_app(settings, database_probe=...)
+  settings.py         Settings (pydantic-settings), kill-switch parsing, URL masking
+  dependencies.py     get_settings, require_live_llm
+  errors.py           ApiError + JSON error handlers
+  middleware.py       X-Request-ID middleware + access log
+  logging_config.py   JSON log formatter, request-id context
+  probes.py           PostgreSQL readiness probe (SELECT 1 only)
+  versions.py         installed component versions, contract SCHEMA_VERSION
+  routers/            system.py, contracts.py, live_llm.py
+docs/PERSISTENCE_PROPOSAL.md
+```
+
+## Checks
+
+```bash
+cd apps/backend
+uv sync
+uv run ruff check . && uv run ruff format --check .
+uv run mypy src tests
+uv run pytest            # test_localdb.py is skipped unless MSA_DATABASE_URL is set
+```
+
+Dependency note: `psycopg` (readiness probe) is licensed LGPL-3.0, used unmodified as a library.

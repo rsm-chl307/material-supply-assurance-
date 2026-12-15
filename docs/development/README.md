@@ -20,6 +20,7 @@ Stage-by-stage record of **what was built and how**, written so that a new agent
 | 03 | [Shortage risk](03_SHORTAGE_RISK_P6.md) | P6 | Done (synthetic) |
 | 04 | [Spec compliance: contracts, rule engine, approval workflow](04_SPEC_COMPLIANCE_P3_P4.md) | P3-WP1/5, P4-WP1 (+ prep for P3-WP2) | Parts A, B1–B3 done (parsing, synthetic documents, end-to-end benchmark: 0 false PASS) |
 | 05 | [Action recommendation (rule-based, advisory)](05_ACTION_RECOMMENDATION_P8.md) | P8-WP1 | Done (synthetic) |
+| 06 | [Backend skeleton (FastAPI)](06_BACKEND_SKELETON_P9.md) | ADR-023, P9 prep | Skeleton done; persistence awaiting Owner approval |
 
 ## Current state at a glance
 
@@ -31,6 +32,7 @@ Stage-by-stage record of **what was built and how**, written so that a new agent
 | ETA prediction | `modules/eta_prediction` | Physical Arrival / Available-to-Use P50/P80/P90 |
 | Shortage risk | `modules/shortage_risk` | Plant × Material × Date shortage probability |
 | Spec compliance | `modules/spec_compliance` | Units, value parsing, rule engine, approval workflow, PDF/XLSX parsing |
+| Backend | `apps/backend` | FastAPI skeleton: health / ready / version, kill-switch guard |
 | Action recommendation | `modules/action_recommendation` | Advisory, traceable recommendations (commercial actions gated) |
 
 Verify everything with `scripts/check_all.sh`, which mirrors CI: offline, with the LLM kill switch on.

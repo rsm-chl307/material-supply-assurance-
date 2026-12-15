@@ -8,7 +8,7 @@ It only describes **current state and next work**. Details live in the linked fi
 |---|---|
 | Last updated | 2026-12-15 |
 | Last verified commit | the commit that last changed this file: `git log -1 --format=%h -- HANDOFF.md` (branch `dev/foundation`) |
-| Verified test counts at that commit | domain-contracts 110 · llm-gateway 41 · synthetic-data 113 · eta_prediction 28 · shortage_risk 29 · spec_compliance 296 · action_recommendation 40 (0 failed, 0 skipped) |
+| Verified test counts at that commit | domain-contracts 110 · llm-gateway 41 · synthetic-data 113 · eta_prediction 28 · shortage_risk 29 · spec_compliance 296 · action_recommendation 40 · backend 58 + 1 skipped (opt-in local-DB test) (0 failed) |
 
 ## 1. Before you change anything: verify the state
 
@@ -105,15 +105,15 @@ Each card is a complete brief. Before starting, read the files it names plus AGE
   - 7 GB RAM, no GPU: embed in small batches;
   - database tables need an Owner-approved design (§4): propose the DDL first.
 
-### T4: Backend skeleton (D3 / D4 confirmed, ADR-023)
+### T4b: Persistence (after Owner approval only)
 
-- **Do:**
-  - `apps/backend` FastAPI skeleton: health endpoint, settings from environment, kill-switch check;
-  - no business logic: it calls the modules and validates through the contracts;
-  - persistence design proposal (schemas per writer role, migration tool) **for Owner approval before implementing**.
+- **Source:** `apps/backend/docs/PERSISTENCE_PROPOSAL.md` (six Owner decisions) and the retrieval-table design (T3).
+- **Do:** implement migrations and writer roles exactly as approved.
+- **Also:** the P8-WP2 approval workflow must enforce the incomplete-SPEC cap and four-eyes (ADR-021).
 
 ### Done since the last handover update
 
+- **T4** backend skeleton: `apps/backend`, in CI (CA-014).
 - **T1** end-to-end spec-compliance benchmark: `docs/validation/SPEC_COMPLIANCE_BENCHMARK_SYNTHETIC.md`; 0 false PASS. The incomplete-SPEC cap must also be enforced by the backend approval workflow (P8-WP2).
 
 ## 6. Known pitfalls

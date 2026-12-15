@@ -98,7 +98,7 @@
 | CA-009 | 2026-12-15 | Subagent（Claude Opus 5.5）＋主 agent | 合成 COA／規格文件產生器（ADR-006、P4-WP2）＋交接文件、99641 下載 | Completed | 見 git log |
 | CA-012 | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 規格合規端到端基準測試（T1） | Completed | 見 git log |
 | CA-013 | 2026-12-15 | Subagent（Claude Opus 5.5） | 99641 歷史資料分析＋logistics-collector（T2） | In Progress | — |
-| CA-014 | 2026-12-15 | Subagent（Claude Opus 5.5） | FastAPI 後端骨架（T4） | In Progress | — |
+| CA-014 | 2026-12-15 | Subagent（Claude Opus 5.5） | FastAPI 後端骨架（T4） | Completed | 見 git log |
 | CA-010 | 2026-12-15 | Subagent（Claude Opus 5.5） | 數位 PDF／Excel 解析與結構化切塊（P3-WP2） | Completed | 見 git log |
 | CA-008Q | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 四眼原則 demo 關閉＋docs/development 階段文件 | Completed | 見 git log |
 | CA-011 | 2026-12-15 | Subagent（Claude Opus 5.5） | 規則式行動建議（P8-WP1） | Completed（誤觸停止後重新啟動） | 見 git log |
@@ -131,6 +131,15 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-014 — FastAPI 後端骨架（T4）【由 subagent 執行】
+
+- 日期：2026-12-15；執行者：Subagent（Claude Opus 5.5）；主 agent 驗證與整合
+- 依據：ADR-023（D3 FastAPI、D4 程式位置）；HANDOFF T4；Owner 同意本輪平行切分
+- 完成：`apps/backend`（/health、/ready、/version、/contracts/schema-version、/live-llm/probe）；停用開關預設開啟（fail-closed）；DB 密碼遮罩；持久化設計提案 `apps/backend/docs/PERSISTENCE_PROPOSAL.md`（PROPOSAL，未建任何資料表）
+- 主 agent 驗證：範圍僅 `apps/backend`；未 import 模組內部或 LLM SDK；加入 `scripts/check_all.sh` 與 CI 後在乾淨 worktree 全數通過：contracts 110、llm-gateway 41、synthetic-data 113、eta 28、shortage 29、spec 296、action_recommendation 40、backend 58 passed／1 skipped（本機 DB 選擇性測試，CI 無 DB 故跳過；subagent 回報本機執行通過）
+- 限制：psycopg 為 LGPL-3.0（僅作為函式庫使用）；停用開關需重啟才生效；持久化有 6 項待 Owner 決策
+- Commit：見任務索引
 
 ### CA-012 — 規格合規端到端基準測試（P4-WP4 合成部分，HANDOFF T1）
 

@@ -39,6 +39,7 @@ jobs:
           - modules/shortage_risk
           - modules/spec_compliance
           - modules/action_recommendation
+          - apps/backend
     defaults:
       run:
         working-directory: ${{ matrix.component }}

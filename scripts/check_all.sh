@@ -6,7 +6,7 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 components=("$@")
 if [ ${#components[@]} -eq 0 ]; then
-  components=(packages/domain-contracts packages/llm-gateway packages/synthetic-data modules/eta_prediction modules/shortage_risk modules/spec_compliance modules/action_recommendation)
+  components=(packages/domain-contracts packages/llm-gateway packages/synthetic-data modules/eta_prediction modules/shortage_risk modules/spec_compliance modules/action_recommendation apps/backend)
 fi
 uv run --no-project --python 3.12 python "$root/scripts/check_llm_imports.py" "$root"
 for c in "${components[@]}"; do
