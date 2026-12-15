@@ -180,6 +180,13 @@ Owner instruction, 2026-12-15:
 
 ## 11. Completion report format
 
+**Language (Owner instruction, 2026-12-15):**
+- Reports and replies shown to the Owner in the terminal / chat are written in **Traditional Chinese (繁體中文)**.
+- Repository documentation (docs, READMEs, ADRs, code comments, commit messages) is written in **English**.
+- `CODING_AGENT_LOG.md` keeps its existing Chinese template.
+- Identifiers, commands, paths and metric names stay as-is.
+
+
 At the end of each stage or task, report:
 
 1. **Status:** PASS / PASS WITH LIMITATIONS / BLOCKED / FAIL.
