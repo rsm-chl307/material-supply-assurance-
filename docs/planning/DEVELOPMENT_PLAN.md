@@ -233,6 +233,9 @@ Each run records purpose, environment, versions, command, data, result, token us
 | 2026-12-15 | P6 Shortage Risk | DONE (SYNTHETIC) | `modules/shortage_risk`: positions (5 states, cross-checked), demand plan + scenarios, Monte Carlo on ETA quantile grids, `docs/validation/SHORTAGE_RISK_EVALUATION_SYNTHETIC.md` (ETA-covered Brier 0.0298 vs deterministic 0.0429; UNKNOWN-supply pairs over-predicted — Owner decision D9) |
 | 2026-12-15 | P6 optimistic bound | DONE (SYNTHETIC) | Owner decision: `*_optimistic` fields assume UNKNOWN supply arrives on its PO required date; UNKNOWN-supply pairs: conservative 57.1% / optimistic 30.2% / observed 32.5% |
 | 2026-12-15 | P3-WP1 / P3-WP5 / P4-WP1 Spec rule engine | DONE | Contracts 0.3.0 (`domain_contracts.spec`); `modules/spec_compliance`: units, value parsing, rule engine, approval workflow, parameter catalogue (ASSUMPTION); A8 unit/boundary 100%, false-pass 0 (2,000 randomised cases) |
+| 2026-12-15 | Contract 0.4.0 + format brief | DONE | `ShortageForecast` shared (`domain_contracts.shortage`); `ActionRecommendation` traceability fields; `docs/data/SYNTHETIC_SPEC_DOCUMENTS.md` |
+| 2026-12-15 | ADR-020 / ADR-021 / ADR-022 | CONFIRMED by Owner | optimistic bound; four-eyes off in demo profile (self-approval annotated in audit); process rules incl. `docs/development/` stage docs |
+| 2026-12-15 | Stage documentation | DONE | `docs/development/` 00–04 + index (AGENTS.md §10.2) |
 
 ## 7. Immediate next step
 

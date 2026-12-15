@@ -11,6 +11,8 @@ Rules enforced here (persistence is the backend's job, D3; this is the determini
   no longer covers the content). APPROVED / REJECTED / RETIRED requirements are immutable:
   change means retiring and creating a new requirement.
 * Four-eyes (default on): the approver must not be the creator or any editor of the content.
+  The single-operator demo profile turns it off (ADR-021); a self-approval is then annotated in
+  the audit record, so the trail always shows the control was off.
 * Every action appends a ``RequirementAudit`` record; history is never rewritten.
 """
 
@@ -35,6 +37,9 @@ from spec_compliance import MODULE_NAME, __version__
 S = RequirementStatus
 _EDITABLE = frozenset({S.DRAFT, S.REVIEWED})
 _IMMUTABLE_FIELDS = frozenset({"requirement_id", "status", "provenance", "schema_version"})
+
+
+FOUR_EYES_DISABLED_NOTE = "four-eyes disabled (demo profile, ADR-021)"
 
 
 class WorkflowError(ValueError):
@@ -129,14 +134,18 @@ class RequirementWorkflow:
         check_transition("requirement", REQUIREMENT_TRANSITIONS, req.status, target)
         if target in (S.REJECTED, S.RETIRED, S.DRAFT) and not (reason or "").strip():
             raise WorkflowError(f"moving to {target} requires a reason")
-        if target is S.APPROVED and self.four_eyes:
+        if target is S.APPROVED:
             authors = {
                 a.actor_id
                 for a in self.history(requirement_id)
                 if a.action in (AuditAction.CREATE, AuditAction.EDIT)
             }
             if actor.actor_id in authors:
-                raise WorkflowError("four-eyes: the approver authored or edited this content")
+                if self.four_eyes:
+                    raise WorkflowError("four-eyes: the approver authored or edited this content")
+                # ADR-021: demo profile only; the audit trail must show the control was off.
+                note = f"{FOUR_EYES_DISABLED_NOTE}: self-approval"
+                reason = f"{reason}; {note}" if reason else note
         updated = req.model_copy(update={"status": target})
         self._current[requirement_id] = updated
         self._log(updated, AuditAction.TRANSITION, actor, at, req.status, target, reason=reason)

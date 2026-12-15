@@ -97,7 +97,8 @@
 | CA-008P | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 平行前置：契約 0.4.0（ShortageForecast 共用化、建議可追溯欄位）＋文件格式規範 | Completed | `2356dbf` |
 | CA-009 | 2026-12-15 | Subagent（Claude Opus 5.5） | 合成 COA／規格文件產生器（ADR-006、P4-WP2） | In Progress | — |
 | CA-010 | 2026-12-15 | Subagent（Claude Opus 5.5） | 數位 PDF／Excel 解析與結構化切塊（P3-WP2） | In Progress | — |
-| CA-011 | 2026-12-15 | Subagent（Claude Opus 5.5） | 規則式行動建議（P8-WP1） | In Progress | — |
+| CA-008Q | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 四眼原則 demo 關閉＋docs/development 階段文件 | Completed | 見 git log |
+| CA-011 | 2026-12-15 | Subagent（Claude Opus 5.5） | 規則式行動建議（P8-WP1） | Paused（subagent 被使用者中止，待 Owner 指示） | — |
 
 狀態請使用：`Not Started` / `In Progress` / `Completed` / `Partially Completed` / `Blocked` / `Failed`。
 
@@ -127,6 +128,19 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-008Q — 四眼原則 demo 設定、階段開發文件（docs/development）
+
+- 日期：2026-12-15；執行者：Claude Code（主 agent）
+- Owner 指示：「demo時關閉四眼原則」；「補 documentation 在 docs folder，每完成一個階段記錄完成事項與方法，並寫入 agents.md」
+- 完成：
+  - `RequirementWorkflow(four_eyes=False)` 自我核准時於稽核紀錄附註 `four-eyes disabled (demo profile, ADR-021)`；新增 2 個測試案例
+  - DECISION_LOG §E 新增 ADR-020（樂觀上界）、ADR-021（四眼原則 demo 關閉）、ADR-022（開發流程規則）
+  - AGENTS.md 新增 §10.2 階段開發文件規則；§11 第 10 點、§12.1 `docs/` 列同步更新
+  - 新增 `docs/development/README.md` 及 00–04 五份階段文件；DEVELOPMENT_PLAN 進度表更新
+- 測試：`scripts/check_all.sh` 全數通過（見本次 commit 訊息）
+- 限制：subagent 任務 CA-009／CA-010 進行中；CA-011 subagent 被使用者中止，待 Owner 指示
+- Commit：見任務索引
 
 ### CA-008A — Spec Compliance：契約、單位正規化、規則引擎、審核流程
 

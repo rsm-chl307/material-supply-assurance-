@@ -69,6 +69,16 @@ def test_four_eyes_can_be_disabled() -> None:
     w.propose(req(status=S.DRAFT), BOB, t(0))
     w.transition(RID, S.REVIEWED, BOB, t(1))
     assert w.transition(RID, S.APPROVED, BOB, t(2)).status is S.APPROVED
+    note = w.history(RID)[-1].reason or ""
+    assert "four-eyes disabled" in note and "self-approval" in note
+
+
+def test_four_eyes_off_still_unannotated_for_independent_approver() -> None:
+    w = RequirementWorkflow(four_eyes=False)
+    w.propose(req(status=S.DRAFT), AGENT, t(0))
+    w.transition(RID, S.REVIEWED, ALICE, t(1))
+    w.transition(RID, S.APPROVED, BOB, t(2))
+    assert w.history(RID)[-1].reason is None
 
 
 def test_human_edit_requires_reason_and_resets_review(wf: RequirementWorkflow) -> None:

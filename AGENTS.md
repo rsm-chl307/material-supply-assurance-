@@ -231,6 +231,25 @@ Owner instruction, 2026-12-15:
   
   Every such change is recorded in the log's "流程調整紀錄" note with date and reason. Convenience, or making progress look complete, is not a valid reason. Past task records are never rewritten.
 
+### 10.2 Stage documentation (`docs/development/`)
+
+Owner instruction, 2026-12-15 (ADR-022). Whenever a stage is completed, record what was done and how it was done in `docs/development/`, so that a future agent or developer can quickly understand the current progress and the methods used, and continue the work.
+
+- **One document per stage or batch of related work**, e.g. `03_SHORTAGE_RISK_P6.md`. Add a new file for new work; update an existing file when a stage is extended.
+- **Index.** `docs/development/README.md` lists every stage document with its status and links. Update it in the same change.
+- **Required sections:**
+  1. Status and scope (plan work packages, decisions);
+  2. What was built (components, key files, contracts);
+  3. Methods and design decisions, with the reason for each;
+  4. How to run and verify (exact commands);
+  5. Results and evidence (evidence class; links to `docs/validation/` reports);
+  6. Limitations and open items;
+  7. Handover notes: where to continue, pitfalls, conventions to keep;
+  8. Commits.
+- **Language and scope.** Written in English (§11). Summarise and link; do not duplicate component READMEs, validation reports or the root registers.
+- **Completeness.** A stage is not complete until its development document is written or updated, together with `CODING_AGENT_LOG.md` (§10.1).
+- **Delegated work.** For work done by subagents, the main agent writes or verifies the document.
+
 ## 11. Completion report format
 
 **Language (Owner instruction, 2026-12-15):**
@@ -251,7 +270,7 @@ At the end of each stage or task, report:
 7. **Limitations and risks:** what remains unverified.
 8. **Owner decisions required:** concise, specific questions only.
 9. **Next authorized step:** do not assume approval for gated work.
-10. **Log updated:** confirm `CODING_AGENT_LOG.md` was updated (§10.1).
+10. **Log and docs updated:** confirm `CODING_AGENT_LOG.md` (§10.1) and the stage document in `docs/development/` (§10.2) were updated.
 
 A task is not complete merely because code was written. It is complete only when its acceptance criteria and evidence are reported.
 
@@ -268,7 +287,7 @@ Recorded by ADR-017 (2026-12-15, CONFIRMED). See `docs/architecture/MONOREPO_ARC
 | `packages/` | Versioned shared contracts and small shared libraries (first: `packages/logistics-contracts/`) | Contain business logic or provider-specific code |
 | `modules/` | Product business capabilities: Spec Compliance, ETA Prediction, Event Intelligence, Shortage Risk, Action Recommendation | Call external data providers directly; bypass backend validation for authoritative writes |
 | `data/` | Local data workspace (`public/`, `synthetic/`, `processed/`); contents are git-ignored | Hold committed datasets, supplier PDFs, secrets |
-| `docs/` | `architecture/`, `data/`, `decisions/`, `planning/`, `research/`, `validation/` | Duplicate the authoritative registers kept at the repository root |
+| `docs/` | `architecture/`, `data/`, `decisions/`, `development/` (stage documentation, §10.2), `planning/`, `research/`, `validation/` | Duplicate the authoritative registers kept at the repository root |
 | `tmp/` | Temporary reports requested by the Owner | Hold durable documentation |
 
 Root registers (`PROJECT_SCOPE.md`, `DECISION_LOG.md`, `OPEN_QUESTIONS.md`) stay at the repository root and remain authoritative; `docs/decisions/` holds detailed ADRs that are listed in `DECISION_LOG.md`.
