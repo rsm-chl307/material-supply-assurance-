@@ -10,6 +10,8 @@
 | Executed by | A subagent (CA-013); verified by the main agent |
 | Not in scope (gated) | The shared `packages/logistics-contracts` schema (P5-WP1), TWPort XML collection, scheduling, storage |
 
+**Later status:** P5-WP1 is complete (CA-025); offline MPB/TWPort adapters are documented in `11_OFFLINE_LOGISTICS_PROVIDERS_P5.md` (CA-026). The gated status in the table describes the original CA-013 reader batch.
+
 ## 2. What was built
 
 **Component `services/logistics-collector`, provider `mpb`:**
@@ -80,12 +82,12 @@ uv run msa-logistics profile-mpb --raw ../../data/public/mpb_99641/raw \
 - **Low-volume months are excluded** from analyses and calibration until explained (Owner decision, ADR-026).
 - **Generator calibration: done for disruption length only (T2b, §5b).**
 - **Disruption signal limits.** National data pools all ports, so single-port events are diluted and under-detected. The arrival dip shows port conditions, not how long a cargo waits.
-- **Validation reports still show generator 0.1.0.** The ETA and shortage validation reports record generator 0.1.0; re-running them with 0.2.0 is a follow-up.
+- **Later update:** T5 reran ETA and shortage validation with generator 0.2.0 (CA-021); the earlier 0.1.0 reports are retained as `_V010.md` artifacts.
 
 ## 7. Handover notes
 
-- **Shared contract.** When `packages/logistics-contracts` is authorized, map `MpbPortCall` to it in this provider. Do not change the shared contract from here.
-- **Time zone.** Times are Taiwan local time (UTC+8).
+- **Shared contract.** The later CA-026 adapter maps `MpbPortCall` to `packages/logistics-contracts`. Do not redefine the shared event shape inside this provider.
+- **Time zone.** The historical profile used a UTC+08 assumption. The published source time basis remains VERIFY; the later shared-event adapter retains raw time text without asserting an instant.
 
 ## 8. Commits
 

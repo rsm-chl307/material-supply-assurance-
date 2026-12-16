@@ -9,14 +9,16 @@ For one progress view and a key to `Stage`, `P/WP`, `CA`, `T` and `V` identifier
 | Field | Value |
 |---|---|
 | Last updated | 2026-12-16 |
-| Last verified commit | the commit that last changed this file: `git log -1 --format=%h -- HANDOFF.md` (branch `dev/foundation`) |
-| Verified test counts at that commit | domain-contracts 110 · logistics-contracts 14 · llm-gateway 41 · synthetic-data 113 · eta_prediction 28 · shortage_risk 29 · spec_compliance 312 + 2 skipped (opt-in DB; 18 pass when run with the DB) · action_recommendation 40 · backend 61 + 7 skipped (opt-in local-DB tests; 68 pass with the DB) · logistics-collector 68 (0 failed) |
+| Last fully verified commit | CA-026 commit on `dev/foundation`; resolve with `git log -1 --format=%h -- HANDOFF.md` |
+| Full-regression counts at that commit | 828 passed, 9 skipped (optional DB tests), 0 failed across ten components; logistics-collector 80 passed |
 
 The Owner authorized offline T5/T6 and selected V9 primary metrics on 2026-12-16 (ADR-027). T5 (CA-021) and T6 (CA-022) are complete. The T6 tuning-selected weight did not beat the existing default on held-out synthetic queries, so the default remains. Paid V9 calls remain gated.
 
 CA-023 completed the Stage 2 logistics-contract readiness review while the final schema was gated. `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md` retains the evidence and limitations. CA-024 removed one-time recommendations from repository documents.
 
-CA-025 completed P5-WP1 under ADR-028. `packages/logistics-contracts` 0.1.0 and `docs/development/10_LOGISTICS_EVENT_CONTRACT_P5.md` document the verified result. Stage 2 is complete; Stage 3A provider integration is next. Continuous TWPort collection remains gated.
+CA-025 completed P5-WP1 under ADR-028. `packages/logistics-contracts` 0.1.0 and `docs/development/10_LOGISTICS_EVENT_CONTRACT_P5.md` document the verified result. Stage 2 is complete. Continuous TWPort collection remains gated.
+
+CA-026 completed the offline P5-WP2/3 adapters. `services/logistics-collector` maps existing MPB rows and TWPort Big5 snapshots into vessel-scoped shared events; `docs/development/11_OFFLINE_LOGISTICS_PROVIDERS_P5.md` records the sample check. Handover verification reran the full regression (828 passed, 9 optional DB skips, 0 failed) and the 24 backend endpoint tests (all passed). Stage 3A milestone import, persistence and freshness remain open.
 
 ## 1. Before you change anything: verify the state
 
@@ -55,7 +57,7 @@ Then act on what you found:
 |---|---|---|---|---|
 | — | MPB 99641 history downloaded (Owner approved) | Done: 81 monthly files 2020-01..2026-10 (the dataset itself lacks 2024-05), 62 MB, git-ignored | `data/public/mpb_99641/raw/`, `manifest.json` (SHA-256 per file) | Task card T2 |
 
-No uncommitted in-flight work as of the last verified commit.
+**Uncommitted in-flight work:** None after the CA-026 verified commit. Check `git status` before new work; preserve any later changes.
 
 **Owner decisions received 2026-12-16:** T5 and T6 were authorized offline and are complete. V9 uses `document` Recall@5 and `family` Precision@5 as primary task metrics (ADR-027); thresholds are calibrated after benchmark evidence. The Owner prefers Stage dependency order as the main progress view and permits independent later tasks in parallel after the split is presented and agreed (§8.1). Paid V9 calls still need per-run authorization.
 
@@ -84,18 +86,19 @@ No uncommitted in-flight work as of the last verified commit.
 
 Each card is a complete brief. Before starting, read the files it names plus AGENTS.md.
 
-### P5-WP2/3 offline provider adapters (next Stage 3A work)
+### P5-WP4 offline milestone import (next)
 
-- **Source:** `docs/planning/DEVELOPMENT_PLAN.md` P5-WP2/3; ADR-017 and ADR-028; `docs/development/07_PUBLIC_LOGISTICS_DATA_P5.md` and `10_LOGISTICS_EVENT_CONTRACT_P5.md`.
-- **Steps:** adapt the existing MPB reader to emit versioned vessel-scoped contract events. Implement a TWPort Big5 XML parser against documented synthetic fixture shapes, preserving raw source times and native IDs. Validate deduplication and malformed/missing fields offline.
-- **Allowed paths:** `services/logistics-collector/` for provider code and tests; the main agent updates shared contracts, CI/scripts and root records only if genuinely required.
-- **Acceptance:** offline provider tests pass for missing IMO, duplicate and revised records, malformed times and source IDs; no unsupported shipment link or UTC assertion. Run affected component tests and `scripts/check_all.sh`, then update the log, stage document and handoff.
-- **Gates:** no continuous collection or scheduling, new/bulk download, public-data database write, paid provider or deployment under this card. Any parallel split requires a concrete proposal and Owner agreement under AGENTS.md §8.1.
+- **Source:** `docs/planning/DEVELOPMENT_PLAN.md` P5-WP4; `PROJECT_SCOPE.md` §4/§6; `docs/development/10_LOGISTICS_EVENT_CONTRACT_P5.md` and `11_OFFLINE_LOGISTICS_PROVIDERS_P5.md`.
+- **Steps:** inspect the existing backend and contract boundaries; implement an offline manual/CSV candidate import for forwarder/supplier milestones. Require a document-backed reference before a shipment-to-vessel association, validate stale/duplicate/out-of-order events, and keep authoritative writes behind backend validation.
+- **Allowed paths:** `apps/backend/` for validated business intake, `services/logistics-collector/` only for source parsing if needed; main agent alone changes `packages/` contracts and shared documentation. Inspect the current code before selecting the concrete path.
+- **Acceptance:** focused offline tests prove missing/invalid link rejection, split/partial shipment references, duplicate and out-of-order handling; affected component tests and `scripts/check_all.sh` pass. Update the log, stage document and handoff.
+- **Gates:** no real supplier data, public-data database write, continuous collection, paid provider or deployment under this card. Any parallel split requires a concrete proposal and Owner agreement under AGENTS.md §8.1.
 
 ### Done since the last handover update
 
+- **P5-WP2/3 offline provider adapters** (CA-026): MPB/TWPort snapshots map to vessel-scoped shared events; full regression passed 828 tests with 9 optional DB skips. No polling or storage.
 - **P5-WP1 logistics-event contract** (CA-025): shared package 0.1.0, versioned JSON Schemas and 14 offline tests; Stage 2 complete under ADR-028.
-- **Stage 2 readiness** (CA-023): existing public sample/profile review and confirmed-decision reconciliation are in `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md`. Final schema remains BLOCKED.
+- **Stage 2 readiness** (CA-023): existing public sample/profile review and confirmed-decision reconciliation are in `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md`; ADR-028 later authorized the contract.
 - **T6** held-out hybrid retrieval tuning (CA-022): `docs/validation/RETRIEVAL_TUNING_SYNTHETIC.md`; tuning chose BM25 weight 0.5 but the held-out six-cell mean was 0.896 vs 0.913 for equal RRF. No default change.
 - **T5** synthetic ETA and shortage validation rerun (CA-021): current reports use generator 0.2.0; previous 0.1.0 reports retained as `_V010.md` files.
 - **T3** retrieval baseline (CA-017): `docs/validation/RETRIEVAL_BASELINE_SYNTHETIC.md`. `msa_dev` holds the standard set's chunks and BGE-M3 vectors. The indexer login is `MSA_INDEXER_DATABASE_URL`.

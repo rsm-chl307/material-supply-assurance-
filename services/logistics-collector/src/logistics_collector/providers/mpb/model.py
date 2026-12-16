@@ -1,7 +1,7 @@
 """Internal raw-record model for MPB dataset 99641 (monthly international commercial port calls).
 
-This is **not** a shared contract. ``packages/logistics-contracts`` schema work is gated
-(P5-WP1); nothing here may be consumed by another component. Records are vessel-level
+This is **not** a shared contract. ``packages/logistics-contracts`` now defines shared
+events (P5-WP1); nothing here may be consumed by another component. Records are vessel-level
 port calls: a call says nothing about which shipment, if any, was aboard (Vessel != Shipment).
 """
 
@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from enum import StrEnum
 
-#: Taiwan local time. Taiwan has not observed daylight saving time since 1979.
+#: UTC+08 assumption used by the historical MPB profile; the source time basis is VERIFY.
 TAIWAN_TZ = timezone(timedelta(hours=8), "UTC+08:00")
 
 PROVIDER = "mpb_99641"

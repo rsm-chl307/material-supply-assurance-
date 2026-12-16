@@ -253,10 +253,11 @@ Each run records purpose, environment, versions, command, data, result, token us
 | 2026-12-16 | T6 follow-up to P3-WP3 | DONE (SYNTHETIC) | Parameter-group held-out fusion comparison; tuning-selected weight did not beat equal RRF on test, so default unchanged; `docs/validation/RETRIEVAL_TUNING_SYNTHETIC.md` (CA-022) |
 | 2026-12-16 | P5-WP1 Stage 2 contract readiness | DONE; final schema BLOCKED | Existing MPB/TWPort samples, arrival meaning, shipment-link limits and ADR-018 technology reconciled in `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md` (CA-023); separate Owner authorization still required |
 | 2026-12-16 | P5-WP1 logistics-event contract | DONE (local contract) | ADR-028 authorized; Pydantic 0.1.0 models, JSON Schemas and contract tests in `packages/logistics-contracts` (CA-025). Provider adapters, persistence and continuous collection remain separate work. |
+| 2026-12-16 | P5-WP2/3 offline provider adapters | DONE (offline scope) | MPB and TWPort local snapshot adapters emit vessel-scoped shared events; in-memory revision/dedup tests and read-only KHH sample check (CA-026). Full regression: 828 passed, 9 optional DB skips; no polling, database writer or cross-port/timezone validation. |
 
 ## 7. Immediate next step
 
-**Current:** Stage 2 P5-WP1 is complete (CA-025, ADR-028). The next dependent work is P5-WP2..4 provider integration and milestone import, following the remaining gates in §5 and `HANDOFF.md`. The source evidence review remains in `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md`.
+**Current:** Stage 2 P5-WP1 (CA-025) and Stage 3A offline P5-WP2/3 adapters (CA-026) are complete. The next dependent work is P5-WP4 milestone import and the remaining ingestion/freshness boundary, following the gates in §5 and `HANDOFF.md`. The source evidence review remains in `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md`.
 
 *Earlier text (before P2):* P2 synthetic generator (offline, no external gate) — blocked on placement: ADR-017's layout had no slot for a generator and AGENTS.md §5 forbids inventing paths.
 

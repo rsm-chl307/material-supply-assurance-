@@ -6,7 +6,11 @@ readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "defusedxml>=0.7.1,<0.8",
+    "msa-logistics-contracts",
 ]
+
+[tool.uv.sources]
+msa-logistics-contracts = { path = "../../packages/logistics-contracts", editable = true }
 
 [project.scripts]
 msa-logistics = "logistics_collector.cli:main"
@@ -38,7 +42,7 @@ target-version = "py312"
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["logistics_collector", "conftest"]
+known-first-party = ["logistics_collector", "logistics_contracts", "domain_contracts", "conftest"]
 
 [tool.mypy]
 python_version = "3.12"

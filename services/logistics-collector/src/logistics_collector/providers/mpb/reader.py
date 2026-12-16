@@ -7,8 +7,9 @@ UTF-8 CSV with BOM. Every such deviation is reported as a file issue.
 CSV text is decoded as ``cp950`` (Microsoft's Big5 superset) unless it starts with a UTF-8
 BOM. Cells are padded with spaces: raw values are kept, parsed values are stripped.
 Dates are ``YYYYMMDD``; times are ``HHMM`` (CSV and most ODS), ``HHMMSS`` (2020-11 and
-2020-12) or ``HH:MM`` (2020 ODS time cells), local
-Taiwan time (UTC+8). Nothing is silently repaired: problems become ``RowIssue`` entries.
+2020-12) or ``HH:MM`` (2020 ODS time cells). The reader uses a UTC+08 assumption for
+historical profiling; the shared-event adapter retains raw values until the source time
+basis is verified. Nothing is silently repaired: problems become ``RowIssue`` entries.
 """
 
 from __future__ import annotations
