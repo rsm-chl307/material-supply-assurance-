@@ -67,7 +67,7 @@ uv run --no-sync msa-spec retrieval-eval --dataset ../../data/synthetic/docs_sta
   - BGE-M3 can: zh_tw Recall@1 is 0.762, against 0.808 for en.
   - Plain RRF hybrid is **worse than dense** for paraphrases: Recall@1 0.546 against 0.602, because a weak BM25 list adds noise.
   - When BM25 returns nothing (zh_tw), hybrid equals dense.
-- **Cost and time:** US$0, local CPU. Embedding 3,201 chunks plus 87 queries took 1,762 s, about 1.8 chunks/s. That is slower than the 5.9 chunks/s probe on short texts; the run total was 1,854 s. Peak memory was **not measured** in this run (the sampler failed).
+- **Cost and time:** US$0, local CPU. Embedding 3,201 chunks plus 87 queries took 1,762 s, about 1.8 chunks/s. That is slower than the 5.9 chunks/s probe on short texts; the run total was 1,854 s. Peak memory was about **2.4 GB** RSS: sampled once per second and summed over the `uv` wrapper and Python processes, so approximate.
 
 ## 6. Limitations and open items
 
