@@ -255,7 +255,7 @@ Each run records purpose, environment, versions, command, data, result, token us
 
 ## 7. Immediate next step
 
-**Current:** Stage 2 P5-WP1 readiness is complete (CA-023). The next dependent work is the final logistics-event contract, BLOCKED pending the separate Owner decision in `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md`. Subsequent provider and ingestion work follows the gates in §5 and `HANDOFF.md`.
+**Current:** Stage 2 P5-WP1 readiness is complete (CA-023). The next dependent work is the final logistics-event contract, BLOCKED pending separate Owner authorization. The evidence review is `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md`; subsequent provider and ingestion work follows the gates in §5 and `HANDOFF.md`.
 
 *Earlier text (before P2):* P2 synthetic generator (offline, no external gate) — blocked on placement: ADR-017's layout had no slot for a generator and AGENTS.md §5 forbids inventing paths.
 

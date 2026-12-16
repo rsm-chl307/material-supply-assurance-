@@ -25,7 +25,7 @@ Keeping the contract in one package prevents each service from inventing its own
 
 ## Prerequisites and authorization
 
-The evidence review is in `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md` (2026-12-16). It does not authorize the final schema.
+The completed evidence review is in `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md` (2026-12-16). It does not authorize the final schema.
 
 1. **Source direction:** ADR-017 confirms MPB 99641 and TWPort XML as phase-1 public providers. Their shipment-level suitability remains VERIFY (B1); AIS is optional. Owner/forwarder milestones are the documented path to a shipment link.
 2. **Arrival meaning:** `PROJECT_SCOPE.md` §6.1 already defines Physical Arrival as destination-facility receipt; QA release defines Available-to-Use. Port signal, berth and reported entry are distinct vessel-level events, not alternative shipment arrival ground truths.
@@ -33,7 +33,7 @@ The evidence review is in `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_B
 4. **Samples:** the existing MPB history and Kaohsiung TWPort snapshots have been profiled. They support an initial extensible event shape, while cross-port consistency and source time-zone semantics remain VERIFY. No new download is implied.
 5. **Contract technology:** ADR-018 D2 already confirms Pydantic v2 as source of truth with exported JSON Schema. Establish the logistics-contract version with the first implementation; do not reopen D2.
 
-**BLOCKED:** final model/schema/test implementation still requires the Owner's separate P5-WP1 authorization, as requested in the decision brief. Continuous collection, new database objects and paid or external integrations retain their own gates.
+**BLOCKED:** final model/schema/test implementation still requires the Owner's separate P5-WP1 authorization. Continuous collection, new database objects and paid or external integrations retain their own gates.
 
 ## Rules
 

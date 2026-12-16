@@ -33,7 +33,7 @@ Use this section as the entry point for current progress. These identifiers desc
 
 `T1–T6` are complete handover tasks; the Owner selected V9's primary metrics (ADR-027). No `T7–T9` task cards are defined. A `V9` reference means the retrieval validation question, not task nine or completion of P9. Synthetic completion never claims real-world predictive accuracy. See `HANDOFF.md` for the current gates and task cards.
 
-**Stage 2 dependency:** its open item is the final logistics-event contract (`P5-WP1`). CA-023 reviewed the confirmed source direction, business arrival labels, existing MPB/TWPort samples and contract technology. The remaining gate is separate Owner authorization for the bounded final schema described in `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md`; source timezone and other-port behavior remain VERIFY. T5/T6 depended on existing synthetic-data and retrieval contracts, so they could run while this gate remained open. Any parallel delegation still follows AGENTS.md §8.1's proposed-split review.
+**Stage 2 dependency:** its open item is the final logistics-event contract (`P5-WP1`). CA-023 reviewed the confirmed source direction, business arrival labels, existing MPB/TWPort samples and contract technology. The evidence is in `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md`; separate Owner authorization for the final schema remains pending. Source timezone and other-port behavior remain VERIFY. T5/T6 depended on existing synthetic-data and retrieval contracts, so they could run while this gate remained open. Any parallel delegation still follows AGENTS.md §8.1's proposed-split review.
 
 ## Stage documents
 

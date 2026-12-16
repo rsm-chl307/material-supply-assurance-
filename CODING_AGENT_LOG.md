@@ -28,6 +28,8 @@
 > **流程調整紀錄（2026-12-16）：** Owner 要求以 Stage 依賴順序作為主要進度視圖，同時核准不相依的後續工作可平行。Stage 2 唯一未完成的正式 Logistics Event Schema 仍需 `packages/logistics-contracts/README.md` 列出的來源、到達定義、樣本 profiling、契約技術與 Owner 授權；T5/T6 不依賴該契約，已分別核准離線執行。此註記說明既有實際順序，不將 Blocked 項目勾為完成。
 >
 > **流程調整紀錄（2026-12-16，CA-023）：** 依現有決議與樣本完成 Stage 2 契約前置判讀，並修正 Stage 2／3A 待辦中「尚需樣本下載」的過期阻塞理由。正式 Schema 的獨立 Owner 授權仍未取得；來源時區與跨港一致性仍待驗證，因此不勾選完成。
+>
+> **流程調整紀錄（2026-12-16，CA-024）：** Owner 指示單次建議直接在對話回報；Repository 文件保留需長期保存的決策、證據、實際完成事項及待授權狀態。CA-023 的歷史紀錄保留，已從當前證據文件移除當時的方案比較與建議。
 
 ### Stage 0 — 產品與技術規劃
 - [x] 產品定位、核心問題與使用者確認（CA-001）
@@ -115,7 +117,8 @@
 | CA-008Q | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 四眼原則 demo 關閉＋docs/development 階段文件 | Completed | `c580699` |
 | CA-011 | 2026-12-15 | Subagent（Claude Opus 5.5） | 規則式行動建議（P8-WP1） | Completed（誤觸停止後重新啟動） | `e75ce37` |
 | CA-018 | 2026-12-16 | Claude Code／Claude Opus 5.5（主 agent） | Owner 工作偏好寫入 AGENTS.md §13、Codex 交接、補齊本紀錄 | Completed | `22993e2`＋本次 commit |
-| CA-023 | 2026-12-16 | Codex（主 agent） | Stage 2 物流事件契約前置判讀與決策簡報 | Completed（正式 Schema Blocked） | 本次 commit |
+| CA-024 | 2026-12-16 | Codex（主 agent） | 調整 Stage 2 文件：單次建議改在對話回報 | Completed | 本次 commit |
+| CA-023 | 2026-12-16 | Codex（主 agent） | Stage 2 物流事件契約前置判讀與決策簡報 | Completed（正式 Schema Blocked） | `99f51f2` |
 | CA-022 | 2026-12-16 | Codex（主 agent） | T6：混合檢索保留測試組調參 | Completed | `fdb0a6c` |
 | CA-021 | 2026-12-16 | Codex（主 agent） | T5：以產生器 0.2.0 重跑 ETA／缺料合成資料評估；記錄 V9 指標決策 | Completed | `244a2ff` |
 | CA-020 | 2026-12-16 | Codex（主 agent） | 統一進度代號導航與現況對照 | Completed | `64db99b` |
@@ -149,6 +152,19 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-024 — 調整 Stage 2 文件與建議呈現位置
+
+- 日期：2026-12-16；執行者：Codex（主 agent）
+- 依據：Owner 指示單次建議直接在對話回報，文件只保存決策、證據與實際完成事項
+- 執行前 Git 狀態：`dev/foundation`，HEAD `99f51f2`，工作樹乾淨
+- 完成：移除 Stage 2 證據文件中的單次方案比較、建議與核准請求；同步修正階段文件、索引、計畫、套件 README 與交接檔的描述；保留 CA-023 歷史紀錄和正式 Schema 的授權閘門
+- 修改檔案：`docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md`、`docs/development/09_LOGISTICS_CONTRACT_READINESS_P5.md`、`docs/development/README.md`、`docs/planning/DEVELOPMENT_PLAN.md`、`packages/logistics-contracts/README.md`、`HANDOFF.md`、`CODING_AGENT_LOG.md`
+- 測試／驗證：文件與連結檢查、`git diff --check`；程式測試未執行（僅文件文字調整，沒有程式或測試變更）
+- 費用：未呼叫付費 API，未啟用雲端資源；本次新增 API／雲端用量為零
+- 限制：正式 P5-WP1 契約仍待 Owner 另行授權，尚未實作
+- Commit：本次 commit
+- 最終狀態：Completed
 
 ### CA-023 — Stage 2 物流事件契約前置判讀
 
@@ -534,7 +550,7 @@
 2. V9 主要指標：單份文件內 `Recall@5`、跨文件 `Precision@5`（ADR-027）。V9 付費呼叫未獲授權。
 
 ### 下一步（HANDOFF.md §5 任務卡）
-- **Stage 2：** 前置判讀已完成（CA-023）。請 Owner 審閱 `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md`，決定是否核准 §4 限定的 P5-WP1 正式契約實作（Option A）；在核准前不得開始正式 Schema。核准後依 `HANDOFF.md` §5 任務卡執行。
+- **Stage 2：** 前置判讀已完成（CA-023）。正式 P5-WP1 契約需 Owner 另行授權；授權前不得開始正式 Schema。證據與限制見 `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md`，後續工作依 `HANDOFF.md` §5 任務卡執行。
 - **平行工作：** Owner 同意互不影響的後續任務可以平行，但具體分工仍須先依 AGENTS.md §8.1 說明範圍、驗收與互動風險並取得同意；本次沒有委派 subagent。
 
 ### 範圍限制

@@ -14,7 +14,7 @@ For one progress view and a key to `Stage`, `P/WP`, `CA`, `T` and `V` identifier
 
 The Owner authorized offline T5/T6 and selected V9 primary metrics on 2026-12-16 (ADR-027). T5 (CA-021) and T6 (CA-022) are complete. The T6 tuning-selected weight did not beat the existing default on held-out synthetic queries, so the default remains. Paid V9 calls remain gated.
 
-CA-023 completed the Stage 2 logistics-contract readiness review. `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md` is the concrete Owner decision brief. The final P5-WP1 schema remains BLOCKED pending separate authorization; no contract code or collector was started.
+CA-023 completed the Stage 2 logistics-contract readiness review. `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md` retains the evidence and limitations. The final P5-WP1 schema remains BLOCKED pending separate authorization; no contract code or collector was started. CA-024 removed one-time recommendations from repository documents.
 
 ## 1. Before you change anything: verify the state
 
@@ -57,7 +57,7 @@ No uncommitted in-flight work as of the last verified commit.
 
 **Owner decisions received 2026-12-16:** T5 and T6 were authorized offline and are complete. V9 uses `document` Recall@5 and `family` Precision@5 as primary task metrics (ADR-027); thresholds are calibrated after benchmark evidence. The Owner prefers Stage dependency order as the main progress view and permits independent later tasks in parallel after the split is presented and agreed (§8.1). Paid V9 calls still need per-run authorization.
 
-**Waiting for Owner:** approve bounded P5-WP1 Option A, defer (Option B), or change its constraints. Review `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md` §§4–5. This is a final shared-contract implementation decision; it does not include continuous collection, new database objects or paid APIs.
+**Waiting for Owner:** separate authorization of P5-WP1 final shared-contract implementation. This gate does not cover continuous collection, new database objects or paid APIs. The one-time recommendation was given in chat; this file records only the outstanding gate.
 
 ## 4. Gates (do not cross without the Owner)
 
@@ -88,7 +88,7 @@ Each card is a complete brief. Before starting, read the files it names plus AGE
 - **Steps after approval:** implement versioned Pydantic v2 + JSON Schema contracts with vessel versus shipment subject scope, source-specific event/time semantics, provenance, idempotency and revisions. Add synthetic and documented fixture-shape tests. Review producer/consumer interface impact before changing other components.
 - **Allowed paths:** `packages/logistics-contracts/` for contract code/tests/docs; main agent only for root registers, `docs/planning/`, stage docs and `HANDOFF.md`. A breaking consumer change needs its producer and consumer in the same verified change.
 - **Acceptance:** P5-WP1 contract tests pass for missing/duplicate/revised events, naive source times, invalid links and split/partial business cases; affected component tests and `scripts/check_all.sh` pass; source evidence limits remain visible. No vessel-to-shipment inference, raw public data commit, paid call, continuous collection or new database object.
-- **Dependency:** Owner approval of Option A or a revised scope in the decision brief. Do not start final code before it arrives. Any parallel split still needs a concrete proposal and agreement under AGENTS.md §8.1.
+- **Dependency:** separate Owner authorization of P5-WP1. Do not start final code before it arrives. Any parallel split still needs a concrete proposal and agreement under AGENTS.md §8.1.
 
 ### Done since the last handover update
 
