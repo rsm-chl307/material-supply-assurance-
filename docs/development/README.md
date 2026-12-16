@@ -33,7 +33,7 @@ Use this section as the entry point for current progress. These identifiers desc
 
 `T1–T6` are complete handover tasks; the Owner selected V9's primary metrics (ADR-027). No `T7–T9` task cards are defined. A `V9` reference means the retrieval validation question, not task nine or completion of P9. Synthetic completion never claims real-world predictive accuracy. See `HANDOFF.md` for the current gates and task cards.
 
-**Stage 2 dependency:** its open item is the final logistics-event contract (`P5-WP1`). The package README requires an Owner decision on source/arrival labels, source sample profiles, business linkage review and a contract technology/version policy before that schema is fixed. The MPB vessel-level profile is done; shipment-level linkage is still not proven. T5/T6 depended on the existing synthetic-data and retrieval contracts, so they could run while this separate gate remained open. The next task card in `HANDOFF.md` returns to Stage 2 readiness. Any parallel delegation still follows AGENTS.md §8.1's proposed-split review.
+**Stage 2 dependency:** its open item is the final logistics-event contract (`P5-WP1`). CA-023 reviewed the confirmed source direction, business arrival labels, existing MPB/TWPort samples and contract technology. The remaining gate is separate Owner authorization for the bounded final schema described in `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md`; source timezone and other-port behavior remain VERIFY. T5/T6 depended on existing synthetic-data and retrieval contracts, so they could run while this gate remained open. Any parallel delegation still follows AGENTS.md §8.1's proposed-split review.
 
 ## Stage documents
 
@@ -48,6 +48,7 @@ Use this section as the entry point for current progress. These identifiers desc
 | 06 | [Backend skeleton (FastAPI)](06_BACKEND_SKELETON_P9.md) | ADR-023, P9 prep | Skeleton + persistence foundation (roles, schemas, audit, retrieval tables) done |
 | 07 | [Public logistics data: MPB 99641 reader and profile](07_PUBLIC_LOGISTICS_DATA_P5.md) | P5-WP2 (part), ADR-024/025 | Done (REAL_OBSERVED, vessel level); T2b calibration done |
 | 08 | [Retrieval baseline: BM25, BGE-M3, hybrid](08_RETRIEVAL_BASELINE_P3.md) | P3-WP3, ADR-024/025/026/027 | Baseline and T6 held-out tuning done (SYNTHETIC); default retained |
+| 09 | [Logistics-event contract readiness](09_LOGISTICS_CONTRACT_READINESS_P5.md) | Stage 2, P5-WP1 preparation | Evidence review done; final schema BLOCKED pending Owner authorization |
 
 ## Current state at a glance
 

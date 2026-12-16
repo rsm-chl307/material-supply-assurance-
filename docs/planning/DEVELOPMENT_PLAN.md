@@ -251,10 +251,11 @@ Each run records purpose, environment, versions, command, data, result, token us
 | 2026-12-16 | P3-WP3 Retrieval baseline (T3) | DONE (SYNTHETIC) | BM25 / BGE-M3 / RRF hybrid on pgvector; `docs/validation/RETRIEVAL_BASELINE_SYNTHETIC.md`; V9 benchmark protocol and datasets ready, paid run still gated |
 | 2026-12-16 | T5 follow-up to P5-WP7 / P6 | DONE (SYNTHETIC) | Generator 0.2.0 reruns in the ETA and shortage validation reports; original 0.1.0 reports retained as `_V010.md` (CA-021) |
 | 2026-12-16 | T6 follow-up to P3-WP3 | DONE (SYNTHETIC) | Parameter-group held-out fusion comparison; tuning-selected weight did not beat equal RRF on test, so default unchanged; `docs/validation/RETRIEVAL_TUNING_SYNTHETIC.md` (CA-022) |
+| 2026-12-16 | P5-WP1 Stage 2 contract readiness | DONE; final schema BLOCKED | Existing MPB/TWPort samples, arrival meaning, shipment-link limits and ADR-018 technology reconciled in `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md` (CA-023); separate Owner authorization still required |
 
 ## 7. Immediate next step
 
-**Done:** P1 and P2 (see §6). **Next (offline, no external gate):** P3 non-LLM parts (spec model, digital PDF/Excel parsing on synthetic documents) and the P5 ETA stage baselines on synthetic data; P6 availability logic. LLM, download and collection steps stay gated (§5).
+**Current:** Stage 2 P5-WP1 readiness is complete (CA-023). The next dependent work is the final logistics-event contract, BLOCKED pending the separate Owner decision in `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md`. Subsequent provider and ingestion work follows the gates in §5 and `HANDOFF.md`.
 
 *Earlier text (before P2):* P2 synthetic generator (offline, no external gate) — blocked on placement: ADR-017's layout had no slot for a generator and AGENTS.md §5 forbids inventing paths.
 

@@ -14,6 +14,8 @@ For one progress view and a key to `Stage`, `P/WP`, `CA`, `T` and `V` identifier
 
 The Owner authorized offline T5/T6 and selected V9 primary metrics on 2026-12-16 (ADR-027). T5 (CA-021) and T6 (CA-022) are complete. The T6 tuning-selected weight did not beat the existing default on held-out synthetic queries, so the default remains. Paid V9 calls remain gated.
 
+CA-023 completed the Stage 2 logistics-contract readiness review. `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md` is the concrete Owner decision brief. The final P5-WP1 schema remains BLOCKED pending separate authorization; no contract code or collector was started.
+
 ## 1. Before you change anything: verify the state
 
 ```bash
@@ -55,6 +57,8 @@ No uncommitted in-flight work as of the last verified commit.
 
 **Owner decisions received 2026-12-16:** T5 and T6 were authorized offline and are complete. V9 uses `document` Recall@5 and `family` Precision@5 as primary task metrics (ADR-027); thresholds are calibrated after benchmark evidence. The Owner prefers Stage dependency order as the main progress view and permits independent later tasks in parallel after the split is presented and agreed (§8.1). Paid V9 calls still need per-run authorization.
 
+**Waiting for Owner:** approve bounded P5-WP1 Option A, defer (Option B), or change its constraints. Review `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md` §§4–5. This is a final shared-contract implementation decision; it does not include continuous collection, new database objects or paid APIs.
+
 ## 4. Gates (do not cross without the Owner)
 
 | Gate | Status |
@@ -78,16 +82,17 @@ No uncommitted in-flight work as of the last verified commit.
 
 Each card is a complete brief. Before starting, read the files it names plus AGENTS.md.
 
-### Stage 2 logistics contract readiness (next; P5-WP1 preparation)
+### P5-WP1 final logistics-event contract (BLOCKED until Owner decision)
 
-- **Source:** `CODING_AGENT_LOG.md` §A Stage 2, `docs/planning/DEVELOPMENT_PLAN.md` P5-WP1, `packages/logistics-contracts/README.md`; Owner request to track work in Stage dependency order (2026-12-16).
-- **Do:** review B1 source status, the arrival-label definition, MPB/TWPort sample profiling, shipment vs vessel linkage, and the existing domain-contract technology/version policy. Write a bounded decision brief identifying which prerequisites are evidenced and which still need Owner decisions. Do not define the final logistics schema until its separate authorization is given.
-- **Allowed paths:** read-only review across the repository; proposed brief under `docs/architecture/` or `docs/planning/`. The main agent alone updates root registers, `packages/`, plan, log and handover files.
-- **Acceptance:** each prerequisite in the package README has a source, evidence class, current status and explicit open decision. No paid calls, new downloads, continuous collection or new schema/role/database. Update `CODING_AGENT_LOG.md`, a `docs/development/` stage document and this file when the brief is completed.
-- **Parallel boundary:** T5/T6 were independent of this contract. Any further parallel split must be presented with paths, inputs, acceptance and interaction risks before delegation (AGENTS.md §8.1).
+- **Source:** `CODING_AGENT_LOG.md` §A Stage 2; `docs/planning/DEVELOPMENT_PLAN.md` P5-WP1; ADR-017/018; `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md`.
+- **Steps after approval:** implement versioned Pydantic v2 + JSON Schema contracts with vessel versus shipment subject scope, source-specific event/time semantics, provenance, idempotency and revisions. Add synthetic and documented fixture-shape tests. Review producer/consumer interface impact before changing other components.
+- **Allowed paths:** `packages/logistics-contracts/` for contract code/tests/docs; main agent only for root registers, `docs/planning/`, stage docs and `HANDOFF.md`. A breaking consumer change needs its producer and consumer in the same verified change.
+- **Acceptance:** P5-WP1 contract tests pass for missing/duplicate/revised events, naive source times, invalid links and split/partial business cases; affected component tests and `scripts/check_all.sh` pass; source evidence limits remain visible. No vessel-to-shipment inference, raw public data commit, paid call, continuous collection or new database object.
+- **Dependency:** Owner approval of Option A or a revised scope in the decision brief. Do not start final code before it arrives. Any parallel split still needs a concrete proposal and agreement under AGENTS.md §8.1.
 
 ### Done since the last handover update
 
+- **Stage 2 readiness** (CA-023): existing public sample/profile review and confirmed-decision reconciliation are in `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md`. Final schema remains BLOCKED.
 - **T6** held-out hybrid retrieval tuning (CA-022): `docs/validation/RETRIEVAL_TUNING_SYNTHETIC.md`; tuning chose BM25 weight 0.5 but the held-out six-cell mean was 0.896 vs 0.913 for equal RRF. No default change.
 - **T5** synthetic ETA and shortage validation rerun (CA-021): current reports use generator 0.2.0; previous 0.1.0 reports retained as `_V010.md` files.
 - **T3** retrieval baseline (CA-017): `docs/validation/RETRIEVAL_BASELINE_SYNTHETIC.md`. `msa_dev` holds the standard set's chunks and BGE-M3 vectors. The indexer login is `MSA_INDEXER_DATABASE_URL`.
