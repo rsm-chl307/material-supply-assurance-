@@ -101,6 +101,7 @@
 | CA-014 | 2026-12-15 | Subagent（Claude Opus 5.5） | FastAPI 後端骨架（T4） | Completed | 見 git log |
 | CA-015 | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 持久化基礎（ADR-026） | Completed | 見 git log |
 | CA-016 | 2026-12-16 | Claude Code／Claude Opus 5.5（主 agent） | T2b 99641 參數校正 | Completed | 見 git log |
+| CA-017 | 2026-12-16 | Claude Code／Claude Opus 5.5（主 agent） | T3 檢索 baseline | Completed | 見 git log |
 | CA-010 | 2026-12-15 | Subagent（Claude Opus 5.5） | 數位 PDF／Excel 解析與結構化切塊（P3-WP2） | Completed | 見 git log |
 | CA-008Q | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 四眼原則 demo 關閉＋docs/development 階段文件 | Completed | 見 git log |
 | CA-011 | 2026-12-15 | Subagent（Claude Opus 5.5） | 規則式行動建議（P8-WP1） | Completed（誤觸停止後重新啟動） | 見 git log |
@@ -133,6 +134,24 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-017 — T3：檢索 baseline（P3-WP3）
+
+- 日期：2026-12-16；執行者：Claude Code（主 agent）
+- 依據：P3-WP3、A3、B6 Q2、ADR-024／025／026；Owner 核准建立 indexer 登入帳號（2026-12-16）
+- 完成：
+  - 登入帳號 `msa_indexer`（屬於 `msa_indexer_rw`）：只能在 retrieval 新增與讀取；已驗證無法修改、刪除，也無法存取 audit；`MSA_INDEXER_DATABASE_URL` 存在 repo 外的機密檔
+  - `spec_compliance.retrieval`：BM25、EmbeddingProvider 介面（測試用 stub、本機 BGE-M3、只經 gateway 的付費 provider，未呼叫）、RRF 混合、pgvector 儲存（只能新增、只收合成資料、chunk id 依文件版本產生）、評估（相關性取自產生器的正確答案，而非 parser）
+  - CLI `msa-spec retrieval-eval`；可選安裝 `local-embeddings`（PyTorch CPU）
+  - `msa_dev` 已寫入 standard 合成資料集：375 份文件、3,201 段、3,201 個向量、1 筆評估紀錄
+  - 報告 `docs/validation/RETRIEVAL_BASELINE_SYNTHETIC.md`
+- 結果（SYNTHETIC，document 任務 Recall@5）：BM25 en 0.952／換句話說 0.502／中文 0.000；BGE-M3 0.993／0.977／0.986；混合 0.995／0.960／0.986。HNSW 與精確搜尋的 top-10 一致率 0.966
+- 發現：未加權的 RRF 在換句話說的查詢上比單用向量差（Recall@1 0.546 對 0.602）
+- 測試：`scripts/check_all.sh` 9 元件全過（spec_compliance 310 passed／2 skipped）；有 DB 時 retrieval 的 2 個 DB 測試通過、backend 68 passed
+  - 調整：DB 測試原本假設檢索資料表是空的，寫入正式評估資料後失敗 2 個；改為只檢查測試自己寫入的資料列（backend 測試加上 document_key／model_key 條件；retrieval 測試改用不同 seed 產生的新文件版本），驗證內容不變
+- 費用：API 0、雲端 0；本機 CPU 嵌入 1,762 秒（約每秒 1.8 段，比先前探測的每秒 5.9 段慢）；記憶體峰值未量測（監測腳本失敗）
+- 限制：只用合成資料；查詢文字由 agent 撰寫；V9 的主要 k 值尚未決定（C7）；混合檢索的權重尚未調整
+- Commit：見任務索引
 
 ### CA-016 — T2b：以 99641 校正合成資料參數（P2-WP4 延伸）
 

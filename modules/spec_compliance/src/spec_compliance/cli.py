@@ -43,9 +43,24 @@ def main(argv: Sequence[str] | None = None) -> int:
     b.add_argument("--dataset", required=True, help="directory written by msa-synthetic documents")
     b.add_argument("--report", required=True, help="Markdown report path")
     b.add_argument("--json", default=None, help="optional JSON metrics path")
+    r = sub.add_parser(
+        "retrieval-eval", help="SYNTHETIC retrieval baseline: BM25 / dense / hybrid (P3-WP3)"
+    )
+    r.add_argument("--dataset", required=True, help="directory written by msa-synthetic documents")
+    r.add_argument("--report", required=True, help="Markdown report path")
+    r.add_argument("--json", default=None, help="optional JSON metrics path")
+    r.add_argument("--embedder", choices=["none", "hashing", "bge-m3"], default="none")
+    r.add_argument("--model-dir", default="../../data/models/bge-m3", help="local BGE-M3 files")
+    r.add_argument(
+        "--db",
+        action="store_true",
+        help="store in msa_dev as the indexer login (MSA_INDEXER_DATABASE_URL)",
+    )
     args = parser.parse_args(argv)
     if args.command == "benchmark":
         return _benchmark(args, argv)
+    if args.command == "retrieval-eval":
+        return _retrieval_eval(args, argv)
 
     recorded_at = datetime.fromisoformat(args.recorded_at) if args.recorded_at else None
     if recorded_at is not None and recorded_at.tzinfo is None:
@@ -105,3 +120,54 @@ def _benchmark(args: argparse.Namespace, argv: Sequence[str] | None) -> int:
     )
     print(f"wrote {args.report}; false PASS total: {false_pass}")
     return 0 if false_pass == 0 else 1
+
+
+def _retrieval_eval(args: argparse.Namespace, argv: Sequence[str] | None) -> int:
+    import os
+    import shlex
+    from dataclasses import asdict
+
+    from spec_compliance.retrieval import pipeline
+    from spec_compliance.retrieval.embedding import (
+        BgeM3Embedder,
+        EmbeddingProvider,
+        HashingEmbedder,
+    )
+    from spec_compliance.retrieval.store import RetrievalStore
+
+    embedder: EmbeddingProvider | None = None
+    if args.embedder == "hashing":
+        embedder = HashingEmbedder(1024)
+    elif args.embedder == "bge-m3":
+        embedder = BgeM3Embedder(Path(args.model_dir))
+    if args.db and isinstance(embedder, HashingEmbedder):
+        print("error: the hashing stub is for tests and is never stored", file=sys.stderr)
+        return 2
+
+    def log(msg: str) -> None:
+        print(msg, file=sys.stderr, flush=True)
+
+    def now() -> datetime:
+        return datetime.now(UTC)
+
+    store = None
+    if args.db:
+        import psycopg
+
+        url = os.environ.get("MSA_INDEXER_DATABASE_URL", "").strip()
+        if not url:
+            print("error: MSA_INDEXER_DATABASE_URL is not set", file=sys.stderr)
+            return 2
+        store = RetrievalStore(psycopg.connect(url, connect_timeout=5))
+    try:
+        res = pipeline.run(Path(args.dataset), embedder, store=store, now=now, log=log)
+    finally:
+        if store is not None:
+            store.conn.close()
+    raw = list(argv) if argv is not None else sys.argv[1:]
+    command = "msa-spec " + " ".join(shlex.quote(a) for a in raw)
+    Path(args.report).write_text(pipeline.to_markdown(res, command), "utf-8")
+    if args.json:
+        Path(args.json).write_text(json.dumps(asdict(res), indent=1) + "\n", "utf-8")
+    print(f"wrote {args.report}; run {res.run_id}")
+    return 0 if not res.parse_errors else 1

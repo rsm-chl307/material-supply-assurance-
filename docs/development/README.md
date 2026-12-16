@@ -22,6 +22,7 @@ Stage-by-stage record of **what was built and how**, written so that a new agent
 | 05 | [Action recommendation (rule-based, advisory)](05_ACTION_RECOMMENDATION_P8.md) | P8-WP1 | Done (synthetic) |
 | 06 | [Backend skeleton (FastAPI)](06_BACKEND_SKELETON_P9.md) | ADR-023, P9 prep | Skeleton + persistence foundation (roles, schemas, audit, retrieval tables) done |
 | 07 | [Public logistics data: MPB 99641 reader and profile](07_PUBLIC_LOGISTICS_DATA_P5.md) | P5-WP2 (part), ADR-024/025 | Done (REAL_OBSERVED, vessel level); T2b calibration done |
+| 08 | [Retrieval baseline: BM25, BGE-M3, hybrid](08_RETRIEVAL_BASELINE_P3.md) | P3-WP3, ADR-024/025/026 | Done (SYNTHETIC) |
 
 ## Current state at a glance
 

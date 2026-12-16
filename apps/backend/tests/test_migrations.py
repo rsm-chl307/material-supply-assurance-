@@ -192,12 +192,13 @@ def test_retrieval_vector_roundtrip_and_cosine_search(owner_conn: object) -> Non
         )
     q = "[" + ",".join("1" if j == 1 else "0" for j in range(1024)) + "]"
     top = owner_conn.execute(
-        "SELECT chunk_id FROM retrieval.emb_bge_m3_v1 ORDER BY embedding <=> %s::vector LIMIT 1",
+        "SELECT chunk_id FROM retrieval.emb_bge_m3_v1 WHERE model_key = 'bge-m3@test' "
+        "ORDER BY embedding <=> %s::vector LIMIT 1",
         (q,),
     ).fetchone()
     assert top == ("C1",)
     hits = owner_conn.execute(
-        "SELECT chunk_id FROM retrieval.chunk WHERE lexical @@ plainto_tsquery('simple', "
-        "'thickness')"
+        "SELECT chunk_id FROM retrieval.chunk WHERE document_key = 'D:1' "
+        "AND lexical @@ plainto_tsquery('simple', 'thickness')"
     ).fetchall()
     assert hits == [("C0",)]

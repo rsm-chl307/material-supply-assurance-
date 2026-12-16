@@ -96,6 +96,42 @@ CLI: `uv run msa-spec parse <file> --origin SYNTHETIC [--family SOLAR_GLASS] [--
 
 Tests (`tests/test_parsing*.py`) write SYNTHETIC PDF (reportlab, with the bundled Bitstream Vera font) and XLSX fixtures at test time. They cover ruled and borderless PDF and XLSX, varying column order and synonyms, multi-page tables, inline units, empty results, samples, unmapped / ambiguous labels, unit text oddities, decimal comma pass-through, SPEC drafts, and end-to-end verdicts through `rules.evaluate`.
 
+## Retrieval baseline (`retrieval/`, P3-WP3)
+
+Finds the evidence chunk for a question; it **never decides compliance**.
+
+| File | Role |
+|---|---|
+| `text.py` | Tokenizer: Latin words plus CJK unigrams and bigrams, no stemming |
+| `bm25.py` | Okapi BM25 in Python: the measured lexical baseline |
+| `embedding.py` | `EmbeddingProvider` interface with three implementations: `HashingEmbedder` (test stub), `BgeM3Embedder` (local CPU, optional extra), `GatewayEmbedder` (paid models **only** through `llm-gateway`; V9 is gated, never called in tests) |
+| `fusion.py` | Reciprocal-rank fusion for hybrid retrieval |
+| `store.py` | Insert-only storage in the `retrieval` schema (Alembic revision 0002). Accepts only SYNTHETIC documents in `msa_dev` (ADR-026). Storage chunk ids are per document version. |
+| `evaluation.py`, `pipeline.py` | Query set, Recall@k / MRR / Precision@k with relevance from generator truth, and the report |
+
+**Local model.** BGE-M3 needs the optional extra:
+
+```bash
+uv sync --extra local-embeddings
+```
+
+It installs PyTorch CPU from the PyTorch CPU index (ADR-025, about 800 MB). CI does not install it.
+
+**Run the evaluation.** With `--db`, it writes to `msa_dev` as the `msa_indexer` login (`MSA_INDEXER_DATABASE_URL`). Indexing is idempotent and embedding is incremental.
+
+```bash
+set -a; source ~/.config/material-supply-assurance/secrets.env; set +a
+uv run --no-sync msa-spec retrieval-eval --dataset ../../data/synthetic/docs_standard \
+  --report ../../docs/validation/RETRIEVAL_BASELINE_SYNTHETIC.md \
+  --json ../../data/processed/retrieval_baseline_standard.json --embedder bge-m3 --db
+```
+
+Without `--embedder`, only BM25 runs.
+
+**Tests** (`tests/test_retrieval.py`):
+- They use stub embeddings and no model.
+- The two database tests run only when `MSA_INDEXER_DATABASE_URL` is set, and roll back every write.
+
 ## A8 gates covered here (SYNTHETIC test cases)
 
 | Gate | Result |

@@ -8,7 +8,7 @@ It only describes **current state and next work**. Details live in the linked fi
 |---|---|
 | Last updated | 2026-12-16 |
 | Last verified commit | the commit that last changed this file: `git log -1 --format=%h -- HANDOFF.md` (branch `dev/foundation`) |
-| Verified test counts at that commit | domain-contracts 110 · llm-gateway 41 · synthetic-data 113 · eta_prediction 28 · shortage_risk 29 · spec_compliance 296 · action_recommendation 40 · backend 61 + 7 skipped (opt-in local-DB tests; 68 pass with the DB) · logistics-collector 68 (0 failed) |
+| Verified test counts at that commit | domain-contracts 110 · llm-gateway 41 · synthetic-data 113 · eta_prediction 28 · shortage_risk 29 · spec_compliance 310 + 2 skipped (opt-in DB) · action_recommendation 40 · backend 61 + 7 skipped (opt-in local-DB tests; 68 pass with the DB) · logistics-collector 68 (0 failed) |
 
 ## 1. Before you change anything: verify the state
 
@@ -63,7 +63,7 @@ No uncommitted in-flight work as of the last verified commit.
 
 | Resource | Details |
 |---|---|
-| PostgreSQL 17 + pgvector 0.8.0 | localhost only; database `msa_dev`. Connection is `MSA_DATABASE_URL` in the secrets file. If needed, start with `pg_ctlcluster 17 main start`. |
+| PostgreSQL 17 + pgvector 0.8.0 | localhost only; database `msa_dev` (SYNTHETIC only). Logins in the secrets file: `MSA_DATABASE_URL` (app), `MSA_MIGRATOR_DATABASE_URL` (migrations), `MSA_INDEXER_DATABASE_URL` (retrieval writer). If needed, start with `pg_ctlcluster 17 main start`. |
 | BGE-M3 model | `data/models/bge-m3/` (revision pinned in `docs/data/README.md`). PyTorch CPU installation authorized (ADR-025). Measured on CPU: about 5.9 chunks/s, about 2 GB peak RSS. |
 | Public logistics samples | `data/public/logistics_samples/` |
 
@@ -71,22 +71,20 @@ No uncommitted in-flight work as of the last verified commit.
 
 Each card is a complete brief. Before starting, read the files it names plus AGENTS.md.
 
-### T3: Retrieval baseline (P3-WP3, offline)
+### T5: Re-run synthetic validation reports with generator 0.2.0
 
-- **Source:** plan P3-WP3; A3; B6 Q2; ADR-024.
-- **Do:**
-  - BM25 baseline over the `DocumentChunk`s from `spec_compliance.parsing`;
-  - an embedding provider interface with a local BGE-M3 implementation (`data/models/bge-m3/`, CPU);
-  - pgvector storage: the tables already exist (`retrieval.*`, revision 0002). Write as an indexer: add a login role to `msa_indexer_rw` (new role → ask the Owner) or use the migrator only for local experiments;
-  - hybrid retrieval;
-  - Recall@k on the synthetic documents.
-  - The OpenAI provider is written but **not called** (that is V9, gated).
-- **Watch:**
-  - 7 GB RAM, no GPU: embed in small batches;
-  - CPU embedding is about 5.9 chunks/s with about 2 GB RSS; PyTorch CPU installation is authorized (ADR-025).
+- **Source:** CA-016 follow-up.
+- **Do:** re-run the ETA baseline and shortage-risk evaluations, which still show generator 0.1.0, with the regenerated standard datasets. Update `docs/validation/ETA_BASELINE_EVALUATION_SYNTHETIC.md` and `SHORTAGE_RISK_EVALUATION_SYNTHETIC.md` with the exact commands; keep earlier numbers in the history.
+
+### T6: Hybrid retrieval tuning (P3-WP3 follow-up)
+
+- **Source:** `docs/development/08_RETRIEVAL_BASELINE_P3.md` §6.
+- **Do:** split the query set into tuning and test parts, then compare weighted RRF with "BM25 only for Latin terms". Report on the test split only.
+- **Primary k for V9:** awaits the Owner (C7).
 
 ### Done since the last handover update
 
+- **T3** retrieval baseline (CA-017): `docs/validation/RETRIEVAL_BASELINE_SYNTHETIC.md`. `msa_dev` holds the standard set's chunks and BGE-M3 vectors. The indexer login is `MSA_INDEXER_DATABASE_URL`.
 - **T2b** MPB calibration (CA-016): `scenario.port_disruption_length` is PUBLIC_PROXY 1-2-4 d (generator 0.2.0). Follow-up: re-run the ETA / shortage validation reports, which still show generator 0.1.0.
 - **Persistence foundation** (ADR-026, CA-015): bootstrap, Alembic revisions 0001–0003 applied to `msa_dev`. `MSA_MIGRATOR_DATABASE_URL` is in the secrets file.
 - **T2** MPB 99641 reader + profile: `services/logistics-collector`, report `docs/research/logistics/MPB_99641_PROFILE.md` (CA-013).

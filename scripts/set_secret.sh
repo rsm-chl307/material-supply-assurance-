@@ -4,7 +4,7 @@
 # The value is read with a hidden prompt; the file stays outside the repository with mode 600.
 set -euo pipefail
 VAR="${1:?usage: scripts/set_secret.sh VARIABLE_NAME}"
-case "$VAR" in OPENAI_API_KEY|OPENAI_PROJECT|MSA_DATABASE_URL|MSA_MIGRATOR_DATABASE_URL) ;; *)
+case "$VAR" in OPENAI_API_KEY|OPENAI_PROJECT|MSA_DATABASE_URL|MSA_MIGRATOR_DATABASE_URL|MSA_INDEXER_DATABASE_URL) ;; *)
   echo "refused: $VAR is not a known secret variable (see .env.example)"; exit 2 ;; esac
 FILE="$HOME/.config/material-supply-assurance/secrets.env"
 [[ -f "$FILE" ]] || { echo "secrets file not found: $FILE"; exit 1; }

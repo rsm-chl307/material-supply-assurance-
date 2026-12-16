@@ -9,6 +9,16 @@ dependencies = [
     "msa-domain-contracts",
     "pdfplumber>=0.11,<0.12",
     "openpyxl>=3.1,<4",
+    "numpy>=2.0,<3",
+    "psycopg[binary]>=3.2,<4",  # retrieval store (P3-WP3, ADR-026)
+    "msa-llm-gateway",  # paid embeddings only through the gateway (V9, gated)
+]
+
+[project.optional-dependencies]
+# Local BGE-M3 on CPU (ADR-024 / ADR-025). Not installed by CI: `uv sync --extra local-embeddings`.
+local-embeddings = [
+    "sentence-transformers>=5,<7",
+    "torch>=2.4",
 ]
 
 [project.scripts]
@@ -17,6 +27,13 @@ msa-spec = "spec_compliance.cli:main"
 [tool.uv.sources]
 msa-domain-contracts = { path = "../../packages/domain-contracts", editable = true }
 msa-synthetic-data = { path = "../../packages/synthetic-data", editable = true }
+msa-llm-gateway = { path = "../../packages/llm-gateway", editable = true }
+torch = [{ index = "pytorch-cpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [dependency-groups]
 dev = [
@@ -53,7 +70,7 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
 "tests/*" = ["RUF001"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["spec_compliance", "domain_contracts", "synthetic_data", "conftest"]
+known-first-party = ["spec_compliance", "domain_contracts", "synthetic_data", "llm_gateway", "conftest"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -63,5 +80,5 @@ plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
 # reportlab ships no type information; it is only used by the test fixture builders.
-module = ["reportlab", "reportlab.*"]
+module = ["reportlab", "reportlab.*", "sentence_transformers", "sentence_transformers.*"]
 ignore_missing_imports = true
