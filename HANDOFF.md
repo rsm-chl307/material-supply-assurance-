@@ -4,6 +4,8 @@ Read this right after `AGENTS.md`. It lets any coding agent (Claude Code, Codex,
 
 It only describes **current state and next work**. Details live in the linked files; if something here disagrees with them, the linked file wins, and you should report the mismatch.
 
+For one progress view and a key to `Stage`, `P/WP`, `CA`, `T` and `V` identifiers, see `docs/development/README.md` §Progress map and identifiers. Task cards currently stop at T6; V9 is a validation question, not a task card.
+
 | Field | Value |
 |---|---|
 | Last updated | 2026-12-16 |

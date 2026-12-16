@@ -6,6 +6,7 @@
 > 更新方式：每次 Agent 任務完成或中止後，新增一筆紀錄；不要覆寫舊紀錄。
 
 ## 使用規則
+- 代號對照與目前整體進度請先看 `docs/development/README.md` 的 **Progress map and identifiers**；本檔 Stage 是功能清單，非 T 任務卡或 V 驗證問題的連號。
 - 只記錄實際執行結果；Prompt 撰寫、討論、規劃不算程式實作完成。
 - 「已完成」必須有檔案差異、Agent 回報或測試證據。
 - 保留每次任務的日期、Agent／Model、修改檔案、測試結果與 Commit。
@@ -110,7 +111,8 @@
 | CA-008Q | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 四眼原則 demo 關閉＋docs/development 階段文件 | Completed | `c580699` |
 | CA-011 | 2026-12-15 | Subagent（Claude Opus 5.5） | 規則式行動建議（P8-WP1） | Completed（誤觸停止後重新啟動） | `e75ce37` |
 | CA-018 | 2026-12-16 | Claude Code／Claude Opus 5.5（主 agent） | Owner 工作偏好寫入 AGENTS.md §13、Codex 交接、補齊本紀錄 | Completed | `22993e2`＋本次 commit |
-| CA-019 | 2026-12-16 | Codex（主 agent） | 修正開發文件索引與後端階段文件的過期授權狀態 | Completed | 本次 commit |
+| CA-020 | 2026-12-16 | Codex（主 agent） | 統一進度代號導航與現況對照 | Completed | 本次 commit |
+| CA-019 | 2026-12-16 | Codex（主 agent） | 修正開發文件索引與後端階段文件的過期授權狀態 | Completed | `c153db0` |
 
 狀態請使用：`Not Started` / `In Progress` / `Completed` / `Partially Completed` / `Blocked` / `Failed`。
 
@@ -140,6 +142,19 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-020 — 統一進度代號導航與現況對照
+
+- 日期：2026-12-16；執行者：Codex（主 agent）
+- 依據：Owner 指出 Stage、T、V 代號混用，難以追蹤整體進度；既有 Stage 清單、開發計畫與交接任務卡
+- 執行前 Git 狀態：`dev/foundation`，HEAD `c153db0`，工作樹乾淨
+- 完成：在 `docs/development/README.md` 加入代號定義、各能力對照與現況；從 `HANDOFF.md`、本紀錄及 foundation 階段文件連到該索引；說明目前只有 T1～T6，V9 是驗證問題
+- 修改檔案：`CODING_AGENT_LOG.md`、`HANDOFF.md`、`docs/development/README.md`、`docs/development/00_FOUNDATION_P0_P1.md`；另更新本機未追蹤的 `tmp/LEARNING_NOTES.md`
+- 測試／驗證：文件一致性與 `git diff --check`；程式測試未執行（只改文件與進度導航）
+- 費用：未呼叫付費 API，未啟用雲端資源
+- 限制：沒有改動產品決策、授權閘門或原 Stage 清單；T5／T6 與 V9 主要 k 仍待 Owner 決定
+- Commit：本次 commit
+- 最終狀態：Completed
 
 ### CA-019 — 修正開發文件索引的過期授權狀態
 

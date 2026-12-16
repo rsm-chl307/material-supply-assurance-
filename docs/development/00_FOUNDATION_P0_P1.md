@@ -69,6 +69,8 @@ cd packages/domain-contracts && uv run python -m domain_contracts.schema_export 
 
 ## 7. Handover notes
 
+- **Progress navigation (CA-020):** `docs/development/README.md` maps the original Stage checklist to plan phases, execution records, handover tasks and validation questions. Use it before interpreting an identifier as a project milestone.
+
 - **Contract changes:**
   - Make additive changes where possible and bump `SCHEMA_VERSION`.
   - Regenerate schemas, then run every consumer's tests.
