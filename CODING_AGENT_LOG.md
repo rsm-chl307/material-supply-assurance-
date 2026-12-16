@@ -19,6 +19,10 @@
 > - Stage 4 的 Shortage Risk Engine 只依賴 ETA 與合成資料，因此提前於 Event Intelligence 完成。
 > - 新增 Stage 2 項目「LLM 支出防護」（`packages/llm-gateway`，CA-004），對應 AGENTS.md §7 的 app-level quota／kill switch。
 > - 自 CA-008 Part B 起改為平行開發（AGENTS.md §8.1）：主 agent 分析可平行的任務並與 Owner 討論，之後交給 subagents，由主 agent 整合驗證後 commit。
+>
+> **流程調整紀錄（2026-12-16）：** 補勾 CA-009～CA-017 的證據並更新 §D。原因：這幾次階段結束時只新增了 §B／§C，漏了 §A 勾選和 §D 更新，由本次補齊（CA-018）。
+> - 99641 已獲 Owner 核准下載並完成分析（CA-013），原本「需樣本下載」的 Blocked 理由已不成立。
+> - Collector 的排程收集與 `logistics-contracts` 正式 Schema 仍屬授權閘門。
 
 ### Stage 0 — 產品與技術規劃
 - [x] 產品定位、核心問題與使用者確認（CA-001）
@@ -43,20 +47,20 @@
 
 ### Stage 3A — 物流資料與 ETA
 - [ ] 驗證台灣港務 XML 欄位與更新限制（**Blocked**：需樣本下載／logistics-contracts 授權）
-- [ ] 驗證航港局 99641 欄位與歷史涵蓋（**Blocked**：需樣本下載／logistics-contracts 授權）
-- [ ] 實作 Collector Provider 與 Ingestion（**Blocked**：需樣本下載／logistics-contracts 授權）
+- [x] 驗證航港局 99641 欄位與歷史涵蓋（CA-013：81 個月檔分析；CA-016：參數校正）
+- [ ] 實作 Collector Provider 與 Ingestion（部分完成：CA-013 已有 99641 reader；排程收集與寫入資料庫仍需 logistics-contracts 授權）
 - [ ] 實作 Normalization、Validation、Dedup、Freshness（**Blocked**：需樣本下載／logistics-contracts 授權）
 - [x] 建立 ETA Baseline（CA-006，僅 SYNTHETIC 評估）
 - [x] 建立 Monte Carlo 與 P50／P80／P90（CA-006）
 - [ ] 評估 ML 是否有足夠資料支持（評估框架已就緒（CA-006）；需真實／Proxy 資料才有意義）
 
 ### Stage 3B — Material Spec Compliance
-- [ ] 建立材料與文件測試集
-- [ ] 實作 PDF／Excel Parsing
-- [ ] 評估 chunking 與 Hybrid Retrieval
-- [ ] 實作規格欄位擷取與單位正規化（單位正規化與數值解析已完成：CA-008A；從文件擷取欄位待 Part B）
+- [x] 建立材料與文件測試集（CA-009：合成 SPEC／COA 文件與正確答案）
+- [x] 實作 PDF／Excel Parsing（CA-010）
+- [x] 評估 chunking 與 Hybrid Retrieval（CA-017，僅 SYNTHETIC；V9 付費模型比較仍屬授權閘門）
+- [x] 實作規格欄位擷取與單位正規化（CA-008A 單位正規化；CA-010 從文件擷取欄位）
 - [x] 實作 Deterministic Rule Engine（CA-008A）
-- [ ] 建立人工覆核、評估與 Audit Trail（條款審核流程與 Audit Trail 已完成：CA-008A；benchmark 評估待 Part B 及授權）
+- [x] 建立人工覆核、評估與 Audit Trail（CA-008A 審核流程；CA-012 合成資料端到端評估；CA-015 資料庫雜湊鏈稽核表）
 
 ### Stage 4 — 供應事件與風險分析
 - [ ] 建立 Event Intelligence pipeline
@@ -67,16 +71,16 @@
 - [ ] 建立人工核准門檻
 
 ### Stage 5 — Action Recommendation
-- [ ] 建立催料建議
-- [ ] 建立收料／IQC 優先序建議
-- [ ] 建立替代供應來源評估
-- [ ] 驗證建議的依據、限制與可追溯性
+- [x] 建立催料建議（CA-011：`AR-EXPEDITE-LATE-SUPPLY` 等規則，商業行動一律待人工核准）
+- [x] 建立收料／IQC 優先序建議（CA-011：`AR-IQC-PRIORITY`）
+- [ ] 建立替代供應來源評估（部分完成：CA-011 只會建議「評估替代來源」，沒有供應商產能或報價資料，無法實際評估）
+- [x] 驗證建議的依據、限制與可追溯性（CA-011：每筆建議都有 evidence_ids、rule_id／version 及測試，僅 SYNTHETIC）
 
 ### Stage 6 — 平台整合與 MVP
-- [ ] 建立 Backend API 與模組整合
+- [ ] 建立 Backend API 與模組整合（部分完成：CA-014 FastAPI 骨架；模組整合尚未開始）
 - [ ] 實作 LangGraph Supervisor／Specialist Agents
 - [ ] 建立內部 MCP 工具介面（依需要）
-- [ ] 驗證 Draft／Formal 資料與權限邊界
+- [ ] 驗證 Draft／Formal 資料與權限邊界（部分完成：CA-015 已建 `work`／`core` schema 與角色權限並測試；業務資料表與後端驗證待 P8-WP2）
 - [ ] 整合 Dashboard、通知與 Audit Trail
 - [ ] 完成端到端測試、成本與安全驗收
 - [ ] 整理 Demo 與使用文件
@@ -95,16 +99,17 @@
 | CA-007b | 2026-12-15 | Claude Code／Claude Opus 5.5 | 缺料樂觀上界（Owner 決策） | Completed（SYNTHETIC） | `c25e169` |
 | CA-008A | 2026-12-15 | Claude Code／Claude Opus 5.5 | Spec Compliance 契約＋規則引擎＋審核流程 | Completed | `32da608` |
 | CA-008P | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 平行前置：契約 0.4.0（ShortageForecast 共用化、建議可追溯欄位）＋文件格式規範 | Completed | `2356dbf` |
-| CA-009 | 2026-12-15 | Subagent（Claude Opus 5.5）＋主 agent | 合成 COA／規格文件產生器（ADR-006、P4-WP2）＋交接文件、99641 下載 | Completed | 見 git log |
-| CA-012 | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 規格合規端到端基準測試（T1） | Completed | 見 git log |
-| CA-013 | 2026-12-15 | Subagent（Claude Opus 5.5） | 99641 歷史資料分析＋logistics-collector（T2） | Completed | 見 git log |
-| CA-014 | 2026-12-15 | Subagent（Claude Opus 5.5） | FastAPI 後端骨架（T4） | Completed | 見 git log |
-| CA-015 | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 持久化基礎（ADR-026） | Completed | 見 git log |
-| CA-016 | 2026-12-16 | Claude Code／Claude Opus 5.5（主 agent） | T2b 99641 參數校正 | Completed | 見 git log |
-| CA-017 | 2026-12-16 | Claude Code／Claude Opus 5.5（主 agent） | T3 檢索 baseline | Completed | 見 git log |
-| CA-010 | 2026-12-15 | Subagent（Claude Opus 5.5） | 數位 PDF／Excel 解析與結構化切塊（P3-WP2） | Completed | 見 git log |
-| CA-008Q | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 四眼原則 demo 關閉＋docs/development 階段文件 | Completed | 見 git log |
-| CA-011 | 2026-12-15 | Subagent（Claude Opus 5.5） | 規則式行動建議（P8-WP1） | Completed（誤觸停止後重新啟動） | 見 git log |
+| CA-009 | 2026-12-15 | Subagent（Claude Opus 5.5）＋主 agent | 合成 COA／規格文件產生器（ADR-006、P4-WP2）＋交接文件、99641 下載 | Completed | `e2ade3f` |
+| CA-012 | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 規格合規端到端基準測試（T1） | Completed | `cd42550` |
+| CA-013 | 2026-12-15 | Subagent（Claude Opus 5.5） | 99641 歷史資料分析＋logistics-collector（T2） | Completed | `fffe5ca` |
+| CA-014 | 2026-12-15 | Subagent（Claude Opus 5.5） | FastAPI 後端骨架（T4） | Completed | `db59594`、`0a81bab` |
+| CA-015 | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 持久化基礎（ADR-026） | Completed | `12ad00e` |
+| CA-016 | 2026-12-16 | Claude Code／Claude Opus 5.5（主 agent） | T2b 99641 參數校正 | Completed | `2b166c0` |
+| CA-017 | 2026-12-16 | Claude Code／Claude Opus 5.5（主 agent） | T3 檢索 baseline | Completed | `5b1d238`、`a531c84` |
+| CA-010 | 2026-12-15 | Subagent（Claude Opus 5.5） | 數位 PDF／Excel 解析與結構化切塊（P3-WP2） | Completed | `c23bf02` |
+| CA-008Q | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 四眼原則 demo 關閉＋docs/development 階段文件 | Completed | `c580699` |
+| CA-011 | 2026-12-15 | Subagent（Claude Opus 5.5） | 規則式行動建議（P8-WP1） | Completed（誤觸停止後重新啟動） | `e75ce37` |
+| CA-018 | 2026-12-16 | Claude Code／Claude Opus 5.5（主 agent） | Owner 工作偏好寫入 AGENTS.md §13、Codex 交接、補齊本紀錄 | Completed | `22993e2`＋本次 commit |
 
 狀態請使用：`Not Started` / `In Progress` / `Completed` / `Partially Completed` / `Blocked` / `Failed`。
 
@@ -134,6 +139,19 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-018 — Owner 工作偏好寫入 AGENTS.md、Codex 交接、補齊本紀錄
+
+- 日期：2026-12-16；執行者：Claude Code（主 agent）
+- 背景：Owner 要把工作交接給 Codex，並詢問本紀錄是否已是最新
+- 完成：
+  - `AGENTS.md` §13：準企業級品質、commit／push 節奏、決策時說明概念並維護 `tmp/LEARNING_NOTES.md`。前兩項原本只存在 Claude 私有記憶，第三項是 Owner 2026-12-16 的新指示（`22993e2`）
+  - `HANDOFF.md`：列出等待 Owner 回覆的兩個問題（V9 主要 k 值；是否開始 T5／T6）
+  - 交接 prompt `tmp/CODEX_HANDOFF_PROMPT.md`（`tmp/` 不進 Git，只存在本機）
+  - 補齊本紀錄：§A 依 CA-009～017 的證據勾選或加註，§B 填入實際 commit，§D 更新為目前的下一步（見 A 節的「流程調整紀錄（2026-12-16）」）
+- 測試：未執行，原因是只改文件，沒有改程式碼
+- 限制：`tmp/` 的學習筆記與 prompt 只存在本機；Codex 若在其他機器上執行會看不到
+- Commit：`22993e2`＋本次 commit
 
 ### CA-017 — T3：檢索 baseline（P3-WP3）
 
@@ -428,18 +446,23 @@
 
 ---
 
-## D. 下一個預定任務：CA-008 Part B 及平行任務（待與 Owner 討論切分）
+## D. 下一個預定任務：等待 Owner 指示（2026-12-16）
 
-> 流程調整：原 D 節的 CA-008 Part A 已完成（見上方紀錄）。依 AGENTS.md §8.1，開始前先與 Owner 討論平行切分。
+> 流程調整：原 D 節（CA-008 Part B 平行任務）已由 CA-009～CA-017 完成；改列目前的下一步。
 
-### 候選平行任務
-1. 合成文件產生器：COA／規格 PDF 與 Excel，注入缺陷並附 ground truth（ADR-006）。
-2. 數位 PDF／Excel 解析與結構化切塊（P3-WP2，使用 pdfplumber／openpyxl，皆為 MIT）。
-3. 其他不受授權閘門影響、可與上兩項同時進行的任務（詳見討論）。
+### 等待 Owner 回覆
+1. V9 檢索評估的主要 k 值（OPEN_QUESTIONS C7）。建議：單份文件內用 Recall@5、跨文件用 Precision@5。
+2. 是否開始 T5、T6。
+
+### 候選任務（HANDOFF.md §5 任務卡）
+- **T5：** 用合成資料產生器 0.2.0 重跑 ETA 與缺料的驗證報告。
+- **T6：** 調整混合檢索的權重；查詢分成調參組與測試組，只用測試組報告結果。
 
 ### 範圍限制
-- 不呼叫付費 LLM／Embedding API；不下載模型；不做正式 DB Migration。
+- 不呼叫付費 LLM／Embedding API（V7～V9 每次都需要授權）。
+- 不建立新的 schema、role 或資料庫；`msa_dev` 只放合成資料。
 - 共用檔案與 `packages/` 契約只由主 agent 修改。
+- 每個階段結束都要更新本紀錄（§A～§D）、`docs/development/`、`HANDOFF.md` 與 `tmp/LEARNING_NOTES.md`（AGENTS.md §13.3）。
 
 ## E. 每次 Agent 結束時的標準回報
 1. 實際完成與未完成項目。
