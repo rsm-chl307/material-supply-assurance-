@@ -10,6 +10,8 @@ It only describes **current state and next work**. Details live in the linked fi
 | Last verified commit | the commit that last changed this file: `git log -1 --format=%h -- HANDOFF.md` (branch `dev/foundation`) |
 | Verified test counts at that commit | domain-contracts 110 · llm-gateway 41 · synthetic-data 113 · eta_prediction 28 · shortage_risk 29 · spec_compliance 310 + 2 skipped (opt-in DB) · action_recommendation 40 · backend 61 + 7 skipped (opt-in local-DB tests; 68 pass with the DB) · logistics-collector 68 (0 failed) |
 
+The development index's stale gate list and the backend stage document's outdated persistence wording were corrected in CA-019. No product gate or task authorization changed.
+
 ## 1. Before you change anything: verify the state
 
 ```bash

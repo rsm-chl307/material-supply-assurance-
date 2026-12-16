@@ -12,7 +12,7 @@ Stage-by-stage record of **what was built and how**, written so that a new agent
 
 ## Stage documents
 
-| # | Document | Plan phases | Status (2026-12-15) |
+| # | Document | Plan phases | Status (2026-12-16) |
 |---|---|---|---|
 | 00 | [Foundation: audit, research, monorepo, contracts, LLM guard, CI](00_FOUNDATION_P0_P1.md) | Stage 0/1, P0, P1 | Done |
 | 01 | [Synthetic data generator](01_SYNTHETIC_DATA_P2.md) | P2 | Done |
@@ -42,11 +42,11 @@ Verify everything with `scripts/check_all.sh`, which mirrors CI: offline, with t
 
 ## Blocked / gated (needs Owner authorization)
 
-- `packages/logistics-contracts` final schema, plus sample download and profiling. This blocks P5-WP1–4.
+- `packages/logistics-contracts` final schema and continuous collection. MPB 99641 history has already been downloaded and profiled; TWPort XML collection remains gated.
 - V7, V8 and V9 paid API tests.
-- BGE-M3 local model download.
-- Local PostgreSQL / pgvector.
-- D3 backend (FastAPI), and D4–D6.
+- Cloud deployment and infrastructure tests V1–V6.
+
+The BGE-M3 local model, PostgreSQL 17 with pgvector, FastAPI backend skeleton, and ADR-023 D4–D6 decisions are already authorized or completed. See `HANDOFF.md` §§4–5 for the current gates and task cards.
 
 ## Conventions every stage follows
 

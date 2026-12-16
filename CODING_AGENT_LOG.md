@@ -110,6 +110,7 @@
 | CA-008Q | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 四眼原則 demo 關閉＋docs/development 階段文件 | Completed | `c580699` |
 | CA-011 | 2026-12-15 | Subagent（Claude Opus 5.5） | 規則式行動建議（P8-WP1） | Completed（誤觸停止後重新啟動） | `e75ce37` |
 | CA-018 | 2026-12-16 | Claude Code／Claude Opus 5.5（主 agent） | Owner 工作偏好寫入 AGENTS.md §13、Codex 交接、補齊本紀錄 | Completed | `22993e2`＋本次 commit |
+| CA-019 | 2026-12-16 | Codex（主 agent） | 修正開發文件索引與後端階段文件的過期授權狀態 | Completed | 本次 commit |
 
 狀態請使用：`Not Started` / `In Progress` / `Completed` / `Partially Completed` / `Blocked` / `Failed`。
 
@@ -139,6 +140,18 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-019 — 修正開發文件索引的過期授權狀態
+
+- 日期：2026-12-16；執行者：Codex（主 agent）
+- 依據：Owner 要求先更新 README；`HANDOFF.md` §4、ADR-023～026、CA-014～017
+- 執行前 Git 狀態：`dev/foundation`，HEAD `96958fc`，工作樹乾淨
+- 完成：修正 `docs/development/README.md` 中已完成的本機 PostgreSQL／pgvector、BGE-M3、FastAPI 與 D4～D6 授權狀態；同步修正 `06_BACKEND_SKELETON_P9.md` 中過期的 persistence proposal 和下一步措辭；更新交接檔與本紀錄
+- 測試／驗證：`scripts/check_all.sh` 在修改前通過（exit 0；9 元件，合計 800 passed／9 skipped，跳過者為選用 DB 測試）；`scripts/secrets_status.sh` 只顯示狀態，kill switch 為 SET；修改後執行 `git diff --check`（結果見本紀錄完成報告）
+- 費用：未呼叫付費 API，未啟用雲端資源
+- 限制：僅修正文件狀態，不變更任何授權閘門；T5／T6 與 V9 主要 k 仍待 Owner 決定
+- Commit：本次 commit
+- 最終狀態：Completed
 
 ### CA-018 — Owner 工作偏好寫入 AGENTS.md、Codex 交接、補齊本紀錄
 

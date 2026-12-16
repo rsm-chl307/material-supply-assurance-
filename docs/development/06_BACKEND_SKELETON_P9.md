@@ -34,7 +34,7 @@
 | `logging_config.py` | JSON logging |
 | `probes.py` | Database probe (psycopg, short timeouts) |
 
-**Persistence:** `docs/PERSISTENCE_PROPOSAL.md` is a **PROPOSAL** awaiting Owner approval:
+**Persistence:** `docs/PERSISTENCE_PROPOSAL.md` records the design approved in ADR-026:
 - one writer role and one schema per writer;
 - Alembic with hand-written SQL;
 - an append-only audit table.
@@ -82,10 +82,7 @@ set -a; source ~/.config/material-supply-assurance/secrets.env; set +a; uv run p
 
 ## 7. Handover notes
 
-- **Next steps** (after persistence approval):
-  1. Migrations.
-  2. Writer roles.
-  3. P8-WP2 draft / authoritative boundary. This must enforce the incomplete-SPEC cap (04 §3) and four-eyes approval.
+- **Next step:** P8-WP2 draft / authoritative boundary. This must enforce the incomplete-SPEC cap (04 §3) and four-eyes approval. Migrations 0001–0003 and the initial writer roles already exist (CA-015); new schemas, roles, or databases still require Owner approval.
 - **Dependencies.** Keep the backend free of domain calculations; call modules through their public interfaces.
 
 ## 8. Commits
