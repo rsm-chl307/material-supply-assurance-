@@ -113,7 +113,8 @@
 | CA-008Q | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 四眼原則 demo 關閉＋docs/development 階段文件 | Completed | `c580699` |
 | CA-011 | 2026-12-15 | Subagent（Claude Opus 5.5） | 規則式行動建議（P8-WP1） | Completed（誤觸停止後重新啟動） | `e75ce37` |
 | CA-018 | 2026-12-16 | Claude Code／Claude Opus 5.5（主 agent） | Owner 工作偏好寫入 AGENTS.md §13、Codex 交接、補齊本紀錄 | Completed | `22993e2`＋本次 commit |
-| CA-021 | 2026-12-16 | Codex（主 agent） | T5：以產生器 0.2.0 重跑 ETA／缺料合成資料評估；記錄 V9 指標決策 | Completed | 本次 commit |
+| CA-022 | 2026-12-16 | Codex（主 agent） | T6：混合檢索保留測試組調參 | Completed | 本次 commit |
+| CA-021 | 2026-12-16 | Codex（主 agent） | T5：以產生器 0.2.0 重跑 ETA／缺料合成資料評估；記錄 V9 指標決策 | Completed | `244a2ff` |
 | CA-020 | 2026-12-16 | Codex（主 agent） | 統一進度代號導航與現況對照 | Completed | `64db99b` |
 | CA-019 | 2026-12-16 | Codex（主 agent） | 修正開發文件索引與後端階段文件的過期授權狀態 | Completed | `c153db0` |
 
@@ -145,6 +146,20 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-022 — T6：混合檢索保留測試組調參
+
+- 日期：2026-12-16；執行者：Codex（主 agent）
+- 依據：Owner 核准 T6；ADR-027 指標；P3-WP3 後續；`docs/development/08_RETRIEVAL_BASELINE_P3.md` §6
+- 執行前 Git 狀態：`dev/foundation`，HEAD `244a2ff`，工作樹乾淨
+- 完成：新增 `retrieval-tune` CLI 與固定種子、按材料參數分組的調參／測試切分；比較 dense、等權 RRF、加權 RRF、僅含拉丁字詞時使用 BM25；以既有本機 BGE-M3 和合成資料向量運行；保留原搜尋預設值
+- 修改檔案：`modules/spec_compliance/src/spec_compliance/cli.py`、`retrieval/tuning.py`、`tests/test_retrieval.py`、`modules/spec_compliance/README.md`、`docs/validation/RETRIEVAL_TUNING_SYNTHETIC.md`、`docs/development/08_RETRIEVAL_BASELINE_P3.md`、`docs/development/README.md`、`docs/planning/DEVELOPMENT_PLAN.md`、`HANDOFF.md`、`CODING_AGENT_LOG.md`；本機 `tmp/LEARNING_NOTES.md`
+- 測試／驗證命令：`modules/spec_compliance/.venv/bin/pytest modules/spec_compliance/tests/test_retrieval.py -q`（16 passed、2 skipped）；從本機 secrets 載入 `MSA_INDEXER_DATABASE_URL` 後執行同命令（18 passed、0 skipped）；`scripts/check_all.sh`（802 passed、9 skipped、0 failed，9 元件）；`modules/spec_compliance/.venv/bin/msa-spec retrieval-tune --dataset data/synthetic/docs_standard --model-dir data/models/bge-m3 --report /tmp/retrieval_tuning_v1.md --json data/processed/retrieval_tuning_standard.json --db`（先載入本機 indexer URL，成功，無 parse error）；`modules/spec_compliance/.venv/bin/ruff check`、`modules/spec_compliance/.venv/bin/mypy`（通過）；`git diff --check`（完成前檢查）
+- 結果：19 個調參參數組／10 個測試組；調參選 BM25 權重 0.5，但測試六格平均 0.896，低於等權 RRF 的 0.913；Latin-only 與等權 RRF 在此資料相同。未採用調整後權重。
+- 費用：離線本機模型及資料庫；未呼叫付費 API，未啟用雲端資源
+- 限制：只用 SYNTHETIC 文件與 agent 撰寫查詢，family 測試僅 10 個獨立問題；V9 公開文件與付費模型比較仍未執行。首次運行因選用 `sentence-transformers` 未安裝而停止，之後從離線 lockfile cache 恢復並成功重跑。
+- Commit：本次 commit
+- 最終狀態：Completed
 
 ### CA-021 — T5：更新 ETA／缺料合成資料基準
 
@@ -491,17 +506,17 @@
 
 ---
 
-## D. 下一個預定任務：T6 混合檢索調整（2026-12-16）
+## D. 下一個預定任務：Stage 2 物流契約前置判讀（2026-12-16）
 
 > 流程調整：原 D 節（CA-008 Part B 平行任務）已由 CA-009～CA-017 完成；改列目前的下一步。
 
 ### Owner 已回覆
-1. 核准離線 T5、T6；T5 已完成（CA-021），T6 下一步。
+1. 核准離線 T5、T6；兩者已完成（CA-021、CA-022）。
 2. V9 主要指標：單份文件內 `Recall@5`、跨文件 `Precision@5`（ADR-027）。V9 付費呼叫未獲授權。
 
-### 候選任務（HANDOFF.md §5 任務卡）
-- **T6：** 調整混合檢索的權重；查詢分成調參組與測試組，只用測試組報告結果。
-- **Stage 2 閘門：** 正式物流事件 Schema 尚未完成；所需來源選擇、到達定義、樣本分析與技術決定見 `packages/logistics-contracts/README.md`。不把 T6 當作該項完成。
+### 下一步（HANDOFF.md §5 任務卡）
+- **Stage 2：** 逐項核對正式物流事件 Schema 的來源選擇、到達定義、樣本分析與技術決定；形成可審查的決策簡報。最終 Schema 仍須 Owner 另行授權。
+- **平行工作：** Owner 同意互不影響的後續任務可以平行，但具體分工仍須先依 AGENTS.md §8.1 說明範圍、驗收與互動風險並取得同意；本次沒有委派 subagent。
 
 ### 範圍限制
 - 不呼叫付費 LLM／Embedding API（V7～V9 每次都需要授權）。

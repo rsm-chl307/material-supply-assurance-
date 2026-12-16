@@ -10,9 +10,9 @@ For one progress view and a key to `Stage`, `P/WP`, `CA`, `T` and `V` identifier
 |---|---|
 | Last updated | 2026-12-16 |
 | Last verified commit | the commit that last changed this file: `git log -1 --format=%h -- HANDOFF.md` (branch `dev/foundation`) |
-| Verified test counts at that commit | domain-contracts 110 · llm-gateway 41 · synthetic-data 113 · eta_prediction 28 · shortage_risk 29 · spec_compliance 310 + 2 skipped (opt-in DB) · action_recommendation 40 · backend 61 + 7 skipped (opt-in local-DB tests; 68 pass with the DB) · logistics-collector 68 (0 failed) |
+| Verified test counts at that commit | domain-contracts 110 · llm-gateway 41 · synthetic-data 113 · eta_prediction 28 · shortage_risk 29 · spec_compliance 312 + 2 skipped (opt-in DB; 18 pass when run with the DB) · action_recommendation 40 · backend 61 + 7 skipped (opt-in local-DB tests; 68 pass with the DB) · logistics-collector 68 (0 failed) |
 
-The Owner authorized offline T5/T6 and selected V9 primary metrics on 2026-12-16 (ADR-027). T5 is complete (CA-021); T6 is next. Paid V9 calls remain gated.
+The Owner authorized offline T5/T6 and selected V9 primary metrics on 2026-12-16 (ADR-027). T5 (CA-021) and T6 (CA-022) are complete. The T6 tuning-selected weight did not beat the existing default on held-out synthetic queries, so the default remains. Paid V9 calls remain gated.
 
 ## 1. Before you change anything: verify the state
 
@@ -53,7 +53,7 @@ Then act on what you found:
 
 No uncommitted in-flight work as of the last verified commit.
 
-**Owner decisions received 2026-12-16:** T5 and T6 may proceed offline. V9 uses `document` Recall@5 and `family` Precision@5 as primary task metrics (ADR-027); thresholds are calibrated after benchmark evidence. Paid V9 calls still need per-run authorization.
+**Owner decisions received 2026-12-16:** T5 and T6 were authorized offline and are complete. V9 uses `document` Recall@5 and `family` Precision@5 as primary task metrics (ADR-027); thresholds are calibrated after benchmark evidence. The Owner prefers Stage dependency order as the main progress view and permits independent later tasks in parallel after the split is presented and agreed (§8.1). Paid V9 calls still need per-run authorization.
 
 ## 4. Gates (do not cross without the Owner)
 
@@ -78,14 +78,17 @@ No uncommitted in-flight work as of the last verified commit.
 
 Each card is a complete brief. Before starting, read the files it names plus AGENTS.md.
 
-### T6: Hybrid retrieval tuning (P3-WP3 follow-up)
+### Stage 2 logistics contract readiness (next; P5-WP1 preparation)
 
-- **Source:** `docs/development/08_RETRIEVAL_BASELINE_P3.md` §6.
-- **Do:** split the query set into tuning and test parts, then compare weighted RRF with "BM25 only for Latin terms". Report on the test split only.
-- **Primary metrics:** Owner selected `document` Recall@5 and `family` Precision@5 (ADR-027).
+- **Source:** `CODING_AGENT_LOG.md` §A Stage 2, `docs/planning/DEVELOPMENT_PLAN.md` P5-WP1, `packages/logistics-contracts/README.md`; Owner request to track work in Stage dependency order (2026-12-16).
+- **Do:** review B1 source status, the arrival-label definition, MPB/TWPort sample profiling, shipment vs vessel linkage, and the existing domain-contract technology/version policy. Write a bounded decision brief identifying which prerequisites are evidenced and which still need Owner decisions. Do not define the final logistics schema until its separate authorization is given.
+- **Allowed paths:** read-only review across the repository; proposed brief under `docs/architecture/` or `docs/planning/`. The main agent alone updates root registers, `packages/`, plan, log and handover files.
+- **Acceptance:** each prerequisite in the package README has a source, evidence class, current status and explicit open decision. No paid calls, new downloads, continuous collection or new schema/role/database. Update `CODING_AGENT_LOG.md`, a `docs/development/` stage document and this file when the brief is completed.
+- **Parallel boundary:** T5/T6 were independent of this contract. Any further parallel split must be presented with paths, inputs, acceptance and interaction risks before delegation (AGENTS.md §8.1).
 
 ### Done since the last handover update
 
+- **T6** held-out hybrid retrieval tuning (CA-022): `docs/validation/RETRIEVAL_TUNING_SYNTHETIC.md`; tuning chose BM25 weight 0.5 but the held-out six-cell mean was 0.896 vs 0.913 for equal RRF. No default change.
 - **T5** synthetic ETA and shortage validation rerun (CA-021): current reports use generator 0.2.0; previous 0.1.0 reports retained as `_V010.md` files.
 - **T3** retrieval baseline (CA-017): `docs/validation/RETRIEVAL_BASELINE_SYNTHETIC.md`. `msa_dev` holds the standard set's chunks and BGE-M3 vectors. The indexer login is `MSA_INDEXER_DATABASE_URL`.
 - **T2b** MPB calibration (CA-016): `scenario.port_disruption_length` is PUBLIC_PROXY 1-2-4 d (generator 0.2.0). The ETA / shortage validation reports were rerun in T5.

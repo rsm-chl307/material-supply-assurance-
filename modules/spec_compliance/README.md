@@ -128,6 +128,16 @@ uv run --no-sync msa-spec retrieval-eval --dataset ../../data/synthetic/docs_sta
 
 Without `--embedder`, only BM25 runs.
 
+**Held-out fusion tuning (T6).** This reads the existing SYNTHETIC BGE-M3 vectors; it does not write to the database or call a paid provider. The selected weight is reported against an untouched test split and is not applied to the search default automatically.
+
+```bash
+uv run --no-sync msa-spec retrieval-tune --dataset ../../data/synthetic/docs_standard \
+  --report ../../docs/validation/RETRIEVAL_TUNING_SYNTHETIC.md \
+  --json ../../data/processed/retrieval_tuning_standard.json --db
+```
+
+See `docs/validation/RETRIEVAL_TUNING_SYNTHETIC.md` for the split, test metrics and limitations.
+
 **Tests** (`tests/test_retrieval.py`):
 - They use stub embeddings and no model.
 - The two database tests run only when `MSA_INDEXER_DATABASE_URL` is set, and roll back every write.

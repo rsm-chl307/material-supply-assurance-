@@ -73,8 +73,18 @@ uv run --no-sync msa-spec retrieval-eval --dataset ../../data/synthetic/docs_sta
 
 - **SYNTHETIC only.** The label vocabulary is small and fixed, and the query wording was written by the agent. These are not real-world numbers.
 - **The primary k for the V9 gate is undecided** (C7). Suggested defaults: Recall@5 for `document` and Precision@5 for `family`.
-- **Hybrid weighting is untuned.** Next options: weighted RRF, or BM25 only when the query has Latin terms. Tune them on a held-out query split to avoid tuning on the test set.
+- **Hybrid weighting was tested in T6.** The tuning-selected weight did not outperform the existing default on held-out synthetic queries; see the follow-up below.
 - **V9 still to run.** Add `text-embedding-3-small` (gated) and a public-document set (P3-WP4).
+
+### T6 follow-up: held-out fusion tuning (2026-12-16)
+
+- **Scope / source:** P3-WP3 follow-up, Owner authorization 2026-12-16 (ADR-027). Only the offline SYNTHETIC BGE-M3 benchmark was run. The existing search default was not changed.
+- **Built:** `retrieval/tuning.py` and `msa-spec retrieval-tune` reuse the stored BGE-M3 chunk vectors and locally embed the fixed queries. A seeded, family-stratified split keeps every document for a `(material family, parameter)` question in one partition. Weighted RRF candidates and a Latin-term BM25 gate are fixed before the test score is seen.
+- **Method:** 19 parameter groups (4,308 query cases) tune the method; 10 groups (2,268 cases) form the untouched test set. Selection uses the equal-weight mean of `document` Recall@5 and `family` Precision@5 over English, English paraphrase and Traditional Chinese query styles. This is a selection rule for the experiment, not a new A8 gate.
+- **Verification:** `cd modules/spec_compliance && uv run --no-sync msa-spec retrieval-tune --dataset ../../data/synthetic/docs_standard --report ../../docs/validation/RETRIEVAL_TUNING_SYNTHETIC.md --json ../../data/processed/retrieval_tuning_standard.json --db`; requires the local indexer URL and the approved `local-embeddings` extra. `scripts/check_all.sh` runs the component's lint, types and offline tests.
+- **Held-out evidence:** `docs/validation/RETRIEVAL_TUNING_SYNTHETIC.md`. Tuning selected BM25 weight 0.5, but its held-out six-cell mean was 0.896 versus 0.913 for equal RRF. Latin-only matched equal RRF on this set. Keep the existing equal-RRF default; do not promote the tuned weight.
+- **Limits / handover:** The family task has only 10 independent held-out parameter questions; the queries and documents are synthetic. V9 still needs separate public-document evidence and an individually authorized paid run. Preserve the parameter-group split and never use test metrics for candidate selection.
+- **Commit:** CA-022.
 
 ## 7. Handover notes
 

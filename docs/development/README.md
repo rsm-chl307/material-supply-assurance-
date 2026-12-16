@@ -26,12 +26,14 @@ Use this section as the entry point for current progress. These identifiers desc
 |---|---|---|---|
 | Foundation and synthetic data | Stages 0–2 | P0–P2; CA-001–005 | Foundation and generator done; logistics final contract gated |
 | Logistics and ETA | Stage 3A | P5; CA-006, CA-013, CA-016, CA-021 | Synthetic ETA baseline and vessel-level public profile done; T5 reports refreshed with generator 0.2.0; collector and final contract gated |
-| Spec compliance and retrieval | Stage 3B | P3–P4; CA-008A, CA-009, CA-010, CA-012, CA-017 | Offline pipeline and synthetic benchmark done; T6 tunes retrieval; V9 paid model comparison gated |
+| Spec compliance and retrieval | Stage 3B | P3–P4; CA-008A, CA-009, CA-010, CA-012, CA-017, CA-022 | Offline pipeline and synthetic benchmark done; T6 held-out tuning found no improvement, so the default stays; V9 paid model comparison gated |
 | Event intelligence and shortage risk | Stage 4 | P6–P7; CA-007 | Synthetic shortage engine done; event pipeline pending |
 | Action recommendation | Stage 5 | P8-WP1; CA-011 | Synthetic rule-based advice done; supplier alternatives assessment pending |
 | Platform integration and deployment | Stage 6 | P8–P9; CA-014–015 | Backend and persistence foundation done; module integration, agents, UI, notifications and deployment pending |
 
-`T1–T5` are complete handover tasks; the Owner authorized T6 and selected its primary metrics (ADR-027). No `T7–T9` task cards are defined. A `V9` reference means the retrieval validation question, not task nine or completion of P9. Synthetic completion never claims real-world predictive accuracy. See `HANDOFF.md` for the current gates and task cards.
+`T1–T6` are complete handover tasks; the Owner selected V9's primary metrics (ADR-027). No `T7–T9` task cards are defined. A `V9` reference means the retrieval validation question, not task nine or completion of P9. Synthetic completion never claims real-world predictive accuracy. See `HANDOFF.md` for the current gates and task cards.
+
+**Stage 2 dependency:** its open item is the final logistics-event contract (`P5-WP1`). The package README requires an Owner decision on source/arrival labels, source sample profiles, business linkage review and a contract technology/version policy before that schema is fixed. The MPB vessel-level profile is done; shipment-level linkage is still not proven. T5/T6 depended on the existing synthetic-data and retrieval contracts, so they could run while this separate gate remained open. The next task card in `HANDOFF.md` returns to Stage 2 readiness. Any parallel delegation still follows AGENTS.md §8.1's proposed-split review.
 
 ## Stage documents
 
@@ -45,7 +47,7 @@ Use this section as the entry point for current progress. These identifiers desc
 | 05 | [Action recommendation (rule-based, advisory)](05_ACTION_RECOMMENDATION_P8.md) | P8-WP1 | Done (synthetic) |
 | 06 | [Backend skeleton (FastAPI)](06_BACKEND_SKELETON_P9.md) | ADR-023, P9 prep | Skeleton + persistence foundation (roles, schemas, audit, retrieval tables) done |
 | 07 | [Public logistics data: MPB 99641 reader and profile](07_PUBLIC_LOGISTICS_DATA_P5.md) | P5-WP2 (part), ADR-024/025 | Done (REAL_OBSERVED, vessel level); T2b calibration done |
-| 08 | [Retrieval baseline: BM25, BGE-M3, hybrid](08_RETRIEVAL_BASELINE_P3.md) | P3-WP3, ADR-024/025/026 | Done (SYNTHETIC) |
+| 08 | [Retrieval baseline: BM25, BGE-M3, hybrid](08_RETRIEVAL_BASELINE_P3.md) | P3-WP3, ADR-024/025/026/027 | Baseline and T6 held-out tuning done (SYNTHETIC); default retained |
 
 ## Current state at a glance
 

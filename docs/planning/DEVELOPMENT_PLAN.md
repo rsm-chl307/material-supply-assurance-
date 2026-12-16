@@ -249,6 +249,8 @@ Each run records purpose, environment, versions, command, data, result, token us
 | 2026-12-15 | Persistence foundation (ADR-026) | DONE (local) | roles, schemas, append-only hash-chained audit, retrieval tables; Alembic 0001–0003 applied to `msa_dev` |
 | 2026-12-16 | P2-WP4 extension (T2b) MPB calibration | DONE WITH LIMITATIONS | `scenario.port_disruption_length` → PUBLIC_PROXY 1-2-4 d (generator 0.2.0); LNY and vessel stay not calibrated (reasons in `docs/research/logistics/MPB_99641_CALIBRATION.md`) |
 | 2026-12-16 | P3-WP3 Retrieval baseline (T3) | DONE (SYNTHETIC) | BM25 / BGE-M3 / RRF hybrid on pgvector; `docs/validation/RETRIEVAL_BASELINE_SYNTHETIC.md`; V9 benchmark protocol and datasets ready, paid run still gated |
+| 2026-12-16 | T5 follow-up to P5-WP7 / P6 | DONE (SYNTHETIC) | Generator 0.2.0 reruns in the ETA and shortage validation reports; original 0.1.0 reports retained as `_V010.md` (CA-021) |
+| 2026-12-16 | T6 follow-up to P3-WP3 | DONE (SYNTHETIC) | Parameter-group held-out fusion comparison; tuning-selected weight did not beat equal RRF on test, so default unchanged; `docs/validation/RETRIEVAL_TUNING_SYNTHETIC.md` (CA-022) |
 
 ## 7. Immediate next step
 

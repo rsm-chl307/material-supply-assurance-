@@ -56,11 +56,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="store in msa_dev as the indexer login (MSA_INDEXER_DATABASE_URL)",
     )
+    t = sub.add_parser("retrieval-tune", help="offline fusion tuning on held-out synthetic queries")
+    t.add_argument("--dataset", required=True)
+    t.add_argument("--report", required=True)
+    t.add_argument("--json", default=None)
+    t.add_argument("--model-dir", default="../../data/models/bge-m3")
+    t.add_argument("--db", action="store_true", help="read existing synthetic BGE-M3 vectors")
     args = parser.parse_args(argv)
     if args.command == "benchmark":
         return _benchmark(args, argv)
     if args.command == "retrieval-eval":
         return _retrieval_eval(args, argv)
+    if args.command == "retrieval-tune":
+        return _retrieval_tune(args)
 
     recorded_at = datetime.fromisoformat(args.recorded_at) if args.recorded_at else None
     if recorded_at is not None and recorded_at.tzinfo is None:
@@ -171,3 +179,46 @@ def _retrieval_eval(args: argparse.Namespace, argv: Sequence[str] | None) -> int
         Path(args.json).write_text(json.dumps(asdict(res), indent=1) + "\n", "utf-8")
     print(f"wrote {args.report}; run {res.run_id}")
     return 0 if not res.parse_errors else 1
+
+
+def _retrieval_tune(args: argparse.Namespace) -> int:
+    import os
+
+    import psycopg
+
+    from spec_compliance import __version__
+    from spec_compliance.retrieval.embedding import BgeM3Embedder
+    from spec_compliance.retrieval.evaluation import Rankers, all_query_texts, load_corpus
+    from spec_compliance.retrieval.store import RetrievalStore
+    from spec_compliance.retrieval.tuning import report, to_json, tune
+
+    if not args.db:
+        print("error: --db is required to reuse stored synthetic vectors", file=sys.stderr)
+        return 2
+    url = os.environ.get("MSA_INDEXER_DATABASE_URL", "").strip()
+    if not url:
+        print("error: MSA_INDEXER_DATABASE_URL is not set", file=sys.stderr)
+        return 2
+    dataset = Path(args.dataset)
+    corpus = load_corpus(dataset, f"spec_compliance {__version__}")
+    if corpus.parse_errors:
+        print(f"error: {len(corpus.parse_errors)} parse errors", file=sys.stderr)
+        return 1
+    embedder = BgeM3Embedder(Path(args.model_dir))
+    with psycopg.connect(url, connect_timeout=5) as conn:
+        vectors = RetrievalStore(conn).embeddings(embedder.info, corpus.chunk_ids)
+    if len(vectors) != len(corpus.chunk_ids):
+        print(
+            f"error: only {len(vectors)}/{len(corpus.chunk_ids)} chunk vectors are stored; "
+            "run retrieval-eval --db first",
+            file=sys.stderr,
+        )
+        return 2
+    queries = all_query_texts()
+    query_vectors = dict(zip(queries, embedder.embed(queries), strict=True))
+    result = tune(corpus, Rankers(corpus, vectors, query_vectors))
+    Path(args.report).write_text(report(result, dataset, embedder.info.model_key), "utf-8")
+    if args.json:
+        Path(args.json).write_text(to_json(result), "utf-8")
+    print(f"wrote {args.report}; selected {result['selected']}")
+    return 0

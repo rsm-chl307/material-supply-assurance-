@@ -35,6 +35,7 @@ from spec_compliance.retrieval.store import (
     storage_chunk_id,
 )
 from spec_compliance.retrieval.text import tokenize
+from spec_compliance.retrieval.tuning import Case, _rank, make_cases, split_groups, weighted_rrf
 from synthetic_data.documents import PRESETS, build_document_set, write_documents
 
 NOW = datetime(2026, 12, 16, 9, 0, tzinfo=UTC)
@@ -226,6 +227,28 @@ def test_rankers_refuse_dense_without_vectors(doc_set: Path) -> None:
     corpus = ev.load_corpus(doc_set, "test")
     with pytest.raises(ValueError):
         ev.Rankers(corpus, None, None).dense("glass", corpus.chunk_ids)
+
+
+def test_tuning_split_keeps_parameter_wording_out_of_test(doc_set: Path) -> None:
+    cases = make_cases(ev.load_corpus(doc_set, "test"))
+    tune_groups, test_groups = split_groups({case.group for case in cases})
+    assert tune_groups and test_groups and not tune_groups & test_groups
+    assert all(case.group in tune_groups or case.group in test_groups for case in cases)
+    families = {case.group[0] for case in cases}
+    assert families == {group[0] for group in tune_groups}
+    assert families == {group[0] for group in test_groups}
+    assert split_groups({case.group for case in reversed(cases)}) == (tune_groups, test_groups)
+
+
+def test_tuning_latin_gate_and_weight_change_rank() -> None:
+    bm25, dense = ["a", "b"], ["b", "a"]
+    assert weighted_rrf(bm25, dense, 1.0) == rrf([bm25, dense])
+    assert weighted_rrf(bm25, dense, 0.25)[0] == "b"
+    assert weighted_rrf(bm25, dense, 2.0)[0] == "a"
+    chinese = Case("document", ("glass", "thickness"), "zh_tw", "玻璃厚度", (), frozenset())
+    english = Case("document", ("glass", "thickness"), "en", "glass thickness", (), frozenset())
+    assert _rank(chinese, "rrf_latin_only", bm25, dense)[0] == "b"
+    assert _rank(english, "rrf_latin_only", bm25, dense)[0] == "a"
 
 
 # ---------------------------------------------------------------- opt-in local DB
