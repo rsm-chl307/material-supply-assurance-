@@ -179,6 +179,8 @@ Evaluation sets:
 
 Initial targets below are proposed starting thresholds, not validated industry standards. Calibrate them using the benchmark.
 
+For V9, the Owner selected `Recall@5` as the primary `document` retrieval metric and `Precision@5` as the primary `family` task metric (2026-12-16, ADR-027). The latter is a separate task metric; it does not replace the tiered Retrieval Recall@k gate or set a new numerical threshold. Continue to report diagnostic k values and keep public and synthetic sets separate.
+
 | Metric | Critical | Target | Stretch |
 |---|---:|---:|---:|
 | Retrieval Recall@k | ≥85% | ≥95% | ≥98% |

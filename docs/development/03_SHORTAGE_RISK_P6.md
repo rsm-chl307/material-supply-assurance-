@@ -57,6 +57,8 @@ Report: `docs/validation/SHORTAGE_RISK_EVALUATION_SYNTHETIC.md`. Three standard 
 | Some supply UNKNOWN: conservative | 32.5% | 57.1% | 0.2258 | 0.2410 |
 | Same pairs: optimistic | 32.5% | 30.2% | 0.0545 | n/a |
 
+**T5 rerun (generator 0.2.0, SYNTHETIC):** On the 396 ETA-covered plant/material/stress pairs, Monte Carlo Brier score is 0.0330 vs 0.0404 for the deterministic P50 plan; observed shortage rate 30.8%. The table above preserves the original 0.1.0 comparison. The current full report and exact run commands are in `docs/validation/SHORTAGE_RISK_EVALUATION_SYNTHETIC.md`; the original report is `docs/validation/SHORTAGE_RISK_EVALUATION_SYNTHETIC_V010.md`. The generated enterprise labels remain SYNTHETIC.
+
 Scale: `enterprise`, 281 pairs × 10,000 simulations in 8.0 s, 619 MB peak RSS.
 
 ## 6. Limitations and open items
@@ -74,3 +76,5 @@ Scale: `enterprise`, 281 pairs × 10,000 simulations in 8.0 s, 619 MB peak RSS.
 ## 8. Commits
 
 `265461d` (P6), `c25e169` (optimistic bound), `2356dbf` (shared contract).
+
+T5 validation report refresh: CA-021.

@@ -24,6 +24,8 @@
 > **流程調整紀錄（2026-12-16）：** 補勾 CA-009～CA-017 的證據並更新 §D。原因：這幾次階段結束時只新增了 §B／§C，漏了 §A 勾選和 §D 更新，由本次補齊（CA-018）。
 > - 99641 已獲 Owner 核准下載並完成分析（CA-013），原本「需樣本下載」的 Blocked 理由已不成立。
 > - Collector 的排程收集與 `logistics-contracts` 正式 Schema 仍屬授權閘門。
+>
+> **流程調整紀錄（2026-12-16）：** Owner 要求以 Stage 依賴順序作為主要進度視圖，同時核准不相依的後續工作可平行。Stage 2 唯一未完成的正式 Logistics Event Schema 仍需 `packages/logistics-contracts/README.md` 列出的來源、到達定義、樣本 profiling、契約技術與 Owner 授權；T5/T6 不依賴該契約，已分別核准離線執行。此註記說明既有實際順序，不將 Blocked 項目勾為完成。
 
 ### Stage 0 — 產品與技術規劃
 - [x] 產品定位、核心問題與使用者確認（CA-001）
@@ -111,7 +113,8 @@
 | CA-008Q | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 四眼原則 demo 關閉＋docs/development 階段文件 | Completed | `c580699` |
 | CA-011 | 2026-12-15 | Subagent（Claude Opus 5.5） | 規則式行動建議（P8-WP1） | Completed（誤觸停止後重新啟動） | `e75ce37` |
 | CA-018 | 2026-12-16 | Claude Code／Claude Opus 5.5（主 agent） | Owner 工作偏好寫入 AGENTS.md §13、Codex 交接、補齊本紀錄 | Completed | `22993e2`＋本次 commit |
-| CA-020 | 2026-12-16 | Codex（主 agent） | 統一進度代號導航與現況對照 | Completed | 本次 commit |
+| CA-021 | 2026-12-16 | Codex（主 agent） | T5：以產生器 0.2.0 重跑 ETA／缺料合成資料評估；記錄 V9 指標決策 | Completed | 本次 commit |
+| CA-020 | 2026-12-16 | Codex（主 agent） | 統一進度代號導航與現況對照 | Completed | `64db99b` |
 | CA-019 | 2026-12-16 | Codex（主 agent） | 修正開發文件索引與後端階段文件的過期授權狀態 | Completed | `c153db0` |
 
 狀態請使用：`Not Started` / `In Progress` / `Completed` / `Partially Completed` / `Blocked` / `Failed`。
@@ -142,6 +145,20 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-021 — T5：更新 ETA／缺料合成資料基準
+
+- 日期：2026-12-16；執行者：Codex（主 agent）
+- 依據：Owner 核准 T5、T6 及 V9 指標；HANDOFF T5；CA-016 後續；ADR-027
+- 執行前 Git 狀態：`dev/foundation`，HEAD `64db99b`，工作樹乾淨
+- 完成：產生器 0.2.0 的 standard 與 seeds 1–3 資料集；重跑 ETA 與缺料報告；保留 0.1.0 報告為 `_V010.md`；將 Owner 核准的主要指標記入範圍、決策與開放問題，V9 仍 OPEN
+- 修改檔案：`PROJECT_SCOPE.md`、`DECISION_LOG.md`、`OPEN_QUESTIONS.md`、`HANDOFF.md`、`CODING_AGENT_LOG.md`、`docs/development/README.md`、`docs/development/02_ETA_PREDICTION_P5.md`、`docs/development/03_SHORTAGE_RISK_P6.md`、兩份更新及兩份封存的 `docs/validation/*EVALUATION_SYNTHETIC*.md`；本機 `tmp/LEARNING_NOTES.md`
+- 測試／驗證：`scripts/check_all.sh` 修改前通過（800 passed、9 skipped、0 failed）；產生器 4 次成功（39,332／42,004／44,428／39,004 筆）；`msa-eta evaluate` 7,100 個 predictions 成功；`msa-eta predict` 3 次成功（888／1,005／848 筆）；`msa-shortage evaluate` 645 pairs 成功；`git diff --check`（完成前檢查）
+- 主要結果：Available-to-Use empirical MAE 3.52 d、P80 coverage 86.2%（n=1,491）；Physical Arrival empirical MAE 3.35 d、P80 coverage 86.8%（n=1,365）；ETA-covered 缺料 Brier 0.0330，P50 comparator 0.0404（396 pairs）。全部是 SYNTHETIC 評估。
+- 費用：未呼叫付費 API；未啟用雲端資源
+- 限制：Port disruption 長度採 PUBLIC_PROXY 校正，但 enterprise 資料與標籤仍為合成；沒有真實預測效度。Stage 2 正式物流契約仍有 Owner 閘門。
+- Commit：本次 commit
+- 最終狀態：Completed
 
 ### CA-020 — 統一進度代號導航與現況對照
 
@@ -474,17 +491,17 @@
 
 ---
 
-## D. 下一個預定任務：等待 Owner 指示（2026-12-16）
+## D. 下一個預定任務：T6 混合檢索調整（2026-12-16）
 
 > 流程調整：原 D 節（CA-008 Part B 平行任務）已由 CA-009～CA-017 完成；改列目前的下一步。
 
-### 等待 Owner 回覆
-1. V9 檢索評估的主要 k 值（OPEN_QUESTIONS C7）。建議：單份文件內用 Recall@5、跨文件用 Precision@5。
-2. 是否開始 T5、T6。
+### Owner 已回覆
+1. 核准離線 T5、T6；T5 已完成（CA-021），T6 下一步。
+2. V9 主要指標：單份文件內 `Recall@5`、跨文件 `Precision@5`（ADR-027）。V9 付費呼叫未獲授權。
 
 ### 候選任務（HANDOFF.md §5 任務卡）
-- **T5：** 用合成資料產生器 0.2.0 重跑 ETA 與缺料的驗證報告。
 - **T6：** 調整混合檢索的權重；查詢分成調參組與測試組，只用測試組報告結果。
+- **Stage 2 閘門：** 正式物流事件 Schema 尚未完成；所需來源選擇、到達定義、樣本分析與技術決定見 `packages/logistics-contracts/README.md`。不把 T6 當作該項完成。
 
 ### 範圍限制
 - 不呼叫付費 LLM／Embedding API（V7～V9 每次都需要授權）。

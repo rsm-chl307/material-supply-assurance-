@@ -184,6 +184,7 @@ Update this register only when evidence changes a status. Do not mark a validati
 
 | Date | Item | Change | Evidence |
 |---|---|---|---|
+| 2026-12-16 | V9 metric selection | Owner selected `document` Recall@5 and `family` Precision@5 (ADR-027). V9 remains OPEN; paid comparison and public-document evidence have not run. | Owner instruction; ADR-027 |
 | 2026-12-15 | V1–V10 | Evidence status recorded from official-documentation review; original Status unchanged (OPEN) | TFR §5–§6 |
 | 2026-12-15 | B1 | AISstream.io shutdown on 2026-12-31 (UTC) and disabled sign-ups VERIFIED; MPB vessel arrival/departure dataset (2020-01 → 2026-10, OGDL v1) VERIFIED; final source/architecture/repository decision remains OPEN (Owner) | TFR §2 |
 | 2026-12-15 | B2 | Provisional classes: Solar Glass B, Encapsulant B, Aluminum Frame C, TOPCon Cell B, Junction Box B (PARTIALLY_VERIFIED; Owner confirmation requested) | TFR §3 |

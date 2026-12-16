@@ -57,6 +57,8 @@ Report: `docs/validation/ETA_BASELINE_EVALUATION_SYNTHETIC.md`.
 | Available-to-Use | empirical | 3.50 d | 86.0% | 11.89 d |
 | Physical Arrival | empirical | 3.37 d | 86.5% | 9.35 d |
 
+**T5 rerun (generator 0.2.0, SYNTHETIC):** Available-to-Use empirical MAE 3.52 d, P80 coverage 86.2%, naive MAE 11.65 d (n=1,491); Physical Arrival empirical MAE 3.35 d, P80 coverage 86.8%, naive MAE 9.19 d (n=1,365). The table above is the original 0.1.0 run for history; the current full report and exact run commands are in `docs/validation/ETA_BASELINE_EVALUATION_SYNTHETIC.md`, and the original report is `docs/validation/ETA_BASELINE_EVALUATION_SYNTHETIC_V010.md`. The 0.2.0 generator changes the port-disruption length assumption using PUBLIC_PROXY vessel-level data; the evaluation remains SYNTHETIC.
+
 - **Kaplan-Meier is not adopted.** Its MAE is slightly higher, although it produces fewer UNKNOWNs (0.3% vs 2.5%).
 - **Unseen suppliers** never use SUPPLIER_ROUTE.
 - **Scale:** the `enterprise` preset predicts 2,032 open items in 3.2 s.
@@ -78,3 +80,5 @@ Report: `docs/validation/ETA_BASELINE_EVALUATION_SYNTHETIC.md`.
 ## 8. Commits
 
 `18618b7`.
+
+T5 validation report refresh: CA-021.

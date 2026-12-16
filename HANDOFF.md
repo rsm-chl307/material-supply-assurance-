@@ -12,7 +12,7 @@ For one progress view and a key to `Stage`, `P/WP`, `CA`, `T` and `V` identifier
 | Last verified commit | the commit that last changed this file: `git log -1 --format=%h -- HANDOFF.md` (branch `dev/foundation`) |
 | Verified test counts at that commit | domain-contracts 110 · llm-gateway 41 · synthetic-data 113 · eta_prediction 28 · shortage_risk 29 · spec_compliance 310 + 2 skipped (opt-in DB) · action_recommendation 40 · backend 61 + 7 skipped (opt-in local-DB tests; 68 pass with the DB) · logistics-collector 68 (0 failed) |
 
-The development index's stale gate list and the backend stage document's outdated persistence wording were corrected in CA-019. No product gate or task authorization changed.
+The Owner authorized offline T5/T6 and selected V9 primary metrics on 2026-12-16 (ADR-027). T5 is complete (CA-021); T6 is next. Paid V9 calls remain gated.
 
 ## 1. Before you change anything: verify the state
 
@@ -53,10 +53,7 @@ Then act on what you found:
 
 No uncommitted in-flight work as of the last verified commit.
 
-**Waiting for the Owner (asked 2026-12-16, no answer yet):**
-
-1. **Primary k for the V9 retrieval gate** (C7). Proposed: Recall@5 for the `document` task and Precision@5 for the `family` task; the thresholds are set after V9.
-2. **Start T5 and T6?** Both are offline and need no new gate. Proceed if the Owner says so.
+**Owner decisions received 2026-12-16:** T5 and T6 may proceed offline. V9 uses `document` Recall@5 and `family` Precision@5 as primary task metrics (ADR-027); thresholds are calibrated after benchmark evidence. Paid V9 calls still need per-run authorization.
 
 ## 4. Gates (do not cross without the Owner)
 
@@ -81,21 +78,17 @@ No uncommitted in-flight work as of the last verified commit.
 
 Each card is a complete brief. Before starting, read the files it names plus AGENTS.md.
 
-### T5: Re-run synthetic validation reports with generator 0.2.0
-
-- **Source:** CA-016 follow-up.
-- **Do:** re-run the ETA baseline and shortage-risk evaluations, which still show generator 0.1.0, with the regenerated standard datasets. Update `docs/validation/ETA_BASELINE_EVALUATION_SYNTHETIC.md` and `SHORTAGE_RISK_EVALUATION_SYNTHETIC.md` with the exact commands; keep earlier numbers in the history.
-
 ### T6: Hybrid retrieval tuning (P3-WP3 follow-up)
 
 - **Source:** `docs/development/08_RETRIEVAL_BASELINE_P3.md` §6.
 - **Do:** split the query set into tuning and test parts, then compare weighted RRF with "BM25 only for Latin terms". Report on the test split only.
-- **Primary k for V9:** awaits the Owner (C7).
+- **Primary metrics:** Owner selected `document` Recall@5 and `family` Precision@5 (ADR-027).
 
 ### Done since the last handover update
 
+- **T5** synthetic ETA and shortage validation rerun (CA-021): current reports use generator 0.2.0; previous 0.1.0 reports retained as `_V010.md` files.
 - **T3** retrieval baseline (CA-017): `docs/validation/RETRIEVAL_BASELINE_SYNTHETIC.md`. `msa_dev` holds the standard set's chunks and BGE-M3 vectors. The indexer login is `MSA_INDEXER_DATABASE_URL`.
-- **T2b** MPB calibration (CA-016): `scenario.port_disruption_length` is PUBLIC_PROXY 1-2-4 d (generator 0.2.0). Follow-up: re-run the ETA / shortage validation reports, which still show generator 0.1.0.
+- **T2b** MPB calibration (CA-016): `scenario.port_disruption_length` is PUBLIC_PROXY 1-2-4 d (generator 0.2.0). The ETA / shortage validation reports were rerun in T5.
 - **Persistence foundation** (ADR-026, CA-015): bootstrap, Alembic revisions 0001–0003 applied to `msa_dev`. `MSA_MIGRATOR_DATABASE_URL` is in the secrets file.
 - **T2** MPB 99641 reader + profile: `services/logistics-collector`, report `docs/research/logistics/MPB_99641_PROFILE.md` (CA-013).
 - **T4** backend skeleton: `apps/backend`, in CI (CA-014).

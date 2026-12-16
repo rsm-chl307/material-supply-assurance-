@@ -25,13 +25,13 @@ Use this section as the entry point for current progress. These identifiers desc
 | Capability | Checklist | Plan / current evidence | Current state and next work |
 |---|---|---|---|
 | Foundation and synthetic data | Stages 0–2 | P0–P2; CA-001–005 | Foundation and generator done; logistics final contract gated |
-| Logistics and ETA | Stage 3A | P5; CA-006, CA-013, CA-016 | Synthetic ETA baseline and vessel-level public profile done; T5 reruns reports with generator 0.2.0; collector and final contract gated |
+| Logistics and ETA | Stage 3A | P5; CA-006, CA-013, CA-016, CA-021 | Synthetic ETA baseline and vessel-level public profile done; T5 reports refreshed with generator 0.2.0; collector and final contract gated |
 | Spec compliance and retrieval | Stage 3B | P3–P4; CA-008A, CA-009, CA-010, CA-012, CA-017 | Offline pipeline and synthetic benchmark done; T6 tunes retrieval; V9 paid model comparison gated |
 | Event intelligence and shortage risk | Stage 4 | P6–P7; CA-007 | Synthetic shortage engine done; event pipeline pending |
 | Action recommendation | Stage 5 | P8-WP1; CA-011 | Synthetic rule-based advice done; supplier alternatives assessment pending |
 | Platform integration and deployment | Stage 6 | P8–P9; CA-014–015 | Backend and persistence foundation done; module integration, agents, UI, notifications and deployment pending |
 
-`T1–T4` are complete handover tasks; `T5–T6` are the current candidate tasks awaiting Owner direction. No `T7–T9` task cards are defined. A `V9` reference means the retrieval validation question, not task nine or completion of P9. Synthetic completion never claims real-world predictive accuracy. See `HANDOFF.md` for the current gates and task cards.
+`T1–T5` are complete handover tasks; the Owner authorized T6 and selected its primary metrics (ADR-027). No `T7–T9` task cards are defined. A `V9` reference means the retrieval validation question, not task nine or completion of P9. Synthetic completion never claims real-world predictive accuracy. See `HANDOFF.md` for the current gates and task cards.
 
 ## Stage documents
 
