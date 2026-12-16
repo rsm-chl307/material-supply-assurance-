@@ -4,5 +4,5 @@ Output is always ``SYNTHETIC``: it validates pipelines, calculations and injecte
 detection; it does not establish real-world predictive accuracy (AGENTS.md §4).
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 GENERATOR_NAME = "msa-synthetic-data"

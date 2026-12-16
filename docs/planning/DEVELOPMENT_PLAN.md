@@ -247,6 +247,7 @@ Each run records purpose, environment, versions, command, data, result, token us
 | 2026-12-15 | Backend skeleton (ADR-023) | DONE (subagent, verified) | `apps/backend` FastAPI; in CI; persistence PROPOSAL awaiting Owner |
 | 2026-12-15 | P5-WP2 (part) MPB reader + profile | DONE (subagent, verified) | `services/logistics-collector`; `docs/research/logistics/MPB_99641_PROFILE.md` (REAL_OBSERVED, vessel level); shared contract still gated |
 | 2026-12-15 | Persistence foundation (ADR-026) | DONE (local) | roles, schemas, append-only hash-chained audit, retrieval tables; Alembic 0001–0003 applied to `msa_dev` |
+| 2026-12-16 | P2-WP4 extension (T2b) MPB calibration | DONE WITH LIMITATIONS | `scenario.port_disruption_length` → PUBLIC_PROXY 1-2-4 d (generator 0.2.0); LNY and vessel stay not calibrated (reasons in `docs/research/logistics/MPB_99641_CALIBRATION.md`) |
 
 ## 7. Immediate next step
 

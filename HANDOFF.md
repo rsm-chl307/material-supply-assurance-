@@ -6,9 +6,9 @@ It only describes **current state and next work**. Details live in the linked fi
 
 | Field | Value |
 |---|---|
-| Last updated | 2026-12-15 |
+| Last updated | 2026-12-16 |
 | Last verified commit | the commit that last changed this file: `git log -1 --format=%h -- HANDOFF.md` (branch `dev/foundation`) |
-| Verified test counts at that commit | domain-contracts 110 · llm-gateway 41 · synthetic-data 113 · eta_prediction 28 · shortage_risk 29 · spec_compliance 296 · action_recommendation 40 · backend 61 + 7 skipped (opt-in local-DB tests; 68 pass with the DB) · logistics-collector 62 (0 failed) |
+| Verified test counts at that commit | domain-contracts 110 · llm-gateway 41 · synthetic-data 113 · eta_prediction 28 · shortage_risk 29 · spec_compliance 296 · action_recommendation 40 · backend 61 + 7 skipped (opt-in local-DB tests; 68 pass with the DB) · logistics-collector 68 (0 failed) |
 
 ## 1. Before you change anything: verify the state
 
@@ -71,16 +71,6 @@ No uncommitted in-flight work as of the last verified commit.
 
 Each card is a complete brief. Before starting, read the files it names plus AGENTS.md.
 
-### T2b: Calibrate generator parameters from the MPB profile (P2-WP4 extension)
-
-- **Source:** `docs/research/logistics/MPB_99641_PROFILE.md` §10.
-- **Do:** move only the supported parameters from ASSUMPTION to PUBLIC_PROXY, citing the profile:
-  - port-disruption length;
-  - Lunar New Year seasonality;
-  - vessel port stay, if modelled.
-- **Do not:** use the profile for transit, customs, inland or IQC / QA parameters.
-- **Low-volume months:** exclude the 26 low-volume months (Owner decision, ADR-026).
-
 ### T3: Retrieval baseline (P3-WP3, offline)
 
 - **Source:** plan P3-WP3; A3; B6 Q2; ADR-024.
@@ -97,6 +87,7 @@ Each card is a complete brief. Before starting, read the files it names plus AGE
 
 ### Done since the last handover update
 
+- **T2b** MPB calibration (CA-016): `scenario.port_disruption_length` is PUBLIC_PROXY 1-2-4 d (generator 0.2.0). Follow-up: re-run the ETA / shortage validation reports, which still show generator 0.1.0.
 - **Persistence foundation** (ADR-026, CA-015): bootstrap, Alembic revisions 0001–0003 applied to `msa_dev`. `MSA_MIGRATOR_DATABASE_URL` is in the secrets file.
 - **T2** MPB 99641 reader + profile: `services/logistics-collector`, report `docs/research/logistics/MPB_99641_PROFILE.md` (CA-013).
 - **T4** backend skeleton: `apps/backend`, in CI (CA-014).

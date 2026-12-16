@@ -1,6 +1,7 @@
 """``msa-logistics`` command line.
 
 ``msa-logistics profile-mpb --raw DIR --manifest FILE --report MD [--json PATH]``
+``msa-logistics calibrate-mpb --raw DIR --manifest FILE --report MD [--json PATH]``
 verifies every raw file against the manifest (SHA-256 and size), reads the MPB 99641
 monthly files and writes the profile report. Offline; no downloads.
 """
@@ -13,6 +14,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from logistics_collector.providers.mpb import calibration
 from logistics_collector.providers.mpb.profile import ManifestError, run_profile
 from logistics_collector.providers.mpb.report import render_markdown
 
@@ -39,6 +41,22 @@ def _profile_mpb(args: argparse.Namespace) -> int:
     return 0
 
 
+def _calibrate_mpb(args: argparse.Namespace) -> int:
+    try:
+        cal = calibration.run_calibration(args.raw, args.manifest)
+    except ManifestError as exc:
+        print(f"refused: {exc}", file=sys.stderr)
+        return 2
+    args.report.parent.mkdir(parents=True, exist_ok=True)
+    args.report.write_text(calibration.render_markdown(cal), encoding="utf-8")
+    if args.json is not None:
+        args.json.parent.mkdir(parents=True, exist_ok=True)
+        args.json.write_text(json.dumps(cal, ensure_ascii=False, indent=1) + "\n", "utf-8")
+    tri = cal["disruption"]["proposed_triangular"]
+    print(f"calibration -> {args.report}; port_disruption_length {tri}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="msa-logistics", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -48,6 +66,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--report", type=Path, required=True, help="Markdown report to write")
     p.add_argument("--json", type=Path, default=None, help="optional JSON profile to write")
     p.set_defaults(func=_profile_mpb)
+    c = sub.add_parser("calibrate-mpb", help="generator calibration statistics (T2b)")
+    c.add_argument("--raw", type=Path, required=True, help="directory of monthly files")
+    c.add_argument("--manifest", type=Path, required=True, help="download manifest (JSON)")
+    c.add_argument("--report", type=Path, required=True, help="Markdown report to write")
+    c.add_argument("--json", type=Path, default=None, help="optional JSON to write")
+    c.set_defaults(func=_calibrate_mpb)
     return parser
 
 

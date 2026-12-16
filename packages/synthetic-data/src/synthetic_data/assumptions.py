@@ -1,9 +1,15 @@
 """Labelled stage-duration and scenario assumptions (P2-WP4).
 
-Every parameter carries a basis label. In this version **all parameters are ASSUMPTION**: the
-Stage 1 research (docs/validation/TECHNICAL_FEASIBILITY_REPORT.md §4) found no public
-shipment-level duration data for any stage, only aggregate proxies. Where a proxy informed the
-chosen range it is listed in ``informed_by``; that does not make the parameter observed.
+Every parameter carries a basis label. Almost all are ASSUMPTION: the Stage 1 research
+(docs/validation/TECHNICAL_FEASIBILITY_REPORT.md §4) found no public shipment-level duration
+data for any stage, only aggregate proxies. Where a proxy informed the chosen range it is listed
+in ``informed_by``; that does not make the parameter observed.
+
+PUBLIC_PROXY (generator 0.2.0, T2b): ``scenario.port_disruption_length`` only, from the MPB 99641
+vessel-arrival history (docs/research/logistics/MPB_99641_CALIBRATION.md). Not calibrated, with
+reasons: the Lunar New Year closure (origin-side factory closure, not observed in Taiwan arrival
+data; only 2 usable years after the ADR-026 low-volume exclusion) and vessel port stay (not
+modelled by the generator).
 
 No correlation coefficients are used. Dependence between shipments is produced only by explicit
 shared drivers (origin holiday closures, port-disruption windows), as recommended in TFR §4.3.
@@ -139,7 +145,21 @@ _ASSUMPTIONS: tuple[Triangular, ...] = (
     _t("scenario.partial_shipment_remainder", 5, 10, 21, "remainder ready later; assumed"),
     _t("scenario.shipment_delay", 2, 4, 10, "rollover / blank sailing / weather; assumed"),
     _t("scenario.customs_hold", 2, 4, 12, "document or inspection hold; assumed"),
-    _t("scenario.port_disruption_length", 2, 4, 9, "typhoon / congestion window; assumed"),
+    Triangular(
+        "scenario.port_disruption_length",
+        1,
+        2,
+        4,
+        "window length from national container-arrival dip episodes 2020-2026 (low-volume "
+        "months excluded, ADR-026); vessel arrivals proxy port conditions, not cargo delay. "
+        "Was ASSUMPTION 2-4-9 in generator 0.1.0",
+        basis=Basis.PUBLIC_PROXY,
+        informed_by=(
+            "MPB dataset 99641 (data.gov.tw), docs/research/logistics/MPB_99641_CALIBRATION.md "
+            "§1: 18 episodes at threshold 0.6, length 1/2/3 d (min/P50/max), 1-4 d over "
+            "thresholds 0.5-0.7",
+        ),
+    ),
     _t("scenario.partial_receipt_gap", 0.5, 2, 6, "second delivery of the same line; assumed"),
     _t("scenario.iqc_retest_gap", 1, 2, 5, "re-sampling and retest; assumed"),
     _t("scenario.qa_release_delay", 2, 5, 14, "release held for review; assumed"),

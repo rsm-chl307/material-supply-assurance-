@@ -62,14 +62,25 @@ uv run msa-logistics profile-mpb --raw ../../data/public/mpb_99641/raw \
 - **Lunar New Year:** container arrivals dropped in 7 of 7 years (ratio 0.51–0.89).
 - **Low-volume months:** 26 files (2023-07..2025-07, mostly) are well below the median. This looks like a change in **publication coverage**, not in traffic, but it is unexplained.
 
+## 5b. T2b: generator calibration (P2-WP4 extension, main agent, CA-016)
+
+- **New:** `providers/mpb/calibration.py` and `msa-logistics calibrate-mpb`. Report: `docs/research/logistics/MPB_99641_CALIBRATION.md`, byte-reproducible.
+- **Method:** a day is *disrupted* when its national container arrivals are at most 0.6 × the median of the usable days within ±14 days. Disrupted days at most 1 day apart are merged into one episode.
+  - **Excluded:** Lunar New Year days (−3..+7) and every day touching one of the 26 low-volume months (ADR-026).
+  - **Sensitivity:** thresholds 0.5 and 0.7 are reported as well.
+- **Result:** 18 episodes (about 4.5 per year); lengths min / P50 / max = 1 / 2 / 3 days, and 1–4 days across all thresholds.
+- **Generator 0.2.0:** `scenario.port_disruption_length` changes from ASSUMPTION 2-4-9 to **PUBLIC_PROXY 1-2-4** days.
+- **Deliberately not changed:**
+  - *Lunar New Year:* the generator models an origin-side closure, which this data does not observe, and only 2 usable years remain after the exclusion.
+  - *Vessel port stay:* the generator does not model it.
+
 ## 6. Limitations and open items
 
 - **No ocean transit time and no Taiwan arrival-port field.** There is no shipment association either (Vessel ≠ Shipment).
 - **Low-volume months are excluded** from analyses and calibration until explained (Owner decision, ADR-026).
-- **Generator calibration is a separate planned task** (P2-WP4 extension). Candidates:
-  - port-disruption length;
-  - Lunar New Year seasonality;
-  - vessel port stay.
+- **Generator calibration: done for disruption length only (T2b, §5b).**
+- **Disruption signal limits.** National data pools all ports, so single-port events are diluted and under-detected. The arrival dip shows port conditions, not how long a cargo waits.
+- **Validation reports still show generator 0.1.0.** The ETA and shortage validation reports record generator 0.1.0; re-running them with 0.2.0 is a follow-up.
 
 ## 7. Handover notes
 

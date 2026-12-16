@@ -100,6 +100,7 @@
 | CA-013 | 2026-12-15 | Subagent（Claude Opus 5.5） | 99641 歷史資料分析＋logistics-collector（T2） | Completed | 見 git log |
 | CA-014 | 2026-12-15 | Subagent（Claude Opus 5.5） | FastAPI 後端骨架（T4） | Completed | 見 git log |
 | CA-015 | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 持久化基礎（ADR-026） | Completed | 見 git log |
+| CA-016 | 2026-12-16 | Claude Code／Claude Opus 5.5（主 agent） | T2b 99641 參數校正 | Completed | 見 git log |
 | CA-010 | 2026-12-15 | Subagent（Claude Opus 5.5） | 數位 PDF／Excel 解析與結構化切塊（P3-WP2） | Completed | 見 git log |
 | CA-008Q | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 四眼原則 demo 關閉＋docs/development 階段文件 | Completed | 見 git log |
 | CA-011 | 2026-12-15 | Subagent（Claude Opus 5.5） | 規則式行動建議（P8-WP1） | Completed（誤觸停止後重新啟動） | 見 git log |
@@ -132,6 +133,22 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-016 — T2b：以 99641 校正合成資料參數（P2-WP4 延伸）
+
+- 日期：2026-12-16；執行者：Claude Code（主 agent）
+- 依據：HANDOFF T2b；`MPB_99641_PROFILE.md` §10；ADR-026（排除 26 個偏低月份）
+- 完成：
+  - `services/logistics-collector`：`providers/mpb/calibration.py`、`msa-logistics calibrate-mpb`、報告 `docs/research/logistics/MPB_99641_CALIBRATION.md`（可逐位元組重現）
+  - 方法：全國貨櫃船每日到港量 ≤ 前後 14 天中位數的 0.6 倍即視為異常日；相隔 ≤1 天的異常日合併為一段；排除農曆年與偏低月份；另做門檻 0.5／0.7 的敏感度分析
+  - 結果：18 段（約每年 4.5 次），長度 1／2／3 天；各門檻合計 1～4 天
+  - `packages/synthetic-data` 0.2.0：`scenario.port_disruption_length` 由 ASSUMPTION 2-4-9 改為 PUBLIC_PROXY 1-2-4 天
+  - 不校正：農曆年（產生器模擬的是出口國停工，此資料觀察不到，且排除後只剩 2 年可用）；船舶停港時間（產生器沒有模擬）
+  - 測試調整：`test_all_assumption_based_in_this_version` 是 0.1.0 專屬的檢查，改為 `test_only_calibrated_parameters_are_public_proxy`（只允許該參數為 PUBLIC_PROXY，且必須引用報告），屬於更嚴格的檢查
+  - 依賴 synthetic-data 的 4 個 module 的 uv.lock 已更新
+- 測試：`scripts/check_all.sh` 9 元件全過（synthetic-data 113、logistics-collector 68、backend 61＋7 skipped）
+- 限制：全國資料合併所有港口，單一港口事件會被稀釋；到港量是港口狀況的替代指標，不代表貨物延誤；ETA／缺料驗證報告仍是 0.1.0 產生器的結果，需重跑
+- Commit：見任務索引
 
 ### CA-015 — 持久化基礎：角色、schema、稽核表、檢索資料表（ADR-026）
 

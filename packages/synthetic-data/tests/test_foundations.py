@@ -54,9 +54,17 @@ class TestAssumptions:
             if a.basis is Basis.PUBLIC_PROXY:
                 assert a.informed_by
 
-    def test_all_assumption_based_in_this_version(self) -> None:
-        # TFR §4 found no shipment-level public durations; nothing may be labelled observed.
-        assert {a.basis for a in DEFAULT_ASSUMPTIONS.items()} == {Basis.ASSUMPTION}
+    def test_only_calibrated_parameters_are_public_proxy(self) -> None:
+        # TFR §4: no shipment-level public durations, so nothing is observed. Generator 0.2.0
+        # (T2b) moves exactly one scenario parameter to PUBLIC_PROXY, citing the MPB report.
+        proxy = {a.key for a in DEFAULT_ASSUMPTIONS.items() if a.basis is Basis.PUBLIC_PROXY}
+        assert proxy == {"scenario.port_disruption_length"}
+        for key in proxy:
+            assert any("MPB_99641_CALIBRATION" in s for s in DEFAULT_ASSUMPTIONS[key].informed_by)
+        assert {a.basis for a in DEFAULT_ASSUMPTIONS.items()} <= {
+            Basis.ASSUMPTION,
+            Basis.PUBLIC_PROXY,
+        }
 
     def test_coverage_of_families_modes_and_lanes(self) -> None:
         for family in MaterialFamily:

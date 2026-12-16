@@ -1,6 +1,6 @@
 [project]
 name = "msa-synthetic-data"
-version = "0.1.0"
+version = "0.2.0"
 description = "Configurable synthetic supply-chain data generator with ground truth (PROJECT_SCOPE.md §3.4, ADR-019)"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
