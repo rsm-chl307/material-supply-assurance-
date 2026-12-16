@@ -7,7 +7,8 @@
 | P5-WP5 stage baselines | Done |
 | P5-WP6 Monte Carlo ETA | Done |
 | P5-WP7 evaluation harness | Done (SYNTHETIC only) |
-| P5-WP1..4 logistics contracts, collectors, milestone import | **BLOCKED** (authorization gate) |
+| P5-WP1 logistics contract | Done (ADR-028, CA-025; see `10_LOGISTICS_EVENT_CONTRACT_P5.md`) |
+| P5-WP2..4 collector adapters and milestone import | Pending; continuous collection remains gated |
 
 Scope reference: PROJECT_SCOPE.md §6.
 

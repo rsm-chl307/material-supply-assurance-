@@ -46,7 +46,7 @@
 
 ### Stage 2 — 資料契約與合成資料
 - [x] LLM 支出防護：離線 app-level spend guard 與 kill switch（CA-004，流程擴充）
-- [ ] 定義並審查 Logistics Event Schema（CA-023 前置判讀完成；**Blocked**：正式 P5-WP1 Schema 需 Owner 另行授權；來源時區與跨港一致性待驗證）
+- [x] 定義並審查 Logistics Event Schema（CA-025；ADR-028 授權；`packages/logistics-contracts` 0.1.0；來源時區與跨港一致性仍待驗證）
 - [x] 定義資料來源、時間語意、Provenance 與品質欄位（CA-004：`packages/domain-contracts`；物流事件部分隨上項 Blocked）
 - [x] 建立合成 Supplier／Material／PO／Shipment 資料（CA-005）
 - [x] 建立六階段物流與內部收料／IQC／QA 合成紀錄（CA-005）
@@ -55,8 +55,8 @@
 ### Stage 3A — 物流資料與 ETA
 - [ ] 驗證台灣港務 XML 欄位與更新限制（CA-023 完成高雄單次樣本及官方更新頻率判讀；跨港與長期穩定度仍待驗證；持續收集需另行授權）
 - [x] 驗證航港局 99641 欄位與歷史涵蓋（CA-013：81 個月檔分析；CA-016：參數校正）
-- [ ] 實作 Collector Provider 與 Ingestion（部分完成：CA-013 已有 99641 reader；排程收集與寫入資料庫仍需 logistics-contracts 授權）
-- [ ] 實作 Normalization、Validation、Dedup、Freshness（**Blocked**：需正式 logistics-contracts 授權；來源時區語意待驗證）
+- [ ] 實作 Collector Provider 與 Ingestion（部分完成：CA-013 已有 99641 reader；CA-025 共用契約完成；Provider adapter、排程收集與寫入資料庫仍待完成，排程另有授權閘門）
+- [ ] 實作 Normalization、Validation、Dedup、Freshness（CA-025 共用契約完成；Provider 正規化、持久化去重與 freshness 尚未實作；來源時區語意待驗證）
 - [x] 建立 ETA Baseline（CA-006，僅 SYNTHETIC 評估）
 - [x] 建立 Monte Carlo 與 P50／P80／P90（CA-006）
 - [ ] 評估 ML 是否有足夠資料支持（評估框架已就緒（CA-006）；需真實／Proxy 資料才有意義）
@@ -117,7 +117,8 @@
 | CA-008Q | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 四眼原則 demo 關閉＋docs/development 階段文件 | Completed | `c580699` |
 | CA-011 | 2026-12-15 | Subagent（Claude Opus 5.5） | 規則式行動建議（P8-WP1） | Completed（誤觸停止後重新啟動） | `e75ce37` |
 | CA-018 | 2026-12-16 | Claude Code／Claude Opus 5.5（主 agent） | Owner 工作偏好寫入 AGENTS.md §13、Codex 交接、補齊本紀錄 | Completed | `22993e2`＋本次 commit |
-| CA-024 | 2026-12-16 | Codex（主 agent） | 調整 Stage 2 文件：單次建議改在對話回報 | Completed | 本次 commit |
+| CA-025 | 2026-12-16 | Codex（主 agent） | P5-WP1：正式物流事件共用契約 | Completed | 本次 commit |
+| CA-024 | 2026-12-16 | Codex（主 agent） | 調整 Stage 2 文件：單次建議改在對話回報 | Completed | `816ff9d` |
 | CA-023 | 2026-12-16 | Codex（主 agent） | Stage 2 物流事件契約前置判讀與決策簡報 | Completed（正式 Schema Blocked） | `99f51f2` |
 | CA-022 | 2026-12-16 | Codex（主 agent） | T6：混合檢索保留測試組調參 | Completed | `fdb0a6c` |
 | CA-021 | 2026-12-16 | Codex（主 agent） | T5：以產生器 0.2.0 重跑 ETA／缺料合成資料評估；記錄 V9 指標決策 | Completed | `244a2ff` |
@@ -152,6 +153,21 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-025 — P5-WP1：正式物流事件共用契約
+
+- 日期：2026-12-16；執行者：Codex（主 agent）
+- 依據：Owner 在對話核准 P5-WP1 本機契約與測試；ADR-028；`docs/planning/DEVELOPMENT_PLAN.md` P5-WP1
+- 執行前 Git 狀態：`dev/foundation`，HEAD `816ff9d`，工作樹乾淨
+- 完成：建立獨立 `packages/logistics-contracts` 0.1.0；Pydantic v2 船舶／貨件事件模型、原始與正規化事件代碼、PLN／EST／ACT、時間依據、來源與欄位血緣、修訂及去重鍵；匯出版本化 JSON Schema；加入 14 個離線測試及第十個 CI／全專案檢查元件；Stage 2 最後一項完成
+- 新增檔案：`packages/logistics-contracts/pyproject.toml`、`uv.lock`、`src/logistics_contracts/{__init__.py,events.py,py.typed,schema_export.py}`、`schemas/{EventSubject,LogisticsEvent}.schema.json`、`tests/test_events.py`、`docs/development/10_LOGISTICS_EVENT_CONTRACT_P5.md`
+- 修改檔案：`packages/logistics-contracts/README.md`、`.github/workflows/ci.yml`、`scripts/check_all.sh`、`DECISION_LOG.md`、`OPEN_QUESTIONS.md`、`docs/planning/DEVELOPMENT_PLAN.md`、`docs/development/README.md`、`docs/development/02_ETA_PREDICTION_P5.md`、`docs/development/09_LOGISTICS_CONTRACT_READINESS_P5.md`、`HANDOFF.md`、`CODING_AGENT_LOG.md`；本機 `tmp/LEARNING_NOTES.md`（git-ignored）
+- 測試／驗證：`cd packages/logistics-contracts && uv run ruff check . && uv run ruff format --check . && uv run mypy src tests && uv run python -m logistics_contracts.schema_export schemas && uv run pytest -q`（14 passed、0 skipped／failed）；`scripts/check_all.sh`（816 passed、9 skipped、0 failed，10 元件）；`git diff --check`（完成前檢查）
+- 費用：離線測試；未呼叫付費 API，未啟用雲端資源；本次新增 API／雲端用量為零
+- 限制：只有合成與公開欄位格式測試，未驗證真實貨件 ETA；TWPort 時區、跨港一致性仍 VERIFY；文件宣稱的船貨連結仍需後端驗證；持久化跨批次去重尚未實作
+- 後續閘門：持續收集／排程、額外資料下載、新 schema／role／database、付費服務仍需另行授權
+- Commit：本次 commit
+- 最終狀態：Completed
 
 ### CA-024 — 調整 Stage 2 文件與建議呈現位置
 
@@ -541,16 +557,17 @@
 
 ---
 
-## D. 下一個預定任務：Stage 2 正式物流事件契約（待 Owner 決策；2026-12-16）
+## D. 下一個預定任務：Stage 3A 離線 Provider adapter（2026-12-16）
 
 > 流程調整：原 D 節（CA-008 Part B 平行任務）已由 CA-009～CA-017 完成；改列目前的下一步。
 
 ### Owner 已回覆
 1. 核准離線 T5、T6；兩者已完成（CA-021、CA-022）。
 2. V9 主要指標：單份文件內 `Recall@5`、跨文件 `Precision@5`（ADR-027）。V9 付費呼叫未獲授權。
+3. 核准 P5-WP1 本機契約與測試（ADR-028）；已完成（CA-025），Stage 2 完成。
 
 ### 下一步（HANDOFF.md §5 任務卡）
-- **Stage 2：** 前置判讀已完成（CA-023）。正式 P5-WP1 契約需 Owner 另行授權；授權前不得開始正式 Schema。證據與限制見 `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md`，後續工作依 `HANDOFF.md` §5 任務卡執行。
+- **Stage 3A：** 依 `HANDOFF.md` §5 任務卡，讓既有 MPB reader 與離線 TWPort fixture parser 輸出 P5-WP1 共用事件；先處理 Provider 正規化與測試，不啟動持續收集或外部資料下載。
 - **平行工作：** Owner 同意互不影響的後續任務可以平行，但具體分工仍須先依 AGENTS.md §8.1 說明範圍、驗收與互動風險並取得同意；本次沒有委派 subagent。
 
 ### 範圍限制

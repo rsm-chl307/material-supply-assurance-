@@ -4,6 +4,8 @@
 
 Readiness review **done**; the final `packages/logistics-contracts` schema remains **BLOCKED** pending separate Owner authorization. Source: `CODING_AGENT_LOG.md` Stage 2 and `docs/planning/DEVELOPMENT_PLAN.md` P5-WP1. No schema or provider code was implemented in this batch.
 
+**Later status:** ADR-028 authorized P5-WP1; the implemented contract is documented in `10_LOGISTICS_EVENT_CONTRACT_P5.md`. The BLOCKED status above describes this readiness batch before that authorization.
+
 ## 2. What was built
 
 - `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md`: prerequisite matrix, source observations, business-label boundaries and evidence limits.

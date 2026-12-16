@@ -10,11 +10,13 @@ For one progress view and a key to `Stage`, `P/WP`, `CA`, `T` and `V` identifier
 |---|---|
 | Last updated | 2026-12-16 |
 | Last verified commit | the commit that last changed this file: `git log -1 --format=%h -- HANDOFF.md` (branch `dev/foundation`) |
-| Verified test counts at that commit | domain-contracts 110 · llm-gateway 41 · synthetic-data 113 · eta_prediction 28 · shortage_risk 29 · spec_compliance 312 + 2 skipped (opt-in DB; 18 pass when run with the DB) · action_recommendation 40 · backend 61 + 7 skipped (opt-in local-DB tests; 68 pass with the DB) · logistics-collector 68 (0 failed) |
+| Verified test counts at that commit | domain-contracts 110 · logistics-contracts 14 · llm-gateway 41 · synthetic-data 113 · eta_prediction 28 · shortage_risk 29 · spec_compliance 312 + 2 skipped (opt-in DB; 18 pass when run with the DB) · action_recommendation 40 · backend 61 + 7 skipped (opt-in local-DB tests; 68 pass with the DB) · logistics-collector 68 (0 failed) |
 
 The Owner authorized offline T5/T6 and selected V9 primary metrics on 2026-12-16 (ADR-027). T5 (CA-021) and T6 (CA-022) are complete. The T6 tuning-selected weight did not beat the existing default on held-out synthetic queries, so the default remains. Paid V9 calls remain gated.
 
-CA-023 completed the Stage 2 logistics-contract readiness review. `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md` retains the evidence and limitations. The final P5-WP1 schema remains BLOCKED pending separate authorization; no contract code or collector was started. CA-024 removed one-time recommendations from repository documents.
+CA-023 completed the Stage 2 logistics-contract readiness review while the final schema was gated. `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md` retains the evidence and limitations. CA-024 removed one-time recommendations from repository documents.
+
+CA-025 completed P5-WP1 under ADR-028. `packages/logistics-contracts` 0.1.0 and `docs/development/10_LOGISTICS_EVENT_CONTRACT_P5.md` document the verified result. Stage 2 is complete; Stage 3A provider integration is next. Continuous TWPort collection remains gated.
 
 ## 1. Before you change anything: verify the state
 
@@ -57,14 +59,14 @@ No uncommitted in-flight work as of the last verified commit.
 
 **Owner decisions received 2026-12-16:** T5 and T6 were authorized offline and are complete. V9 uses `document` Recall@5 and `family` Precision@5 as primary task metrics (ADR-027); thresholds are calibrated after benchmark evidence. The Owner prefers Stage dependency order as the main progress view and permits independent later tasks in parallel after the split is presented and agreed (§8.1). Paid V9 calls still need per-run authorization.
 
-**Waiting for Owner:** separate authorization of P5-WP1 final shared-contract implementation. This gate does not cover continuous collection, new database objects or paid APIs. The one-time recommendation was given in chat; this file records only the outstanding gate.
+**Owner authorization received:** ADR-028 authorized the local P5-WP1 contract and tests; CA-025 completed them. This authorization did not cover continuous collection, new database objects or paid APIs.
 
 ## 4. Gates (do not cross without the Owner)
 
 | Gate | Status |
 |---|---|
 | V7 / V8 / V9 paid OpenAI calls (`gpt-6-luna`, `text-embedding-3-small`) | Key goes in `~/.config/material-supply-assurance/secrets.env`. Each run needs its own authorization with a cost estimate. Kill switch `MSA_LLM_KILL_SWITCH=1` stays on otherwise. Budget: US$5 total, application cap US$4.50, embeddings included (ADR-023). |
-| `packages/logistics-contracts` final schema (P5-WP1) | Needs Owner authorization (see its README) |
+| `packages/logistics-contracts` final schema (P5-WP1) | Authorized by ADR-028 and implemented in CA-025 |
 | TWPort XML collector / any continuous collection (P5-WP3) | Gated |
 | New database tables | Approved model (ADR-026): add tables as Alembic SQL revisions in `apps/backend/migrations`, following `PERSISTENCE_PROPOSAL.md` §4. A **new schema, role or database** still needs the Owner. Real or public data must not go into `msa_dev` (SYNTHETIC only). |
 | Cloud deployment, V1–V6 infrastructure tests (P9) | Gated |
@@ -82,16 +84,17 @@ No uncommitted in-flight work as of the last verified commit.
 
 Each card is a complete brief. Before starting, read the files it names plus AGENTS.md.
 
-### P5-WP1 final logistics-event contract (BLOCKED until Owner decision)
+### P5-WP2/3 offline provider adapters (next Stage 3A work)
 
-- **Source:** `CODING_AGENT_LOG.md` §A Stage 2; `docs/planning/DEVELOPMENT_PLAN.md` P5-WP1; ADR-017/018; `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md`.
-- **Steps after approval:** implement versioned Pydantic v2 + JSON Schema contracts with vessel versus shipment subject scope, source-specific event/time semantics, provenance, idempotency and revisions. Add synthetic and documented fixture-shape tests. Review producer/consumer interface impact before changing other components.
-- **Allowed paths:** `packages/logistics-contracts/` for contract code/tests/docs; main agent only for root registers, `docs/planning/`, stage docs and `HANDOFF.md`. A breaking consumer change needs its producer and consumer in the same verified change.
-- **Acceptance:** P5-WP1 contract tests pass for missing/duplicate/revised events, naive source times, invalid links and split/partial business cases; affected component tests and `scripts/check_all.sh` pass; source evidence limits remain visible. No vessel-to-shipment inference, raw public data commit, paid call, continuous collection or new database object.
-- **Dependency:** separate Owner authorization of P5-WP1. Do not start final code before it arrives. Any parallel split still needs a concrete proposal and agreement under AGENTS.md §8.1.
+- **Source:** `docs/planning/DEVELOPMENT_PLAN.md` P5-WP2/3; ADR-017 and ADR-028; `docs/development/07_PUBLIC_LOGISTICS_DATA_P5.md` and `10_LOGISTICS_EVENT_CONTRACT_P5.md`.
+- **Steps:** adapt the existing MPB reader to emit versioned vessel-scoped contract events. Implement a TWPort Big5 XML parser against documented synthetic fixture shapes, preserving raw source times and native IDs. Validate deduplication and malformed/missing fields offline.
+- **Allowed paths:** `services/logistics-collector/` for provider code and tests; the main agent updates shared contracts, CI/scripts and root records only if genuinely required.
+- **Acceptance:** offline provider tests pass for missing IMO, duplicate and revised records, malformed times and source IDs; no unsupported shipment link or UTC assertion. Run affected component tests and `scripts/check_all.sh`, then update the log, stage document and handoff.
+- **Gates:** no continuous collection or scheduling, new/bulk download, public-data database write, paid provider or deployment under this card. Any parallel split requires a concrete proposal and Owner agreement under AGENTS.md §8.1.
 
 ### Done since the last handover update
 
+- **P5-WP1 logistics-event contract** (CA-025): shared package 0.1.0, versioned JSON Schemas and 14 offline tests; Stage 2 complete under ADR-028.
 - **Stage 2 readiness** (CA-023): existing public sample/profile review and confirmed-decision reconciliation are in `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md`. Final schema remains BLOCKED.
 - **T6** held-out hybrid retrieval tuning (CA-022): `docs/validation/RETRIEVAL_TUNING_SYNTHETIC.md`; tuning chose BM25 weight 0.5 but the held-out six-cell mean was 0.896 vs 0.913 for equal RRF. No default change.
 - **T5** synthetic ETA and shortage validation rerun (CA-021): current reports use generator 0.2.0; previous 0.1.0 reports retained as `_V010.md` files.

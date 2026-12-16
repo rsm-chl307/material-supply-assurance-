@@ -33,6 +33,7 @@ jobs:
       matrix:
         component:
           - packages/domain-contracts
+          - packages/logistics-contracts
           - packages/llm-gateway
           - packages/synthetic-data
           - modules/eta_prediction

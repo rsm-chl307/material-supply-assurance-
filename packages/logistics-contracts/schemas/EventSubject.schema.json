@@ -1,0 +1,97 @@
+{
+  "$comment": "logistics-contracts schema_version 0.1.0; generated",
+  "$defs": {
+    "SubjectScope": {
+      "enum": [
+        "VESSEL_CALL",
+        "SHIPMENT",
+        "SHIPMENT_LINE"
+      ],
+      "title": "SubjectScope",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A public vessel call is not evidence of a shipment relationship.",
+  "properties": {
+    "scope": {
+      "$ref": "#/$defs/SubjectScope"
+    },
+    "shipment_id": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Shipment Id"
+    },
+    "shipment_line_id": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Shipment Line Id"
+    },
+    "vessel_call_id": {
+      "anyOf": [
+        {
+          "maxLength": 256,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Vessel Call Id"
+    },
+    "vessel_imo": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9]{7}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Vessel Imo"
+    },
+    "vessel_link_reference": {
+      "anyOf": [
+        {
+          "maxLength": 256,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Vessel Link Reference"
+    }
+  },
+  "required": [
+    "scope"
+  ],
+  "title": "EventSubject",
+  "type": "object"
+}
