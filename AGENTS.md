@@ -326,3 +326,38 @@ Root registers (`PROJECT_SCOPE.md`, `DECISION_LOG.md`, `OPEN_QUESTIONS.md`) stay
 
 - Do not move, rename or delete existing directories or files to fit a preferred layout. Propose the change with impact first and get Owner approval.
 - Create a reserved directory only when its first real content is added; record planned-but-absent paths in the relevant README instead of creating empty code.
+
+## 13. Owner working preferences (standing instructions)
+
+Recorded 2026-12-16 so that every agent follows them. Until then, some of these lived only in one agent's private memory.
+
+### 13.1 Quality bar: near-enterprise
+
+Owner instruction, 2026-12-15 (準企業級).
+
+- Be ambitious on depth, scale, robustness and auditability **within** the approved scope; do not stop at a toy MVP.
+  - Examples: scale presets, performance measurement, reproducible seeded runs, provenance, audit.
+- This is not a licence to expand scope or to cross gates (§3, §7).
+
+### 13.2 Commit and push cadence
+
+Owner instruction, 2026-12-15. This is the standing, explicit request that §8 requires before committing.
+
+- Commit and push after every completed, verified unit of work, on branch `dev/foundation`.
+- Ask before merging to `main` or opening a pull request.
+- Never commit secrets, data files or unverified claims.
+
+### 13.3 Explain decisions so the Owner can learn
+
+Owner instruction, 2026-12-16. The Owner is learning database design, AI agents, MCP and related topics alongside the project.
+
+- **When asking for a decision:**
+  - explain in plain Traditional Chinese what the object being decided is and what it does;
+  - say why you recommend an option, and what the alternatives cost.
+  - Example: not just "use a hash chain?", but what a hash chain is, what it protects against and its limits.
+- **Learning notes:**
+  - keep `tmp/LEARNING_NOTES.md` (Traditional Chinese, for the Owner) up to date;
+  - when new concepts come up in your work, add or extend entries in its structure: what it is → its use in this project → why this choice;
+  - also add short "how to read these results" notes for new evaluation results.
+- **Location:** `tmp/` is git-ignored (ADR-023 D6), so the file exists only on the Owner's machine. If it is missing, create it; never commit it.
+- **Report to the Owner:** in the §11 completion report, say which concepts you added to the notes.

@@ -34,6 +34,7 @@ Then act on what you found:
 - **Commits:**
   - commit and push after each verified unit of work, on `dev/foundation` (never merge to `main` without asking);
   - end each commit message with the attribution line for your agent, e.g. `Co-Authored-By: <your agent> <...>`.
+- **Owner preferences (AGENTS.md §13):** near-enterprise quality within scope; commit and push per verified unit; when asking for a decision, explain the concept in plain Traditional Chinese, and keep `tmp/LEARNING_NOTES.md` updated (local, git-ignored).
 - **After every stage (mandatory for every agent, including you):**
   - update `CODING_AGENT_LOG.md` (§10.1): checklist, task index, next task, plus a new record using its Chinese template, newest first;
   - write or update a `docs/development/` stage document (§10.2);
@@ -47,6 +48,11 @@ Then act on what you found:
 | — | MPB 99641 history downloaded (Owner approved) | Done: 81 monthly files 2020-01..2026-10 (the dataset itself lacks 2024-05), 62 MB, git-ignored | `data/public/mpb_99641/raw/`, `manifest.json` (SHA-256 per file) | Task card T2 |
 
 No uncommitted in-flight work as of the last verified commit.
+
+**Waiting for the Owner (asked 2026-12-16, no answer yet):**
+
+1. **Primary k for the V9 retrieval gate** (C7). Proposed: Recall@5 for the `document` task and Precision@5 for the `family` task; the thresholds are set after V9.
+2. **Start T5 and T6?** Both are offline and need no new gate. Proceed if the Owner says so.
 
 ## 4. Gates (do not cross without the Owner)
 
