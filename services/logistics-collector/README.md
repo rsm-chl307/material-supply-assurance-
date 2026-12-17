@@ -1,6 +1,6 @@
 # logistics-collector
 
-> **Status (2026-12-16): offline MPB and TWPort provider adapters.** The MPB dataset 99641 reader/profile and TWPort Big5 XML snapshot parser emit vessel-scoped shared events. No fetching, scheduling, continuous collection or storage is implemented. See [ADR-017](../../docs/decisions/ADR-017-monorepo-and-logistics-collector-boundary.md) and P5-WP2/3.
+> **Status (2026-12-17):** MPB/TWPort offline adapters and synthetic-only collector persistence are implemented. An Owner-authorized, bounded Kaohsiung type 5/6/7 observation is in progress; see `docs/development/14_TWPORT_BOUNDED_OBSERVATION_P5.md`. See [ADR-017](../../docs/decisions/ADR-017-monorepo-and-logistics-collector-boundary.md) and P5-WP2/3.
 
 ## Purpose
 
@@ -20,6 +20,7 @@ It is a data-acquisition service, not a business module. It does **not** compute
 | `src/logistics_collector/normalization.py` | Normalization result/issue types and in-memory overlapping-snapshot deduplication with revisions. |
 | `src/logistics_collector/storage.py`, `freshness.py` | Synthetic-only local PostgreSQL writer with cross-batch revisions; evidence-backed source freshness classification. |
 | `migrations/` | Collector-owned Alembic history for `logistics` tables and a `logistics_api` view. |
+| `src/logistics_collector/pilot.py` | Hard-capped local KHH observation; public raw XML and manifest stay under git-ignored `data/public/`. |
 | `src/logistics_collector/providers/mpb/classify.py` | Analytical ship-type groups and Taiwan-port classification used by the profile. |
 | `src/logistics_collector/providers/mpb/profile.py`, `report.py` | Manifest verification (SHA-256 and size), deduplication, profile sections, Markdown rendering. |
 | `src/logistics_collector/cli.py` | `msa-logistics profile-mpb`. |
@@ -54,8 +55,8 @@ Tests use small hand-made fixtures written at test time; they need neither `data
 Implemented offline: existing MPB reader/profile, MPB event normalization, TWPort XML snapshot parsing and event normalization, in-memory snapshot deduplication, and synthetic-only local persistence/freshness.
 
 Not implemented in this batch (apply the stated gates before gated actions):
-- fetching or scheduling downloads, retry / backoff, live freshness tracking;
-- TWPort XML polling or any continuous collection (P5-WP3);
+- unrestricted fetching or scheduling, retry / backoff, production freshness tracking;
+- TWPort XML polling beyond the authorized 48-hour / 24-request KHH observation (P5-WP3);
 - real/public data database storage; the local `msa_dev` collector writer accepts SYNTHETIC data only;
 - any link between a vessel call and a shipment (**Vessel ≠ Shipment**).
 

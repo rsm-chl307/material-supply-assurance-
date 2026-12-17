@@ -25,7 +25,7 @@ Use this section as the entry point for current progress. These identifiers desc
 | Capability | Checklist | Plan / current evidence | Current state and next work |
 |---|---|---|---|
 | Foundation and synthetic data | Stages 0–2 | P0–P2; CA-001–005, CA-025 | Foundation, generator and logistics-event contract done |
-| Logistics and ETA | Stage 3A | P5; CA-006, CA-013, CA-016, CA-021, CA-025, CA-026 | Synthetic ETA baseline, public vessel profile, shared event contract and offline MPB/TWPort adapters verified; milestone import and live ingestion pending |
+| Logistics and ETA | Stage 3A | P5; CA-006, CA-013, CA-016, CA-021, CA-025–029 | Synthetic ETA baseline, adapters, milestone candidate validation and local collector storage verified; bounded KHH observation in progress |
 | Spec compliance and retrieval | Stage 3B | P3–P4; CA-008A, CA-009, CA-010, CA-012, CA-017, CA-022 | Offline pipeline and synthetic benchmark done; T6 held-out tuning found no improvement, so the default stays; V9 paid model comparison gated |
 | Event intelligence and shortage risk | Stage 4 | P6–P7; CA-007 | Synthetic shortage engine done; event pipeline pending |
 | Action recommendation | Stage 5 | P8-WP1; CA-011 | Synthetic rule-based advice done; supplier alternatives assessment pending |
@@ -33,7 +33,7 @@ Use this section as the entry point for current progress. These identifiers desc
 
 `T1–T6` are complete handover tasks; the Owner selected V9's primary metrics (ADR-027). No `T7–T9` task cards are defined. A `V9` reference means the retrieval validation question, not task nine or completion of P9. Synthetic completion never claims real-world predictive accuracy. See `HANDOFF.md` for the current gates and task cards.
 
-**Stage 2 dependency:** its final item, the P5-WP1 logistics-event contract, is done under ADR-028 (CA-025). Offline adapters (CA-026), milestone candidate validation (CA-027) and synthetic-only collector persistence/freshness (CA-028) passed regression. Source timezone and other-port behavior remain VERIFY. The next Stage 3A work is the Owner-authorized bounded 48-hour/24-request Kaohsiung observation, after stop and retention controls are verified. Any parallel delegation still follows AGENTS.md §8.1's proposed-split review.
+**Stage 2 dependency:** its final item, the P5-WP1 logistics-event contract, is done under ADR-028 (CA-025). Offline adapters (CA-026), milestone candidate validation (CA-027) and synthetic-only collector persistence/freshness (CA-028) passed regression. ADR-029 authorized a bounded 48-hour/24-request Kaohsiung observation; CA-029 has started it. Source timezone and other-port behavior remain VERIFY. Any parallel delegation still follows AGENTS.md §8.1's proposed-split review.
 
 ## Stage documents
 
@@ -53,6 +53,7 @@ Use this section as the entry point for current progress. These identifiers desc
 | 11 | [Offline logistics provider adapters](11_OFFLINE_LOGISTICS_PROVIDERS_P5.md) | Stage 3A, P5-WP2/3 | Done (offline adapters; 828 passed, 9 optional DB skips in full regression) |
 | 12 | [Offline milestone candidate import](12_MILESTONE_IMPORT_P5.md) | Stage 3A, P5-WP4 (candidate intake) | Done (synthetic validation core; backend persistence and API intake pending) |
 | 13 | [Collector event persistence and freshness](13_LOGISTICS_STORAGE_FRESHNESS_P5.md) | Stage 3A, P5-WP3 (local storage) | Done (synthetic-only DB, cross-batch revisions and freshness; live observation pending) |
+| 14 | [Bounded Kaohsiung TWPort observation](14_TWPORT_BOUNDED_OBSERVATION_P5.md) | Stage 3A, P5-WP3, ADR-029 | In progress (3 initial requests succeeded; 48-hour/24-request cap) |
 
 ## Current state at a glance
 
@@ -65,7 +66,7 @@ Use this section as the entry point for current progress. These identifiers desc
 | ETA prediction | `modules/eta_prediction` | Physical Arrival / Available-to-Use P50/P80/P90 |
 | Shortage risk | `modules/shortage_risk` | Plant × Material × Date shortage probability |
 | Spec compliance | `modules/spec_compliance` | Units, value parsing, rule engine, approval workflow, PDF/XLSX parsing |
-| Logistics collector | `services/logistics-collector` | MPB/TWPort offline adapters, synthetic-only local event persistence and freshness; no polling |
+| Logistics collector | `services/logistics-collector` | MPB/TWPort adapters, synthetic-only local event persistence/freshness, bounded KHH observation in progress |
 | Backend | `apps/backend` | FastAPI skeleton plus offline manual/CSV milestone candidate validation; no business write route |
 | Action recommendation | `modules/action_recommendation` | Advisory, traceable recommendations (commercial actions gated) |
 

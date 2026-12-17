@@ -256,10 +256,11 @@ Each run records purpose, environment, versions, command, data, result, token us
 | 2026-12-16 | P5-WP2/3 offline provider adapters | DONE (offline scope) | MPB and TWPort local snapshot adapters emit vessel-scoped shared events; in-memory revision/dedup tests and read-only KHH sample check (CA-026). Full regression: 828 passed, 9 optional DB skips; no polling, database writer or cross-port/timezone validation. |
 | 2026-12-17 | P5-WP4 offline candidate intake | DONE (validation core) | Backend manual/CSV intake against trusted shipment, line and document indexes (CA-027); synthetic tests cover link rejection, split line validation, stale/duplicate/revised and out-of-order events. Persistence and API integration remain follow-up. |
 | 2026-12-17 | P5-WP3 local persistence/freshness | DONE (synthetic-only) | Collector-owned Alembic environment and logistics tables; transactional cross-batch revisions and evidence-backed freshness; local PostgreSQL test with collector role (CA-028). Bounded Kaohsiung observation remains next. |
+| 2026-12-17 | P5-WP3 bounded KHH observation | IN PROGRESS | ADR-029 authorized at most 48 hours/24 attempts; hard-capped collector pilot and six offline tests (CA-029). Initial type 5/6/7 snapshots parsed; final observation/evaluation pending. |
 
 ## 7. Immediate next step
 
-**Current:** Stage 2 P5-WP1 (CA-025), Stage 3A offline P5-WP2/3 adapters (CA-026), P5-WP4 candidate validation core (CA-027), and collector synthetic-only persistence/freshness (CA-028) are complete. The next dependent work is the Owner-authorized bounded Kaohsiung observation. Backend business-table integration remains later work. The source evidence review remains in `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md`.
+**Current:** Stage 2 P5-WP1 (CA-025), Stage 3A offline P5-WP2/3 adapters (CA-026), P5-WP4 candidate validation core (CA-027), and collector synthetic-only persistence/freshness (CA-028) are complete. The ADR-029 bounded Kaohsiung observation is in progress (CA-029); final evidence review follows its deadline or early stop. Backend business-table integration remains later work. The source evidence review remains in `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md`.
 
 *Earlier text (before P2):* P2 synthetic generator (offline, no external gate) — blocked on placement: ADR-017's layout had no slot for a generator and AGENTS.md §5 forbids inventing paths.
 

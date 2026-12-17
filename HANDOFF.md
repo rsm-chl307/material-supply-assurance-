@@ -9,8 +9,8 @@ For one progress view and a key to `Stage`, `P/WP`, `CA`, `T` and `V` identifier
 | Field | Value |
 |---|---|
 | Last updated | 2026-12-17 |
-| Last fully verified commit | CA-028 commit on `dev/foundation`; resolve with `git log -1 --format=%h -- HANDOFF.md` |
-| Full-regression counts at that commit | 854 passed, 11 skipped (optional DB tests), 0 failed across ten components; collector 89 passed |
+| Last fully verified commit | CA-029 implementation/launch commit on `dev/foundation`; resolve with `git log -1 --format=%h -- HANDOFF.md` |
+| Full-regression counts at that commit | 860 passed, 11 skipped (optional DB tests), 0 failed across ten components; collector 95 passed |
 
 The Owner authorized offline T5/T6 and selected V9 primary metrics on 2026-12-16 (ADR-027). T5 (CA-021) and T6 (CA-022) are complete. The T6 tuning-selected weight did not beat the existing default on held-out synthetic queries, so the default remains. Paid V9 calls remain gated.
 
@@ -22,7 +22,9 @@ CA-026 completed the offline P5-WP2/3 adapters. `services/logistics-collector` m
 
 On 2026-12-17 the Owner selected Stage 3A option C: sequential offline milestone intake, synthetic-only persistence/freshness, then a Kaohsiung TWPort observation capped at 48 hours and 24 requests after stop and retention rules are ready. The local logistics schema/role needed for synthetic tests is authorized. CA-027 completed the P5-WP4 offline candidate validation core (`docs/development/12_MILESTONE_IMPORT_P5.md`); it has no authoritative write or HTTP intake route yet.
 
-CA-028 completed synthetic-only collector storage and evidence-backed freshness (`docs/development/13_LOGISTICS_STORAGE_FRESHNESS_P5.md`). The independent collector migration was applied to `msa_dev`; `MSA_COLLECTOR_DATABASE_URL` now holds a local collector login outside Git. The bounded observation is next. No public data entered `msa_dev`.
+CA-028 completed synthetic-only collector storage and evidence-backed freshness (`docs/development/13_LOGISTICS_STORAGE_FRESHNESS_P5.md`). The independent collector migration was applied to `msa_dev`; `MSA_COLLECTOR_DATABASE_URL` now holds a local collector login outside Git. No public data entered `msa_dev`.
+
+CA-029 implemented the ADR-029 hard-capped Kaohsiung observation and started it at 2026-12-17T03:33:51Z. The first three type 5/6/7 requests succeeded (63/80/36 vessel rows); the local process continues until at most 2026-12-19T03:33:51Z. The 48-hour outcome is **IN PROGRESS**, not yet verified. Inspect `data/public/twport_pilot/manifest.json`, `pilot.pid` and `pilot.log`; see `docs/development/14_TWPORT_BOUNDED_OBSERVATION_P5.md`.
 
 ## 1. Before you change anything: verify the state
 
@@ -61,7 +63,7 @@ Then act on what you found:
 |---|---|---|---|---|
 | — | MPB 99641 history downloaded (Owner approved) | Done: 81 monthly files 2020-01..2026-10 (the dataset itself lacks 2024-05), 62 MB, git-ignored | `data/public/mpb_99641/raw/`, `manifest.json` (SHA-256 per file) | Task card T2 |
 
-**Uncommitted in-flight work:** None after the CA-026 verified commit. Check `git status` before new work; preserve any later changes.
+**Uncommitted in-flight work:** None after the CA-029 launch commit. The local pilot process and git-ignored raw snapshots are in-flight; preserve its manifest and do not reset the request count. Check `git status` before new work.
 
 **Owner decisions received 2026-12-16:** T5 and T6 were authorized offline and are complete. V9 uses `document` Recall@5 and `family` Precision@5 as primary task metrics (ADR-027); thresholds are calibrated after benchmark evidence. The Owner prefers Stage dependency order as the main progress view and permits independent later tasks in parallel after the split is presented and agreed (§8.1). Paid V9 calls still need per-run authorization.
 
@@ -73,7 +75,7 @@ Then act on what you found:
 |---|---|
 | V7 / V8 / V9 paid OpenAI calls (`gpt-6-luna`, `text-embedding-3-small`) | Key goes in `~/.config/material-supply-assurance/secrets.env`. Each run needs its own authorization with a cost estimate. Kill switch `MSA_LLM_KILL_SWITCH=1` stays on otherwise. Budget: US$5 total, application cap US$4.50, embeddings included (ADR-023). |
 | `packages/logistics-contracts` final schema (P5-WP1) | Authorized by ADR-028 and implemented in CA-025 |
-| TWPort XML collector / continuous collection (P5-WP3) | Owner authorized only a bounded Kaohsiung type 5/6/7 observation on 2026-12-17: at most 48 hours and 24 requests, after stop/retention rules are implemented. Any expansion remains gated. |
+| TWPort XML collector / continuous collection (P5-WP3) | ADR-029 authorized only a bounded Kaohsiung type 5/6/7 observation: at most 48 hours/24 attempted requests/four per feed per UTC day. Started 2026-12-17T03:33:51Z, deadline 2026-12-19T03:33:51Z. Any expansion remains gated. |
 | New database tables | Approved model (ADR-026): add tables as Alembic SQL revisions in `apps/backend/migrations`, following `PERSISTENCE_PROPOSAL.md` §4. A **new schema, role or database** still needs the Owner. Real or public data must not go into `msa_dev` (SYNTHETIC only). |
 | Cloud deployment, V1–V6 infrastructure tests (P9) | Gated |
 | `text-embedding-3-large`, rerankers | Only if V9 shows the small model is insufficient |
@@ -90,16 +92,17 @@ Then act on what you found:
 
 Each card is a complete brief. Before starting, read the files it names plus AGENTS.md.
 
-### Stage 3A bounded Kaohsiung TWPort observation (next)
+### Stage 3A bounded observation final verification (next)
 
-- **Source:** `docs/planning/DEVELOPMENT_PLAN.md` P5-WP3; Owner's 2026-12-17 option C authorization; `docs/development/11_OFFLINE_LOGISTICS_PROVIDERS_P5.md` and `13_LOGISTICS_STORAGE_FRESHNESS_P5.md`.
-- **Steps:** verify current official TWPort endpoint and terms. Implement a local one-shot fetch with an atomic manifest, hard deadline and request counter. Run at most four fetches per feed per day for type 5/6/7 at Kaohsiung, for at most 48 hours and 24 attempted requests total. Stop on source errors/rate limiting; keep raw bytes and hashes in git-ignored `data/public/`, not `msa_dev`. Profile observed update intervals, field shapes, repeated/corrected values and gaps. Record source evidence and limitations.
-- **Allowed paths:** `services/logistics-collector/`, `data/public/` (git-ignored), `docs/development/`, `docs/validation/`; main agent alone edits root registers, planning and scripts. No other port, large download, paid provider, cloud deployment or public-data database write.
-- **Acceptance:** offline tests prove the hard cap, deadline, atomic manifest and error stop; full regression passes; the bounded observation stops within both caps; report exact attempts, successful snapshots, hashes, change counts and missing evidence. Keep raw files locally for 30 days after observation, then request an explicit retention decision; no automatic purge.
-- **Gates:** any expansion beyond the stated Kaohsiung cap requires new Owner authorization. Source timezone, cross-port behavior and shipment linkage remain VERIFY unless supported by evidence.
+- **Source:** ADR-029; `docs/planning/DEVELOPMENT_PLAN.md` P5-WP3; `docs/development/14_TWPORT_BOUNDED_OBSERVATION_P5.md`.
+- **Steps:** at deadline or early stop, inspect `data/public/twport_pilot/manifest.json` and the PID/log. Verify attempt count ≤24, duration ≤48 hours, no more than four per feed per UTC day, raw-file hashes and parsing. Compute per-feed observed row/field changes, repeated/corrected values and sampled gaps. Write `docs/validation/` report with evidence class, exact timestamps, source URLs, limitations and no shipment-level claim. Update the stage document and registers.
+- **Allowed paths:** git-ignored `data/public/twport_pilot/`, `docs/validation/`, `docs/development/`, root progress registers; service code only for a demonstrated defect. Do not reset the manifest or increase request limits.
+- **Acceptance:** exact request/success/error counts and hashes reconcile; final status is PASS/PASS WITH LIMITATIONS/BLOCKED based on actual evidence; affected tests and `scripts/check_all.sh` pass; log, stage document and handoff updated; verified unit committed/pushed.
+- **Gates:** any extension of requests, time, port or destination database requires separate Owner authorization. The raw files remain local until the 30-day retention review; no automatic deletion.
 
 ### Done since the last handover update
 
+- **Bounded observation launch** (CA-029, in progress): first three KHH feeds succeeded; hard-capped process running locally. Final evidence is pending the deadline or early stop.
 - **Collector synthetic-only persistence/freshness** (CA-028): independent migration, local collector writer, cross-batch event revisions, evidence-backed freshness; full regression 854 passed/11 optional skips. Six temporary synthetic test snapshots were cleaned up after a rollback-test fix.
 - **P5-WP4 offline candidate validation core** (CA-027): manual/CSV rows validated against trusted shipment, line and document indexes; synthetic tests pass. Storage and HTTP intake remain open.
 - **P5-WP2/3 offline provider adapters** (CA-026): MPB/TWPort snapshots map to vessel-scoped shared events; full regression passed 828 tests with 9 optional DB skips. No polling or storage.
