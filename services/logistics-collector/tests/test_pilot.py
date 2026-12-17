@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, cast
 
-from logistics_collector.pilot import FEEDS, MAX_REQUESTS, run_once
+from logistics_collector.pilot import FEEDS, MAX_REQUESTS, MAX_SLEEP_SECONDS, run_once
 
 START = datetime(2026, 12, 17, 4, tzinfo=UTC)
 XML = b"<OPEN_DATA><SHIPS><SHIP><PORT>KHH</PORT><VISA_NO>TEST</VISA_NO></SHIP></SHIPS></OPEN_DATA>"
@@ -96,3 +96,24 @@ def test_per_feed_utc_day_cap_stops_before_fetch(tmp_path: Path) -> None:
     assert run_once(tmp_path, now=START + timedelta(hours=6), fetch=fetch) == "STOPPED"
     assert calls == []
     assert "cap" in _manifest(tmp_path)["stopped_reason"]
+
+
+def test_repeat_sleep_is_bounded_to_recheck_wall_clock() -> None:
+    from unittest.mock import patch
+
+    from logistics_collector.pilot import repeat
+
+    state = json.dumps(
+        {
+            "next_round_at": (datetime.now(UTC) + timedelta(days=1)).isoformat(),
+            "deadline": (datetime.now(UTC) + timedelta(days=2)).isoformat(),
+        }
+    )
+    with (
+        patch("logistics_collector.pilot.run_once", side_effect=["WAIT", "DONE"]),
+        patch("logistics_collector.pilot.time.sleep") as sleep,
+        patch("pathlib.Path.read_text", return_value=state),
+    ):
+        assert repeat(Path("unused")) == "DONE"
+    sleep.assert_called_once()
+    assert 1 <= sleep.call_args.args[0] <= MAX_SLEEP_SECONDS

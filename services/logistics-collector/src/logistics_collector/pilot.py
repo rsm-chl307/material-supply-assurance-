@@ -24,6 +24,7 @@ MAX_PER_FEED_UTC_DAY = 4
 DURATION = timedelta(hours=48)
 INTERVAL = timedelta(hours=6)
 MAX_BYTES = 5_000_000
+MAX_SLEEP_SECONDS = 60.0
 
 
 def _url(feed: int) -> str:
@@ -144,7 +145,7 @@ def run_once(
 
 
 def repeat(directory: Path) -> str:
-    """Sleep locally between rounds; state caps still apply after a restart."""
+    """Recheck wall-clock deadlines frequently; state caps apply after a restart."""
 
     while True:
         now = datetime.now(UTC)
@@ -154,7 +155,14 @@ def repeat(directory: Path) -> str:
         state = json.loads((directory / "manifest.json").read_text())
         next_round = datetime.fromisoformat(state["next_round_at"])
         deadline = datetime.fromisoformat(state["deadline"])
-        delay = max(1.0, min((next_round - now).total_seconds(), (deadline - now).total_seconds()))
+        delay = max(
+            1.0,
+            min(
+                (next_round - now).total_seconds(),
+                (deadline - now).total_seconds(),
+                MAX_SLEEP_SECONDS,
+            ),
+        )
         time.sleep(delay)
 
 

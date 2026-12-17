@@ -119,6 +119,7 @@
 | CA-008Q | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 四眼原則 demo 關閉＋docs/development 階段文件 | Completed | `c580699` |
 | CA-011 | 2026-12-15 | Subagent（Claude Opus 5.5） | 規則式行動建議（P8-WP1） | Completed（誤觸停止後重新啟動） | `e75ce37` |
 | CA-018 | 2026-12-16 | Claude Code／Claude Opus 5.5（主 agent） | Owner 工作偏好寫入 AGENTS.md §13、Codex 交接、補齊本紀錄 | Completed | `22993e2`＋本次 commit |
+| CA-032 | 2026-12-17 | Codex（主 agent） | CA-029 逾時排程恢復與休眠上限 | Completed（觀察仍 In Progress） | 本次 commit |
 | CA-031 | 2026-12-17 | Codex（主 agent） | C11 航船布告來源適用性查核 | Completed（唯讀研究） | 本次 commit |
 | CA-030 | 2026-12-17 | Codex（主 agent） | P7-WP1 合成資料事件證據評分與 C11 決策材料 | Completed（SYNTHETIC-only） | 本次 commit |
 | CA-029 | 2026-12-17 | Codex（主 agent） | Stage 3A：高雄 TWPort 限量觀察啟動 | In Progress（3/24 次已成功） | 本次 commit |
@@ -161,6 +162,22 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-032 — CA-029 逾時排程恢復與休眠上限
+
+- 日期：2026-12-17；執行者：Codex（主 agent）
+- 依據：Owner 詢問 CA-029 現況；ADR-029 授權的高雄 48 小時／24 次限量觀察；`HANDOFF.md` Stage 3A 任務卡
+- 執行前 Git 狀態：`dev/foundation`，HEAD `15f26b4`，工作樹乾淨；本機 CA-029 manifest 為 3/24 次成功，背景程序在睡眠
+- 發現與處置：11:21Z 發現程序仍存活但已超過 09:33:51Z 預定第二輪，manifest 無新請求及錯誤；逾時原因未證實。以既有 `run_once` 在 11:22:10Z 執行一輪到期請求，type 5/6/7 均成功（51／85／32 列；41,523／72,809／27,847 bytes）。manifest 變為 6/24 attempts、6 success、0 error、2 rounds，下一輪 17:22:10Z，原截止 2026-12-19T03:33:51Z 不變。程式將每次休眠上限設為 60 秒以定期重查時間。確認無 RESERVED 請求後停止舊睡眠程序，以同一 manifest 啟動新版背景程序；未重設請求數、時間或來源範圍。
+- 新增檔案：無；本機第二輪原始 XML 與 manifest 更新位於 git-ignored `data/public/twport_pilot/`，未提交
+- 修改檔案：`services/logistics-collector/src/logistics_collector/pilot.py`、`services/logistics-collector/tests/test_pilot.py`、`docs/development/14_TWPORT_BOUNDED_OBSERVATION_P5.md`、`docs/development/README.md`、`docs/planning/DEVELOPMENT_PLAN.md`、`HANDOFF.md`、`CODING_AGENT_LOG.md`；本機 `tmp/LEARNING_NOTES.md`（git-ignored）
+- 測試／驗證：`cd services/logistics-collector && uv run ruff check . && uv run ruff format --check . && uv run mypy src tests && MSA_LLM_KILL_SWITCH=1 uv run pytest -q tests/test_pilot.py`：7 passed、0 skipped／failed；`scripts/check_all.sh`：**871 passed、11 skipped、0 failed**（11 元件；Ruff、format、mypy 與 LLM import guard 通過）。11 skipped 為未載入 URL 的本機選擇性 DB 測試（retrieval 2、backend 7、collector 2）。六份原始檔與 manifest 的 byte count／SHA-256 全相符。`git diff --check` 與 staged diff/祕密資料邊界檢查通過。
+- 證據：`docs/development/14_TWPORT_BOUNDED_OBSERVATION_P5.md`、本機 manifest、6 份帶 SHA-256 的原始 XML（REAL_OBSERVED 船舶層級）；公開檔案未寫入 `msa_dev` 或 Git。
+- 費用：第二輪為 3 次官方免費來源請求；未呼叫付費 API、未啟用雲端資源，新增 API／雲端帳單為零
+- 限制：09:33→11:22 的採樣缺口已發生，不能補回；60 秒重查只降低後續睡過頭風險，無法確保主機持續運作。48 小時觀察尚未結束，需在最終報告披露實際間隔、請求數、變化及限制。船貨連結、來源時區及真實 ETA 效益仍未驗證。
+- 待 Owner 決策：本次恢復在 ADR-029 原授權內，無新增請求上限；C11 仍待來源與使用條件決策，現有航船布告查核資料已整理，無需再轉換或匯入。
+- Commit：本次已驗證恢復工作單元的 commit（`dev/foundation`）；提交後以 `git log -1` 取得雜湊
+- 最終狀態：Completed（排程恢復；CA-029 觀察 In Progress）
 
 ### CA-031 — C11：航船布告來源適用性查核
 
@@ -671,6 +688,7 @@
 
 ### 下一步（HANDOFF.md §5 任務卡）
 - **Stage 3A：** CA-029 已實作硬性上限並啟動高雄限量觀察。下一步依 `HANDOFF.md` 任務卡在截止或提前停止後驗證來源檔與請求清單，完成樣本變化、更新間隔與限制報告。後端正式業務表／HTTP 匯入入口仍待後續工作。
+- **CA-029 中途狀態：** CA-032 於 2026-12-17 修復睡眠排程風險，第二輪逾時完成；目前 6/24 次成功，保留原 deadline 與觀察缺口，下一輪由背景程序依 manifest 排程。
 - **Stage 4：** P7-WP1 合成資料離線評分已完成（CA-030）；依 C11 決策材料請 Owner 選擇允許的外部來源、擷取及保存條件，才可規劃真實來源接入。P7-WP2/3 尚未授權執行。
 - **C11：** CA-031 查核後，航船布告建議定位為補充海事風險候選；港口管制狀態較直接，但條款／歷史仍待查。C11 來源與使用條件尚待 Owner 決定。
 - **平行工作：** Owner 同意互不影響的後續任務可以平行，但具體分工仍須先依 AGENTS.md §8.1 說明範圍、驗收與互動風險並取得同意；本次沒有委派 subagent。
