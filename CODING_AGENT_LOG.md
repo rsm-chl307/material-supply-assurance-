@@ -117,7 +117,8 @@
 | CA-008Q | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 四眼原則 demo 關閉＋docs/development 階段文件 | Completed | `c580699` |
 | CA-011 | 2026-12-15 | Subagent（Claude Opus 5.5） | 規則式行動建議（P8-WP1） | Completed（誤觸停止後重新啟動） | `e75ce37` |
 | CA-018 | 2026-12-16 | Claude Code／Claude Opus 5.5（主 agent） | Owner 工作偏好寫入 AGENTS.md §13、Codex 交接、補齊本紀錄 | Completed | `22993e2`＋本次 commit |
-| CA-026 | 2026-12-16 | Codex（主 agent） | Stage 3A：離線 MPB／TWPort Provider adapter | Completed（離線範圍） | 本次 commit |
+| CA-027 | 2026-12-17 | Codex（主 agent） | P5-WP4：離線里程碑候選匯入 | Completed（驗證核心） | 本次 commit |
+| CA-026 | 2026-12-16 | Codex（主 agent） | Stage 3A：離線 MPB／TWPort Provider adapter | Completed（離線範圍） | `10420a0` |
 | CA-025 | 2026-12-16 | Codex（主 agent） | P5-WP1：正式物流事件共用契約 | Completed | `25e9232` |
 | CA-024 | 2026-12-16 | Codex（主 agent） | 調整 Stage 2 文件：單次建議改在對話回報 | Completed | `816ff9d` |
 | CA-023 | 2026-12-16 | Codex（主 agent） | Stage 2 物流事件契約前置判讀與決策簡報 | Completed（正式 Schema Blocked） | `99f51f2` |
@@ -154,6 +155,21 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-027 — P5-WP4：離線里程碑候選匯入
+
+- 日期：2026-12-17；執行者：Codex（主 agent）
+- 依據：Owner 授權 Stage 3A 方案 C；`docs/planning/DEVELOPMENT_PLAN.md` P5-WP4；`HANDOFF.md` 任務卡
+- 執行前 Git 狀態：`dev/foundation`，HEAD `10420a0`，工作樹乾淨
+- 完成：後端加入手動／CSV 共用候選匯入；以可信貨件、分批貨件、文件對應索引檢查來源與船貨連結；拒絕無時區時間、錯誤貨件或文件、重複與過期修訂；保留但標記較晚收到的較早 ACT 事件；產生共用事件契約候選，不做正式資料寫入。
+- 新增檔案：`apps/backend/src/msa_backend/milestones.py`、`apps/backend/tests/test_milestones.py`、`docs/development/12_MILESTONE_IMPORT_P5.md`
+- 修改檔案：`apps/backend/pyproject.toml`、`uv.lock`、`README.md`、`docs/development/README.md`、`docs/planning/DEVELOPMENT_PLAN.md`、`HANDOFF.md`、`CODING_AGENT_LOG.md`；本機 `tmp/LEARNING_NOTES.md`（git-ignored）
+- 測試／驗證：`cd apps/backend && uv run pytest -q tests/test_milestones.py`（初次 15 passed；加入跨貨件文件測試後為 16 passed；再加入原始／正規化時間一致性測試後為 17 passed）；`uv run ruff check . && uv run ruff format --check . && uv run mypy src tests && MSA_LLM_KILL_SWITCH=1 uv run pytest -q`（78 passed、7 skipped、0 failed）；`scripts/check_all.sh`（845 passed、9 skipped、0 failed，十個元件；LLM import guard 0 違規）。9 skipped 為選擇性 DB 測試（retrieval 2、backend 7）。
+- 費用：未呼叫付費 API、未啟用雲端資源；本工作單元新增 API／雲端用量為零
+- 限制：此單元只產生候選；尚無可信文件資料庫、HTTP 入口或正式寫入；合成資料測試不能證明真實貨件 ETA 準確度。下一單元需補持久化與 freshness。
+- Owner 決策：2026-12-17 選擇方案 C，核准順序執行離線匯入、合成資料持久化，及最多 48 小時／24 次請求的高雄 TWPort 限量觀察；觀察必須先有停止與保存規則。
+- Commit：本次已驗證工作單元的 commit（`dev/foundation`）；提交後以 `git log -1` 取得雜湊
+- 最終狀態：Completed（P5-WP4 驗證核心；儲存與入口仍待後續工作）
 
 ### CA-026 — Stage 3A：離線 MPB／TWPort Provider adapter
 
@@ -573,7 +589,7 @@
 
 ---
 
-## D. 下一個預定任務：P5-WP4 離線里程碑匯入（2026-12-16）
+## D. 下一個預定任務：Stage 3A 持久化與 freshness（2026-12-17）
 
 > 流程調整：原 D 節（CA-008 Part B 平行任務）已由 CA-009～CA-017 完成；改列目前的下一步。
 
@@ -581,14 +597,15 @@
 1. 核准離線 T5、T6；兩者已完成（CA-021、CA-022）。
 2. V9 主要指標：單份文件內 `Recall@5`、跨文件 `Precision@5`（ADR-027）。V9 付費呼叫未獲授權。
 3. 核准 P5-WP1 本機契約與測試（ADR-028）；已完成（CA-025），Stage 2 完成。
+4. 2026-12-17 選擇 Stage 3A 方案 C：依序完成 P5-WP4 離線候選匯入、合成資料持久化／freshness，及高雄 TWPort 最多 48 小時／24 次請求的限量觀察；本機測試所需 logistics schema／role 亦獲核准。第一單元已完成（CA-027）。
 
 ### 下一步（HANDOFF.md §5 任務卡）
-- **Stage 3A：** CA-026 的 MPB／TWPort 離線 adapter 與完整回歸已完成。下一步依 `HANDOFF.md` 任務卡進行 P5-WP4 手動／CSV 里程碑匯入。持久化跨批次去重、freshness 與持續收集仍為未完成項目。
+- **Stage 3A：** CA-027 已完成 P5-WP4 的離線候選驗證核心。下一步依 `HANDOFF.md` 任務卡建立合成資料用的跨批次持久化、freshness 與可信索引；其後才啟動已核准的限量觀察。
 - **平行工作：** Owner 同意互不影響的後續任務可以平行，但具體分工仍須先依 AGENTS.md §8.1 說明範圍、驗收與互動風險並取得同意；本次沒有委派 subagent。
 
 ### 範圍限制
 - 不呼叫付費 LLM／Embedding API（V7～V9 每次都需要授權）。
-- 不建立新的 schema、role 或資料庫；`msa_dev` 只放合成資料。
+- Owner 已核准本機合成資料測試所需的 logistics schema／role；`msa_dev` 仍只放合成資料。公開資料不可寫入其中。
 - 共用檔案與 `packages/` 契約只由主 agent 修改。
 - 每個階段結束都要更新本紀錄（§A～§D）、`docs/development/`、`HANDOFF.md` 與 `tmp/LEARNING_NOTES.md`（AGENTS.md §13.3）。
 

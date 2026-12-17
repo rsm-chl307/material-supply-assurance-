@@ -42,6 +42,7 @@ Logs are JSON lines on stderr (`msa_backend` logger), each request logged with m
 ## Boundaries
 
 - Calls business modules in `modules/` through their public API and validates through `packages/` contracts. Does not import module internals, holds no domain calculations, and never fetches from external logistics providers (AGENTS.md §12.1).
+- `milestones.py` provides offline manual/CSV candidate intake against backend-owned shipment, line and evidence indexes. A verified document reference must resolve to the same shipment; out-of-order actual observations are retained with an issue. It has no HTTP route or authoritative write yet.
 - No paid LLM / embedding SDK here. Any future live-LLM route goes through `packages/llm-gateway` and `require_live_llm()`, plus authentication and per-invite quotas (PROJECT_SCOPE.md §11.3).
 - Database schemas, roles and migrations need Owner approval before implementation (HANDOFF.md §4).
 

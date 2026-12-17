@@ -8,9 +8,9 @@ For one progress view and a key to `Stage`, `P/WP`, `CA`, `T` and `V` identifier
 
 | Field | Value |
 |---|---|
-| Last updated | 2026-12-16 |
-| Last fully verified commit | CA-026 commit on `dev/foundation`; resolve with `git log -1 --format=%h -- HANDOFF.md` |
-| Full-regression counts at that commit | 828 passed, 9 skipped (optional DB tests), 0 failed across ten components; logistics-collector 80 passed |
+| Last updated | 2026-12-17 |
+| Last fully verified commit | CA-027 commit on `dev/foundation`; resolve with `git log -1 --format=%h -- HANDOFF.md` |
+| Full-regression counts at that commit | 845 passed, 9 skipped (optional DB tests), 0 failed across ten components; backend 78 passed |
 
 The Owner authorized offline T5/T6 and selected V9 primary metrics on 2026-12-16 (ADR-027). T5 (CA-021) and T6 (CA-022) are complete. The T6 tuning-selected weight did not beat the existing default on held-out synthetic queries, so the default remains. Paid V9 calls remain gated.
 
@@ -18,7 +18,9 @@ CA-023 completed the Stage 2 logistics-contract readiness review while the final
 
 CA-025 completed P5-WP1 under ADR-028. `packages/logistics-contracts` 0.1.0 and `docs/development/10_LOGISTICS_EVENT_CONTRACT_P5.md` document the verified result. Stage 2 is complete. Continuous TWPort collection remains gated.
 
-CA-026 completed the offline P5-WP2/3 adapters. `services/logistics-collector` maps existing MPB rows and TWPort Big5 snapshots into vessel-scoped shared events; `docs/development/11_OFFLINE_LOGISTICS_PROVIDERS_P5.md` records the sample check. Handover verification reran the full regression (828 passed, 9 optional DB skips, 0 failed) and the 24 backend endpoint tests (all passed). Stage 3A milestone import, persistence and freshness remain open.
+CA-026 completed the offline P5-WP2/3 adapters. `services/logistics-collector` maps existing MPB rows and TWPort Big5 snapshots into vessel-scoped shared events; `docs/development/11_OFFLINE_LOGISTICS_PROVIDERS_P5.md` records the sample check. Handover verification reran the full regression (828 passed, 9 optional DB skips, 0 failed) and the 24 backend endpoint tests (all passed). Stage 3A persistence and freshness remain open.
+
+On 2026-12-17 the Owner selected Stage 3A option C: sequential offline milestone intake, synthetic-only persistence/freshness, then a Kaohsiung TWPort observation capped at 48 hours and 24 requests after stop and retention rules are ready. The local logistics schema/role needed for synthetic tests is authorized. CA-027 completed the P5-WP4 offline candidate validation core (`docs/development/12_MILESTONE_IMPORT_P5.md`); it has no authoritative write or HTTP intake route yet. Cross-batch persistence and freshness are next.
 
 ## 1. Before you change anything: verify the state
 
@@ -69,7 +71,7 @@ Then act on what you found:
 |---|---|
 | V7 / V8 / V9 paid OpenAI calls (`gpt-6-luna`, `text-embedding-3-small`) | Key goes in `~/.config/material-supply-assurance/secrets.env`. Each run needs its own authorization with a cost estimate. Kill switch `MSA_LLM_KILL_SWITCH=1` stays on otherwise. Budget: US$5 total, application cap US$4.50, embeddings included (ADR-023). |
 | `packages/logistics-contracts` final schema (P5-WP1) | Authorized by ADR-028 and implemented in CA-025 |
-| TWPort XML collector / any continuous collection (P5-WP3) | Gated |
+| TWPort XML collector / continuous collection (P5-WP3) | Owner authorized only a bounded Kaohsiung type 5/6/7 observation on 2026-12-17: at most 48 hours and 24 requests, after stop/retention rules are implemented. Any expansion remains gated. |
 | New database tables | Approved model (ADR-026): add tables as Alembic SQL revisions in `apps/backend/migrations`, following `PERSISTENCE_PROPOSAL.md` §4. A **new schema, role or database** still needs the Owner. Real or public data must not go into `msa_dev` (SYNTHETIC only). |
 | Cloud deployment, V1–V6 infrastructure tests (P9) | Gated |
 | `text-embedding-3-large`, rerankers | Only if V9 shows the small model is insufficient |
@@ -86,16 +88,17 @@ Then act on what you found:
 
 Each card is a complete brief. Before starting, read the files it names plus AGENTS.md.
 
-### P5-WP4 offline milestone import (next)
+### Stage 3A synthetic persistence and freshness (next)
 
-- **Source:** `docs/planning/DEVELOPMENT_PLAN.md` P5-WP4; `PROJECT_SCOPE.md` §4/§6; `docs/development/10_LOGISTICS_EVENT_CONTRACT_P5.md` and `11_OFFLINE_LOGISTICS_PROVIDERS_P5.md`.
-- **Steps:** inspect the existing backend and contract boundaries; implement an offline manual/CSV candidate import for forwarder/supplier milestones. Require a document-backed reference before a shipment-to-vessel association, validate stale/duplicate/out-of-order events, and keep authoritative writes behind backend validation.
-- **Allowed paths:** `apps/backend/` for validated business intake, `services/logistics-collector/` only for source parsing if needed; main agent alone changes `packages/` contracts and shared documentation. Inspect the current code before selecting the concrete path.
-- **Acceptance:** focused offline tests prove missing/invalid link rejection, split/partial shipment references, duplicate and out-of-order handling; affected component tests and `scripts/check_all.sh` pass. Update the log, stage document and handoff.
-- **Gates:** no real supplier data, public-data database write, continuous collection, paid provider or deployment under this card. Any parallel split requires a concrete proposal and Owner agreement under AGENTS.md §8.1.
+- **Source:** `docs/planning/DEVELOPMENT_PLAN.md` P5-WP3/4; Owner's 2026-12-17 option C authorization; `docs/development/11_OFFLINE_LOGISTICS_PROVIDERS_P5.md` and `12_MILESTONE_IMPORT_P5.md`.
+- **Steps:** inspect the approved bootstrap and writer boundaries. Add synthetic-only event persistence with cross-batch idempotency/revisions and source-version lineage. Define freshness from observed source cadence and missing/late snapshots, without assuming source timezone. Supply backend-owned shipment/line/evidence indexes to `milestones.py`; keep authoritative writes behind backend validation and audit. Define explicit stop and retention rules for the later bounded observation.
+- **Allowed paths:** `services/logistics-collector/`, `apps/backend/` and corresponding stage documentation; main agent alone changes shared contracts, scripts, planning and root records. A local logistics schema/role for synthetic tests is authorized; do not store public data in `msa_dev`.
+- **Acceptance:** repeat import is idempotent across runs, corrections retain revisions, stale/fresh/missing states are distinct, source and field lineage survive storage, synthetic DB tests prove writer isolation and backend validation, and `scripts/check_all.sh` passes. Update log, stage document and handoff.
+- **Gates:** no real supplier data, public-data DB write, paid provider or deployment. The 48-hour/24-request Kaohsiung observation begins only after this unit and its stop/retention rules are verified. Any expansion requires new Owner authorization.
 
 ### Done since the last handover update
 
+- **P5-WP4 offline candidate validation core** (CA-027): manual/CSV rows validated against trusted shipment, line and document indexes; synthetic tests pass. Storage and HTTP intake remain open.
 - **P5-WP2/3 offline provider adapters** (CA-026): MPB/TWPort snapshots map to vessel-scoped shared events; full regression passed 828 tests with 9 optional DB skips. No polling or storage.
 - **P5-WP1 logistics-event contract** (CA-025): shared package 0.1.0, versioned JSON Schemas and 14 offline tests; Stage 2 complete under ADR-028.
 - **Stage 2 readiness** (CA-023): existing public sample/profile review and confirmed-decision reconciliation are in `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md`; ADR-028 later authorized the contract.

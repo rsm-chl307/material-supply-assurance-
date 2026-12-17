@@ -254,10 +254,11 @@ Each run records purpose, environment, versions, command, data, result, token us
 | 2026-12-16 | P5-WP1 Stage 2 contract readiness | DONE; final schema BLOCKED | Existing MPB/TWPort samples, arrival meaning, shipment-link limits and ADR-018 technology reconciled in `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md` (CA-023); separate Owner authorization still required |
 | 2026-12-16 | P5-WP1 logistics-event contract | DONE (local contract) | ADR-028 authorized; Pydantic 0.1.0 models, JSON Schemas and contract tests in `packages/logistics-contracts` (CA-025). Provider adapters, persistence and continuous collection remain separate work. |
 | 2026-12-16 | P5-WP2/3 offline provider adapters | DONE (offline scope) | MPB and TWPort local snapshot adapters emit vessel-scoped shared events; in-memory revision/dedup tests and read-only KHH sample check (CA-026). Full regression: 828 passed, 9 optional DB skips; no polling, database writer or cross-port/timezone validation. |
+| 2026-12-17 | P5-WP4 offline candidate intake | DONE (validation core) | Backend manual/CSV intake against trusted shipment, line and document indexes (CA-027); synthetic tests cover link rejection, split line validation, stale/duplicate/revised and out-of-order events. Persistence and API integration remain follow-up. |
 
 ## 7. Immediate next step
 
-**Current:** Stage 2 P5-WP1 (CA-025) and Stage 3A offline P5-WP2/3 adapters (CA-026) are complete. The next dependent work is P5-WP4 milestone import and the remaining ingestion/freshness boundary, following the gates in §5 and `HANDOFF.md`. The source evidence review remains in `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md`.
+**Current:** Stage 2 P5-WP1 (CA-025), Stage 3A offline P5-WP2/3 adapters (CA-026), and P5-WP4 candidate validation core (CA-027) are complete. The next dependent work is persistent ingestion/freshness and trusted backend storage integration, followed by the Owner-authorized bounded Kaohsiung observation. The source evidence review remains in `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md`.
 
 *Earlier text (before P2):* P2 synthetic generator (offline, no external gate) — blocked on placement: ADR-017's layout had no slot for a generator and AGENTS.md §5 forbids inventing paths.
 
