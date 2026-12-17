@@ -2,7 +2,7 @@
 
 FastAPI backend for the Material Supply Assurance Platform (ADR-023 **D3** FastAPI, **D4** `apps/backend` holds the API and orchestration entry points).
 
-> **Status (2026-12-17):** System endpoints, backend-only P8-WP2 specification authority, and P5-WP4 formal milestone persistence with a fail-closed HTTP intake route. ADR-026 approved the local persistence foundation. The milestone route requires trusted server-side identity and document indexes before it can accept requests.
+> **Status (2026-12-17):** System endpoints, backend-only P8-WP2 specification authority, P5-WP4 formal milestone persistence, and offline P8-WP3 LangGraph routing. The milestone route requires trusted server-side identity and document indexes before it can accept requests.
 
 ## Run
 
@@ -42,6 +42,7 @@ Logs are JSON lines on stderr (`msa_backend` logger), each request logged with m
 
 ## Boundaries
 
+- `workflows.py` is the trusted in-process entry for read-only risk/action specialist graphs and cross-module commentary. Direct tasks skip the Supervisor. The `WorkflowRunner` uses process-local checkpoints by default, supports a review interrupt/resume, and withholds pending/rejected commentary. It has no HTTP route or live LLM provider; see `docs/development/18_LANGGRAPH_WORKFLOWS_P8.md`.
 - Calls business modules in `modules/` through their public API and validates through `packages/` contracts. Does not import module internals, holds no domain calculations, and never fetches from external logistics providers (AGENTS.md §12.1).
 - `milestones.py` validates manual/CSV rows against server-owned shipment, line and evidence indexes. `milestone_authority.py` persists accepted revisions and audit events in one transaction. A verified document reference must resolve to the same shipment; out-of-order actual observations are retained with an issue. `routers/milestones.py` exposes a default-closed route that must be supplied trusted identity and indexes by application wiring, never client input.
 - `spec_authority.py` accepts agent/human DRAFT records in `work`, requires human review of the exact payload, then promotes an approved requirement and audit event in one transaction. QA humans alone can store formal verdicts; the backend reconciles all approved requirement checks and caps an incomplete SPEC at `NEEDS_REVIEW`. The `Principal` must come from a trusted internal caller, never request data. No public business route is exposed before authentication is implemented.

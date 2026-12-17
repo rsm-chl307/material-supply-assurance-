@@ -4,8 +4,8 @@ Read after `AGENTS.md`. This file holds only current state, active gates and nex
 
 | Field | Current state |
 |---|---|
-| Branch / last verified code | `dev/foundation`; CA-036 `6ec9e46`. Resolve the latest handover commit with `git log -1 --format=%h -- HANDOFF.md`. |
-| Last full regression | `scripts/check_all.sh`: **883 passed, 17 optional local-DB skips, 0 failed** across 11 components (CA-036). |
+| Branch / last verified code | `dev/foundation`; CA-038 (this handover commit). Resolve its hash with `git log -1 --format=%h -- HANDOFF.md`. |
+| Last full regression | `scripts/check_all.sh`: **890 passed, 17 optional local-DB skips, 0 failed** across 11 components (CA-038). |
 | Current work | CA-029 bounded Kaohsiung TWPort observation is **IN PROGRESS**; final validation follows the deadline or early stop. |
 | Working tree | Check `git status` before work. Do not discard any in-flight changes. |
 
@@ -26,6 +26,8 @@ The live source of truth is git-ignored `data/public/twport_pilot/manifest.json`
 
 The four Owner-authorized preparatory units CA-033–036 are committed. P8-WP2 has an internal draft/formal authority service; P5-WP4 has formal milestone storage and a default-closed HTTP route. Production identity and trusted shipment/document indexes are not wired. P7-WP2 has SYNTHETIC-only matching/evaluation; real extraction and P7-WP3 remain gated. See `docs/development/12_MILESTONE_IMPORT_P5.md`, `docs/development/16_BACKEND_SPEC_AUTHORITY_P8.md`, `docs/development/15_EVENT_EVIDENCE_SCORING_P7.md` and `docs/validation/EVENT_MATCHING_SYNTHETIC.md`.
 
+CA-038 added offline P8-WP3 risk/action specialist graphs and backend Supervisor routing with mock-language tests. It uses process-local checkpoints; production durable checkpoint and live LLM integration remain open. See `docs/development/18_LANGGRAPH_WORKFLOWS_P8.md`.
+
 ## 5. Next task cards
 
 ### CA-029 final verification
@@ -44,6 +46,13 @@ The four Owner-authorized preparatory units CA-033–036 are committed. P8-WP2 h
 - **After approval:** verify effective terms, field/time semantics and a small permitted sample protocol; keep vessel and shipment evidence separate. No live adapter or collector before this gate.
 - **Allowed preparation now:** read-only official source/terms research and updates to the C11 brief or open-question register.
 - **Acceptance / documentation:** record the Owner's selected conditions in `DECISION_LOG.md`, synchronize `PROJECT_SCOPE.md` and `OPEN_QUESTIONS.md`, and update the C11 brief, relevant stage document, `CODING_AGENT_LOG.md` and this handover. Verify rights and sample protocol before any live implementation.
+
+### Other offline work available for Owner selection
+
+- **P9-WP1:** synthetic-data, precomputed replay demo; define a narrow UI/replay task card before implementation. No live API or cloud service is required.
+- **P9-WP2:** access and quota design (invite identity, per-invite/daily limits, kill-switch UI), plus trusted shipment/document index design for the existing default-closed backend routes. Production binding and deployment remain gated.
+- **P8-WP4:** offline internal MCP read and controlled-write tool contracts with mock backend validation; no public exposure. Scope and authorization should be selected before implementation.
+- **P8-WP3 follow-up:** durable `agent_state` checkpointer design/migration and additional specialists after their inputs and review rules are scoped. Keep checkpoints separate from formal records.
 
 ## 6. Operating checks and pitfalls
 

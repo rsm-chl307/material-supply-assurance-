@@ -38,6 +38,8 @@
 
 > **流程調整紀錄（2026-12-17，CA-037）：** Owner 核准降低交接文件 token 負擔。`HANDOFF.md` 改為只放目前狀態、有效閘門與完整下一步任務卡；本檔完整歷史不刪改，但交接時按 §A／§B／§D 及相關 §C2 紀錄閱讀。`AGENTS.md` 的三份根目錄權威文件改為依主題搜尋並讀完相關段落，跨領域、修改登錄或適用性不明時讀全檔。此調整不改產品決策或授權閘門。
 
+> **流程調整紀錄（2026-12-17，CA-038）：** P8-WP3 原檢查項目涵蓋完整 Supervisor／Specialist 架構；Owner 要求先實作。實際交付先以可驗證的離線風險／行動流程切片建立路由、checkpoint 與 mock 測試，故檢查項目加註「部分完成」，不將尚未建立的 specialist 與 durable persistence 勾選為完成。這是原流程的必要細分，保留後續驗收邊界。
+
 ### Stage 0 — 產品與技術規劃
 - [x] 產品定位、核心問題與使用者確認（CA-001）
 - [x] 專案範圍與非目標確認（CA-001）
@@ -92,7 +94,7 @@
 
 ### Stage 6 — 平台整合與 MVP
 - [ ] 建立 Backend API 與模組整合（部分完成：CA-014 FastAPI 骨架；模組整合尚未開始）
-- [ ] 實作 LangGraph Supervisor／Specialist Agents
+- [ ] 實作 LangGraph Supervisor／Specialist Agents（部分完成：CA-038 離線風險／行動專門流程、跨模組 Supervisor、記憶體 checkpoint；其他專門流程與持久化待後續）
 - [ ] 建立內部 MCP 工具介面（依需要）
 - [x] 驗證 Draft／Formal 資料與權限邊界（CA-015 schema／角色；CA-034 Draft／正式 SPEC 表、後端驗證、四眼與本機權限測試；HTTP 身分整合另待 P9）
 - [ ] 整合 Dashboard、通知與 Audit Trail
@@ -103,6 +105,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-038 | 2026-12-17 | Codex（主 agent） | P8-WP3 離線 LangGraph 流程 | Completed（離線切片；持久化待後續） | 本次 commit |
 | CA-037 | 2026-12-17 | Codex（主 agent） | 精簡交接文件與必讀範圍 | Completed（文件流程） | 本次 commit |
 | CA-036 | 2026-12-17 | Codex（主 agent） | P7-WP2 合成資料候選匹配與標註評估 | Completed（合成切片） | 本次 commit |
 | CA-035 | 2026-12-17 | Codex（主 agent） | P5-WP4 正式里程碑匯入 | Completed（後端邊界） | 本次 commit |
@@ -172,6 +175,23 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-038 — P8-WP3 離線 LangGraph 流程
+
+- 日期：2026-12-17；執行者：Codex（主 agent）
+- 依據：Owner 明確要求先實作 P8-WP3；`docs/planning/DEVELOPMENT_PLAN.md` P8-WP3、`PROJECT_SCOPE.md` §10.1、`DECISION_LOG.md` A5／ADR-023 D4；未委派 subagent
+- 執行前 Git 狀態：`dev/foundation`，HEAD `00e510e`，工作樹乾淨；CA-029 背景程序仍在執行，本機 manifest 為 6/24 attempts、2 rounds、未停止，下一輪 2026-12-17T17:22:10Z
+- 完成：短缺風險與行動建議各建立唯讀 specialist graph；後端以 typed request 直達單一專門流程，跨模組順序執行兩者後進 Supervisor；只注入語言 callable，不連付費 API；可用同一 thread checkpoint 中斷／恢復審閱；`WorkflowRunner` 拒絕重複 thread ID，對待審與拒絕結果隱藏文字。原有數值引擎、正式狀態與資料表未改動。
+- 新增檔案：`apps/backend/src/msa_backend/workflows.py`、`apps/backend/tests/test_workflows.py`、兩個模組各自的 `agents/__init__.py`／`agents/workflow.py`、`docs/development/18_LANGGRAPH_WORKFLOWS_P8.md`
+- 修改檔案：`apps/backend/README.md`、三個元件的 `pyproject.toml`／`uv.lock`、`docs/development/README.md`、`CODING_AGENT_LOG.md`、`HANDOFF.md`；本機 `tmp/LEARNING_NOTES.md`（git-ignored）
+- 測試／驗證：`cd apps/backend && MSA_LLM_KILL_SWITCH=1 uv run pytest -q tests/test_workflows.py`：**7 passed、0 failed、0 skipped**；`scripts/check_all.sh`：**890 passed、17 skipped、0 failed**（11 元件；Ruff／format／mypy／LLM import guard 通過）。17 skipped 為 opt-in 本機 DB 測試（spec retrieval 2、backend 13、collector 2），本工作未更動 DB。`git diff --check` 通過；差異、祕密資料與資料檔邊界已檢查。
+- 證據類別與限制：測試輸入與 mock 語言回應皆為 SYNTHETIC；只能證明路由、審閱恢復與輸出邊界，不能證明真實說明正確性。預設 `InMemorySaver` 重啟會遺失 checkpoint；`agent_state` durable saver、其他 specialist、正式身分／HTTP／LLM gateway 待後續工作及既有閘門。
+- 費用：未呼叫付費 API、未啟用雲端資源；本工作單元 API／雲端用量為零。僅下載免費 Python 函式庫依賴。
+- 待 Owner 決策：本次無新增授權需求；後續若需真實 LLM 呼叫、production 身分整合或新增 DB／雲端資源，須依既有閘門另行核准。
+- Commit：本次已驗證工作單元的 commit（`dev/foundation`）；提交後以 `git log -1` 取得雜湊
+- 最終狀態：Completed（P8-WP3 離線流程切片，持久化與 production 整合尚未完成）
+
+---
 
 ### CA-037 — 精簡交接文件與必讀範圍
 
@@ -776,11 +796,13 @@
 5. 2026-12-17 核准 P7-WP1 僅合成資料的離線評分與 C11 決策材料；CA-030 已完成。C11 外部來源選擇尚未決定。
 6. 2026-12-17 核准 CA-029 完成前先做 C11 唯讀查核、P8-WP2 後端權限邊界、P5-WP4 正式匯入及 P7-WP2 合成資料匹配評估；任何新增閘門須列出原因。四項授權切片已由 CA-033～036 完成，真實來源／production 整合仍受各自閘門限制。
 7. 2026-12-17 核准精簡 `HANDOFF.md` 與 AI 必讀範圍；CA-037 已執行，權威登錄與歷史紀錄未刪除。
+8. 2026-12-17 要求先實作 P8-WP3；CA-038 已完成離線風險／行動 Graph 切片，process-local checkpoint 可測，但 durable saver 與 production 整合未完成。
 
 ### 下一步（HANDOFF.md §5 任務卡）
 - **Stage 3A：** CA-029 已實作硬性上限並啟動高雄限量觀察。下一步依 `HANDOFF.md` 任務卡在截止或提前停止後驗證來源檔與請求清單，完成樣本變化、更新間隔與限制報告。P5-WP4 正式資料表與預設關閉的 HTTP 入口已完成，production 身分／索引整合待 P9。
 - **CA-029 中途狀態：** CA-032 於 2026-12-17 修復睡眠排程風險，第二輪逾時完成；目前 6/24 次成功，保留原 deadline 與觀察缺口，下一輪由背景程序依 manifest 排程。
 - **Stage 4：** P7-WP1 合成資料離線評分（CA-030）與 P7-WP2 合成匹配／評估切片（CA-036）完成。真實來源接入、LLM 擷取仍待 C11 決策；P7-WP3 尚未授權。
+- **Stage 6：** P8-WP3 離線 risk/action specialist、Supervisor、mock 語言與審閱中斷／恢復已完成（CA-038）；durable checkpoint、更多 specialist、production 身分／HTTP 綁定仍待後續。可先規劃 P9-WP1 合成資料離線 replay demo、P9-WP2 身分／額度與可信索引設計，以及 P8-WP4 離線內部 MCP 工具契約；三者未在本單元實作。
 - **C11：** CA-031 查核後，航船布告建議定位為補充海事風險候選；港口管制狀態較直接，但條款／歷史仍待查。C11 來源與使用條件尚待 Owner 決定。
 - **已授權的下一單元：** CA-029 限量觀察在 2026-12-19 截止或提前停止後完成資料與請求清單驗證。其餘新工作需另按計畫與閘門決定；C11 真實來源試點需先決定實際來源及使用條件。
 - **平行工作：** Owner 同意互不影響的後續任務可以平行，但具體分工仍須先依 AGENTS.md §8.1 說明範圍、驗收與互動風險並取得同意；本次沒有委派 subagent。

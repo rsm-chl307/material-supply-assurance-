@@ -7,6 +7,7 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "pydantic>=2.10,<3",
     "msa-domain-contracts",
+    "langgraph>=1.3.4,<1.4",
 ]
 
 [tool.uv.sources]

@@ -29,7 +29,7 @@ Use this section as the entry point for current progress. These identifiers desc
 | Spec compliance and retrieval | Stage 3B | P3–P4; CA-008A, CA-009, CA-010, CA-012, CA-017, CA-022 | Offline pipeline and synthetic benchmark done; T6 held-out tuning found no improvement, so the default stays; V9 paid model comparison gated |
 | Event intelligence and shortage risk | Stage 4 | P6–P7; CA-007, CA-030, CA-036 | Synthetic shortage engine, offline event evidence scoring and synthetic candidate matching/evaluation done; source selection, live extraction and recalculation pending |
 | Action recommendation | Stage 5 | P8-WP1; CA-011 | Synthetic rule-based advice done; supplier alternatives assessment pending |
-| Platform integration and deployment | Stage 6 | P8–P9; CA-014–015, CA-034 | Backend persistence foundation and P8-WP2 internal draft/formal boundary done; authenticated routes, module integration, agents, UI, notifications and deployment pending |
+| Platform integration and deployment | Stage 6 | P8–P9; CA-014–015, CA-034, CA-038 | Backend persistence, P8-WP2 authority boundary and offline P8-WP3 risk/action graphs done; durable checkpoints, authenticated routes, UI, notifications and deployment pending |
 
 `T1–T6` are complete handover tasks; the Owner selected V9's primary metrics (ADR-027). No `T7–T9` task cards are defined. A `V9` reference means the retrieval validation question, not task nine or completion of P9. Synthetic completion never claims real-world predictive accuracy. See `HANDOFF.md` for the current gates and task cards.
 
@@ -57,6 +57,7 @@ Use this section as the entry point for current progress. These identifiers desc
 | 15 | [Offline event evidence scoring and matching](15_EVENT_EVIDENCE_SCORING_P7.md) | Stage 4, P7-WP1 and P7-WP2 synthetic slice | Done (SYNTHETIC-only); C11 source-fit decision open |
 | 16 | [Backend specification authority boundary](16_BACKEND_SPEC_AUTHORITY_P8.md) | Stage 6, P8-WP2 | Done (internal service and local SYNTHETIC tests; authenticated HTTP binding pending) |
 | 17 | [Context-efficient agent handover](17_CONTEXT_EFFICIENT_HANDOFF_P0.md) | Cross-stage documentation workflow | Done (Owner-approved section-based reading and concise current-state handover) |
+| 18 | [Offline LangGraph workflows](18_LANGGRAPH_WORKFLOWS_P8.md) | Stage 6, P8-WP3 | Done (offline risk/action specialists, routing, mock language, process-local checkpoint; durable storage pending) |
 
 ## Current state at a glance
 
