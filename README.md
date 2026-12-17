@@ -58,6 +58,7 @@ cd packages/synthetic-data   && uv run msa-synthetic generate --preset small --o
 | `packages/synthetic-data` | Synthetic supply-chain generator with ground truth, scale presets up to ~266k records (all output `SYNTHETIC`) |
 | `modules/eta_prediction` | Stage baselines with hierarchical borrowing, Monte Carlo PA / AU predictions, rolling-origin evaluation |
 | `modules/shortage_risk` | Available-to-Use positions, demand plans, Plant x Material x Date Monte Carlo shortage risk, evaluation |
+| `modules/event_intelligence` | Offline, deterministic event and impact evidence scoring (SYNTHETIC P7-WP1) |
 | `modules/spec_compliance` | Unit normalization, value parsing, deterministic compliance rule engine, requirement approval workflow |
 
 CI: `.github/workflows/ci.yml` (offline; no secrets). Conventions: `docs/architecture/TESTING_CONVENTIONS.md`.

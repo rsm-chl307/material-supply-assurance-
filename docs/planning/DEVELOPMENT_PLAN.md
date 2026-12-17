@@ -171,6 +171,8 @@ Each WP lists **In** (what will be built) and **Out** (explicitly not in this WP
 
 Prerequisite: Owner decision on permitted event sources and licensing (Stage 0 C11).
 
+The Owner authorized a source-neutral, SYNTHETIC-only P7-WP1 preparation unit on 2026-12-17 (CA-030). C11 remains required before any live source onboarding or the dependent P7-WP2/3 workflows; see `docs/research/EVENT_SOURCE_C11_DECISION_BRIEF.md`.
+
 | WP | In | Out | Acceptance criteria |
 |---|---|---|---|
 | P7-WP1 Event model & evidence scoring | Event vs Impact confidence, deterministic scoring dimensions | LLM confidence as probability | Unit tests |

@@ -9,8 +9,8 @@ For one progress view and a key to `Stage`, `P/WP`, `CA`, `T` and `V` identifier
 | Field | Value |
 |---|---|
 | Last updated | 2026-12-17 |
-| Last fully verified commit | CA-029 implementation/launch commit on `dev/foundation`; resolve with `git log -1 --format=%h -- HANDOFF.md` |
-| Full-regression counts at that commit | 860 passed, 11 skipped (optional DB tests), 0 failed across ten components; collector 95 passed |
+| Last fully verified commit | CA-030 offline P7-WP1 commit on `dev/foundation`; resolve with `git log -1 --format=%h -- HANDOFF.md` |
+| Full-regression counts at that commit | 870 passed, 11 skipped (optional DB tests), 0 failed across eleven components; event intelligence 10 passed |
 
 The Owner authorized offline T5/T6 and selected V9 primary metrics on 2026-12-16 (ADR-027). T5 (CA-021) and T6 (CA-022) are complete. The T6 tuning-selected weight did not beat the existing default on held-out synthetic queries, so the default remains. Paid V9 calls remain gated.
 
@@ -25,6 +25,8 @@ On 2026-12-17 the Owner selected Stage 3A option C: sequential offline milestone
 CA-028 completed synthetic-only collector storage and evidence-backed freshness (`docs/development/13_LOGISTICS_STORAGE_FRESHNESS_P5.md`). The independent collector migration was applied to `msa_dev`; `MSA_COLLECTOR_DATABASE_URL` now holds a local collector login outside Git. No public data entered `msa_dev`.
 
 CA-029 implemented the ADR-029 hard-capped Kaohsiung observation and started it at 2026-12-17T03:33:51Z. The first three type 5/6/7 requests succeeded (63/80/36 vessel rows); the local process continues until at most 2026-12-19T03:33:51Z. The 48-hour outcome is **IN PROGRESS**, not yet verified. Inspect `data/public/twport_pilot/manifest.json`, `pilot.pid` and `pilot.log`; see `docs/development/14_TWPORT_BOUNDED_OBSERVATION_P5.md`.
+
+CA-030 completed the Owner-authorized SYNTHETIC-only P7-WP1 event/impact evidence scoring in `modules/event_intelligence`. It always returns a `POTENTIAL` candidate and cannot update ETA. The C11 source/licensing decision brief is `docs/research/EVENT_SOURCE_C11_DECISION_BRIEF.md`; C11 remains OPEN. Full offline regression: 870 passed, 11 optional DB skips, 0 failed.
 
 ## 1. Before you change anything: verify the state
 
@@ -63,7 +65,7 @@ Then act on what you found:
 |---|---|---|---|---|
 | — | MPB 99641 history downloaded (Owner approved) | Done: 81 monthly files 2020-01..2026-10 (the dataset itself lacks 2024-05), 62 MB, git-ignored | `data/public/mpb_99641/raw/`, `manifest.json` (SHA-256 per file) | Task card T2 |
 
-**Uncommitted in-flight work:** None after the CA-029 launch commit. The local pilot process and git-ignored raw snapshots are in-flight; preserve its manifest and do not reset the request count. Check `git status` before new work.
+**Uncommitted in-flight work:** None after the CA-030 commit. The CA-029 local pilot process and git-ignored raw snapshots are in-flight; preserve its manifest and do not reset the request count. Check `git status` before new work.
 
 **Owner decisions received 2026-12-16:** T5 and T6 were authorized offline and are complete. V9 uses `document` Recall@5 and `family` Precision@5 as primary task metrics (ADR-027); thresholds are calibrated after benchmark evidence. The Owner prefers Stage dependency order as the main progress view and permits independent later tasks in parallel after the split is presented and agreed (§8.1). Paid V9 calls still need per-run authorization.
 
@@ -76,6 +78,7 @@ Then act on what you found:
 | V7 / V8 / V9 paid OpenAI calls (`gpt-6-luna`, `text-embedding-3-small`) | Key goes in `~/.config/material-supply-assurance/secrets.env`. Each run needs its own authorization with a cost estimate. Kill switch `MSA_LLM_KILL_SWITCH=1` stays on otherwise. Budget: US$5 total, application cap US$4.50, embeddings included (ADR-023). |
 | `packages/logistics-contracts` final schema (P5-WP1) | Authorized by ADR-028 and implemented in CA-025 |
 | TWPort XML collector / continuous collection (P5-WP3) | ADR-029 authorized only a bounded Kaohsiung type 5/6/7 observation: at most 48 hours/24 attempted requests/four per feed per UTC day. Started 2026-12-17T03:33:51Z, deadline 2026-12-19T03:33:51Z. Any expansion remains gated. |
+| C11 event sources (P7) | Owner authorized only SYNTHETIC-only P7-WP1 scoring and a decision brief (CA-030). No live P7 source ingestion, repeated collection or shipment-impact claim authorized. Select source classes and use conditions using `docs/research/EVENT_SOURCE_C11_DECISION_BRIEF.md`. |
 | New database tables | Approved model (ADR-026): add tables as Alembic SQL revisions in `apps/backend/migrations`, following `PERSISTENCE_PROPOSAL.md` §4. A **new schema, role or database** still needs the Owner. Real or public data must not go into `msa_dev` (SYNTHETIC only). |
 | Cloud deployment, V1–V6 infrastructure tests (P9) | Gated |
 | `text-embedding-3-large`, rerankers | Only if V9 shows the small model is insufficient |
@@ -100,9 +103,18 @@ Each card is a complete brief. Before starting, read the files it names plus AGE
 - **Acceptance:** exact request/success/error counts and hashes reconcile; final status is PASS/PASS WITH LIMITATIONS/BLOCKED based on actual evidence; affected tests and `scripts/check_all.sh` pass; log, stage document and handoff updated; verified unit committed/pushed.
 - **Gates:** any extension of requests, time, port or destination database requires separate Owner authorization. The raw files remain local until the 30-day retention review; no automatic deletion.
 
+### C11 event-source decision and P7 continuation (Owner gate)
+
+- **Source:** `docs/planning/DEVELOPMENT_PLAN.md` P7; `PROJECT_SCOPE.md` §8; `docs/research/EVENT_SOURCE_C11_DECISION_BRIEF.md`.
+- **Steps:** Owner selects allowed source class(es), sample/rate and retention bounds, attribution and access method. Then verify each chosen source's effective licence and terms, field/time semantics and permitted small-sample protocol before any P7-WP2 extraction/matching plan. Keep vessel and shipment evidence separate.
+- **Allowed paths before approval:** read-only official source/terms review, `docs/research/`, progress registers and `tmp/LEARNING_NOTES.md`; no live P7 data acquisition or source adapter.
+- **Acceptance for decision preparation:** source matrix has official links, access date, VERIFIED/VERIFY status, rights, gaps and specific Owner question. The brief is ready in CA-030; implementation awaits the decision.
+- **Interaction:** this gate is independent of the CA-029 process. Do not change its manifest or request cap.
+
 ### Done since the last handover update
 
 - **Bounded observation launch** (CA-029, in progress): first three KHH feeds succeeded; hard-capped process running locally. Final evidence is pending the deadline or early stop.
+- **Offline P7-WP1** (CA-030): event and impact evidence scoring with synthetic claims, 10 unit tests; C11 decision brief prepared; no live source onboarding.
 - **Collector synthetic-only persistence/freshness** (CA-028): independent migration, local collector writer, cross-batch event revisions, evidence-backed freshness; full regression 854 passed/11 optional skips. Six temporary synthetic test snapshots were cleaned up after a rollback-test fix.
 - **P5-WP4 offline candidate validation core** (CA-027): manual/CSV rows validated against trusted shipment, line and document indexes; synthetic tests pass. Storage and HTTP intake remain open.
 - **P5-WP2/3 offline provider adapters** (CA-026): MPB/TWPort snapshots map to vessel-scoped shared events; full regression passed 828 tests with 9 optional DB skips. No polling or storage.

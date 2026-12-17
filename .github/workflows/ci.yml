@@ -38,6 +38,7 @@ jobs:
           - packages/synthetic-data
           - modules/eta_prediction
           - modules/shortage_risk
+          - modules/event_intelligence
           - modules/spec_compliance
           - modules/action_recommendation
           - apps/backend

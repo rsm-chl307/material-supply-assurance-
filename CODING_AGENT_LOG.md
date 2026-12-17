@@ -31,6 +31,8 @@
 >
 > **流程調整紀錄（2026-12-16，CA-024）：** Owner 指示單次建議直接在對話回報；Repository 文件保留需長期保存的決策、證據、實際完成事項及待授權狀態。CA-023 的歷史紀錄保留，已從當前證據文件移除當時的方案比較與建議。
 
+> **流程調整紀錄（2026-12-17，CA-030）：** P7 原列 C11 外部事件來源／授權決策為先決條件；Owner 另行核准先做僅合成資料、無外部擷取及付費 API 的 P7-WP1 離線部分，故 Stage 4 的 Event Confidence／Impact 項目先完成離線評分。C11、來源接入、matching 與重新計算仍未完成；沒有把 P7 全部標為完成。
+
 ### Stage 0 — 產品與技術規劃
 - [x] 產品定位、核心問題與使用者確認（CA-001）
 - [x] 專案範圍與非目標確認（CA-001）
@@ -71,7 +73,7 @@
 
 ### Stage 4 — 供應事件與風險分析
 - [ ] 建立 Event Intelligence pipeline
-- [ ] 建立 Event Confidence／Impact 評估
+- [x] 建立 Event Confidence／Impact 離線評分（CA-030，僅 SYNTHETIC；真實來源校正與影響評估仍待 C11）
 - [ ] 建立 Event–Shipment Matching 與人工標註評估
 - [x] 建立 Shortage Risk Engine（CA-007，僅 SYNTHETIC 評估）
 - [ ] 建立共同事件傳播與重複計算防護
@@ -117,6 +119,7 @@
 | CA-008Q | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 四眼原則 demo 關閉＋docs/development 階段文件 | Completed | `c580699` |
 | CA-011 | 2026-12-15 | Subagent（Claude Opus 5.5） | 規則式行動建議（P8-WP1） | Completed（誤觸停止後重新啟動） | `e75ce37` |
 | CA-018 | 2026-12-16 | Claude Code／Claude Opus 5.5（主 agent） | Owner 工作偏好寫入 AGENTS.md §13、Codex 交接、補齊本紀錄 | Completed | `22993e2`＋本次 commit |
+| CA-030 | 2026-12-17 | Codex（主 agent） | P7-WP1 合成資料事件證據評分與 C11 決策材料 | Completed（SYNTHETIC-only） | 本次 commit |
 | CA-029 | 2026-12-17 | Codex（主 agent） | Stage 3A：高雄 TWPort 限量觀察啟動 | In Progress（3/24 次已成功） | 本次 commit |
 | CA-028 | 2026-12-17 | Codex（主 agent） | Stage 3A：Collector 本機持久化與 freshness | Completed（合成資料範圍） | `7e4905a` |
 | CA-027 | 2026-12-17 | Codex（主 agent） | P5-WP4：離線里程碑候選匯入 | Completed（驗證核心） | `79aecda` |
@@ -157,6 +160,22 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-030 — P7-WP1：離線事件證據評分與 C11 決策材料
+
+- 日期：2026-12-17；執行者：Codex（主 agent）
+- 依據：Owner 指示先做僅合成資料、無外部擷取與付費 API 的 P7-WP1，並整理 C11；`PROJECT_SCOPE.md` §8；`docs/planning/DEVELOPMENT_PLAN.md` P7-WP1
+- 執行前 Git 狀態：`dev/foundation`，HEAD `e0607cf`，工作樹乾淨；CA-029 本機 git-ignored 限量觀察仍在背景執行
+- 完成：新增獨立事件評分元件，對同一候選分別計算 Event／Impact 證據分數，包含權威性、新近程度、獨立來源印證、相關性與矛盾扣分；同發布者重複不增加印證。驗證時間、分數範圍、重複參照。輸出永遠維持 `POTENTIAL`，沒有正式 ETA 寫入。整理 C11 官方來源／授權材料與待 Owner 問題；未擷取 P7 資料。
+- 新增檔案：`modules/event_intelligence/{pyproject.toml,uv.lock,README.md,src/event_intelligence/{__init__.py,py.typed,scoring.py},tests/test_scoring.py}`、`docs/development/15_EVENT_EVIDENCE_SCORING_P7.md`、`docs/research/EVENT_SOURCE_C11_DECISION_BRIEF.md`
+- 修改檔案：`scripts/check_all.sh`、`.github/workflows/ci.yml`、`README.md`、`docs/development/README.md`、`docs/planning/DEVELOPMENT_PLAN.md`、`CODING_AGENT_LOG.md`、`HANDOFF.md`；本機 `tmp/LEARNING_NOTES.md`（git-ignored）
+- 測試／驗證：`cd modules/event_intelligence && uv sync --locked --python 3.12 -q && uv run ruff check . && uv run ruff format . && uv run mypy src tests && uv run pytest -q`：10 passed、0 skipped／failed；`scripts/check_all.sh`：**870 passed、11 skipped、0 failed**（11 元件；Ruff、format、mypy 與 LLM import guard 0 違規）。11 skipped 為未載入 URL 的選擇性本機 DB 測試（retrieval 2、backend 7、collector 2）。
+- 證據：`docs/development/15_EVENT_EVIDENCE_SCORING_P7.md` 與 `docs/research/EVENT_SOURCE_C11_DECISION_BRIEF.md`（官方來源連結及 2026-12-17 查核日）；測試資料型別 SYNTHETIC／Assumption-based
+- 費用：未呼叫付費 API、未啟用雲端資源；本單元新增 API／雲端用量為零；僅唯讀查閱官方網頁，未下載 P7 資料
+- 限制：分數權重與 30 日衰減為合成假設，非已校正機率或正式批准閾值；來源身分與權威性由呼叫端聲明。CWA 使用規範全文無法在唯讀瀏覽器中確認。P7-WP2/3、真實來源評估與貨件連結未執行。
+- 待 Owner 決策：C11 首個准許來源類別及其採樣、保存、標示與存取條件；決策前不接入即時來源。
+- Commit：本次已驗證工作單元的 commit（`dev/foundation`）；提交後以 `git log -1` 取得雜湊
+- 最終狀態：Completed（P7-WP1 SYNTHETIC-only；C11 仍 OPEN）
 
 ### CA-029 — Stage 3A：高雄 TWPort 限量觀察啟動
 
@@ -631,9 +650,11 @@
 2. V9 主要指標：單份文件內 `Recall@5`、跨文件 `Precision@5`（ADR-027）。V9 付費呼叫未獲授權。
 3. 核准 P5-WP1 本機契約與測試（ADR-028）；已完成（CA-025），Stage 2 完成。
 4. 2026-12-17 選擇 Stage 3A 方案 C（ADR-029）：依序完成 P5-WP4 離線候選匯入、合成資料持久化／freshness，及高雄 TWPort 最多 48 小時／24 次請求的限量觀察；本機測試所需 logistics schema／role 亦獲核准。前兩單元已完成（CA-027／028），觀察已啟動（CA-029）。
+5. 2026-12-17 核准 P7-WP1 僅合成資料的離線評分與 C11 決策材料；CA-030 已完成。C11 外部來源選擇尚未決定。
 
 ### 下一步（HANDOFF.md §5 任務卡）
 - **Stage 3A：** CA-029 已實作硬性上限並啟動高雄限量觀察。下一步依 `HANDOFF.md` 任務卡在截止或提前停止後驗證來源檔與請求清單，完成樣本變化、更新間隔與限制報告。後端正式業務表／HTTP 匯入入口仍待後續工作。
+- **Stage 4：** P7-WP1 合成資料離線評分已完成（CA-030）；依 C11 決策材料請 Owner 選擇允許的外部來源、擷取及保存條件，才可規劃真實來源接入。P7-WP2/3 尚未授權執行。
 - **平行工作：** Owner 同意互不影響的後續任務可以平行，但具體分工仍須先依 AGENTS.md §8.1 說明範圍、驗收與互動風險並取得同意；本次沒有委派 subagent。
 
 ### 範圍限制
