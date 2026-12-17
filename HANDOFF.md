@@ -9,8 +9,8 @@ For one progress view and a key to `Stage`, `P/WP`, `CA`, `T` and `V` identifier
 | Field | Value |
 |---|---|
 | Last updated | 2026-12-17 |
-| Last fully verified commit | CA-032 CA-029 schedule recovery commit on `dev/foundation`; resolve with `git log -1 --format=%h -- HANDOFF.md` |
-| Last code regression | CA-032: 871 passed, 11 skipped (optional DB tests), 0 failed across eleven components; collector 96 passed, 2 skipped |
+| Last fully verified commit | CA-033 C11 read-only research commit on `dev/foundation`; resolve with `git log -1 --format=%h -- HANDOFF.md` |
+| Last code regression | CA-032: 871 passed, 11 skipped (optional DB tests), 0 failed across eleven components; CA-033 documentation-only |
 
 The Owner authorized offline T5/T6 and selected V9 primary metrics on 2026-12-16 (ADR-027). T5 (CA-021) and T6 (CA-022) are complete. The T6 tuning-selected weight did not beat the existing default on held-out synthetic queries, so the default remains. Paid V9 calls remain gated.
 
@@ -29,6 +29,8 @@ CA-029 implemented the ADR-029 hard-capped Kaohsiung observation and started it 
 CA-030 completed the Owner-authorized SYNTHETIC-only P7-WP1 event/impact evidence scoring in `modules/event_intelligence`. It always returns a `POTENTIAL` candidate and cannot update ETA. The C11 source/licensing decision brief is `docs/research/EVENT_SOURCE_C11_DECISION_BRIEF.md`; C11 remains OPEN. Full offline regression: 870 passed, 11 optional DB skips, 0 failed.
 
 CA-031 inspected the official MPB Navigation Notices response read-only and updated the C11 brief and `docs/validation/EVENT_SOURCE_FIT_C11.md`. The source is suitable only as a supplementary maritime-hazard candidate on current evidence; it does not establish port suspension or shipment delay. The official Kaohsiung port-control status page is a more direct candidate, with licence/access/history still VERIFY. C11 remains OPEN; CA-031 changed documentation only.
+
+The Owner authorized four work items while CA-029 runs: C11 read-only source research, P8-WP2 backend draft/formal boundary, P5-WP4 formal milestone intake, and synthetic-only P7-WP2 matching evaluation. CA-033 completed the C11 read-only review: TIPC's general website open-data declaration says OGDL v1 with attribution and exceptions, and the port-control page has current status. The declaration's coverage of the separate `kh-vtc1` subdomain, automated access and historic status remain VERIFY. No live C11 ingestion is authorized. Next implementation order: P8-WP2, then P5-WP4; P7-WP2 is file-independent.
 
 ## 1. Before you change anything: verify the state
 
@@ -67,7 +69,7 @@ Then act on what you found:
 |---|---|---|---|---|
 | — | MPB 99641 history downloaded (Owner approved) | Done: 81 monthly files 2020-01..2026-10 (the dataset itself lacks 2024-05), 62 MB, git-ignored | `data/public/mpb_99641/raw/`, `manifest.json` (SHA-256 per file) | Task card T2 |
 
-**Uncommitted in-flight work:** None after the CA-032 commit. The CA-029 local pilot process and git-ignored raw snapshots are in-flight; preserve its manifest and do not reset the request count. Check `git status` before new work.
+**Uncommitted in-flight work:** None after the CA-033 commit. The CA-029 local pilot process and git-ignored raw snapshots are in-flight; preserve its manifest and do not reset the request count. Check `git status` before new work.
 
 **Owner decisions received 2026-12-16:** T5 and T6 were authorized offline and are complete. V9 uses `document` Recall@5 and `family` Precision@5 as primary task metrics (ADR-027); thresholds are calibrated after benchmark evidence. The Owner prefers Stage dependency order as the main progress view and permits independent later tasks in parallel after the split is presented and agreed (§8.1). Paid V9 calls still need per-run authorization.
 

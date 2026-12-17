@@ -119,6 +119,7 @@
 | CA-008Q | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 四眼原則 demo 關閉＋docs/development 階段文件 | Completed | `c580699` |
 | CA-011 | 2026-12-15 | Subagent（Claude Opus 5.5） | 規則式行動建議（P8-WP1） | Completed（誤觸停止後重新啟動） | `e75ce37` |
 | CA-018 | 2026-12-16 | Claude Code／Claude Opus 5.5（主 agent） | Owner 工作偏好寫入 AGENTS.md §13、Codex 交接、補齊本紀錄 | Completed | `22993e2`＋本次 commit |
+| CA-033 | 2026-12-17 | Codex（主 agent） | C11 港口管制頁條款／歷史唯讀查核 | Completed（VERIFY 保留） | 本次 commit |
 | CA-032 | 2026-12-17 | Codex（主 agent） | CA-029 逾時排程恢復與休眠上限 | Completed（觀察仍 In Progress） | 本次 commit |
 | CA-031 | 2026-12-17 | Codex（主 agent） | C11 航船布告來源適用性查核 | Completed（唯讀研究） | 本次 commit |
 | CA-030 | 2026-12-17 | Codex（主 agent） | P7-WP1 合成資料事件證據評分與 C11 決策材料 | Completed（SYNTHETIC-only） | 本次 commit |
@@ -162,6 +163,21 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-033 — C11：港口管制頁條款／歷史唯讀查核
+
+- 日期：2026-12-17；執行者：Codex（主 agent）
+- 依據：Owner 授權 CA-029 完成前的四項工作之第 1 項；`PROJECT_SCOPE.md` §8；`docs/planning/DEVELOPMENT_PLAN.md` P7／C11
+- 執行前 Git 狀態：`dev/foundation`，HEAD `358ddc8`，工作樹乾淨；CA-029 背景觀察獨立運行
+- 完成：唯讀核對港務公司網站資料開放宣告及高雄港口管制頁。確認前者列 OGDL v1、標示來源要求與例外；後者顯示目前進／出港狀態、位置、時間與原因。未找到此頁正式歷史管制狀態資料或文件化 API；宣告是否涵蓋獨立 `kh-vtc1` 子網域及自動化擷取仍 VERIFY。C11 保持 OPEN，未接入或儲存資料。
+- 新增檔案：無；修改檔案：`docs/research/EVENT_SOURCE_C11_DECISION_BRIEF.md`、`docs/development/15_EVENT_EVIDENCE_SCORING_P7.md`、`OPEN_QUESTIONS.md`、`HANDOFF.md`、`CODING_AGENT_LOG.md`；本機 `tmp/LEARNING_NOTES.md`（git-ignored）
+- 測試：`scripts/check_all.sh` 未執行（文件／唯讀研究，無程式變更）；`git diff --check` 與 `git diff --cached --check` 通過；未執行資料擷取／基準測試
+- 證據：[TIPC 資料開放宣告](https://kh.twport.com.tw/ind/Service/Articles?a=2232)、[高雄港口管制頁](https://kh-vtc1.twport.com.tw/DelphiWWW/VDMSWWW_MET_v2.0.html)，2026-12-17 查核；詳見 C11 brief
+- 費用：無付費 API 或雲端資源；唯讀網頁查核
+- 限制：沒有官方明確確認子網域／自動化使用條款；未找到歷史狀態不等於不存在；未作長期可用性或資料品質測試
+- 待 Owner 決策：C11 實際來源、採樣與保存條件仍未定；正式來源試點前需完成此決策
+- Commit：本次文件 commit（`dev/foundation`）；提交後以 `git log -1` 取得雜湊
+- 最終狀態：Completed（唯讀查核；C11 仍 OPEN）
 
 ### CA-032 — CA-029 逾時排程恢復與休眠上限
 
@@ -685,12 +701,14 @@
 3. 核准 P5-WP1 本機契約與測試（ADR-028）；已完成（CA-025），Stage 2 完成。
 4. 2026-12-17 選擇 Stage 3A 方案 C（ADR-029）：依序完成 P5-WP4 離線候選匯入、合成資料持久化／freshness，及高雄 TWPort 最多 48 小時／24 次請求的限量觀察；本機測試所需 logistics schema／role 亦獲核准。前兩單元已完成（CA-027／028），觀察已啟動（CA-029）。
 5. 2026-12-17 核准 P7-WP1 僅合成資料的離線評分與 C11 決策材料；CA-030 已完成。C11 外部來源選擇尚未決定。
+6. 2026-12-17 核准 CA-029 完成前先做 C11 唯讀查核、P8-WP2 後端權限邊界、P5-WP4 正式匯入及 P7-WP2 合成資料匹配評估；任何新增閘門須列出原因。C11 唯讀查核已由 CA-033 完成，其餘三項依相依順序進行。
 
 ### 下一步（HANDOFF.md §5 任務卡）
 - **Stage 3A：** CA-029 已實作硬性上限並啟動高雄限量觀察。下一步依 `HANDOFF.md` 任務卡在截止或提前停止後驗證來源檔與請求清單，完成樣本變化、更新間隔與限制報告。後端正式業務表／HTTP 匯入入口仍待後續工作。
 - **CA-029 中途狀態：** CA-032 於 2026-12-17 修復睡眠排程風險，第二輪逾時完成；目前 6/24 次成功，保留原 deadline 與觀察缺口，下一輪由背景程序依 manifest 排程。
 - **Stage 4：** P7-WP1 合成資料離線評分已完成（CA-030）；依 C11 決策材料請 Owner 選擇允許的外部來源、擷取及保存條件，才可規劃真實來源接入。P7-WP2/3 尚未授權執行。
 - **C11：** CA-031 查核後，航船布告建議定位為補充海事風險候選；港口管制狀態較直接，但條款／歷史仍待查。C11 來源與使用條件尚待 Owner 決定。
+- **已授權的下一單元：** P8-WP2 後端 Draft／正式寫入邊界；接續 P5-WP4 正式匯入與 P7-WP2 合成資料匹配評估。C11 來源試點仍需先決定實際來源及使用條件。
 - **平行工作：** Owner 同意互不影響的後續任務可以平行，但具體分工仍須先依 AGENTS.md §8.1 說明範圍、驗收與互動風險並取得同意；本次沒有委派 subagent。
 
 ### 範圍限制

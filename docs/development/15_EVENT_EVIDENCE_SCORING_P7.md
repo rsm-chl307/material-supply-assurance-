@@ -44,10 +44,12 @@ C11 source permissions and operational limits require Owner selection. CWA platf
 
 The official Kaohsiung port-control status page is a more direct candidate for port interruption than Navigation Notices; its reuse terms and history remain VERIFY. See the C11 brief and CA-031 report.
 
+CA-033 read-only source follow-up found a [TIPC website open-data declaration](https://kh.twport.com.tw/ind/Service/Articles?a=2232) (OGDL v1, attribution, stated exceptions) and confirmed that the [port-control page](https://kh-vtc1.twport.com.tw/DelphiWWW/VDMSWWW_MET_v2.0.html) displays current inbound/outbound status by entrance/area, time and reason. The declaration's applicability to the separate `kh-vtc1` subdomain, automated access and historical availability remain VERIFY. No live feed was integrated or saved.
+
 ## 7. Handover notes
 
 Use `assess_event` only for a candidate constructed from documented evidence. Preserve the source reference and original timestamps. Do not treat `value` as a probability or as authorization to confirm an event. Source adapters and backend state changes need their own work packages and C11 decision. CA-029 continues independently in git-ignored local data; preserve its manifest and cap.
 
 ## 8. Commits
 
-See `CODING_AGENT_LOG.md` CA-030 for the scoring commit and CA-031 for the source-fit research commit.
+See `CODING_AGENT_LOG.md` CA-030 for the scoring commit, CA-031 for Navigation Notices source fit and CA-033 for port-control rights/history research.
