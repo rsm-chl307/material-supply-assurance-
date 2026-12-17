@@ -19,7 +19,7 @@ Use this section as the entry point for current progress. These identifiers desc
 | `Stage 0–6` (including `3A`/`3B`) | Original capability checklist; a checked item may cover only synthetic work | `CODING_AGENT_LOG.md` §A |
 | `P0–P9`, `P*-WP*` | Planned phase and work package; the formal scope and dependency reference | `docs/planning/DEVELOPMENT_PLAN.md` |
 | `CA-001` etc. | Completed or attempted coding-agent execution record | `CODING_AGENT_LOG.md` §§B–C2 |
-| `T1–T6` | Short handover task cards, created as work was sequenced; they are not phases | `HANDOFF.md` §§3, 5 |
+| `T1–T6` | Historical handover task cards, completed as work was sequenced; they are not phases | `CODING_AGENT_LOG.md` §B/C2; `HANDOFF.md` §5 holds current cards |
 | `V1–V10` | Validation questions and evidence gates, not implementation tasks | `OPEN_QUESTIONS.md` §2 |
 
 | Capability | Checklist | Plan / current evidence | Current state and next work |
@@ -56,6 +56,7 @@ Use this section as the entry point for current progress. These identifiers desc
 | 14 | [Bounded Kaohsiung TWPort observation](14_TWPORT_BOUNDED_OBSERVATION_P5.md) | Stage 3A, P5-WP3, ADR-029 | In progress (6/24 requests succeeded; second round late, bounded-sleep recovery; cap unchanged) |
 | 15 | [Offline event evidence scoring and matching](15_EVENT_EVIDENCE_SCORING_P7.md) | Stage 4, P7-WP1 and P7-WP2 synthetic slice | Done (SYNTHETIC-only); C11 source-fit decision open |
 | 16 | [Backend specification authority boundary](16_BACKEND_SPEC_AUTHORITY_P8.md) | Stage 6, P8-WP2 | Done (internal service and local SYNTHETIC tests; authenticated HTTP binding pending) |
+| 17 | [Context-efficient agent handover](17_CONTEXT_EFFICIENT_HANDOFF_P0.md) | Cross-stage documentation workflow | Done (Owner-approved section-based reading and concise current-state handover) |
 
 ## Current state at a glance
 

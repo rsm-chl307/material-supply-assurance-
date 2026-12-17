@@ -2,7 +2,7 @@
 
 ## 1. Status and scope
 
-P5-WP4 candidate validation (CA-027) and formal intake extension (CA-035) are complete under the Owner's Stage 3A authorization on 2026-12-17. The extension adds backend-owned formal storage and a fail-closed HTTP route. No real supplier file was read. Source: `docs/planning/DEVELOPMENT_PLAN.md` P5-WP4 and `HANDOFF.md` §5.
+P5-WP4 candidate validation (CA-027) and formal intake extension (CA-035) are complete under the Owner's Stage 3A authorization on 2026-12-17. The extension adds backend-owned formal storage and a fail-closed HTTP route. No real supplier file was read. Source: `docs/planning/DEVELOPMENT_PLAN.md` P5-WP4 and `CODING_AGENT_LOG.md` CA-027/035.
 
 ## 2. What was built
 

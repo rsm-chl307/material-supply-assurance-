@@ -6,6 +6,7 @@
 > 更新方式：每次 Agent 任務完成或中止後，新增一筆紀錄；不要覆寫舊紀錄。
 
 ## 使用規則
+- 交接時先讀 §A、§B、§D、最新相關的 §C2 紀錄，再依任務 ID 搜尋舊紀錄；完整歷史保留於本檔，不必每次從頭載入全部 §C2。這是 Owner 於 2026-12-17 核准的閱讀方式，不能用摘要覆蓋正式決策。
 - 代號對照與目前整體進度請先看 `docs/development/README.md` 的 **Progress map and identifiers**；本檔 Stage 是功能清單，非 T 任務卡或 V 驗證問題的連號。
 - 只記錄實際執行結果；Prompt 撰寫、討論、規劃不算程式實作完成。
 - 「已完成」必須有檔案差異、Agent 回報或測試證據。
@@ -34,6 +35,8 @@
 > **流程調整紀錄（2026-12-17，CA-030）：** P7 原列 C11 外部事件來源／授權決策為先決條件；Owner 另行核准先做僅合成資料、無外部擷取及付費 API 的 P7-WP1 離線部分，故 Stage 4 的 Event Confidence／Impact 項目先完成離線評分。C11、來源接入、matching 與重新計算仍未完成；沒有把 P7 全部標為完成。
 
 > **流程調整紀錄（2026-12-17，CA-036）：** Owner 再核准 P7-WP2 僅合成資料的匹配與評估，故在 C11 真實來源決策前先驗證匹配規則與評估管線。這是原 P7-WP2 流程的合成切片延伸；真實來源擷取、LLM gateway、真實／專家標註與重算仍未完成，不勾選完整 Event–Shipment Matching 項目。
+
+> **流程調整紀錄（2026-12-17，CA-037）：** Owner 核准降低交接文件 token 負擔。`HANDOFF.md` 改為只放目前狀態、有效閘門與完整下一步任務卡；本檔完整歷史不刪改，但交接時按 §A／§B／§D 及相關 §C2 紀錄閱讀。`AGENTS.md` 的三份根目錄權威文件改為依主題搜尋並讀完相關段落，跨領域、修改登錄或適用性不明時讀全檔。此調整不改產品決策或授權閘門。
 
 ### Stage 0 — 產品與技術規劃
 - [x] 產品定位、核心問題與使用者確認（CA-001）
@@ -100,6 +103,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-037 | 2026-12-17 | Codex（主 agent） | 精簡交接文件與必讀範圍 | Completed（文件流程） | 本次 commit |
 | CA-036 | 2026-12-17 | Codex（主 agent） | P7-WP2 合成資料候選匹配與標註評估 | Completed（合成切片） | 本次 commit |
 | CA-035 | 2026-12-17 | Codex（主 agent） | P5-WP4 正式里程碑匯入 | Completed（後端邊界） | 本次 commit |
 | CA-034 | 2026-12-17 | Codex（主 agent） | P8-WP2 後端 Draft／正式權限邊界 | Completed（內部服務） | 本次 commit |
@@ -168,6 +172,22 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-037 — 精簡交接文件與必讀範圍
+
+- 日期：2026-12-17；執行者：Codex（主 agent）
+- 依據：Owner 明確核准依前次建議修改交接與其他 AI 必讀文件；`AGENTS.md` §§1、10.1、10.3
+- 執行前 Git 狀態：`dev/foundation`，HEAD `6ec9e46`，工作樹乾淨；CA-029 觀察獨立運行，本機 manifest 為 6/24 attempts、6 OK、2 rounds
+- 完成：`HANDOFF.md` 刪除重複的歷史敘述與規則副本，保留當前驗證狀態、CA-029 執行中上限／缺口、有效閘門、兩張完整任務卡及操作陷阱；`AGENTS.md` 明訂三份權威登錄按主題閱讀及必要時全讀、本紀錄按章節讀取。歷史記錄與權威文件均保留，未更動產品決策。
+- 新增檔案：`docs/development/17_CONTEXT_EFFICIENT_HANDOFF_P0.md`
+- 修改檔案：`AGENTS.md`、`HANDOFF.md`、`CODING_AGENT_LOG.md`、`docs/development/README.md`、`docs/development/12_MILESTONE_IMPORT_P5.md`；本機 `tmp/LEARNING_NOTES.md`（git-ignored）
+- 刪除檔案：無
+- 測試／驗證：`scripts/check_all.sh` 未執行（僅文件閱讀流程修改，無程式變更）；`wc -l -w -c HANDOFF.md`、`git diff --check`、`HANDOFF.md` 15 個檔案引用與階段索引 18 個連結存在性檢查（0 缺漏）、有效閘門核對、祕密資料／資料檔邊界檢查；精確結果見下。
+- 結果：`HANDOFF.md` 由 155 行／2,495 words／19,046 bytes 減為 54 行／846 words／6,533 bytes（bytes 減少 65.7%）；未量測實際模型 token。`git diff --check` 通過，無資料檔／祕密資料變更。
+- 限制：不同模型與中文的 token 數不等於 words／bytes；`AGENTS.md` 仍須完整閱讀，重大功能仍須查找三份權威登錄的所有相關要求。CA-029 動態請求數以本機 manifest 為準。
+- 待 Owner 決策：本次無新增授權需求
+- Commit：本次文件工作單元的 commit（`dev/foundation`）
+- 最終狀態：Completed（文件流程）
 
 ### CA-036 — P7-WP2：合成資料候選匹配與標註評估
 
@@ -755,6 +775,7 @@
 4. 2026-12-17 選擇 Stage 3A 方案 C（ADR-029）：依序完成 P5-WP4 離線候選匯入、合成資料持久化／freshness，及高雄 TWPort 最多 48 小時／24 次請求的限量觀察；本機測試所需 logistics schema／role 亦獲核准。前兩單元已完成（CA-027／028），觀察已啟動（CA-029）。
 5. 2026-12-17 核准 P7-WP1 僅合成資料的離線評分與 C11 決策材料；CA-030 已完成。C11 外部來源選擇尚未決定。
 6. 2026-12-17 核准 CA-029 完成前先做 C11 唯讀查核、P8-WP2 後端權限邊界、P5-WP4 正式匯入及 P7-WP2 合成資料匹配評估；任何新增閘門須列出原因。四項授權切片已由 CA-033～036 完成，真實來源／production 整合仍受各自閘門限制。
+7. 2026-12-17 核准精簡 `HANDOFF.md` 與 AI 必讀範圍；CA-037 已執行，權威登錄與歷史紀錄未刪除。
 
 ### 下一步（HANDOFF.md §5 任務卡）
 - **Stage 3A：** CA-029 已實作硬性上限並啟動高雄限量觀察。下一步依 `HANDOFF.md` 任務卡在截止或提前停止後驗證來源檔與請求清單，完成樣本變化、更新間隔與限制報告。P5-WP4 正式資料表與預設關閉的 HTTP 入口已完成，production 身分／索引整合待 P9。

@@ -15,7 +15,7 @@ This file defines repository-wide engineering and agent operating rules. The aut
 2. `DECISION_LOG.md` — owner-approved decisions and their rationale.
 3. `OPEN_QUESTIONS.md` — unresolved questions, validation tasks, and evidence status.
 
-Read all three before planning or implementing a material feature.
+Before planning or implementing a material feature, consult all three registers. Search their headings and relevant IDs, then read every section that applies to the task and any linked ADR or evidence. Read a register in full when the task changes that register, spans several capabilities, or the search leaves uncertainty about an applicable requirement, decision or gate. Do not rely on a summary to override a CONFIRMED decision. This topic-directed reading rule was approved by the Owner on 2026-12-17 to reduce repeated context loading; it changes no product decision or approval gate.
 
 **Handover:** any agent or developer taking over the work reads [`HANDOFF.md`](HANDOFF.md) next. It holds the current state, in-flight work, gates and task cards, and is kept current under §10.3.
 
@@ -227,6 +227,7 @@ Owner instruction, 2026-12-15:
   - update the next planned task in §D.
   - Blocked or aborted work is logged too, with its blocker.
 - **Record only what actually happened.** Every record carries the commit, test commands, exact results, limitations and Owner decisions. A test that was not run is written as "未執行" with the reason.
+- **Read by section.** For a handover, read §A (current checklist), §B (task index), §D (next task), the newest relevant §C2 record, and any older records named by the task. Search the headings for IDs instead of loading all historical §C2 records. Preserve the complete log; do not rewrite past records.
 - **The checklist does not have to match the actual flow 1:1.** Existing log content (stage checklist, next-task section) may be changed **only** in two cases:
   1. development shows that the original flow does not fit the actual needs; or
   2. the flow has to be extended.
@@ -257,6 +258,7 @@ Owner instruction, 2026-12-15 (ADR-022). Whenever a stage is completed, record w
 Owner instruction, 2026-12-15. The work must be transferable at any moment to another coding agent (for example Codex) or a developer, without the previous agent's conversation or memory.
 
 - `HANDOFF.md` describes only the **current state**: last verified commit and test counts, in-flight work, gates, next task cards and known pitfalls. It links to authoritative files instead of copying them.
+- Keep it concise enough to read at every handover; aim for about 8 KB or less while preserving complete active task cards. Do not repeat completed-task history, detailed test reports, or repository-wide rules already in this file. Link to `CODING_AGENT_LOG.md`, the relevant stage document and validation report. Runtime files such as a pilot manifest are the source of truth for changing counts.
 - Update it in the same commit that completes a stage or changes any of those items.
 - In that same commit, update `CODING_AGENT_LOG.md` too (§10.1): tick checklist items, update the task index and next task, and add a record. Any agent that takes over keeps this log; it is the shared progress record across agents.
 - Commit at every safe stopping point; never leave important state only in uncommitted files or in agent-specific memory.
