@@ -98,6 +98,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-035 | 2026-12-17 | Codex（主 agent） | P5-WP4 正式里程碑匯入 | Completed（後端邊界） | 本次 commit |
 | CA-034 | 2026-12-17 | Codex（主 agent） | P8-WP2 後端 Draft／正式權限邊界 | Completed（內部服務） | 本次 commit |
 | CA-001 | 2026-12-15 | Claude Code／Claude Opus 5.5 | Stage 0 Audit＋技術可行性研究 | Completed | `05dc63d` |
 | CA-002 | 2026-12-15 | Claude Code／Claude Opus 5.5 | Monorepo Foundation（ADR-017） | Completed | `3a860e4` |
@@ -164,6 +165,22 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-035 — P5-WP4：正式里程碑匯入
+
+- 日期：2026-12-17；執行者：Codex（主 agent）
+- 依據：Owner 授權 CA-029 前四項工作之第 3 項；`docs/planning/DEVELOPMENT_PLAN.md` P5-WP4；CA-027 候選驗證核心
+- 執行前 Git 狀態：`dev/foundation`，HEAD `a5dfc6d`，工作樹乾淨；CA-029 觀察獨立運行
+- 完成：建立 `core.milestone_event` append-only 修訂表、跨批重複／修訂檢查、同交易 audit 寫入，以及 `POST /milestones/intake`。路由預設 503 關閉，需伺服器端可信的人員身分及貨件／文件索引才能開啟；HTTP 請求無法提供此索引。未推定船舶與貨件關聯。
+- 新增檔案：`apps/backend/migrations/versions/0005_milestone_intake.py`、`apps/backend/src/msa_backend/milestone_authority.py`、`apps/backend/src/msa_backend/routers/milestones.py`、`apps/backend/tests/test_milestone_authority.py`
+- 修改檔案：`apps/backend/src/msa_backend/factory.py`、`apps/backend/tests/test_migrations.py`、`apps/backend/README.md`、`docs/development/12_MILESTONE_IMPORT_P5.md`、`docs/development/README.md`、`docs/planning/DEVELOPMENT_PLAN.md`、`HANDOFF.md`、`CODING_AGENT_LOG.md`；本機 `tmp/LEARNING_NOTES.md`（git-ignored）
+- 測試：載入本機 URL 後 `cd apps/backend && uv run alembic upgrade head && uv run pytest -q tests/test_milestone_authority.py tests/test_milestones.py tests/test_migrations.py`：31 passed、0 skipped／failed；`scripts/check_all.sh`：**877 passed、17 skipped、0 failed**（11 元件；Ruff、format、mypy、LLM import guard 通過）。17 skipped 為未載入 URL 的選擇性本機 DB 測試（retrieval 2、backend 13、collector 2）。
+- 證據：`docs/development/12_MILESTONE_IMPORT_P5.md`；本機 `msa_dev` revision 0005，測試交易 rollback；所有業務記錄 SYNTHETIC
+- 費用：未使用付費 API／雲端資源；本機測試成本零
+- 限制：正式資料表及封閉路由已建，但 production 身分驗證及可信貨件／文件 registry 尚未接上；全域 advisory lock 適合目前少量人工匯入，吞吐量尚未量測；沒有真實貨運效益驗證。
+- 待 Owner 決策：本單元無新增授權需求；C11 真實來源決策仍 OPEN
+- Commit：本次已驗證工作單元的 commit（`dev/foundation`）
+- 最終狀態：Completed（後端邊界；production wiring 待 P9）
 
 ### CA-034 — P8-WP2：後端 Draft／正式權限邊界
 
@@ -718,14 +735,14 @@
 3. 核准 P5-WP1 本機契約與測試（ADR-028）；已完成（CA-025），Stage 2 完成。
 4. 2026-12-17 選擇 Stage 3A 方案 C（ADR-029）：依序完成 P5-WP4 離線候選匯入、合成資料持久化／freshness，及高雄 TWPort 最多 48 小時／24 次請求的限量觀察；本機測試所需 logistics schema／role 亦獲核准。前兩單元已完成（CA-027／028），觀察已啟動（CA-029）。
 5. 2026-12-17 核准 P7-WP1 僅合成資料的離線評分與 C11 決策材料；CA-030 已完成。C11 外部來源選擇尚未決定。
-6. 2026-12-17 核准 CA-029 完成前先做 C11 唯讀查核、P8-WP2 後端權限邊界、P5-WP4 正式匯入及 P7-WP2 合成資料匹配評估；任何新增閘門須列出原因。C11 唯讀查核已由 CA-033 完成；P8-WP2 內部邊界由 CA-034 完成，後續依序進行。
+6. 2026-12-17 核准 CA-029 完成前先做 C11 唯讀查核、P8-WP2 後端權限邊界、P5-WP4 正式匯入及 P7-WP2 合成資料匹配評估；任何新增閘門須列出原因。C11 唯讀查核已由 CA-033 完成；P8-WP2 內部邊界由 CA-034 完成；P5-WP4 正式匯入由 CA-035 完成。
 
 ### 下一步（HANDOFF.md §5 任務卡）
-- **Stage 3A：** CA-029 已實作硬性上限並啟動高雄限量觀察。下一步依 `HANDOFF.md` 任務卡在截止或提前停止後驗證來源檔與請求清單，完成樣本變化、更新間隔與限制報告。後端正式業務表／HTTP 匯入入口仍待後續工作。
+- **Stage 3A：** CA-029 已實作硬性上限並啟動高雄限量觀察。下一步依 `HANDOFF.md` 任務卡在截止或提前停止後驗證來源檔與請求清單，完成樣本變化、更新間隔與限制報告。P5-WP4 正式資料表與預設關閉的 HTTP 入口已完成，production 身分／索引整合待 P9。
 - **CA-029 中途狀態：** CA-032 於 2026-12-17 修復睡眠排程風險，第二輪逾時完成；目前 6/24 次成功，保留原 deadline 與觀察缺口，下一輪由背景程序依 manifest 排程。
 - **Stage 4：** P7-WP1 合成資料離線評分已完成（CA-030）；P7-WP2 合成資料匹配評估已獲授權。真實來源接入仍待 C11 決策；P7-WP3 尚未授權。
 - **C11：** CA-031 查核後，航船布告建議定位為補充海事風險候選；港口管制狀態較直接，但條款／歷史仍待查。C11 來源與使用條件尚待 Owner 決定。
-- **已授權的下一單元：** P5-WP4 正式里程碑匯入；接續 P7-WP2 合成資料匹配評估。C11 來源試點仍需先決定實際來源及使用條件。
+- **已授權的下一單元：** P7-WP2 合成資料匹配評估。C11 真實來源試點仍需先決定實際來源及使用條件。
 - **平行工作：** Owner 同意互不影響的後續任務可以平行，但具體分工仍須先依 AGENTS.md §8.1 說明範圍、驗收與互動風險並取得同意；本次沒有委派 subagent。
 
 ### 範圍限制

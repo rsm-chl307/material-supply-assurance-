@@ -2,7 +2,7 @@
 
 FastAPI backend for the Material Supply Assurance Platform (ADR-023 **D3** FastAPI, **D4** `apps/backend` holds the API and orchestration entry points).
 
-> **Status (2026-12-17):** System endpoints, offline milestone candidate validation, and backend-only P8-WP2 draft/formal specification writes. ADR-026 approved the local persistence foundation. Business HTTP routes still require an authenticated trusted principal.
+> **Status (2026-12-17):** System endpoints, backend-only P8-WP2 specification authority, and P5-WP4 formal milestone persistence with a fail-closed HTTP intake route. ADR-026 approved the local persistence foundation. The milestone route requires trusted server-side identity and document indexes before it can accept requests.
 
 ## Run
 
@@ -23,6 +23,7 @@ Settings are read from the environment when `msa_backend.app` is imported. To us
 | `GET /version` | Backend name, version and `MSA_ENV`. |
 | `GET /contracts/schema-version` | `SCHEMA_VERSION` of `msa-domain-contracts`. |
 | `GET /live-llm/probe` | Placeholder guarded by `require_live_llm()`: `503 llm_kill_switch_on` while the kill switch is on. Makes no LLM call. |
+| `POST /milestones/intake` | Manual rows or CSV. Default `503 milestone_intake_unavailable` until trusted principal/context providers are configured. Accepted events are append-only and audited; invalid rows return issue codes. |
 
 Errors use one JSON shape: `{"error": {"code", "message", "request_id"[, "details"]}}`. Unhandled exceptions return a generic `500 internal_error`; validation errors never echo the submitted input. Every response carries `X-Request-ID` (a caller value matching `[A-Za-z0-9._-]{1,64}` is kept, otherwise a new id is generated).
 
@@ -42,7 +43,7 @@ Logs are JSON lines on stderr (`msa_backend` logger), each request logged with m
 ## Boundaries
 
 - Calls business modules in `modules/` through their public API and validates through `packages/` contracts. Does not import module internals, holds no domain calculations, and never fetches from external logistics providers (AGENTS.md §12.1).
-- `milestones.py` provides offline manual/CSV candidate intake against backend-owned shipment, line and evidence indexes. A verified document reference must resolve to the same shipment; out-of-order actual observations are retained with an issue. It has no HTTP route or authoritative write yet.
+- `milestones.py` validates manual/CSV rows against server-owned shipment, line and evidence indexes. `milestone_authority.py` persists accepted revisions and audit events in one transaction. A verified document reference must resolve to the same shipment; out-of-order actual observations are retained with an issue. `routers/milestones.py` exposes a default-closed route that must be supplied trusted identity and indexes by application wiring, never client input.
 - `spec_authority.py` accepts agent/human DRAFT records in `work`, requires human review of the exact payload, then promotes an approved requirement and audit event in one transaction. QA humans alone can store formal verdicts; the backend reconciles all approved requirement checks and caps an incomplete SPEC at `NEEDS_REVIEW`. The `Principal` must come from a trusted internal caller, never request data. No public business route is exposed before authentication is implemented.
 - No paid LLM / embedding SDK here. Any future live-LLM route goes through `packages/llm-gateway` and `require_live_llm()`, plus authentication and per-invite quotas (PROJECT_SCOPE.md §11.3).
 - New schemas, roles and databases still need Owner approval; revision 0004 uses the existing ADR-026 boundary.
@@ -105,6 +106,7 @@ uv run alembic upgrade head --sql    # render SQL for review, no database needed
 | 0002 | Retrieval tables (`docs/architecture/RETRIEVAL_STORAGE_PROPOSAL.md`) |
 | 0003 | Applications cannot write the Alembic version table |
 | 0004 | P8-WP2: agent-writable draft column grants, backend-only approved requirements and formal verdicts, append-only triggers |
+| 0005 | P5-WP4: append-only `core.milestone_event` with revision key, shipment lookup index, and backend/audit boundary |
 
 **Business tables** are added with the features that use them (P8-WP2 onward). The local `msa_dev` feature tests use only synthetic records.
 

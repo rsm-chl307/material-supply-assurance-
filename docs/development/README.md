@@ -25,7 +25,7 @@ Use this section as the entry point for current progress. These identifiers desc
 | Capability | Checklist | Plan / current evidence | Current state and next work |
 |---|---|---|---|
 | Foundation and synthetic data | Stages 0–2 | P0–P2; CA-001–005, CA-025 | Foundation, generator and logistics-event contract done |
-| Logistics and ETA | Stage 3A | P5; CA-006, CA-013, CA-016, CA-021, CA-025–029, CA-032 | Synthetic ETA baseline, adapters, milestone candidate validation and local collector storage verified; bounded KHH observation in progress (6/24 attempts, one late round) |
+| Logistics and ETA | Stage 3A | P5; CA-006, CA-013, CA-016, CA-021, CA-025–029, CA-032, CA-035 | Synthetic ETA baseline, adapters, formal milestone intake and local collector storage verified; bounded KHH observation in progress (6/24 attempts, one late round) |
 | Spec compliance and retrieval | Stage 3B | P3–P4; CA-008A, CA-009, CA-010, CA-012, CA-017, CA-022 | Offline pipeline and synthetic benchmark done; T6 held-out tuning found no improvement, so the default stays; V9 paid model comparison gated |
 | Event intelligence and shortage risk | Stage 4 | P6–P7; CA-007, CA-030 | Synthetic shortage engine and offline event evidence scoring done; source selection, matching and recalculation pending |
 | Action recommendation | Stage 5 | P8-WP1; CA-011 | Synthetic rule-based advice done; supplier alternatives assessment pending |
@@ -51,7 +51,7 @@ Use this section as the entry point for current progress. These identifiers desc
 | 09 | [Logistics-event contract readiness](09_LOGISTICS_CONTRACT_READINESS_P5.md) | Stage 2, P5-WP1 preparation | Evidence review done; ADR-028 later authorized implementation |
 | 10 | [Logistics-event shared contract](10_LOGISTICS_EVENT_CONTRACT_P5.md) | Stage 2, P5-WP1, ADR-028 | Done (local contract 0.1.0); later offline adapters in 11 |
 | 11 | [Offline logistics provider adapters](11_OFFLINE_LOGISTICS_PROVIDERS_P5.md) | Stage 3A, P5-WP2/3 | Done (offline adapters; 828 passed, 9 optional DB skips in full regression) |
-| 12 | [Offline milestone candidate import](12_MILESTONE_IMPORT_P5.md) | Stage 3A, P5-WP4 (candidate intake) | Done (synthetic validation core; backend persistence and API intake pending) |
+| 12 | [Milestone candidate and formal intake](12_MILESTONE_IMPORT_P5.md) | Stage 3A, P5-WP4 | Done (synthetic validation core, formal persistence, default-closed API; production identity/index wiring pending) |
 | 13 | [Collector event persistence and freshness](13_LOGISTICS_STORAGE_FRESHNESS_P5.md) | Stage 3A, P5-WP3 (local storage) | Done (synthetic-only DB, cross-batch revisions and freshness; live observation pending) |
 | 14 | [Bounded Kaohsiung TWPort observation](14_TWPORT_BOUNDED_OBSERVATION_P5.md) | Stage 3A, P5-WP3, ADR-029 | In progress (6/24 requests succeeded; second round late, bounded-sleep recovery; cap unchanged) |
 | 15 | [Offline event evidence scoring](15_EVENT_EVIDENCE_SCORING_P7.md) | Stage 4, P7-WP1 | Done (SYNTHETIC-only); C11 source-fit review added, decision open |
@@ -69,7 +69,7 @@ Use this section as the entry point for current progress. These identifiers desc
 | Shortage risk | `modules/shortage_risk` | Plant × Material × Date shortage probability |
 | Spec compliance | `modules/spec_compliance` | Units, value parsing, rule engine, approval workflow, PDF/XLSX parsing |
 | Logistics collector | `services/logistics-collector` | MPB/TWPort adapters, synthetic-only local event persistence/freshness, bounded KHH observation in progress |
-| Backend | `apps/backend` | FastAPI skeleton, offline milestone candidate validation, and internal P8-WP2 formal SPEC authority; no authenticated business write route |
+| Backend | `apps/backend` | FastAPI, formal milestone persistence with default-closed intake, and internal P8-WP2 formal SPEC authority; production identity/index wiring pending |
 | Action recommendation | `modules/action_recommendation` | Advisory, traceable recommendations (commercial actions gated) |
 | Event intelligence | `modules/event_intelligence` | Offline event and impact evidence scoring; candidate-only (SYNTHETIC) |
 

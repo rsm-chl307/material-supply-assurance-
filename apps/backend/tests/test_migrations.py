@@ -47,6 +47,7 @@ def test_offline_sql_renders_expected_objects() -> None:
         "CREATE TABLE core.spec_requirement",
         "CREATE TABLE core.compliance_verdict",
         "GRANT INSERT (requirement_id, payload, data_origin, unresolved_rows, created_by)",
+        "CREATE TABLE core.milestone_event",
     ):
         assert needle in sql, needle
 

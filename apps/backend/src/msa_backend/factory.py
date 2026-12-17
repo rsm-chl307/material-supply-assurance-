@@ -11,14 +11,19 @@ from msa_backend.errors import install_error_handlers
 from msa_backend.logging_config import configure_logging
 from msa_backend.middleware import RequestIdMiddleware
 from msa_backend.probes import DatabaseProbe, postgres_probe
-from msa_backend.routers import contracts, live_llm, system
+from msa_backend.routers import contracts, live_llm, milestones, system
 from msa_backend.settings import Settings
 
 logger = logging.getLogger("msa_backend")
 
 
 def create_app(
-    settings: Settings | None = None, *, database_probe: DatabaseProbe | None = None
+    settings: Settings | None = None,
+    *,
+    database_probe: DatabaseProbe | None = None,
+    milestone_principal_provider: milestones.PrincipalProvider | None = None,
+    milestone_context_provider: milestones.ContextProvider | None = None,
+    milestone_connection_factory: milestones.ConnectionFactory | None = None,
 ) -> FastAPI:
     """Build the app. ``settings`` defaults to the environment; tests inject their own."""
     settings = settings if settings is not None else Settings()
@@ -27,6 +32,11 @@ def create_app(
     app = FastAPI(title="Material Supply Assurance Platform API", version=__version__)
     app.state.settings = settings
     app.state.database_probe = database_probe if database_probe is not None else postgres_probe
+    app.state.milestone_principal_provider = milestone_principal_provider
+    app.state.milestone_context_provider = milestone_context_provider
+    app.state.milestone_connection_factory = (
+        milestone_connection_factory or milestones.default_connection_factory
+    )
 
     install_error_handlers(app)
     app.add_middleware(RequestIdMiddleware)
@@ -34,6 +44,7 @@ def create_app(
     app.include_router(system.router)
     app.include_router(contracts.router)
     app.include_router(live_llm.router)
+    app.include_router(milestones.router)
 
     logger.info(
         "app created",
