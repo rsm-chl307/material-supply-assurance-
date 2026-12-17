@@ -36,9 +36,13 @@ Evidence class: **SYNTHETIC / Assumption-based**. Ten unit tests cover separate 
 
 Source metadata and licence evidence checked on 2026-12-17 is linked in the [C11 brief](../research/EVENT_SOURCE_C11_DECISION_BRIEF.md). No P7 dataset was downloaded.
 
+CA-031 later inspected the official Navigation Notices response **in memory** without retaining a dataset. Its [source-fit report](../validation/EVENT_SOURCE_FIT_C11.md) found 1,916 distinct notice codes in 7,612 GeoJSON features and narrowed this source to a supplementary maritime-hazard role. This is PUBLIC_PROXY evidence for the shipment-disruption task, separate from the SYNTHETIC scoring tests. CA-031 changed documentation only; code regression was not rerun for that research unit.
+
 ## 6. Limitations and open items
 
 C11 source permissions and operational limits require Owner selection. CWA platform terms could not be fully inspected with the read-only browser and remain VERIFY. Real publisher independence, source authority weights, recency horizon and any threshold require evidence. P7-WP2 matching/labelled evaluation and P7-WP3 scoped recalculation remain open. Vessel data alone cannot link a shipment to an event.
+
+The official Kaohsiung port-control status page is a more direct candidate for port interruption than Navigation Notices; its reuse terms and history remain VERIFY. See the C11 brief and CA-031 report.
 
 ## 7. Handover notes
 
@@ -46,4 +50,4 @@ Use `assess_event` only for a candidate constructed from documented evidence. Pr
 
 ## 8. Commits
 
-See `CODING_AGENT_LOG.md` CA-030 for the verified unit's commit.
+See `CODING_AGENT_LOG.md` CA-030 for the scoring commit and CA-031 for the source-fit research commit.

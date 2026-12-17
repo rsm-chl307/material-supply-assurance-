@@ -54,7 +54,7 @@ Use this section as the entry point for current progress. These identifiers desc
 | 12 | [Offline milestone candidate import](12_MILESTONE_IMPORT_P5.md) | Stage 3A, P5-WP4 (candidate intake) | Done (synthetic validation core; backend persistence and API intake pending) |
 | 13 | [Collector event persistence and freshness](13_LOGISTICS_STORAGE_FRESHNESS_P5.md) | Stage 3A, P5-WP3 (local storage) | Done (synthetic-only DB, cross-batch revisions and freshness; live observation pending) |
 | 14 | [Bounded Kaohsiung TWPort observation](14_TWPORT_BOUNDED_OBSERVATION_P5.md) | Stage 3A, P5-WP3, ADR-029 | In progress (3 initial requests succeeded; 48-hour/24-request cap) |
-| 15 | [Offline event evidence scoring](15_EVENT_EVIDENCE_SCORING_P7.md) | Stage 4, P7-WP1 | Done (SYNTHETIC-only); C11 live-source decision open |
+| 15 | [Offline event evidence scoring](15_EVENT_EVIDENCE_SCORING_P7.md) | Stage 4, P7-WP1 | Done (SYNTHETIC-only); C11 source-fit review added, decision open |
 
 ## Current state at a glance
 

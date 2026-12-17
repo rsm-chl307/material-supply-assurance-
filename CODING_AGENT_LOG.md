@@ -119,6 +119,7 @@
 | CA-008Q | 2026-12-15 | Claude Code／Claude Opus 5.5（主 agent） | 四眼原則 demo 關閉＋docs/development 階段文件 | Completed | `c580699` |
 | CA-011 | 2026-12-15 | Subagent（Claude Opus 5.5） | 規則式行動建議（P8-WP1） | Completed（誤觸停止後重新啟動） | `e75ce37` |
 | CA-018 | 2026-12-16 | Claude Code／Claude Opus 5.5（主 agent） | Owner 工作偏好寫入 AGENTS.md §13、Codex 交接、補齊本紀錄 | Completed | `22993e2`＋本次 commit |
+| CA-031 | 2026-12-17 | Codex（主 agent） | C11 航船布告來源適用性查核 | Completed（唯讀研究） | 本次 commit |
 | CA-030 | 2026-12-17 | Codex（主 agent） | P7-WP1 合成資料事件證據評分與 C11 決策材料 | Completed（SYNTHETIC-only） | 本次 commit |
 | CA-029 | 2026-12-17 | Codex（主 agent） | Stage 3A：高雄 TWPort 限量觀察啟動 | In Progress（3/24 次已成功） | 本次 commit |
 | CA-028 | 2026-12-17 | Codex（主 agent） | Stage 3A：Collector 本機持久化與 freshness | Completed（合成資料範圍） | `7e4905a` |
@@ -160,6 +161,22 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-031 — C11：航船布告來源適用性查核
+
+- 日期：2026-12-17；執行者：Codex（主 agent）
+- 依據：Owner 要求檢查 C11 航船布告是否符合專案需求並提供後續建議；`PROJECT_SCOPE.md` §8；`docs/planning/DEVELOPMENT_PLAN.md` P7
+- 執行前 Git 狀態：`dev/foundation`，HEAD `fc1ca18`，工作樹乾淨；CA-029 本機限量觀察獨立進行
+- 完成：檢查官方資料集頁、OGDL v1 與航船布告 GEOJSON 端點；唯讀記憶體分析 7,612 個圖徵、1,916 個布告編號、公告種類、時間／幾何缺漏及近期高雄例子。判定此來源只適合作補充海事風險候選，不足以單獨判斷港口管制或貨件延誤；辨認港務公司官方港口管制頁為更直接的作業中斷候選，但其再利用條款及歷史資料仍待驗證。修訂 C11 建議，沒有核准或實作正式來源接入。
+- 新增檔案：`docs/validation/EVENT_SOURCE_FIT_C11.md`
+- 修改檔案：`docs/research/EVENT_SOURCE_C11_DECISION_BRIEF.md`、`docs/development/15_EVENT_EVIDENCE_SCORING_P7.md`、`docs/development/README.md`、`OPEN_QUESTIONS.md`、`HANDOFF.md`、`CODING_AGENT_LOG.md`；本機 `tmp/LEARNING_NOTES.md`（git-ignored）
+- 測試／驗證：`git diff --check`、`git diff --cached --check`（通過）；`scripts/check_all.sh` **未執行**，原因是本單元僅研究與文件變更，沒有程式碼／測試變更。最近一次完整回歸為 CA-030 的 870 passed、11 skipped、0 failed，不能算作本單元重新執行。
+- 來源與資料邊界：官方 [資料集頁](https://data.gov.tw/dataset/179037)、[授權條款](https://data.gov.tw/license)、[高雄港口管制頁](https://kh-vtc1.twport.com.tw/DelphiWWW/VDMSWWW_MET_v2.0.html)；查核日 2026-12-17。四次唯讀 GET（首次最多讀 4,000,001 bytes，其餘各讀 9,535,580 bytes），沒有儲存或提交原始回應；此資料對貨件中斷為 PUBLIC_PROXY。
+- 費用：未呼叫付費 API、未啟用雲端資源；新增 API／雲端費用為零；公開來源標示免費
+- 限制：即時回應會變動，未保存快照，無法重現逐筆結果；時間無時區、metadata 更新頻率含糊，港口位置與公告修訂未驗證。未建立人工標註資料，無法估算辨識準確率或 ETA 效益。
+- 待 Owner 決策：C11 允許哪些來源及其採樣、保存、標示與存取條件；建議航船布告作補充候選，先驗證港口管制頁的條款與歷史可用性，再決定是否試點。
+- Commit：本次研究文件 commit（`dev/foundation`）；提交後以 `git log -1` 取得雜湊
+- 最終狀態：Completed（唯讀適用性查核；C11 仍 OPEN）
 
 ### CA-030 — P7-WP1：離線事件證據評分與 C11 決策材料
 
@@ -655,6 +672,7 @@
 ### 下一步（HANDOFF.md §5 任務卡）
 - **Stage 3A：** CA-029 已實作硬性上限並啟動高雄限量觀察。下一步依 `HANDOFF.md` 任務卡在截止或提前停止後驗證來源檔與請求清單，完成樣本變化、更新間隔與限制報告。後端正式業務表／HTTP 匯入入口仍待後續工作。
 - **Stage 4：** P7-WP1 合成資料離線評分已完成（CA-030）；依 C11 決策材料請 Owner 選擇允許的外部來源、擷取及保存條件，才可規劃真實來源接入。P7-WP2/3 尚未授權執行。
+- **C11：** CA-031 查核後，航船布告建議定位為補充海事風險候選；港口管制狀態較直接，但條款／歷史仍待查。C11 來源與使用條件尚待 Owner 決定。
 - **平行工作：** Owner 同意互不影響的後續任務可以平行，但具體分工仍須先依 AGENTS.md §8.1 說明範圍、驗收與互動風險並取得同意；本次沒有委派 subagent。
 
 ### 範圍限制
