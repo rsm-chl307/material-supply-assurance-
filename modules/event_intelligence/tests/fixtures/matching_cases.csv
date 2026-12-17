@@ -1,0 +1,15 @@
+case_id,scope,event_port,event_start,event_end,event_vessel,shipment_port,shipment_stage,shipment_start,shipment_end,shipment_vessel,link_reference,expected_match,note
+P01,PORT,,,,,,,,,,,1,port closure overlaps documented shipment window
+P02,PORT,,,,,,,,,,,1,second overlapping port disruption
+N01,PORT,,2026-12-17T04:00:00+08:00,2026-12-17T06:00:00+08:00,,,,,,,,0,event ends exactly as shipment window starts
+N02,PORT,,,,,TWKEL,,,,,,0,different port
+N03,PORT,,,,,,IMPORT_CUSTOMS,,,,,0,stage already past main carriage
+P03,VESSEL,,,,1234567,,,,,1234567,DOC-P03,1,documented vessel link and overlap
+N04,VESSEL,,,,1234567,,,,,1234567,,0,missing documented vessel link
+N05,VESSEL,,,,1234567,,,,,7654321,DOC-N05,0,different vessel despite document
+FP1,PORT,,,,,,,,,,,0,synthetic berth-only closure did not affect this shipment
+FN1,PORT,,,,,,,2026-12-18T06:00:00+08:00,2026-12-18T14:00:00+08:00,,,1,forecast exposure window is wrong despite true impact
+P04,PORT,,,,,,,,,,,1,another affected shipment on same route
+P05,VESSEL,,,,1234567,,,,,1234567,DOC-P05,1,second documented vessel link
+N06,PORT,,,,,TWKEL,,,,,,0,different port despite time overlap
+FP2,PORT,,,,,,,,,,,0,synthetic exit-only restriction did not affect inbound shipment

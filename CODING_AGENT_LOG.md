@@ -33,6 +33,8 @@
 
 > **流程調整紀錄（2026-12-17，CA-030）：** P7 原列 C11 外部事件來源／授權決策為先決條件；Owner 另行核准先做僅合成資料、無外部擷取及付費 API 的 P7-WP1 離線部分，故 Stage 4 的 Event Confidence／Impact 項目先完成離線評分。C11、來源接入、matching 與重新計算仍未完成；沒有把 P7 全部標為完成。
 
+> **流程調整紀錄（2026-12-17，CA-036）：** Owner 再核准 P7-WP2 僅合成資料的匹配與評估，故在 C11 真實來源決策前先驗證匹配規則與評估管線。這是原 P7-WP2 流程的合成切片延伸；真實來源擷取、LLM gateway、真實／專家標註與重算仍未完成，不勾選完整 Event–Shipment Matching 項目。
+
 ### Stage 0 — 產品與技術規劃
 - [x] 產品定位、核心問題與使用者確認（CA-001）
 - [x] 專案範圍與非目標確認（CA-001）
@@ -74,7 +76,7 @@
 ### Stage 4 — 供應事件與風險分析
 - [ ] 建立 Event Intelligence pipeline
 - [x] 建立 Event Confidence／Impact 離線評分（CA-030，僅 SYNTHETIC；真實來源校正與影響評估仍待 C11）
-- [ ] 建立 Event–Shipment Matching 與人工標註評估
+- [ ] 建立 Event–Shipment Matching 與人工標註評估（部分完成：CA-036 合成資料候選匹配及 14 例手工標籤評估；真實來源／專家標註未執行）
 - [x] 建立 Shortage Risk Engine（CA-007，僅 SYNTHETIC 評估）
 - [ ] 建立共同事件傳播與重複計算防護
 - [ ] 建立人工核准門檻
@@ -98,6 +100,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-036 | 2026-12-17 | Codex（主 agent） | P7-WP2 合成資料候選匹配與標註評估 | Completed（合成切片） | 本次 commit |
 | CA-035 | 2026-12-17 | Codex（主 agent） | P5-WP4 正式里程碑匯入 | Completed（後端邊界） | 本次 commit |
 | CA-034 | 2026-12-17 | Codex（主 agent） | P8-WP2 後端 Draft／正式權限邊界 | Completed（內部服務） | 本次 commit |
 | CA-001 | 2026-12-15 | Claude Code／Claude Opus 5.5 | Stage 0 Audit＋技術可行性研究 | Completed | `05dc63d` |
@@ -165,6 +168,22 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-036 — P7-WP2：合成資料候選匹配與標註評估
+
+- 日期：2026-12-17；執行者：Codex（主 agent）
+- 依據：Owner 授權 CA-029 前四項工作之第 4 項；`docs/planning/DEVELOPMENT_PLAN.md` P7-WP2 合成切片；`PROJECT_SCOPE.md` §8
+- 執行前 Git 狀態：`dev/foundation`，HEAD `03ed942`，工作樹乾淨；CA-029 觀察獨立運行
+- 完成：新增來源中立的港口／時間／階段與有文件船舶連結候選匹配規則、固定 14 例 SYNTHETIC 標註集及可重現評估 CLI。所有輸出只為 `POTENTIAL`，不直接改 ETA；未呼叫 LLM 或擷取真實來源。
+- 新增檔案：`modules/event_intelligence/src/event_intelligence/matching.py`、`evaluation.py`、`benchmark.py`、`tests/test_matching.py`、`tests/fixtures/matching_cases.csv`、`docs/validation/EVENT_MATCHING_SYNTHETIC.md`
+- 修改檔案：`modules/event_intelligence/src/event_intelligence/__init__.py`、`modules/event_intelligence/README.md`、`docs/development/15_EVENT_EVIDENCE_SCORING_P7.md`、`docs/development/README.md`、`docs/planning/DEVELOPMENT_PLAN.md`、`HANDOFF.md`、`CODING_AGENT_LOG.md`；本機 `tmp/LEARNING_NOTES.md`（git-ignored）
+- 測試：`cd modules/event_intelligence && uv run pytest -q`：16 passed、0 skipped／failed；`uv run python -m event_intelligence.benchmark tests/fixtures/matching_cases.csv`：14 例，TP=5、FP=2、FN=1、TN=6，Precision=5/7、Recall=5/6；`scripts/check_all.sh`：**883 passed、17 skipped、0 failed**（11 元件；Ruff、format、mypy、LLM import guard 通過）。17 skipped 為未載入 URL 的選擇性本機 DB 測試（retrieval 2、backend 13、collector 2）。
+- 證據：`docs/validation/EVENT_MATCHING_SYNTHETIC.md`；版本化合成標註 CSV；無真實來源或 LLM 抽取
+- 費用：未使用付費 API／雲端資源；本機測試成本零
+- 限制：14 例是人工設計合成資料，未經專家審閱；標註包含刻意隱藏的泊位／進出方向及錯誤預測時間以暴露 FP/FN，不能代表真實準確率。C11、真實來源抽取與 P7-WP3 仍 OPEN。
+- 待 Owner 決策：C11 真實來源、授權及使用條件；本合成切片無新增授權需求
+- Commit：本次已驗證工作單元的 commit（`dev/foundation`）
+- 最終狀態：Completed（合成切片；完整 P7-WP2 仍待 C11）
 
 ### CA-035 — P5-WP4：正式里程碑匯入
 
@@ -735,14 +754,14 @@
 3. 核准 P5-WP1 本機契約與測試（ADR-028）；已完成（CA-025），Stage 2 完成。
 4. 2026-12-17 選擇 Stage 3A 方案 C（ADR-029）：依序完成 P5-WP4 離線候選匯入、合成資料持久化／freshness，及高雄 TWPort 最多 48 小時／24 次請求的限量觀察；本機測試所需 logistics schema／role 亦獲核准。前兩單元已完成（CA-027／028），觀察已啟動（CA-029）。
 5. 2026-12-17 核准 P7-WP1 僅合成資料的離線評分與 C11 決策材料；CA-030 已完成。C11 外部來源選擇尚未決定。
-6. 2026-12-17 核准 CA-029 完成前先做 C11 唯讀查核、P8-WP2 後端權限邊界、P5-WP4 正式匯入及 P7-WP2 合成資料匹配評估；任何新增閘門須列出原因。C11 唯讀查核已由 CA-033 完成；P8-WP2 內部邊界由 CA-034 完成；P5-WP4 正式匯入由 CA-035 完成。
+6. 2026-12-17 核准 CA-029 完成前先做 C11 唯讀查核、P8-WP2 後端權限邊界、P5-WP4 正式匯入及 P7-WP2 合成資料匹配評估；任何新增閘門須列出原因。四項授權切片已由 CA-033～036 完成，真實來源／production 整合仍受各自閘門限制。
 
 ### 下一步（HANDOFF.md §5 任務卡）
 - **Stage 3A：** CA-029 已實作硬性上限並啟動高雄限量觀察。下一步依 `HANDOFF.md` 任務卡在截止或提前停止後驗證來源檔與請求清單，完成樣本變化、更新間隔與限制報告。P5-WP4 正式資料表與預設關閉的 HTTP 入口已完成，production 身分／索引整合待 P9。
 - **CA-029 中途狀態：** CA-032 於 2026-12-17 修復睡眠排程風險，第二輪逾時完成；目前 6/24 次成功，保留原 deadline 與觀察缺口，下一輪由背景程序依 manifest 排程。
-- **Stage 4：** P7-WP1 合成資料離線評分已完成（CA-030）；P7-WP2 合成資料匹配評估已獲授權。真實來源接入仍待 C11 決策；P7-WP3 尚未授權。
+- **Stage 4：** P7-WP1 合成資料離線評分（CA-030）與 P7-WP2 合成匹配／評估切片（CA-036）完成。真實來源接入、LLM 擷取仍待 C11 決策；P7-WP3 尚未授權。
 - **C11：** CA-031 查核後，航船布告建議定位為補充海事風險候選；港口管制狀態較直接，但條款／歷史仍待查。C11 來源與使用條件尚待 Owner 決定。
-- **已授權的下一單元：** P7-WP2 合成資料匹配評估。C11 真實來源試點仍需先決定實際來源及使用條件。
+- **已授權的下一單元：** CA-029 限量觀察在 2026-12-19 截止或提前停止後完成資料與請求清單驗證。其餘新工作需另按計畫與閘門決定；C11 真實來源試點需先決定實際來源及使用條件。
 - **平行工作：** Owner 同意互不影響的後續任務可以平行，但具體分工仍須先依 AGENTS.md §8.1 說明範圍、驗收與互動風險並取得同意；本次沒有委派 subagent。
 
 ### 範圍限制

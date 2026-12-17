@@ -171,7 +171,7 @@ Each WP lists **In** (what will be built) and **Out** (explicitly not in this WP
 
 Prerequisite: Owner decision on permitted event sources and licensing (Stage 0 C11).
 
-The Owner authorized a source-neutral, SYNTHETIC-only P7-WP1 preparation unit on 2026-12-17 (CA-030). C11 remains required before any live source onboarding or the dependent P7-WP2/3 workflows; see `docs/research/EVENT_SOURCE_C11_DECISION_BRIEF.md`.
+The Owner authorized a source-neutral, SYNTHETIC-only P7-WP1 preparation unit on 2026-12-17 (CA-030), then a SYNTHETIC-only P7-WP2 matching/evaluation slice (CA-036). C11 remains required before live source onboarding, LLM extraction against a real source, or P7-WP3 scoped recalculation; see `docs/research/EVENT_SOURCE_C11_DECISION_BRIEF.md`.
 
 | WP | In | Out | Acceptance criteria |
 |---|---|---|---|
@@ -258,13 +258,14 @@ Each run records purpose, environment, versions, command, data, result, token us
 | 2026-12-16 | P5-WP2/3 offline provider adapters | DONE (offline scope) | MPB and TWPort local snapshot adapters emit vessel-scoped shared events; in-memory revision/dedup tests and read-only KHH sample check (CA-026). Full regression: 828 passed, 9 optional DB skips; no polling, database writer or cross-port/timezone validation. |
 | 2026-12-17 | P5-WP4 offline candidate intake | DONE (validation core) | Backend manual/CSV intake against trusted shipment, line and document indexes (CA-027); synthetic tests cover link rejection, split line validation, stale/duplicate/revised and out-of-order events. Persistence and API integration remain follow-up. |
 | 2026-12-17 | P5-WP4 formal milestone intake | DONE (backend boundary) | Append-only backend table, transactional cross-batch revision/audit, and default-closed manual/CSV HTTP route (CA-035). Production authentication and trusted shipment/document registry remain later integration. |
+| 2026-12-17 | P7-WP2 synthetic candidate matching/evaluation | DONE (synthetic slice) | Structured fixture proposals, port/window/stage and documented-vessel matching, 14 labelled synthetic pairs with TP/FP/FN/TN and precision/recall (CA-036). No LLM call, real source or authoritative ETA change; C11/live extraction remain open. |
 | 2026-12-17 | P8-WP2 draft/formal backend boundary | DONE (internal service) | Existing work/core/audit schemas now hold Draft requirements, approved requirements and QA formal verdicts (CA-034). Authenticated HTTP binding remains follow-up. |
 | 2026-12-17 | P5-WP3 local persistence/freshness | DONE (synthetic-only) | Collector-owned Alembic environment and logistics tables; transactional cross-batch revisions and evidence-backed freshness; local PostgreSQL test with collector role (CA-028). Bounded Kaohsiung observation remains next. |
 | 2026-12-17 | P5-WP3 bounded KHH observation | IN PROGRESS | ADR-029 authorized at most 48 hours/24 attempts; hard-capped collector pilot (CA-029). CA-032 recovered an overdue second round (6/24 attempts successful), bounded local sleep to 60 seconds and passed seven focused tests. Final observation/evaluation pending; actual sampling gap must be disclosed. |
 
 ## 7. Immediate next step
 
-**Current:** Stage 2 P5-WP1 (CA-025), Stage 3A offline P5-WP2/3 adapters (CA-026), P5-WP4 candidate validation core (CA-027), and collector synthetic-only persistence/freshness (CA-028) are complete. The ADR-029 bounded Kaohsiung observation is in progress (CA-029); final evidence review follows its deadline or early stop. Backend business-table integration remains later work. The source evidence review remains in `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md`.
+**Current:** Stage 2 P5-WP1 (CA-025), Stage 3A offline P5-WP2/3 adapters (CA-026), P5-WP4 candidate and formal intake (CA-027/035), and collector synthetic-only persistence/freshness (CA-028) are complete within their stated boundaries. The ADR-029 bounded Kaohsiung observation is in progress (CA-029); final evidence review follows its deadline or early stop. P8-WP2 internal specification authority (CA-034) and P7-WP2 synthetic candidate matching/evaluation (CA-036) are complete. Production authentication, trusted shipment/document registry, live event source extraction and scoped recalculation remain later work. The source evidence review remains in `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md`.
 
 *Earlier text (before P2):* P2 synthetic generator (offline, no external gate) — blocked on placement: ADR-017's layout had no slot for a generator and AGENTS.md §5 forbids inventing paths.
 
