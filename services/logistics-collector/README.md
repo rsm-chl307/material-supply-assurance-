@@ -18,6 +18,8 @@ It is a data-acquisition service, not a business module. It does **not** compute
 | `src/logistics_collector/providers/mpb/normalize.py` | Maps parsed MPB entry/exit times to vessel-scoped shared events, retaining raw source values and issues. |
 | `src/logistics_collector/providers/twport/` | Offline Big5 XML snapshot parser and source-preserving event mapping for feed types 5, 6 and 7. |
 | `src/logistics_collector/normalization.py` | Normalization result/issue types and in-memory overlapping-snapshot deduplication with revisions. |
+| `src/logistics_collector/storage.py`, `freshness.py` | Synthetic-only local PostgreSQL writer with cross-batch revisions; evidence-backed source freshness classification. |
+| `migrations/` | Collector-owned Alembic history for `logistics` tables and a `logistics_api` view. |
 | `src/logistics_collector/providers/mpb/classify.py` | Analytical ship-type groups and Taiwan-port classification used by the profile. |
 | `src/logistics_collector/providers/mpb/profile.py`, `report.py` | Manifest verification (SHA-256 and size), deduplication, profile sections, Markdown rendering. |
 | `src/logistics_collector/cli.py` | `msa-logistics profile-mpb`. |
@@ -49,12 +51,12 @@ Tests use small hand-made fixtures written at test time; they need neither `data
 
 ## Scope boundary
 
-Implemented offline: existing MPB reader/profile, MPB event normalization, TWPort XML snapshot parsing and event normalization, in-memory snapshot deduplication.
+Implemented offline: existing MPB reader/profile, MPB event normalization, TWPort XML snapshot parsing and event normalization, in-memory snapshot deduplication, and synthetic-only local persistence/freshness.
 
 Not implemented in this batch (apply the stated gates before gated actions):
 - fetching or scheduling downloads, retry / backoff, live freshness tracking;
 - TWPort XML polling or any continuous collection (P5-WP3);
-- database storage, roles or migrations;
+- real/public data database storage; the local `msa_dev` collector writer accepts SYNTHETIC data only;
 - any link between a vessel call and a shipment (**Vessel ≠ Shipment**).
 
 ## Data and licences

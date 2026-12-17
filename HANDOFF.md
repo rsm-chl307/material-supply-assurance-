@@ -9,8 +9,8 @@ For one progress view and a key to `Stage`, `P/WP`, `CA`, `T` and `V` identifier
 | Field | Value |
 |---|---|
 | Last updated | 2026-12-17 |
-| Last fully verified commit | CA-027 commit on `dev/foundation`; resolve with `git log -1 --format=%h -- HANDOFF.md` |
-| Full-regression counts at that commit | 845 passed, 9 skipped (optional DB tests), 0 failed across ten components; backend 78 passed |
+| Last fully verified commit | CA-028 commit on `dev/foundation`; resolve with `git log -1 --format=%h -- HANDOFF.md` |
+| Full-regression counts at that commit | 854 passed, 11 skipped (optional DB tests), 0 failed across ten components; collector 89 passed |
 
 The Owner authorized offline T5/T6 and selected V9 primary metrics on 2026-12-16 (ADR-027). T5 (CA-021) and T6 (CA-022) are complete. The T6 tuning-selected weight did not beat the existing default on held-out synthetic queries, so the default remains. Paid V9 calls remain gated.
 
@@ -20,7 +20,9 @@ CA-025 completed P5-WP1 under ADR-028. `packages/logistics-contracts` 0.1.0 and 
 
 CA-026 completed the offline P5-WP2/3 adapters. `services/logistics-collector` maps existing MPB rows and TWPort Big5 snapshots into vessel-scoped shared events; `docs/development/11_OFFLINE_LOGISTICS_PROVIDERS_P5.md` records the sample check. Handover verification reran the full regression (828 passed, 9 optional DB skips, 0 failed) and the 24 backend endpoint tests (all passed). Stage 3A persistence and freshness remain open.
 
-On 2026-12-17 the Owner selected Stage 3A option C: sequential offline milestone intake, synthetic-only persistence/freshness, then a Kaohsiung TWPort observation capped at 48 hours and 24 requests after stop and retention rules are ready. The local logistics schema/role needed for synthetic tests is authorized. CA-027 completed the P5-WP4 offline candidate validation core (`docs/development/12_MILESTONE_IMPORT_P5.md`); it has no authoritative write or HTTP intake route yet. Cross-batch persistence and freshness are next.
+On 2026-12-17 the Owner selected Stage 3A option C: sequential offline milestone intake, synthetic-only persistence/freshness, then a Kaohsiung TWPort observation capped at 48 hours and 24 requests after stop and retention rules are ready. The local logistics schema/role needed for synthetic tests is authorized. CA-027 completed the P5-WP4 offline candidate validation core (`docs/development/12_MILESTONE_IMPORT_P5.md`); it has no authoritative write or HTTP intake route yet.
+
+CA-028 completed synthetic-only collector storage and evidence-backed freshness (`docs/development/13_LOGISTICS_STORAGE_FRESHNESS_P5.md`). The independent collector migration was applied to `msa_dev`; `MSA_COLLECTOR_DATABASE_URL` now holds a local collector login outside Git. The bounded observation is next. No public data entered `msa_dev`.
 
 ## 1. Before you change anything: verify the state
 
@@ -80,7 +82,7 @@ Then act on what you found:
 
 | Resource | Details |
 |---|---|
-| PostgreSQL 17 + pgvector 0.8.0 | localhost only; database `msa_dev` (SYNTHETIC only). Logins in the secrets file: `MSA_DATABASE_URL` (app), `MSA_MIGRATOR_DATABASE_URL` (migrations), `MSA_INDEXER_DATABASE_URL` (retrieval writer). If needed, start with `pg_ctlcluster 17 main start`. |
+| PostgreSQL 17 + pgvector 0.8.0 | localhost only; database `msa_dev` (SYNTHETIC only). Logins in the secrets file: `MSA_DATABASE_URL` (app), `MSA_MIGRATOR_DATABASE_URL` (migrations), `MSA_INDEXER_DATABASE_URL` (retrieval writer), `MSA_COLLECTOR_DATABASE_URL` (collector writer). If needed, start with `pg_ctlcluster 17 main start`. |
 | BGE-M3 model | `data/models/bge-m3/` (revision pinned in `docs/data/README.md`). PyTorch CPU installation authorized (ADR-025). Measured on CPU: about 5.9 chunks/s, about 2 GB peak RSS. |
 | Public logistics samples | `data/public/logistics_samples/` |
 
@@ -88,16 +90,17 @@ Then act on what you found:
 
 Each card is a complete brief. Before starting, read the files it names plus AGENTS.md.
 
-### Stage 3A synthetic persistence and freshness (next)
+### Stage 3A bounded Kaohsiung TWPort observation (next)
 
-- **Source:** `docs/planning/DEVELOPMENT_PLAN.md` P5-WP3/4; Owner's 2026-12-17 option C authorization; `docs/development/11_OFFLINE_LOGISTICS_PROVIDERS_P5.md` and `12_MILESTONE_IMPORT_P5.md`.
-- **Steps:** inspect the approved bootstrap and writer boundaries. Add synthetic-only event persistence with cross-batch idempotency/revisions and source-version lineage. Define freshness from observed source cadence and missing/late snapshots, without assuming source timezone. Supply backend-owned shipment/line/evidence indexes to `milestones.py`; keep authoritative writes behind backend validation and audit. Define explicit stop and retention rules for the later bounded observation.
-- **Allowed paths:** `services/logistics-collector/`, `apps/backend/` and corresponding stage documentation; main agent alone changes shared contracts, scripts, planning and root records. A local logistics schema/role for synthetic tests is authorized; do not store public data in `msa_dev`.
-- **Acceptance:** repeat import is idempotent across runs, corrections retain revisions, stale/fresh/missing states are distinct, source and field lineage survive storage, synthetic DB tests prove writer isolation and backend validation, and `scripts/check_all.sh` passes. Update log, stage document and handoff.
-- **Gates:** no real supplier data, public-data DB write, paid provider or deployment. The 48-hour/24-request Kaohsiung observation begins only after this unit and its stop/retention rules are verified. Any expansion requires new Owner authorization.
+- **Source:** `docs/planning/DEVELOPMENT_PLAN.md` P5-WP3; Owner's 2026-12-17 option C authorization; `docs/development/11_OFFLINE_LOGISTICS_PROVIDERS_P5.md` and `13_LOGISTICS_STORAGE_FRESHNESS_P5.md`.
+- **Steps:** verify current official TWPort endpoint and terms. Implement a local one-shot fetch with an atomic manifest, hard deadline and request counter. Run at most four fetches per feed per day for type 5/6/7 at Kaohsiung, for at most 48 hours and 24 attempted requests total. Stop on source errors/rate limiting; keep raw bytes and hashes in git-ignored `data/public/`, not `msa_dev`. Profile observed update intervals, field shapes, repeated/corrected values and gaps. Record source evidence and limitations.
+- **Allowed paths:** `services/logistics-collector/`, `data/public/` (git-ignored), `docs/development/`, `docs/validation/`; main agent alone edits root registers, planning and scripts. No other port, large download, paid provider, cloud deployment or public-data database write.
+- **Acceptance:** offline tests prove the hard cap, deadline, atomic manifest and error stop; full regression passes; the bounded observation stops within both caps; report exact attempts, successful snapshots, hashes, change counts and missing evidence. Keep raw files locally for 30 days after observation, then request an explicit retention decision; no automatic purge.
+- **Gates:** any expansion beyond the stated Kaohsiung cap requires new Owner authorization. Source timezone, cross-port behavior and shipment linkage remain VERIFY unless supported by evidence.
 
 ### Done since the last handover update
 
+- **Collector synthetic-only persistence/freshness** (CA-028): independent migration, local collector writer, cross-batch event revisions, evidence-backed freshness; full regression 854 passed/11 optional skips. Six temporary synthetic test snapshots were cleaned up after a rollback-test fix.
 - **P5-WP4 offline candidate validation core** (CA-027): manual/CSV rows validated against trusted shipment, line and document indexes; synthetic tests pass. Storage and HTTP intake remain open.
 - **P5-WP2/3 offline provider adapters** (CA-026): MPB/TWPort snapshots map to vessel-scoped shared events; full regression passed 828 tests with 9 optional DB skips. No polling or storage.
 - **P5-WP1 logistics-event contract** (CA-025): shared package 0.1.0, versioned JSON Schemas and 14 offline tests; Stage 2 complete under ADR-028.

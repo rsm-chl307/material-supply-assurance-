@@ -7,6 +7,9 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "defusedxml>=0.7.1,<0.8",
     "msa-logistics-contracts",
+    "psycopg[binary]>=3.2,<4",
+    "alembic>=1.14,<2",
+    "sqlalchemy>=2.0,<3",
 ]
 
 [tool.uv.sources]
