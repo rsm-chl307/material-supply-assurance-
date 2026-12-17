@@ -29,7 +29,7 @@ Use this section as the entry point for current progress. These identifiers desc
 | Spec compliance and retrieval | Stage 3B | P3–P4; CA-008A, CA-009, CA-010, CA-012, CA-017, CA-022 | Offline pipeline and synthetic benchmark done; T6 held-out tuning found no improvement, so the default stays; V9 paid model comparison gated |
 | Event intelligence and shortage risk | Stage 4 | P6–P7; CA-007, CA-030 | Synthetic shortage engine and offline event evidence scoring done; source selection, matching and recalculation pending |
 | Action recommendation | Stage 5 | P8-WP1; CA-011 | Synthetic rule-based advice done; supplier alternatives assessment pending |
-| Platform integration and deployment | Stage 6 | P8–P9; CA-014–015 | Backend and persistence foundation done; module integration, agents, UI, notifications and deployment pending |
+| Platform integration and deployment | Stage 6 | P8–P9; CA-014–015, CA-034 | Backend persistence foundation and P8-WP2 internal draft/formal boundary done; authenticated routes, module integration, agents, UI, notifications and deployment pending |
 
 `T1–T6` are complete handover tasks; the Owner selected V9's primary metrics (ADR-027). No `T7–T9` task cards are defined. A `V9` reference means the retrieval validation question, not task nine or completion of P9. Synthetic completion never claims real-world predictive accuracy. See `HANDOFF.md` for the current gates and task cards.
 
@@ -55,6 +55,7 @@ Use this section as the entry point for current progress. These identifiers desc
 | 13 | [Collector event persistence and freshness](13_LOGISTICS_STORAGE_FRESHNESS_P5.md) | Stage 3A, P5-WP3 (local storage) | Done (synthetic-only DB, cross-batch revisions and freshness; live observation pending) |
 | 14 | [Bounded Kaohsiung TWPort observation](14_TWPORT_BOUNDED_OBSERVATION_P5.md) | Stage 3A, P5-WP3, ADR-029 | In progress (6/24 requests succeeded; second round late, bounded-sleep recovery; cap unchanged) |
 | 15 | [Offline event evidence scoring](15_EVENT_EVIDENCE_SCORING_P7.md) | Stage 4, P7-WP1 | Done (SYNTHETIC-only); C11 source-fit review added, decision open |
+| 16 | [Backend specification authority boundary](16_BACKEND_SPEC_AUTHORITY_P8.md) | Stage 6, P8-WP2 | Done (internal service and local SYNTHETIC tests; authenticated HTTP binding pending) |
 
 ## Current state at a glance
 
@@ -68,7 +69,7 @@ Use this section as the entry point for current progress. These identifiers desc
 | Shortage risk | `modules/shortage_risk` | Plant × Material × Date shortage probability |
 | Spec compliance | `modules/spec_compliance` | Units, value parsing, rule engine, approval workflow, PDF/XLSX parsing |
 | Logistics collector | `services/logistics-collector` | MPB/TWPort adapters, synthetic-only local event persistence/freshness, bounded KHH observation in progress |
-| Backend | `apps/backend` | FastAPI skeleton plus offline manual/CSV milestone candidate validation; no business write route |
+| Backend | `apps/backend` | FastAPI skeleton, offline milestone candidate validation, and internal P8-WP2 formal SPEC authority; no authenticated business write route |
 | Action recommendation | `modules/action_recommendation` | Advisory, traceable recommendations (commercial actions gated) |
 | Event intelligence | `modules/event_intelligence` | Offline event and impact evidence scoring; candidate-only (SYNTHETIC) |
 

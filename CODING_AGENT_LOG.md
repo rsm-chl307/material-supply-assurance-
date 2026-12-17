@@ -89,7 +89,7 @@
 - [ ] 建立 Backend API 與模組整合（部分完成：CA-014 FastAPI 骨架；模組整合尚未開始）
 - [ ] 實作 LangGraph Supervisor／Specialist Agents
 - [ ] 建立內部 MCP 工具介面（依需要）
-- [ ] 驗證 Draft／Formal 資料與權限邊界（部分完成：CA-015 已建 `work`／`core` schema 與角色權限並測試；業務資料表與後端驗證待 P8-WP2）
+- [x] 驗證 Draft／Formal 資料與權限邊界（CA-015 schema／角色；CA-034 Draft／正式 SPEC 表、後端驗證、四眼與本機權限測試；HTTP 身分整合另待 P9）
 - [ ] 整合 Dashboard、通知與 Audit Trail
 - [ ] 完成端到端測試、成本與安全驗收
 - [ ] 整理 Demo 與使用文件
@@ -98,6 +98,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-034 | 2026-12-17 | Codex（主 agent） | P8-WP2 後端 Draft／正式權限邊界 | Completed（內部服務） | 本次 commit |
 | CA-001 | 2026-12-15 | Claude Code／Claude Opus 5.5 | Stage 0 Audit＋技術可行性研究 | Completed | `05dc63d` |
 | CA-002 | 2026-12-15 | Claude Code／Claude Opus 5.5 | Monorepo Foundation（ADR-017） | Completed | `3a860e4` |
 | CA-003 | 2026-12-15 | Claude Code／Claude Opus 5.5 | 開發計畫與 ADR-018 | Completed | `971e970`、`631c6f7` |
@@ -163,6 +164,22 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-034 — P8-WP2：後端 Draft／正式權限邊界
+
+- 日期：2026-12-17；執行者：Codex（主 agent）
+- 依據：Owner 授權 CA-029 前四項工作之第 2 項；`docs/planning/DEVELOPMENT_PLAN.md` P8-WP2；ADR-021、ADR-026
+- 執行前 Git 狀態：`dev/foundation`，HEAD `e0b09a9`，工作樹乾淨；CA-029 觀察獨立運行
+- 完成：既有 `work`／`core`／`audit` schema 中建立 Draft、核准需求與正式判定表；agent 只能插入 Draft 欄位，正式表不可更新／刪除；後端驗證已審查 payload 雜湊、人工核准、四眼原則、QA 正式權限、完整需求覆蓋、判定彙總及 incomplete-SPEC PASS 上限；正式寫入與 audit 同交易。未開放未驗證身分的 HTTP 業務入口。
+- 新增檔案：`apps/backend/migrations/versions/0004_spec_authority.py`、`apps/backend/src/msa_backend/spec_authority.py`、`apps/backend/tests/test_spec_authority.py`、`docs/development/16_BACKEND_SPEC_AUTHORITY_P8.md`
+- 修改檔案：`apps/backend/tests/test_migrations.py`、`apps/backend/README.md`、`docs/development/README.md`、`docs/planning/DEVELOPMENT_PLAN.md`、`HANDOFF.md`、`CODING_AGENT_LOG.md`；本機 `tmp/LEARNING_NOTES.md`（git-ignored）
+- 測試：載入本機 URL 後 `cd apps/backend && uv run alembic upgrade head && uv run pytest -q tests/test_spec_authority.py tests/test_migrations.py`：16 passed、0 skipped／failed；`scripts/check_all.sh`：**875 passed、14 skipped、0 failed**（11 元件；Ruff、format、mypy、LLM import guard 通過）。14 skipped 為未載入 URL 的選擇性本機 DB 測試（retrieval 2、backend 10、collector 2）。
+- 證據：`docs/development/16_BACKEND_SPEC_AUTHORITY_P8.md`；本機 `msa_dev` revision 0004（SYNTHETIC 測試，交易 rollback）；無外部資料
+- 費用：未使用付費 API／雲端資源；本機測試成本零
+- 限制：無已驗證身分的 HTTP 入口；數值合規計算仍由 Spec Compliance 模組處理；正式需求退休及例外流程待後續工作。合成測試不能證明真實商業表現。
+- 待 Owner 決策：本單元無新增授權需求；外部 C11 來源及付費 API 閘門未變
+- Commit：本次已驗證工作單元的 commit（`dev/foundation`）
+- 最終狀態：Completed（內部服務；HTTP 身分整合待後續）
 
 ### CA-033 — C11：港口管制頁條款／歷史唯讀查核
 
@@ -701,14 +718,14 @@
 3. 核准 P5-WP1 本機契約與測試（ADR-028）；已完成（CA-025），Stage 2 完成。
 4. 2026-12-17 選擇 Stage 3A 方案 C（ADR-029）：依序完成 P5-WP4 離線候選匯入、合成資料持久化／freshness，及高雄 TWPort 最多 48 小時／24 次請求的限量觀察；本機測試所需 logistics schema／role 亦獲核准。前兩單元已完成（CA-027／028），觀察已啟動（CA-029）。
 5. 2026-12-17 核准 P7-WP1 僅合成資料的離線評分與 C11 決策材料；CA-030 已完成。C11 外部來源選擇尚未決定。
-6. 2026-12-17 核准 CA-029 完成前先做 C11 唯讀查核、P8-WP2 後端權限邊界、P5-WP4 正式匯入及 P7-WP2 合成資料匹配評估；任何新增閘門須列出原因。C11 唯讀查核已由 CA-033 完成，其餘三項依相依順序進行。
+6. 2026-12-17 核准 CA-029 完成前先做 C11 唯讀查核、P8-WP2 後端權限邊界、P5-WP4 正式匯入及 P7-WP2 合成資料匹配評估；任何新增閘門須列出原因。C11 唯讀查核已由 CA-033 完成；P8-WP2 內部邊界由 CA-034 完成，後續依序進行。
 
 ### 下一步（HANDOFF.md §5 任務卡）
 - **Stage 3A：** CA-029 已實作硬性上限並啟動高雄限量觀察。下一步依 `HANDOFF.md` 任務卡在截止或提前停止後驗證來源檔與請求清單，完成樣本變化、更新間隔與限制報告。後端正式業務表／HTTP 匯入入口仍待後續工作。
 - **CA-029 中途狀態：** CA-032 於 2026-12-17 修復睡眠排程風險，第二輪逾時完成；目前 6/24 次成功，保留原 deadline 與觀察缺口，下一輪由背景程序依 manifest 排程。
-- **Stage 4：** P7-WP1 合成資料離線評分已完成（CA-030）；依 C11 決策材料請 Owner 選擇允許的外部來源、擷取及保存條件，才可規劃真實來源接入。P7-WP2/3 尚未授權執行。
+- **Stage 4：** P7-WP1 合成資料離線評分已完成（CA-030）；P7-WP2 合成資料匹配評估已獲授權。真實來源接入仍待 C11 決策；P7-WP3 尚未授權。
 - **C11：** CA-031 查核後，航船布告建議定位為補充海事風險候選；港口管制狀態較直接，但條款／歷史仍待查。C11 來源與使用條件尚待 Owner 決定。
-- **已授權的下一單元：** P8-WP2 後端 Draft／正式寫入邊界；接續 P5-WP4 正式匯入與 P7-WP2 合成資料匹配評估。C11 來源試點仍需先決定實際來源及使用條件。
+- **已授權的下一單元：** P5-WP4 正式里程碑匯入；接續 P7-WP2 合成資料匹配評估。C11 來源試點仍需先決定實際來源及使用條件。
 - **平行工作：** Owner 同意互不影響的後續任務可以平行，但具體分工仍須先依 AGENTS.md §8.1 說明範圍、驗收與互動風險並取得同意；本次沒有委派 subagent。
 
 ### 範圍限制

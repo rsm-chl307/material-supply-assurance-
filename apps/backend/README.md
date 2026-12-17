@@ -2,7 +2,7 @@
 
 FastAPI backend for the Material Supply Assurance Platform (ADR-023 **D3** FastAPI, **D4** `apps/backend` holds the API and orchestration entry points).
 
-> **Status (2026-12-15): skeleton only.** System endpoints, settings, kill-switch guard, error shape, request ids and structured logging. No business logic, no database tables, no ORM models, no migrations. Persistence is a design proposal awaiting Owner approval: [`docs/PERSISTENCE_PROPOSAL.md`](docs/PERSISTENCE_PROPOSAL.md).
+> **Status (2026-12-17):** System endpoints, offline milestone candidate validation, and backend-only P8-WP2 draft/formal specification writes. ADR-026 approved the local persistence foundation. Business HTTP routes still require an authenticated trusted principal.
 
 ## Run
 
@@ -43,8 +43,9 @@ Logs are JSON lines on stderr (`msa_backend` logger), each request logged with m
 
 - Calls business modules in `modules/` through their public API and validates through `packages/` contracts. Does not import module internals, holds no domain calculations, and never fetches from external logistics providers (AGENTS.md §12.1).
 - `milestones.py` provides offline manual/CSV candidate intake against backend-owned shipment, line and evidence indexes. A verified document reference must resolve to the same shipment; out-of-order actual observations are retained with an issue. It has no HTTP route or authoritative write yet.
+- `spec_authority.py` accepts agent/human DRAFT records in `work`, requires human review of the exact payload, then promotes an approved requirement and audit event in one transaction. QA humans alone can store formal verdicts; the backend reconciles all approved requirement checks and caps an incomplete SPEC at `NEEDS_REVIEW`. The `Principal` must come from a trusted internal caller, never request data. No public business route is exposed before authentication is implemented.
 - No paid LLM / embedding SDK here. Any future live-LLM route goes through `packages/llm-gateway` and `require_live_llm()`, plus authentication and per-invite quotas (PROJECT_SCOPE.md §11.3).
-- Database schemas, roles and migrations need Owner approval before implementation (HANDOFF.md §4).
+- New schemas, roles and databases still need Owner approval; revision 0004 uses the existing ADR-026 boundary.
 
 ## Layout
 
@@ -103,8 +104,9 @@ uv run alembic upgrade head --sql    # render SQL for review, no database needed
 | 0001 | `audit.event`: append-only (no UPDATE / DELETE / TRUNCATE grant, plus triggers), with a SHA-256 hash chain. `audit.verify_chain()` returns the first broken `seq` or NULL. |
 | 0002 | Retrieval tables (`docs/architecture/RETRIEVAL_STORAGE_PROPOSAL.md`) |
 | 0003 | Applications cannot write the Alembic version table |
+| 0004 | P8-WP2: agent-writable draft column grants, backend-only approved requirements and formal verdicts, append-only triggers |
 
-**Business tables** are added with the features that use them (P8-WP2 onward).
+**Business tables** are added with the features that use them (P8-WP2 onward). The local `msa_dev` feature tests use only synthetic records.
 
 **Tests.**
 - `tests/test_migrations.py` renders the SQL offline everywhere.

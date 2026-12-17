@@ -43,6 +43,10 @@ def test_offline_sql_renders_expected_objects() -> None:
         "USING hnsw",
         "REVOKE INSERT, UPDATE, DELETE ON core.alembic_version_backend",
         "core.alembic_version_backend",
+        "CREATE TABLE work.spec_requirement_draft",
+        "CREATE TABLE core.spec_requirement",
+        "CREATE TABLE core.compliance_verdict",
+        "GRANT INSERT (requirement_id, payload, data_origin, unresolved_rows, created_by)",
     ):
         assert needle in sql, needle
 
