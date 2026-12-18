@@ -42,6 +42,8 @@ Logs are JSON lines on stderr (`msa_backend` logger), each request logged with m
 
 ## Boundaries
 
+P9-WP2 offline access policy is in `demo_access.py`; the kill-switch UI and trusted shipment/document index binding are specified in `docs/architecture/DEMO_ACCESS_DESIGN.md`. This process-local prototype is not connected to an HTTP route or production credential/quota store.
+
 - `workflows.py` is the trusted in-process entry for read-only risk/action specialist graphs and cross-module commentary. Direct tasks skip the Supervisor. The `WorkflowRunner` uses process-local checkpoints by default, supports a review interrupt/resume, and withholds pending/rejected commentary. It has no HTTP route or live LLM provider; see `docs/development/18_LANGGRAPH_WORKFLOWS_P8.md`.
 - Calls business modules in `modules/` through their public API and validates through `packages/` contracts. Does not import module internals, holds no domain calculations, and never fetches from external logistics providers (AGENTS.md §12.1).
 - `milestones.py` validates manual/CSV rows against server-owned shipment, line and evidence indexes. `milestone_authority.py` persists accepted revisions and audit events in one transaction. A verified document reference must resolve to the same shipment; out-of-order actual observations are retained with an issue. `routers/milestones.py` exposes a default-closed route that must be supplied trusted identity and indexes by application wiring, never client input.

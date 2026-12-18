@@ -105,6 +105,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-040 | 2026-12-18 | Codex（主 agent） | P9-WP2 離線邀請／額度與可信索引設計 | Completed（離線設計；正式整合待後續） | 本次 commit |
 | CA-039 | 2026-12-18 | Codex（主 agent） | 履歷技術與成果參考文件 | Completed（文件整理） | 本次 commit |
 | CA-038 | 2026-12-17 | Codex（主 agent） | P8-WP3 離線 LangGraph 流程 | Completed（離線切片；持久化待後續） | 本次 commit |
 | CA-037 | 2026-12-17 | Codex（主 agent） | 精簡交接文件與必讀範圍 | Completed（文件流程） | 本次 commit |
@@ -176,6 +177,20 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-040 — P9-WP2 離線邀請／額度與可信索引設計
+
+- 日期：2026-12-18；執行者：Codex（主 agent）；依據：Owner 本次明確授權、`docs/planning/DEVELOPMENT_PLAN.md` P9-WP2、`PROJECT_SCOPE.md` §11.3
+- 執行前 Git 狀態：`dev/foundation`，HEAD `9215774`，工作樹乾淨；未委派 subagent
+- 完成：新增程序內的預設關閉邀請身分與每邀請／UTC 每日全域額度策略；設計可信 shipment／document 索引與 kill switch UI；未開放 HTTP／正式身分服務
+- 新增檔案：`apps/backend/src/msa_backend/demo_access.py`、`apps/backend/tests/test_demo_access.py`、`docs/architecture/DEMO_ACCESS_DESIGN.md`、`docs/development/20_DEMO_ACCESS_P9.md`
+- 修改檔案：`docs/development/README.md`、`CODING_AGENT_LOG.md`、`HANDOFF.md`、`apps/backend/README.md`；本機 `tmp/LEARNING_NOTES.md`
+- 驗證：`cd apps/backend && uv run pytest -q tests/test_demo_access.py`：2 passed；`uv run pytest -q`：93 passed、13 skipped、0 failed；`uv run ruff check src/msa_backend/demo_access.py tests/test_demo_access.py`、`uv run ruff format --check src/msa_backend/demo_access.py tests/test_demo_access.py`、`uv run mypy src tests` 通過；`scripts/check_all.sh` 未執行（本單元先跑 affected backend，四單元結束再全回歸）
+- 限制：SYNTHETIC 測試；程序內計數與 SHA-256 邀請碼摘要僅為離線政策原型，非正式憑證／分散式額度；UI 為 wireframe，正式身分及共享 ledger 未接線
+- 費用：付費 API／雲端用量零；待 Owner 決策：本次無新增授權需求，正式整合另需審查
+- Commit：本次單元的 `dev/foundation` commit；最終狀態：Completed（離線切片）
+
+---
 
 ### CA-039 — 履歷技術與成果參考文件
 
@@ -804,6 +819,8 @@
 ---
 
 ## D. 下一個預定任務：Stage 3A 限量觀察結果驗證（2026-12-19 或提前停止）
+
+> 2026-12-18 Owner 已授權依序完成 P9-WP2 離線設計、P9-WP1 replay、P8-WP4 內部 MCP 與 P8-WP3 checkpoint 後續。CA-040 完成第一單元；本次工作鏈下一項為 P9-WP1。CA-029 截止後的驗證任務仍保留。
 
 > CA-039 只整理履歷參考文件，不改變此下一任務、現行授權閘門或 CA-029 觀察時程。
 

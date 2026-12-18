@@ -8,6 +8,7 @@ Read after `AGENTS.md`. This file holds only current state, active gates and nex
 | Last full regression | `scripts/check_all.sh`: **890 passed, 17 optional local-DB skips, 0 failed** across 11 components (CA-038). |
 | Current work | CA-029 bounded Kaohsiung TWPort observation is **IN PROGRESS**; final validation follows the deadline or early stop. |
 | Local Owner reference | CA-039 created `tmp/RESUME_TECH_REFERENCE.md` (Traditional Chinese, git-ignored); stage record: `docs/development/19_RESUME_TECH_REFERENCE.md`. |
+| Authorized offline work | CA-040 P9-WP2 offline access/index design done; P9-WP1 replay, P8-WP4 internal MCP and P8-WP3 checkpoint follow-up are in progress under Owner authorization (2026-12-18). |
 | Working tree | Check `git status` before work. Do not discard any in-flight changes. |
 
 ## 3. In-flight observation: CA-029
