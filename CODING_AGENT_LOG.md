@@ -40,6 +40,8 @@
 
 > **流程調整紀錄（2026-12-17，CA-038）：** P8-WP3 原檢查項目涵蓋完整 Supervisor／Specialist 架構；Owner 要求先實作。實際交付先以可驗證的離線風險／行動流程切片建立路由、checkpoint 與 mock 測試，故檢查項目加註「部分完成」，不將尚未建立的 specialist 與 durable persistence 勾選為完成。這是原流程的必要細分，保留後續驗收邊界。
 
+> **流程調整紀錄（2026-12-18，CA-042）：** P8-WP4 的內部 MCP 工具介面先交付可測的 in-process 契約與後端寫入委託，正式 transport 與可信資料 loader 尚未建立；Stage 6 檢查項目加註「部分完成」，不將整體 MCP 服務標為完成。
+
 ### Stage 0 — 產品與技術規劃
 - [x] 產品定位、核心問題與使用者確認（CA-001）
 - [x] 專案範圍與非目標確認（CA-001）
@@ -95,7 +97,7 @@
 ### Stage 6 — 平台整合與 MVP
 - [ ] 建立 Backend API 與模組整合（部分完成：CA-014 FastAPI 骨架；模組整合尚未開始）
 - [ ] 實作 LangGraph Supervisor／Specialist Agents（部分完成：CA-038 離線風險／行動專門流程、跨模組 Supervisor、記憶體 checkpoint；其他專門流程與持久化待後續）
-- [ ] 建立內部 MCP 工具介面（依需要）
+- [ ] 建立內部 MCP 工具介面（部分完成：CA-042 in-process tools/list、tools/call 契約及 mock 測試；正式 SDK transport／trusted loader 待後續）
 - [x] 驗證 Draft／Formal 資料與權限邊界（CA-015 schema／角色；CA-034 Draft／正式 SPEC 表、後端驗證、四眼與本機權限測試；HTTP 身分整合另待 P9）
 - [ ] 整合 Dashboard、通知與 Audit Trail
 - [ ] 完成端到端測試、成本與安全驗收
@@ -105,6 +107,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-042 | 2026-12-18 | Codex（主 agent） | P8-WP4 內部 MCP 工具契約 | Completed（離線契約切片） | 本次 commit |
 | CA-041 | 2026-12-18 | Codex（主 agent） | P9-WP1 合成資料離線 replay | Completed（貨件時間線切片） | 本次 commit |
 | CA-040 | 2026-12-18 | Codex（主 agent） | P9-WP2 離線邀請／額度與可信索引設計 | Completed（離線設計；正式整合待後續） | 本次 commit |
 | CA-039 | 2026-12-18 | Codex（主 agent） | 履歷技術與成果參考文件 | Completed（文件整理） | 本次 commit |
@@ -178,6 +181,19 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-042 — P8-WP4 內部 MCP 工具契約
+
+- 日期：2026-12-18；執行者：Codex（主 agent）；依據：Owner 明確授權、`docs/planning/DEVELOPMENT_PLAN.md` P8-WP4、`PROJECT_SCOPE.md` §10.3；未委派 subagent
+- 執行前 Git 狀態：`dev/foundation`，HEAD `0a5dbd1`，工作樹乾淨
+- 完成：建立 in-process MCP-shaped tools/list 與 tools/call 契約；可信貨件／缺料讀取、Spec Draft 受控寫入；agent role 與 DRAFT 檢查，寫入 adapter 委託後端既有 `submit_spec_draft` 驗證
+- 新增檔案：`apps/backend/src/msa_backend/internal_mcp.py`、`apps/backend/tests/test_internal_mcp.py`、`docs/development/22_INTERNAL_MCP_P8.md`
+- 修改檔案：`apps/backend/README.md`、`docs/development/README.md`、`CODING_AGENT_LOG.md`、`HANDOFF.md`；本機 `tmp/LEARNING_NOTES.md`
+- 驗證：`cd apps/backend && uv run pytest -q tests/test_internal_mcp.py`：2 passed；`uv run pytest -q`：96 passed、13 skipped、0 failed；`uv run ruff check src/msa_backend/internal_mcp.py tests/test_internal_mcp.py`、`uv run ruff format --check src/msa_backend/internal_mcp.py tests/test_internal_mcp.py`、`uv run mypy src tests` 通過；全專案回歸待四單元結束
+- 限制：SYNTHETIC/mock；無正式 MCP SDK transport 或對外端點；正式身分、資料載入與網路相容性未驗證
+- 費用：付費 API／雲端用量零；待 Owner 決策：無新增；Commit：本次 `dev/foundation` commit；最終狀態：Completed（離線契約切片）
+
+---
 
 ### CA-041 — P9-WP1 合成資料離線 replay
 
@@ -837,6 +853,8 @@
 > 2026-12-18 Owner 已授權依序完成 P9-WP2 離線設計、P9-WP1 replay、P8-WP4 內部 MCP 與 P8-WP3 checkpoint 後續。CA-040 完成第一單元；本次工作鏈下一項為 P9-WP1。CA-029 截止後的驗證任務仍保留。
 
 > CA-041 已完成 P9-WP1 貨件時間線切片；本次工作鏈下一項為 P8-WP4 內部 MCP。CA-029 截止後的驗證任務仍保留。
+
+> CA-042 已完成 P8-WP4 in-process 工具契約；本次工作鏈下一項為 P8-WP3 checkpoint 持久化。CA-029 截止後的驗證任務仍保留。
 
 > CA-039 只整理履歷參考文件，不改變此下一任務、現行授權閘門或 CA-029 觀察時程。
 

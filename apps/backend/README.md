@@ -44,6 +44,8 @@ Logs are JSON lines on stderr (`msa_backend` logger), each request logged with m
 
 ## Boundaries
 
+`internal_mcp.py` supplies in-process MCP-shaped read and controlled-draft tools. It has no listener or public route; its writer adapter delegates to the existing backend `submit_spec_draft` validation service. See `docs/development/22_INTERNAL_MCP_P8.md`.
+
 P9-WP2 offline access policy is in `demo_access.py`; the kill-switch UI and trusted shipment/document index binding are specified in `docs/architecture/DEMO_ACCESS_DESIGN.md`. This process-local prototype is not connected to an HTTP route or production credential/quota store.
 
 - `workflows.py` is the trusted in-process entry for read-only risk/action specialist graphs and cross-module commentary. Direct tasks skip the Supervisor. The `WorkflowRunner` uses process-local checkpoints by default, supports a review interrupt/resume, and withholds pending/rejected commentary. It has no HTTP route or live LLM provider; see `docs/development/18_LANGGRAPH_WORKFLOWS_P8.md`.
