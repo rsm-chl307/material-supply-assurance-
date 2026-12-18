@@ -266,12 +266,15 @@ Each run records purpose, environment, versions, command, data, result, token us
 | 2026-12-18 | P9-WP1 replay demo | DONE (narrow synthetic slice) | Versioned 8-frame shipment lifecycle artifact and viewer work with LLM disabled (CA-041); broader product panels open. |
 | 2026-12-18 | P8-WP4 internal MCP tools | DONE (offline contract slice) | In-process tools/list, tools/call-shaped read and controlled draft-write boundary tested (CA-042); no transport/public server. |
 | 2026-12-18 | P8-WP3 durable checkpoint follow-up | DONE (local) | Existing agent_state schema/role, hand-written SQL migration and PostgresSaver 3.3.0; cross-runner resume tested locally (CA-043). Production identity/retention open. |
+| 2026-12-18 | Cross-stage ready-work audit | DONE (documentation) | CA-044 corrected stale current-state records and ranked offline follow-ups; see `docs/development/23_READY_WORK_AUDIT.md`. No gate changed. |
 
 ## 7. Immediate next step
 
 **Current:** Stage 2 P5-WP1 (CA-025), Stage 3A offline P5-WP2/3 adapters (CA-026), P5-WP4 candidate and formal intake (CA-027/035), and collector synthetic-only persistence/freshness (CA-028) are complete within their stated boundaries. The ADR-029 bounded Kaohsiung observation is in progress (CA-029); final evidence review follows its deadline or early stop. P8-WP2 internal specification authority (CA-034) and P7-WP2 synthetic candidate matching/evaluation (CA-036) are complete. Production authentication, trusted shipment/document registry, live event source extraction and scoped recalculation remain later work. The source evidence review remains in `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md`.
 
 **2026-12-18 update:** CA-040–043 completed the Owner-authorized offline access design, synthetic replay slice, internal MCP tool contracts and local durable checkpoint. The above live/production gates remain. CA-029 final observation verification is the next existing task after its deadline or early stop.
+
+**Ready before that deadline:** the P9-WP1 SYNTHETIC replay extension is independent of the pilot and remains within the Owner's offline authorization. `HANDOFF.md` §5 has the task card; `docs/development/23_READY_WORK_AUDIT.md` records other candidates and exact blockers. Keep one open WP at a time and do not extend CA-029's bounds.
 
 *Earlier text (before P2):* P2 synthetic generator (offline, no external gate) — blocked on placement: ADR-017's layout had no slot for a generator and AGENTS.md §5 forbids inventing paths.
 

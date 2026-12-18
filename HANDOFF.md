@@ -4,13 +4,10 @@ Read after `AGENTS.md`. This file holds only current state, active gates and nex
 
 | Field | Current state |
 |---|---|
-| Branch / last verified code | `dev/foundation`; CA-043 (this handover commit). Resolve its hash with `git log -1 --format=%h -- HANDOFF.md`. |
+| Branch / last verified code | `dev/foundation`; CA-043 (`d3fe21c`). CA-044 is a documentation audit. |
 | Last full regression | `scripts/check_all.sh`: **895 passed, 18 optional local-DB skips, 0 failed** across 11 components (CA-043). |
 | Current work | CA-029 bounded Kaohsiung TWPort observation is **IN PROGRESS**; final validation follows the deadline or early stop. |
-| Authorized offline work | CA-040–043 completed the four 2026-12-18 Owner-authorized offline/design units; production identity, MCP transport and broader demo remain separate work. |
-| Replay | CA-041 added `/demo/replay` and a versioned SYNTHETIC artifact; `docs/development/21_REPLAY_DEMO_P9.md`. |
-| Internal tools | CA-042 added in-process MCP-shaped read/draft-write contracts; no transport or public route. See `docs/development/22_INTERNAL_MCP_P8.md`. |
-| Checkpoint | CA-043 applied backend revision 0006 locally and tested cross-runner resume in existing `agent_state`; production identity/retention open. See `docs/development/18_LANGGRAPH_WORKFLOWS_P8.md`. |
+| Authorized offline work | CA-040–043 completed the four 2026-12-18 units; stage details: `docs/development/18_LANGGRAPH_WORKFLOWS_P8.md`, `20_DEMO_ACCESS_P9.md`, `21_REPLAY_DEMO_P9.md`, `22_INTERNAL_MCP_P8.md`. |
 | Working tree | Check `git status` before work. Do not discard any in-flight changes. |
 
 ## 3. In-flight observation: CA-029
@@ -28,7 +25,7 @@ The live source of truth is git-ignored `data/public/twport_pilot/manifest.json`
 | Paid LLM / embeddings | Each V7–V9 API run needs separate Owner approval with model, token/cost estimate and cap. Budget US$5; application cap US$4.50; kill switch stays on otherwise (ADR-023). |
 | Database / deployment | ADR-026 permits feature tables in existing schemas via reviewed Alembic SQL. A new schema, role or database, cloud deployment or V1–V6 infrastructure test needs Owner approval. `msa_dev` is SYNTHETIC-only. |
 
-The four Owner-authorized preparatory units CA-033–036 are committed. P8-WP2 has an internal draft/formal authority service; P5-WP4 has formal milestone storage and a default-closed HTTP route. Production identity and trusted shipment/document indexes are not wired. P7-WP2 has SYNTHETIC-only matching/evaluation; real extraction and P7-WP3 remain gated. See `docs/development/12_MILESTONE_IMPORT_P5.md`, `docs/development/16_BACKEND_SPEC_AUTHORITY_P8.md`, `docs/development/15_EVENT_EVIDENCE_SCORING_P7.md` and `docs/validation/EVENT_MATCHING_SYNTHETIC.md`.
+P8-WP2 has an internal draft/formal authority service; P5-WP4 has a default-closed formal milestone route. Production identity and trusted shipment/document registries are not wired. P7-WP2 has SYNTHETIC-only matching; P7-WP3 remains gated. See stages 12, 15 and 16 in `docs/development/README.md`.
 
 CA-038/043 added offline P8-WP3 risk/action graphs, Supervisor routing and a local PostgreSQL checkpoint saver. The default remains process-local; production identity/thread ownership, retention and live LLM integration remain open. See `docs/development/18_LANGGRAPH_WORKFLOWS_P8.md`.
 
@@ -51,16 +48,18 @@ CA-038/043 added offline P8-WP3 risk/action graphs, Supervisor routing and a loc
 - **Allowed preparation now:** read-only official source/terms research and updates to the C11 brief or open-question register.
 - **Acceptance / documentation:** record the Owner's selected conditions in `DECISION_LOG.md`, synchronize `PROJECT_SCOPE.md` and `OPEN_QUESTIONS.md`, and update the C11 brief, relevant stage document, `CODING_AGENT_LOG.md` and this handover. Verify rights and sample protocol before any live implementation.
 
-### Remaining integration candidates (not authorized by the four offline units)
+### Ready offline task: extend P9-WP1 replay
 
-- **P9-WP1/2:** broader replay panels, then production identity, shared quota ledger, authenticated kill-switch UI and trusted shipment/document registry binding. See stages 20–21. Deployment and live calls remain gated.
-- **P8-WP4:** actual MCP transport/client compatibility and trusted loaders must preserve internal-only access and backend validation. See stage 22.
-- **P8-WP3:** additional specialists need scoped inputs and review rules. Production checkpoint connection needs trusted identity/thread ownership, retention and recovery tests. See stage 18.
+- **Source:** `docs/planning/DEVELOPMENT_PLAN.md` P9-WP1; Owner's 2026-12-18 offline authorization; `docs/development/21_REPLAY_DEMO_P9.md` §6.
+- **Steps / inputs:** use only existing SYNTHETIC generator and validated module outputs. Precompute coherent ETA P50/P80/P90, shortage, compliance and recommendation views alongside the existing shipment timeline; keep the evidence class, versions, seed and input hashes. Verify source-file hashes before building. Do not add a live provider.
+- **Allowed paths:** `apps/backend/` replay code/view/tests, existing module public APIs if needed, `docs/development/`, `docs/validation/`, progress records. Any shared contract change is a separate main-agent step.
+- **Acceptance:** all panels use consistent entity IDs and distinguish Physical Arrival from Available-to-Use; replay works with the LLM kill switch ON; tampered input/artifact fails closed; focused and full offline tests pass. Label results SYNTHETIC and update log, stage document and handover.
+- **Interaction risk:** this work changes backend replay files only; CA-029 collector files and request caps are independent. Follow `docs/development/23_READY_WORK_AUDIT.md` for other candidates and gates.
 
 ## 6. Operating checks and pitfalls
 
 - At handover: `git status`, latest commits and relevant log entries; inspect the CA-029 manifest. Run `scripts/secrets_status.sh` for SET/UNSET only; never print secret values.
-- Local PostgreSQL 17/pgvector and BGE-M3 are already authorized. Database URLs live outside Git in `~/.config/material-supply-assurance/secrets.env`. The backend is at Alembic revision 0005; the collector has its own migration.
+- Local PostgreSQL 17/pgvector and BGE-M3 are already authorized. Database URLs live outside Git in `~/.config/material-supply-assurance/secrets.env`. The backend is at Alembic revision 0006; the collector has its own migration.
 - Keep vessel events separate from shipment evidence. TWPort/MPB source times and cross-port behavior still need source-specific verification. Public Taiwan files may be Big5/cp950.
 - `uv sync --locked` is used in CI; changing dependencies requires updating affected lock files. Consult `AGENTS.md` for authority, documentation and commit rules.
 - Prior subagent worktree isolation failed in this environment and wrote to the main tree. Follow `AGENTS.md` §8.1, verify isolation before delegated edits, and stage only intended paths.
