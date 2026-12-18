@@ -111,6 +111,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-045 | 2026-12-18 | Codex（主 agent） | 五類材料英文合成 SPEC 覆蓋盤點 | Completed（文件稽核） | 本次 commit |
 | CA-044 | 2026-12-18 | Codex（主 agent） | 離線可先行工作盤點與現況紀錄修正 | Completed（文件稽核） | 本次 commit |
 | CA-043 | 2026-12-18 | Codex（主 agent） | P8-WP3 PostgreSQL checkpoint 後續 | Completed（本機持久化；production 綁定待後續） | 本次 commit |
 | CA-042 | 2026-12-18 | Codex（主 agent） | P8-WP4 內部 MCP 工具契約 | Completed（離線契約切片） | 本次 commit |
@@ -187,6 +188,18 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-045 — 五類材料英文合成 SPEC 覆蓋盤點
+
+- 日期：2026-12-18；執行者：Codex（主 agent）；依據：Owner 詢問五項產品是否已有合成 SPEC，並要求 SPEC 使用英文；未委派 subagent
+- 執行前 Git 狀態：`dev/foundation`，HEAD `e6f6407`，工作樹乾淨
+- 完成：核對 `synthetic_data.documents.catalogue` 五種材料、每類兩個英文 grade；查驗 `data/synthetic/docs_standard/manifest.json` 的 15 份 SPEC（8 PDF／7 XLSX）、87 條 requirement、360 份 COA，以及 PDF／XLSX 實際英文內容；更新 Stage 3B 文件與索引，明確區分合成假設和真實採購規格
+- 修改檔案：`docs/development/04_SPEC_COMPLIANCE_P3_P4.md`、`docs/development/README.md`、`CODING_AGENT_LOG.md`、`HANDOFF.md`；本機 `tmp/LEARNING_NOTES.md`
+- 驗證：唯讀解析 manifest／truth、以既有 `uv run python` 開啟 PDF 與 XLSX 範例、`git diff --check`、本機 Markdown 連結檢查；`scripts/check_all.sh` **未執行**（純文件盤點，無程式變更）。最近完整回歸仍為 CA-043：895 passed／18 skipped／0 failed
+- 限制：數值全為 `ASSUMPTION`，未由供應商資料或領域專家確認；POE／EPE 有生成 grade，EVA 僅為比較分類；本機生成檔案受 git ignore，不在版本庫
+- 費用：未呼叫付費 API 或啟用雲端資源，費用零；待 Owner 決策：本次無；Commit：本次 `dev/foundation` 文件 commit；最終狀態：Completed（文件稽核）
+
+---
 
 ### CA-044 — 離線可先行工作盤點與現況紀錄修正
 

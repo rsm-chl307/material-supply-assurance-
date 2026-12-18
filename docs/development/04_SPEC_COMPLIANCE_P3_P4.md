@@ -13,6 +13,12 @@
 
 References: PROJECT_SCOPE.md §5, ADR-005 (digital PDF / Excel, no OCR), ADR-006 (synthetic COA with defects), A8 tiered gates, ADR-021 (four-eyes; off in demo).
 
+### Existing English synthetic SPEC coverage (CA-045 audit, 2026-12-18)
+
+The generator already defines all five approved material families in `packages/synthetic-data/src/synthetic_data/documents/catalogue.py`: Solar Glass, Encapsulant Film (POE/EPE), Aluminum Frame, TOPCon Cell and Junction Box. Each family has two English grade templates (10 total). The locally generated `data/synthetic/docs_standard` manifest (seed 20261215, generator 0.1.0) reports 15 English SPEC documents (8 PDF, 7 XLSX), 87 specification requirements and 360 COAs. The SPEC distribution is three documents per family. Actual PDF and XLSX samples were opened and checked for English headings, labels, requirements and a synthetic disclaimer. `truth/spec_rows.jsonl` provides row-level evidence; the manifest records each assumption and file hash.
+
+These limits are generator-defined **ASSUMPTION** values. No supplier document, customer purchasing standard or qualified domain review establishes their commercial suitability. The current documents support parser and rule-engine tests only; the synthetic benchmark below measures those tests, not real specification quality. The catalogue covers POE and EPE grades; EVA is retained as a comparison category, without a separate generated EVA grade. A future source-grounding pass should assess public technical data per B2, record each source and test method, then seek domain review before treating any limit as an acceptance criterion. The generated files remain git-ignored; regenerate them with the command in `packages/synthetic-data/README.md`.
+
 ## 2. What was built (Part A)
 
 - **Contracts** (`domain_contracts.spec`):

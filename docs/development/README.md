@@ -43,7 +43,7 @@ Use this section as the entry point for current progress. These identifiers desc
 | 01 | [Synthetic data generator](01_SYNTHETIC_DATA_P2.md) | P2 | Done |
 | 02 | [ETA prediction: baselines, Monte Carlo, evaluation](02_ETA_PREDICTION_P5.md) | P5-WP5..7 | Done (synthetic). P5-WP1 done; provider integration and milestone import pending. |
 | 03 | [Shortage risk](03_SHORTAGE_RISK_P6.md) | P6 | Done (synthetic) |
-| 04 | [Spec compliance: contracts, rule engine, approval workflow](04_SPEC_COMPLIANCE_P3_P4.md) | P3-WP1/5, P4-WP1 (+ prep for P3-WP2) | Parts A, B1–B3 done (parsing, synthetic documents, end-to-end benchmark: 0 false PASS) |
+| 04 | [Spec compliance: contracts, rule engine, approval workflow](04_SPEC_COMPLIANCE_P3_P4.md) | P3-WP1/5, P4-WP1 (+ prep for P3-WP2) | Parts A, B1–B3 done; CA-045 confirmed English SYNTHETIC SPEC coverage across all five families; 0 false PASS in the synthetic benchmark |
 | 05 | [Action recommendation (rule-based, advisory)](05_ACTION_RECOMMENDATION_P8.md) | P8-WP1 | Done (synthetic) |
 | 06 | [Backend skeleton (FastAPI)](06_BACKEND_SKELETON_P9.md) | ADR-023, P9 prep | Skeleton + persistence foundation (roles, schemas, audit, retrieval tables) done |
 | 07 | [Public logistics data: MPB 99641 reader and profile](07_PUBLIC_LOGISTICS_DATA_P5.md) | P5-WP2 (part), ADR-024/025 | Done (REAL_OBSERVED, vessel level); T2b calibration done; later adapters in 11 |

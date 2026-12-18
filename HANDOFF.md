@@ -6,6 +6,7 @@ Read after `AGENTS.md`. This file holds only current state, active gates and nex
 |---|---|
 | Branch / last verified code | `dev/foundation`; CA-043 (`d3fe21c`). CA-044 is a documentation audit. |
 | Last full regression | `scripts/check_all.sh`: **895 passed, 18 optional local-DB skips, 0 failed** across 11 components (CA-043). |
+| Synthetic SPEC | CA-045 confirmed English PDF/XLSX coverage for all five families; limits remain assumptions. See stage 04. |
 | Current work | CA-029 bounded Kaohsiung TWPort observation is **IN PROGRESS**; final validation follows the deadline or early stop. |
 | Authorized offline work | CA-040–043 completed the four 2026-12-18 units; stage details: `docs/development/18_LANGGRAPH_WORKFLOWS_P8.md`, `20_DEMO_ACCESS_P9.md`, `21_REPLAY_DEMO_P9.md`, `22_INTERNAL_MCP_P8.md`. |
 | Working tree | Check `git status` before work. Do not discard any in-flight changes. |
