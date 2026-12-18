@@ -57,7 +57,7 @@ Use this section as the entry point for current progress. These identifiers desc
 | 15 | [Offline event evidence scoring and matching](15_EVENT_EVIDENCE_SCORING_P7.md) | Stage 4, P7-WP1 and P7-WP2 synthetic slice | Done (SYNTHETIC-only); C11 source-fit decision open |
 | 16 | [Backend specification authority boundary](16_BACKEND_SPEC_AUTHORITY_P8.md) | Stage 6, P8-WP2 | Done (internal service and local SYNTHETIC tests; authenticated HTTP binding pending) |
 | 17 | [Context-efficient agent handover](17_CONTEXT_EFFICIENT_HANDOFF_P0.md) | Cross-stage documentation workflow | Done (Owner-approved section-based reading and concise current-state handover) |
-| 18 | [Offline LangGraph workflows](18_LANGGRAPH_WORKFLOWS_P8.md) | Stage 6, P8-WP3 | Done (offline risk/action specialists, routing, mock language, process-local checkpoint; durable storage pending) |
+| 18 | [Offline LangGraph workflows and local durable checkpoint](18_LANGGRAPH_WORKFLOWS_P8.md) | Stage 6, P8-WP3 | Offline graph and local PostgreSQL saver done; production identity/retention pending |
 | 19 | [Resume technology reference](19_RESUME_TECH_REFERENCE.md) | Owner-requested documentation task | Done; local Traditional Chinese reference at `tmp/RESUME_TECH_REFERENCE.md` (git-ignored) |
 | 20 | [Offline demo access and trusted-index design](20_DEMO_ACCESS_P9.md) | P9-WP2 | Offline policy and design done; production identity/UI binding open |
 | 21 | [Versioned offline shipment replay](21_REPLAY_DEMO_P9.md) | P9-WP1 | Eight-frame synthetic shipment replay done; broader product panels open |

@@ -4,18 +4,18 @@ Read after `AGENTS.md`. This file holds only current state, active gates and nex
 
 | Field | Current state |
 |---|---|
-| Branch / last verified code | `dev/foundation`; CA-038 (this handover commit). Resolve its hash with `git log -1 --format=%h -- HANDOFF.md`. |
-| Last full regression | `scripts/check_all.sh`: **890 passed, 17 optional local-DB skips, 0 failed** across 11 components (CA-038). |
+| Branch / last verified code | `dev/foundation`; CA-043 (this handover commit). Resolve its hash with `git log -1 --format=%h -- HANDOFF.md`. |
+| Last full regression | `scripts/check_all.sh`: **895 passed, 18 optional local-DB skips, 0 failed** across 11 components (CA-043). |
 | Current work | CA-029 bounded Kaohsiung TWPort observation is **IN PROGRESS**; final validation follows the deadline or early stop. |
-| Local Owner reference | CA-039 created `tmp/RESUME_TECH_REFERENCE.md` (Traditional Chinese, git-ignored); stage record: `docs/development/19_RESUME_TECH_REFERENCE.md`. |
-| Authorized offline work | CA-040 P9-WP2 offline access/index design done; P9-WP1 replay, P8-WP4 internal MCP and P8-WP3 checkpoint follow-up are in progress under Owner authorization (2026-12-18). |
+| Authorized offline work | CA-040–043 completed the four 2026-12-18 Owner-authorized offline/design units; production identity, MCP transport and broader demo remain separate work. |
 | Replay | CA-041 added `/demo/replay` and a versioned SYNTHETIC artifact; `docs/development/21_REPLAY_DEMO_P9.md`. |
 | Internal tools | CA-042 added in-process MCP-shaped read/draft-write contracts; no transport or public route. See `docs/development/22_INTERNAL_MCP_P8.md`. |
+| Checkpoint | CA-043 applied backend revision 0006 locally and tested cross-runner resume in existing `agent_state`; production identity/retention open. See `docs/development/18_LANGGRAPH_WORKFLOWS_P8.md`. |
 | Working tree | Check `git status` before work. Do not discard any in-flight changes. |
 
 ## 3. In-flight observation: CA-029
 
-ADR-029 permits only Kaohsiung TWPort types 5/6/7, at most **48 hours, 24 attempted requests, and four per feed per UTC day**. It started 2026-12-17T03:33:51Z; the original deadline is 2026-12-19T03:33:51Z. At the 2026-12-17 handover check, the local manifest held **6/24 attempts, all OK, two rounds**; the second round was late, at 11:22:10Z. A 60-second sleep bound was added in CA-032 without resetting the manifest or deadline. The sampled gap must appear in the final report.
+ADR-029 permits only Kaohsiung TWPort types 5/6/7, at most **48 hours, 24 attempted requests, and four per feed per UTC day**. It started 2026-12-17T03:33:51Z; the original deadline is 2026-12-19T03:33:51Z. At the 2026-12-18 handover check, the local manifest held **9/24 attempts, all OK, three rounds**; the second round was late, at 11:22:10Z on 2026-12-17. A 60-second sleep bound was added in CA-032 without resetting the manifest or deadline. The sampled gap must appear in the final report.
 
 The live source of truth is git-ignored `data/public/twport_pilot/manifest.json`, plus `pilot.pid` and `pilot.log`. Recheck these before reporting counts. Preserve the manifest, raw snapshots, request cap and retention period. Public observations must not enter synthetic-only `msa_dev`. See `docs/development/14_TWPORT_BOUNDED_OBSERVATION_P5.md`.
 
@@ -30,7 +30,7 @@ The live source of truth is git-ignored `data/public/twport_pilot/manifest.json`
 
 The four Owner-authorized preparatory units CA-033–036 are committed. P8-WP2 has an internal draft/formal authority service; P5-WP4 has formal milestone storage and a default-closed HTTP route. Production identity and trusted shipment/document indexes are not wired. P7-WP2 has SYNTHETIC-only matching/evaluation; real extraction and P7-WP3 remain gated. See `docs/development/12_MILESTONE_IMPORT_P5.md`, `docs/development/16_BACKEND_SPEC_AUTHORITY_P8.md`, `docs/development/15_EVENT_EVIDENCE_SCORING_P7.md` and `docs/validation/EVENT_MATCHING_SYNTHETIC.md`.
 
-CA-038 added offline P8-WP3 risk/action specialist graphs and backend Supervisor routing with mock-language tests. It uses process-local checkpoints; production durable checkpoint and live LLM integration remain open. See `docs/development/18_LANGGRAPH_WORKFLOWS_P8.md`.
+CA-038/043 added offline P8-WP3 risk/action graphs, Supervisor routing and a local PostgreSQL checkpoint saver. The default remains process-local; production identity/thread ownership, retention and live LLM integration remain open. See `docs/development/18_LANGGRAPH_WORKFLOWS_P8.md`.
 
 ## 5. Next task cards
 
@@ -51,12 +51,11 @@ CA-038 added offline P8-WP3 risk/action specialist graphs and backend Supervisor
 - **Allowed preparation now:** read-only official source/terms research and updates to the C11 brief or open-question register.
 - **Acceptance / documentation:** record the Owner's selected conditions in `DECISION_LOG.md`, synchronize `PROJECT_SCOPE.md` and `OPEN_QUESTIONS.md`, and update the C11 brief, relevant stage document, `CODING_AGENT_LOG.md` and this handover. Verify rights and sample protocol before any live implementation.
 
-### Other offline work available for Owner selection
+### Remaining integration candidates (not authorized by the four offline units)
 
-- **P9-WP1:** synthetic-data, precomputed replay demo; define a narrow UI/replay task card before implementation. No live API or cloud service is required.
-- **P9-WP2:** access and quota design (invite identity, per-invite/daily limits, kill-switch UI), plus trusted shipment/document index design for the existing default-closed backend routes. Production binding and deployment remain gated.
-- **P8-WP4:** offline internal MCP read and controlled-write tool contracts with mock backend validation; no public exposure. Scope and authorization should be selected before implementation.
-- **P8-WP3 follow-up:** durable `agent_state` checkpointer design/migration and additional specialists after their inputs and review rules are scoped. Keep checkpoints separate from formal records.
+- **P9-WP1/2:** broader replay panels, then production identity, shared quota ledger, authenticated kill-switch UI and trusted shipment/document registry binding. See stages 20–21. Deployment and live calls remain gated.
+- **P8-WP4:** actual MCP transport/client compatibility and trusted loaders must preserve internal-only access and backend validation. See stage 22.
+- **P8-WP3:** additional specialists need scoped inputs and review rules. Production checkpoint connection needs trusted identity/thread ownership, retention and recovery tests. See stage 18.
 
 ## 6. Operating checks and pitfalls
 

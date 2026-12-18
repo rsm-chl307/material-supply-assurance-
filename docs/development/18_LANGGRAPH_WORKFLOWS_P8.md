@@ -43,3 +43,17 @@ Use `WorkflowRunner`, not the raw graph, for any user-facing response: it hides 
 ## 8. Commits
 
 See `CODING_AGENT_LOG.md` CA-038 for the verified `dev/foundation` commit.
+
+## 9. Durable checkpoint follow-up (CA-043, 2026-12-18)
+
+**Status and scope.** P8-WP3 follow-up implemented a local PostgreSQL saver using the existing `agent_state` schema and `msa_agent_rw` role (ADR-026). No new schema, role or database was required. The Owner authorized this offline design and implementation on 2026-12-18.
+
+**Built.** `apps/backend/migrations/versions/0006_agent_checkpoints.py` contains reviewed, hand-written SQL for the pinned `langgraph-checkpoint-postgres==3.3.0` table shape. It includes checkpoints, blobs, pending writes and library migration version rows. The `checkpoint_migrations` table is not writable by the agent role. `apps/backend/src/msa_backend/checkpoints.py` opens a psycopg connection with `search_path=agent_state`, supplies a strict serializer and injects `PostgresSaver` into the existing `WorkflowRunner`. It never calls the library's `setup()` DDL path. The existing memory saver remains the default until a trusted caller supplies the database URL. `tests/test_checkpoints.py` covers restart-equivalent resume and role privileges.
+
+**Method and reason.** The [official Postgres saver documentation](https://github.com/langchain-ai/langgraph/tree/main/libs/checkpoint-postgres) and [source](https://github.com/langchain-ai/langgraph/blob/main/libs/checkpoint-postgres/langgraph/checkpoint/postgres/__init__.py) (accessed 2026-12-18) require setup and describe `autocommit`/`dict_row`. ADR-026 requires hand-written Alembic SQL, so the migration creates the same pinned table shape and records versions 0–9 once; runtime has DML only. Explicit `allowed_msgpack_modules=None` enables the built-in safe deserialization allowlist. A future dependency update needs a migration review before changing this pin. Checkpoint rows are workflow state, never formal business approvals.
+
+**Verify.** `cd apps/backend && uv run alembic upgrade head --sql` renders migration 0006. With existing local secrets loaded outside Git, `uv run alembic upgrade head` applied revision `0006`; `uv run pytest -q tests/test_checkpoints.py` passed **1**, failed **0**, skipped **0** with the local DB. Without credentials the test is explicitly skipped. The complete backend suite with local credentials passed **110**, failed **0**, skipped **0**. Offline `scripts/check_all.sh` passed **895**, failed **0**, skipped **18** across 11 components (optional local-DB cases). Evidence class: **SYNTHETIC** workflow records and a local development database. No paid API or cloud resource was used.
+
+**Limits and handover.** The integration test uses the existing migrator login to write fixture state, then verifies the agent/backend group privileges through PostgreSQL catalog checks; no separate agent login was provisioned. Production should bind a login already granted `msa_agent_rw`, a retention/purge policy and a trusted identity/thread ownership check before user-facing resume. No cross-instance concurrency or crash recovery benchmark has run. A documented schema-compatible dependency pin protects the hand-written migration; the library's own setup must remain disabled.
+
+**Commit.** See `CODING_AGENT_LOG.md` CA-043.

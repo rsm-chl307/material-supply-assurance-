@@ -42,6 +42,8 @@
 
 > **流程調整紀錄（2026-12-18，CA-042）：** P8-WP4 的內部 MCP 工具介面先交付可測的 in-process 契約與後端寫入委託，正式 transport 與可信資料 loader 尚未建立；Stage 6 檢查項目加註「部分完成」，不將整體 MCP 服務標為完成。
 
+> **流程調整紀錄（2026-12-18，CA-043）：** P8-WP3 在既有 `agent_state` schema 與角色上完成本機持久化 checkpoint，但正式身分／thread 所有權、保留策略與 production 連線尚未建立；Stage 6 檢查項目更新已實作與待驗證範圍，仍不勾選完整 Supervisor／Specialist 項目。
+
 ### Stage 0 — 產品與技術規劃
 - [x] 產品定位、核心問題與使用者確認（CA-001）
 - [x] 專案範圍與非目標確認（CA-001）
@@ -96,7 +98,7 @@
 
 ### Stage 6 — 平台整合與 MVP
 - [ ] 建立 Backend API 與模組整合（部分完成：CA-014 FastAPI 骨架；模組整合尚未開始）
-- [ ] 實作 LangGraph Supervisor／Specialist Agents（部分完成：CA-038 離線風險／行動專門流程、跨模組 Supervisor、記憶體 checkpoint；其他專門流程與持久化待後續）
+- [ ] 實作 LangGraph Supervisor／Specialist Agents（部分完成：CA-038 離線風險／行動專門流程與 Supervisor；CA-043 本機 PostgreSQL checkpoint；其他專門流程、正式身分與 thread 所有權待後續）
 - [ ] 建立內部 MCP 工具介面（部分完成：CA-042 in-process tools/list、tools/call 契約及 mock 測試；正式 SDK transport／trusted loader 待後續）
 - [x] 驗證 Draft／Formal 資料與權限邊界（CA-015 schema／角色；CA-034 Draft／正式 SPEC 表、後端驗證、四眼與本機權限測試；HTTP 身分整合另待 P9）
 - [ ] 整合 Dashboard、通知與 Audit Trail
@@ -107,6 +109,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-043 | 2026-12-18 | Codex（主 agent） | P8-WP3 PostgreSQL checkpoint 後續 | Completed（本機持久化；production 綁定待後續） | 本次 commit |
 | CA-042 | 2026-12-18 | Codex（主 agent） | P8-WP4 內部 MCP 工具契約 | Completed（離線契約切片） | 本次 commit |
 | CA-041 | 2026-12-18 | Codex（主 agent） | P9-WP1 合成資料離線 replay | Completed（貨件時間線切片） | 本次 commit |
 | CA-040 | 2026-12-18 | Codex（主 agent） | P9-WP2 離線邀請／額度與可信索引設計 | Completed（離線設計；正式整合待後續） | 本次 commit |
@@ -181,6 +184,20 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-043 — P8-WP3 PostgreSQL checkpoint 後續
+
+- 日期：2026-12-18；執行者：Codex（主 agent）；依據：Owner 明確授權、`docs/planning/DEVELOPMENT_PLAN.md` P8-WP3、ADR-026；未委派 subagent
+- 執行前 Git 狀態：`dev/foundation`，HEAD `1196add`，工作樹乾淨；既有 `agent_state` schema／`msa_agent_rw` 可用，不需新 schema／角色／資料庫
+- 完成：鎖定 `langgraph-checkpoint-postgres==3.3.0`；手寫 SQL Alembic revision 0006 建立 checkpoint 表與權限；PostgresSaver strict serializer、既有 schema search_path、無 runtime setup DDL；本機 `msa_dev` 已套用 0006，跨獨立 runner 的中斷／恢復通過
+- 新增檔案：`apps/backend/migrations/versions/0006_agent_checkpoints.py`、`apps/backend/src/msa_backend/checkpoints.py`、`apps/backend/tests/test_checkpoints.py`
+- 修改檔案：`apps/backend/pyproject.toml`、`apps/backend/uv.lock`、`apps/backend/README.md`、`docs/development/18_LANGGRAPH_WORKFLOWS_P8.md`、`docs/development/README.md`、`docs/planning/DEVELOPMENT_PLAN.md`、`CODING_AGENT_LOG.md`、`HANDOFF.md`；本機 `tmp/LEARNING_NOTES.md`
+- 驗證：`uv run alembic upgrade head --sql` 成功渲染；本機 `uv run alembic upgrade head` → 0006；local `uv run pytest -q tests/test_checkpoints.py`：1 passed、0 skipped；local `uv run pytest -q`：110 passed、0 skipped；offline backend `uv run pytest -q`：96 passed、14 skipped；`scripts/check_all.sh`：895 passed、18 skipped、0 failed（11 元件；Ruff／format／mypy／import guard 通過）
+- 限制：SYNTHETIC workflow 與本機開發 DB；測試以現有 migrator login 寫入，再查 group role 權限，尚無獨立 agent login 或正式身分／thread 所有權綁定；未驗證跨實例併發、正式復原與保存策略
+- 費用：付費 API／雲端用量零；待 Owner 決策：本單元無新增授權需求；production 連線與保存政策需後續審查
+- Commit：本次 `dev/foundation` commit；最終狀態：Completed（本機持久化）
+
+---
 
 ### CA-042 — P8-WP4 內部 MCP 工具契約
 
@@ -855,6 +872,8 @@
 > CA-041 已完成 P9-WP1 貨件時間線切片；本次工作鏈下一項為 P8-WP4 內部 MCP。CA-029 截止後的驗證任務仍保留。
 
 > CA-042 已完成 P8-WP4 in-process 工具契約；本次工作鏈下一項為 P8-WP3 checkpoint 持久化。CA-029 截止後的驗證任務仍保留。
+
+> CA-043 已完成 P8-WP3 本機 checkpoint 持久化。四項授權工作在所述離線／設計邊界內完成；下一既有任務為 CA-029 截止後限量觀察驗證。
 
 > CA-039 只整理履歷參考文件，不改變此下一任務、現行授權閘門或 CA-029 觀察時程。
 

@@ -262,10 +262,16 @@ Each run records purpose, environment, versions, command, data, result, token us
 | 2026-12-17 | P8-WP2 draft/formal backend boundary | DONE (internal service) | Existing work/core/audit schemas now hold Draft requirements, approved requirements and QA formal verdicts (CA-034). Authenticated HTTP binding remains follow-up. |
 | 2026-12-17 | P5-WP3 local persistence/freshness | DONE (synthetic-only) | Collector-owned Alembic environment and logistics tables; transactional cross-batch revisions and evidence-backed freshness; local PostgreSQL test with collector role (CA-028). Bounded Kaohsiung observation remains next. |
 | 2026-12-17 | P5-WP3 bounded KHH observation | IN PROGRESS | ADR-029 authorized at most 48 hours/24 attempts; hard-capped collector pilot (CA-029). CA-032 recovered an overdue second round (6/24 attempts successful), bounded local sleep to 60 seconds and passed seven focused tests. Final observation/evaluation pending; actual sampling gap must be disclosed. |
+| 2026-12-18 | P9-WP2 offline access/index design | DONE WITH LIMITATIONS | Process-local invite/UTC-day caps tested; kill-switch UI and trusted indexes designed (CA-040). Production identity, shared ledger and UI binding open. |
+| 2026-12-18 | P9-WP1 replay demo | DONE (narrow synthetic slice) | Versioned 8-frame shipment lifecycle artifact and viewer work with LLM disabled (CA-041); broader product panels open. |
+| 2026-12-18 | P8-WP4 internal MCP tools | DONE (offline contract slice) | In-process tools/list, tools/call-shaped read and controlled draft-write boundary tested (CA-042); no transport/public server. |
+| 2026-12-18 | P8-WP3 durable checkpoint follow-up | DONE (local) | Existing agent_state schema/role, hand-written SQL migration and PostgresSaver 3.3.0; cross-runner resume tested locally (CA-043). Production identity/retention open. |
 
 ## 7. Immediate next step
 
 **Current:** Stage 2 P5-WP1 (CA-025), Stage 3A offline P5-WP2/3 adapters (CA-026), P5-WP4 candidate and formal intake (CA-027/035), and collector synthetic-only persistence/freshness (CA-028) are complete within their stated boundaries. The ADR-029 bounded Kaohsiung observation is in progress (CA-029); final evidence review follows its deadline or early stop. P8-WP2 internal specification authority (CA-034) and P7-WP2 synthetic candidate matching/evaluation (CA-036) are complete. Production authentication, trusted shipment/document registry, live event source extraction and scoped recalculation remain later work. The source evidence review remains in `docs/architecture/LOGISTICS_EVENT_CONTRACT_DECISION_BRIEF.md`.
+
+**2026-12-18 update:** CA-040–043 completed the Owner-authorized offline access design, synthetic replay slice, internal MCP tool contracts and local durable checkpoint. The above live/production gates remain. CA-029 final observation verification is the next existing task after its deadline or early stop.
 
 *Earlier text (before P2):* P2 synthetic generator (offline, no external gate) — blocked on placement: ADR-017's layout had no slot for a generator and AGENTS.md §5 forbids inventing paths.
 
