@@ -11,7 +11,7 @@ from msa_backend.errors import install_error_handlers
 from msa_backend.logging_config import configure_logging
 from msa_backend.middleware import RequestIdMiddleware
 from msa_backend.probes import DatabaseProbe, postgres_probe
-from msa_backend.routers import contracts, live_llm, milestones, system
+from msa_backend.routers import contracts, live_llm, milestones, replay, system
 from msa_backend.settings import Settings
 
 logger = logging.getLogger("msa_backend")
@@ -45,6 +45,7 @@ def create_app(
     app.include_router(contracts.router)
     app.include_router(live_llm.router)
     app.include_router(milestones.router)
+    app.include_router(replay.router)
 
     logger.info(
         "app created",

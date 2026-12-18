@@ -16,6 +16,8 @@ Settings are read from the environment when `msa_backend.app` is imported. To us
 
 ## Endpoints
 
+The offline synthetic replay is available at `GET /demo/replay`, `GET /demo/replay/{step}` and `GET /demo/replay/view/page`; it remains available with the LLM kill switch on. See `docs/development/21_REPLAY_DEMO_P9.md` for the versioned artifact and reproducible build.
+
 | Method / path | Purpose |
 |---|---|
 | `GET /health` | Liveness. Touches no dependency. |

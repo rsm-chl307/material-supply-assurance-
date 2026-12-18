@@ -1,0 +1,62 @@
+{
+  "artifact_version": "1.0.0",
+  "config_sha256": "9d8fe06d68a7a8c6c4a0ba936f2e8ad2e7c42c3a6afd189378b37e1561f88741",
+  "destination_plant_id": "P01",
+  "evidence_class": "SYNTHETIC",
+  "frames": [
+    {
+      "at": "2025-12-22T07:11:00Z",
+      "kind": "STAGE_COMPLETE",
+      "stage": "SUPPLIER_MANUFACTURING",
+      "step": 1
+    },
+    {
+      "at": "2025-12-25T01:05:00Z",
+      "kind": "STAGE_COMPLETE",
+      "stage": "ORIGIN_INLAND",
+      "step": 2
+    },
+    {
+      "at": "2025-12-27T22:28:00Z",
+      "kind": "STAGE_COMPLETE",
+      "stage": "EXPORT_CUSTOMS",
+      "step": 3
+    },
+    {
+      "at": "2026-01-03T01:31:00Z",
+      "kind": "STAGE_COMPLETE",
+      "stage": "MAIN_CARRIAGE",
+      "step": 4
+    },
+    {
+      "at": "2026-01-04T23:05:00Z",
+      "kind": "STAGE_COMPLETE",
+      "stage": "IMPORT_CUSTOMS",
+      "step": 5
+    },
+    {
+      "at": "2026-01-06T19:54:00Z",
+      "kind": "STAGE_COMPLETE",
+      "stage": "DESTINATION_INLAND",
+      "step": 6
+    },
+    {
+      "at": "2026-01-06T19:54:00Z",
+      "kind": "PHYSICAL_ARRIVAL",
+      "step": 7
+    },
+    {
+      "at": "2026-01-09T03:26:00Z",
+      "kind": "AVAILABLE_TO_USE",
+      "step": 8
+    }
+  ],
+  "generator_version": "0.2.0",
+  "material_id": "MAT-AF-001",
+  "mode": "OCEAN",
+  "notice": "Synthetic retrospective timeline; not an ETA accuracy claim.",
+  "seed": 20261218,
+  "shipment_id": "S-PO-P01-AF-0001-1",
+  "shipment_line_id": "S-PO-P01-AF-0001-1-L1",
+  "source_manifest_sha256": "93fda814afd15f758fde3d06e9f6543b7512a6fbe5b845da0ae353c0e2be9f54"
+}

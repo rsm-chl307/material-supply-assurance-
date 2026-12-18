@@ -60,6 +60,7 @@ Use this section as the entry point for current progress. These identifiers desc
 | 18 | [Offline LangGraph workflows](18_LANGGRAPH_WORKFLOWS_P8.md) | Stage 6, P8-WP3 | Done (offline risk/action specialists, routing, mock language, process-local checkpoint; durable storage pending) |
 | 19 | [Resume technology reference](19_RESUME_TECH_REFERENCE.md) | Owner-requested documentation task | Done; local Traditional Chinese reference at `tmp/RESUME_TECH_REFERENCE.md` (git-ignored) |
 | 20 | [Offline demo access and trusted-index design](20_DEMO_ACCESS_P9.md) | P9-WP2 | Offline policy and design done; production identity/UI binding open |
+| 21 | [Versioned offline shipment replay](21_REPLAY_DEMO_P9.md) | P9-WP1 | Eight-frame synthetic shipment replay done; broader product panels open |
 
 ## Current state at a glance
 

@@ -105,6 +105,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-041 | 2026-12-18 | Codex（主 agent） | P9-WP1 合成資料離線 replay | Completed（貨件時間線切片） | 本次 commit |
 | CA-040 | 2026-12-18 | Codex（主 agent） | P9-WP2 離線邀請／額度與可信索引設計 | Completed（離線設計；正式整合待後續） | 本次 commit |
 | CA-039 | 2026-12-18 | Codex（主 agent） | 履歷技術與成果參考文件 | Completed（文件整理） | 本次 commit |
 | CA-038 | 2026-12-17 | Codex（主 agent） | P8-WP3 離線 LangGraph 流程 | Completed（離線切片；持久化待後續） | 本次 commit |
@@ -177,6 +178,19 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-041 — P9-WP1 合成資料離線 replay
+
+- 日期：2026-12-18；執行者：Codex（主 agent）；依據：Owner 明確授權、`docs/planning/DEVELOPMENT_PLAN.md` P9-WP1、`PROJECT_SCOPE.md` §11.3
+- 執行前 Git 狀態：`dev/foundation`，HEAD `60a8e21`，工作樹乾淨；未委派 subagent
+- 完成：固定 seed 的 SYNTHETIC 小型資料集產生 8 步貨件重播 artifact，含版本、seed、config／manifest hash；新增 JSON／逐格／瀏覽頁 API；LLM 關閉仍可重播
+- 新增檔案：`apps/backend/src/msa_backend/replay.py`、`replay_artifact.json`、`routers/replay.py`、`tests/test_replay.py`、`docs/development/21_REPLAY_DEMO_P9.md`；忽略目錄 `data/synthetic/replay_source_20261218/`
+- 修改檔案：`apps/backend/src/msa_backend/factory.py`、`apps/backend/README.md`、`docs/development/README.md`、`CODING_AGENT_LOG.md`、`HANDOFF.md`；本機 `tmp/LEARNING_NOTES.md`
+- 驗證：`cd apps/backend && uv run pytest -q tests/test_replay.py`：1 passed；`uv run pytest -q`：94 passed、13 skipped、0 failed；`uv run ruff check src tests/test_replay.py`、`uv run ruff format --check src tests/test_replay.py`、`uv run mypy src tests` 通過；`scripts/check_all.sh` 四單元結束再執行
+- 限制：SYNTHETIC 回顧式貨件時間線，未涵蓋五功能完整 demo 或個案機率式預測；不能聲稱真實 ETA 準確度
+- 費用：付費 API／雲端用量零；待 Owner 決策：無新增；Commit：本次 `dev/foundation` commit；最終狀態：Completed（限定範圍）
+
+---
 
 ### CA-040 — P9-WP2 離線邀請／額度與可信索引設計
 
@@ -821,6 +835,8 @@
 ## D. 下一個預定任務：Stage 3A 限量觀察結果驗證（2026-12-19 或提前停止）
 
 > 2026-12-18 Owner 已授權依序完成 P9-WP2 離線設計、P9-WP1 replay、P8-WP4 內部 MCP 與 P8-WP3 checkpoint 後續。CA-040 完成第一單元；本次工作鏈下一項為 P9-WP1。CA-029 截止後的驗證任務仍保留。
+
+> CA-041 已完成 P9-WP1 貨件時間線切片；本次工作鏈下一項為 P8-WP4 內部 MCP。CA-029 截止後的驗證任務仍保留。
 
 > CA-039 只整理履歷參考文件，不改變此下一任務、現行授權閘門或 CA-029 觀察時程。
 
