@@ -58,6 +58,7 @@ Use this section as the entry point for current progress. These identifiers desc
 | 16 | [Backend specification authority boundary](16_BACKEND_SPEC_AUTHORITY_P8.md) | Stage 6, P8-WP2 | Done (internal service and local SYNTHETIC tests; authenticated HTTP binding pending) |
 | 17 | [Context-efficient agent handover](17_CONTEXT_EFFICIENT_HANDOFF_P0.md) | Cross-stage documentation workflow | Done (Owner-approved section-based reading and concise current-state handover) |
 | 18 | [Offline LangGraph workflows](18_LANGGRAPH_WORKFLOWS_P8.md) | Stage 6, P8-WP3 | Done (offline risk/action specialists, routing, mock language, process-local checkpoint; durable storage pending) |
+| 19 | [Resume technology reference](19_RESUME_TECH_REFERENCE.md) | Owner-requested documentation task | Done; local Traditional Chinese reference at `tmp/RESUME_TECH_REFERENCE.md` (git-ignored) |
 
 ## Current state at a glance
 

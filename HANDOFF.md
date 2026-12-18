@@ -7,6 +7,7 @@ Read after `AGENTS.md`. This file holds only current state, active gates and nex
 | Branch / last verified code | `dev/foundation`; CA-038 (this handover commit). Resolve its hash with `git log -1 --format=%h -- HANDOFF.md`. |
 | Last full regression | `scripts/check_all.sh`: **890 passed, 17 optional local-DB skips, 0 failed** across 11 components (CA-038). |
 | Current work | CA-029 bounded Kaohsiung TWPort observation is **IN PROGRESS**; final validation follows the deadline or early stop. |
+| Local Owner reference | CA-039 created `tmp/RESUME_TECH_REFERENCE.md` (Traditional Chinese, git-ignored); stage record: `docs/development/19_RESUME_TECH_REFERENCE.md`. |
 | Working tree | Check `git status` before work. Do not discard any in-flight changes. |
 
 ## 3. In-flight observation: CA-029

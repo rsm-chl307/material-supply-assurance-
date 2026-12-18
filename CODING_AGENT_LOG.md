@@ -105,6 +105,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-039 | 2026-12-18 | Codex（主 agent） | 履歷技術與成果參考文件 | Completed（文件整理） | 本次 commit |
 | CA-038 | 2026-12-17 | Codex（主 agent） | P8-WP3 離線 LangGraph 流程 | Completed（離線切片；持久化待後續） | 本次 commit |
 | CA-037 | 2026-12-17 | Codex（主 agent） | 精簡交接文件與必讀範圍 | Completed（文件流程） | 本次 commit |
 | CA-036 | 2026-12-17 | Codex（主 agent） | P7-WP2 合成資料候選匹配與標註評估 | Completed（合成切片） | 本次 commit |
@@ -175,6 +176,24 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-039 — 履歷技術與成果參考文件
+
+- 日期：2026-12-18；執行者：Codex（主 agent）
+- 依據：Owner 明確要求整理目前使用技術、應用位置、功能及履歷參考 MD；ADR-023 D6 規定 `tmp/` 報告預設不提交
+- 執行前 Git 狀態：`dev/foundation`，HEAD `8ef31cc`，工作樹乾淨；CA-029 限量觀察獨立進行，本任務未改動其資料或程式
+- 完成：核對元件原始碼、相依設定、現況交接與驗證報告；建立繁體中文 `tmp/RESUME_TECH_REFERENCE.md`，列出技術／位置／功能／狀態、可改寫履歷條目、數字使用限制與未落地項目；建立英文階段文件並更新索引、交接和學習筆記
+- 新增檔案：`docs/development/19_RESUME_TECH_REFERENCE.md`；本機 git-ignored `tmp/RESUME_TECH_REFERENCE.md`
+- 修改檔案：`docs/development/README.md`、`CODING_AGENT_LOG.md`、`HANDOFF.md`；本機 git-ignored `tmp/LEARNING_NOTES.md`
+- 測試／驗證：`test -s tmp/RESUME_TECH_REFERENCE.md`、本地相對連結存在性檢查、`git diff --check`；`scripts/check_all.sh` 未執行（純文件整理，無程式變更）
+- 結果：文件與引用檢查通過；程式測試 **未執行**，因此本次新增 pass／fail／skip 均為 0；最近一次完整回歸仍是 CA-038 的 890 passed／17 skipped／0 failed
+- 限制：履歷範例需按 Owner 本人實際貢獻選用；所有合成 benchmark 不能當成真實營運績效；`tmp/` 檔案不隨 Git 同步
+- 費用：本次未呼叫付費 API 或啟用雲端資源，API／雲端用量為零
+- 待 Owner 決策：無；若要將履歷參考檔納入 Git，需另行要求
+- Commit：本次文件工作單元的 commit（`dev/foundation`）；本機 `tmp/` 檔不提交
+- 最終狀態：Completed（文件整理）
+
+---
 
 ### CA-038 — P8-WP3 離線 LangGraph 流程
 
@@ -785,6 +804,8 @@
 ---
 
 ## D. 下一個預定任務：Stage 3A 限量觀察結果驗證（2026-12-19 或提前停止）
+
+> CA-039 只整理履歷參考文件，不改變此下一任務、現行授權閘門或 CA-029 觀察時程。
 
 > 流程調整：原 D 節（CA-008 Part B 平行任務）已由 CA-009～CA-017 完成；改列目前的下一步。
 
