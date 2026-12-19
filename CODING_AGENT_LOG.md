@@ -115,7 +115,8 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
-| CA-051 | 2026-12-19 | Claude Code（主 agent，Opus 5.5） | v2 SPEC parser 與連結 COA benchmark | Completed with limitations | 本次 commit |
+| CA-052 | 2026-12-19 | Claude Code（主 agent，Opus 5.5） | 擬真 SPEC 語料研究（格式多樣性與關鍵指標） | Completed（研究） | 本次 commit |
+| CA-051 | 2026-12-19 | Claude Code（主 agent，Opus 5.5） | v2 SPEC parser 與連結 COA benchmark | Completed with limitations | `f68233e` |
 | CA-050 | 2026-12-19 | Claude Code（主 agent，Opus 5.5） | P9-WP1 replay 2.0.0：多面板一致性預先計算 | Completed with limitations | `9860994` |
 | CA-049 | 2026-12-19 | Codex（主 agent） | Claude Code 交接與當前進度文件同步 | Completed（文件交接） | `2b12ac3` |
 | CA-048 | 2026-12-19 | Codex（主 agent） | 五類材料英文企業深度合成 SPEC v2 | Completed with limitations | `7bbd9de` |
@@ -199,6 +200,16 @@
 
 ## C2. 執行紀錄（新紀錄加在最上方）
 
+### CA-052 — 擬真 SPEC 語料研究（格式多樣性與關鍵指標）
+
+- 日期：2026-12-19；執行者：Claude Code（主 agent，Opus 5.5）；依據：Owner 指示「先作完整的研究再決定下一步」，認為現有合成資料過於制式；僅研究，未修改程式；使用 web-fetch 子代理作為抓取工具（唯讀，未改檔），未委派開發工作
+- 完成：`docs/research/REALISTIC_SPEC_CORPUS_RESEARCH.md`。分析 12 份公開文件（供應商 datasheet、型錄、品質規格書、買方採購規格與品質計畫、VDE 框架規格、MIL 規格與修訂、台灣模組技術規範、公用事業材料規範、EPRI 規格指引），歸納七個難度軸（文件類型與權威、長度與位置、版面、文字層品質、需求表達、間接引用與變更、文件本身缺陷），並提出五類材料的 CTQ 候選、v3 語料計畫（CTQ 登錄、世界模型、≥9 種文件類型、可開關干擾庫、分級規模、CTQ 層級評分、真實文件對照）與分期閘門
+- 證據與限制：外部文件皆 PUBLIC_PROXY，僅作結構參考；PDF 只下載到暫存區分析，未提交；Owner 提供的 NY DPS 連結三種 URL 皆回傳伺服器例外頁，無法取得，未納入分析；標準全文（GB/T、T/CPIA、IEC、CNS）付費未讀
+- 驗證：純研究，未執行程式測試（未修改程式碼）
+- 費用：未呼叫付費 API、未啟用雲端資源，費用零；待 Owner 決策：研究文件 §7 五題（CTQ 登錄框架、Phase B 規模、降質庫與 OCR 引擎、本機保存公開文件、提供 NY DPS PDF）；Commit：本次 `dev/foundation` commit；最終狀態：Completed（研究）
+
+---
+
 ### CA-051 — v2 SPEC parser 與連結 COA benchmark
 
 - 日期：2026-12-19；執行者：Claude Code（主 agent，Opus 5.5）；依據：`PROJECT_SCOPE.md` §5、`docs/development/24_ENTERPRISE_SYNTHETIC_SPECS_P3.md` §6、`HANDOFF.md` 候選任務卡；Owner 本次指示「實作v2 SPEC parser／COA benchmark」並對四項授權問題回覆「1.a 2.a 3.a 4.a」；未委派 subagent
@@ -209,7 +220,7 @@
 - 修改檔案：`packages/domain-contracts/src/domain_contracts/spec.py`、`base.py`、`schemas/*.schema.json`（26）、`modules/spec_compliance/src/spec_compliance/units.py`、`cli.py`、`README.md`、`packages/synthetic-data/src/synthetic_data/cli.py`、`README.md`、`apps/backend/src/msa_backend/replay.py`、`replay_artifact.json`、`docs/validation/REPLAY_V2_COHERENCE_P9.md`、`docs/data/ENTERPRISE_SYNTHETIC_SPEC_V2.md`、`docs/development/README.md`、`docs/planning/DEVELOPMENT_PLAN.md`、`CODING_AGENT_LOG.md`、`HANDOFF.md`；本機 `tmp/LEARNING_NOTES.md`；未修改權威根登錄
 - 驗證：`packages/domain-contracts` 110 passed；`packages/synthetic-data` 120 passed（新 5）；`modules/spec_compliance` 339 passed／2 skipped（optional local DB；新 27，含 v1 `tests/test_benchmark.py` 全過）；`apps/backend` 119 passed／14 skipped，`python -m msa_backend.replay_build verify` 通過、以重新生成來源重建之 artifact 位元組相同；ruff／format／mypy strict 各元件通過；`msa-spec benchmark-v2` false PASS 總數 0；`scripts/check_all.sh`（11 元件）952 passed／18 optional DB skipped／0 failed，exit 0
 - 證據與限制：資料型別 SYNTHETIC、`DRAFT_SYNTHETIC_NOT_APPROVED`；SPEC 解析 PDF 與 XLSX 皆 85/85 需求完全一致、metadata 49/49；三模式列與判定準確率 1.0、false PASS 0（含 9 份缺關鍵證據 COA）。直譯器規則依此 fixture 開發，100% 為回歸檢查而非泛化；oracle 與 evaluator 採同一優先順序（決策 2A），獨立部分為共享規則引擎與檔案讀取；僅單一版面數位檔，無掃描檔或供應商用語；數值需求僅於 benchmark 內以 ADR-021 demo profile 核准，未持久化、無買方權限；未稱 expert-reviewed。詳 `docs/validation/SPEC_V2_COA_BENCHMARK_SYNTHETIC.md`
-- 費用：未呼叫付費 API、未啟用雲端資源、未下載模型或外部資料，費用零；待 Owner 決策：v2 共享契約升級、後端正式核准／持久化、replay `document_check` 整合是否列為下一步；Commit：本次 `dev/foundation` commit；最終狀態：Completed with limitations
+- 費用：未呼叫付費 API、未啟用雲端資源、未下載模型或外部資料，費用零；待 Owner 決策：v2 共享契約升級、後端正式核准／持久化、replay `document_check` 整合是否列為下一步；Commit：`f68233e`；最終狀態：Completed with limitations
 
 ---
 
@@ -980,6 +991,8 @@
 ---
 
 ## D. 下一個預定任務：待 Owner 選擇（v2 後續整合或其他候選）
+
+> CA-052 完成擬真 SPEC 語料研究；建議下一步為 SPEC 語料 v3（CTQ 登錄＋世界模型＋多文件類型＋干擾庫），須 Owner 回覆 `docs/research/REALISTIC_SPEC_CORPUS_RESEARCH.md` §7 後才實作。
 
 > CA-051 已完成 v2 SPEC parser 與連結 COA benchmark（SYNTHETIC，三模式 false PASS 0）。後續候選：v2 結構升為共享契約、經後端權限服務正式核准／持久化 v2 需求、replay `document_check` 連結 COA；皆需 Owner 範圍審查。C11 等閘門不變。
 

@@ -7,7 +7,7 @@ Read after `AGENTS.md`. This file holds only current state, active gates and nex
 | Branch / last verified code | `dev/foundation`; CA-051 v2 SPEC/COA benchmark commit (check `git log`; parent `9860994`). |
 | Last full regression | `scripts/check_all.sh`: **952 passed, 18 optional local-DB skips, 0 failed** across 11 components (CA-051). |
 | Synthetic SPEC | Seven English v2 draft profiles, 82 controls / 85 structured requirements, 168 linked lot COAs and a three-mode benchmark (CA-051); v1 SPEC/COA is historical benchmark only. All limits are assumptions. See stages 04, 24 and 25. Domain contracts are 0.5.0. |
-| Current work | No implementation in flight. CA-051 completed the v2 SPEC parser and linked COA benchmark (SYNTHETIC; limits in stage 25 §6). |
+| Current work | No implementation in flight. CA-052 research awaits Owner answers (research doc §7). CA-051 completed the v2 SPEC parser and linked COA benchmark (SYNTHETIC; limits in stage 25 §6). |
 | Authorized offline work | CA-040–043 completed the four 2026-12-18 units; stage details: `docs/development/18_LANGGRAPH_WORKFLOWS_P8.md`, `20_DEMO_ACCESS_P9.md`, `21_REPLAY_DEMO_P9.md`, `22_INTERNAL_MCP_P8.md`. |
 | Working tree | Clean after the CA-051 commit; recheck after checkout. Preserve any new work. |
 
@@ -44,6 +44,7 @@ Rebuild and pitfalls: `docs/development/21_REPLAY_DEMO_P9.md` §§4, 7; evidence
 
 ### Next candidates (need Owner scope review)
 
+- **SPEC corpus v3** (CA-052 research, recommended): realistic multi-genre corpus with a CTQ register, world model, nuisance library and CTQ-level scoring. Plan, phases and gates: `docs/research/REALISTIC_SPEC_CORPUS_RESEARCH.md` §§6–7. Do not implement before the Owner answers §7. Phase C (OCR/degradation dependencies) and E (local public documents) carry their own approvals.
 - **v2 follow-ups** (source: stage 25 §6): promote the v2 structure to a shared contract after review; formal approval and persistence of v2 requirements through the backend authority service (P8-WP2); a linked COA feeding replay `document_check` (stage 21 §6). Each needs its own scope, and a new schema/role/database gate where applicable. Limits stay `SYNTHETIC` / `DRAFT_SYNTHETIC_NOT_APPROVED`; never call the set expert-reviewed.
 - Other candidates: `docs/development/23_READY_WORK_AUDIT.md`.
 
