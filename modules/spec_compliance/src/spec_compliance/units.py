@@ -34,6 +34,9 @@ class Dimension(StrEnum):
     POWER = "POWER"
     TEMPERATURE = "TEMPERATURE"
     TIME = "TIME"
+    LINEAR_FORCE = "LINEAR_FORCE"
+    ANGLE = "ANGLE"
+    AREA = "AREA"
     DIMENSIONLESS = "DIMENSIONLESS"
 
 
@@ -82,6 +85,9 @@ UNITS: dict[U, UnitDef] = {
     U.HOUR: UnitDef(Dimension.TIME, _d("3600")),
     U.MINUTE: UnitDef(Dimension.TIME, _d("60")),
     U.SECOND: UnitDef(Dimension.TIME, _d("1")),
+    U.NEWTON_PER_CM: UnitDef(Dimension.LINEAR_FORCE, _d("100")),  # base N/m
+    U.DEGREE: UnitDef(Dimension.ANGLE, _d("1")),
+    U.SQUARE_MILLIMETER: UnitDef(Dimension.AREA, _d("0.000001")),  # base m2
     U.DIMENSIONLESS: UnitDef(Dimension.DIMENSIONLESS, _d("1")),
 }
 
@@ -161,6 +167,13 @@ _ALIASES: dict[str, U] = {
     "sec": U.SECOND,
     "second": U.SECOND,
     "seconds": U.SECOND,
+    "n/cm": U.NEWTON_PER_CM,
+    "deg": U.DEGREE,
+    "degree": U.DEGREE,
+    "degrees": U.DEGREE,
+    "mm2": U.SQUARE_MILLIMETER,
+    "mm^2": U.SQUARE_MILLIMETER,
+    "sqmm": U.SQUARE_MILLIMETER,
     "1": U.DIMENSIONLESS,
     "-": U.DIMENSIONLESS,
 }

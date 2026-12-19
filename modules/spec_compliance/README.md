@@ -142,6 +142,17 @@ See `docs/validation/RETRIEVAL_TUNING_SYNTHETIC.md` for the split, test metrics 
 - They use stub embeddings and no model.
 - The two database tests run only when `MSA_INDEXER_DATABASE_URL` is set, and roll back every write.
 
+## SPEC v2 and linked COA benchmark (`v2/`, CA-051)
+
+Module-local, versioned shapes for the v2 control plans (Owner decision 1A; not a shared contract). Components: `readers.py` reads SPEC/COA digital PDF and XLSX; `interpret.py` turns requirement text into NUMERIC / CATEGORICAL / ATTESTATION / HOLD / INFORMATIONAL requirements; `evaluate.py` applies the document gate and the attestation rule (decision 2A), sending numeric rows through `rules.check_requirement`. HOLD and INFORMATIONAL rows are never PASS; a missing method, drawing revision or evidence gives NEEDS_REVIEW. QA keeps final authority.
+
+```bash
+uv run --no-sync msa-spec benchmark-v2 --dataset ../../data/synthetic/spec-v2-coa-2.0.0 \
+  --report /tmp/v2.md --json /tmp/v2.json   # exit 1 on any false PASS or read error
+```
+
+SYNTHETIC results and limits: `docs/validation/SPEC_V2_COA_BENCHMARK_SYNTHETIC.md`.
+
 ## A8 gates covered here (SYNTHETIC test cases)
 
 | Gate | Result |

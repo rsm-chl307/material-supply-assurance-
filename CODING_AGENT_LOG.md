@@ -81,7 +81,7 @@
 - [ ] 評估 ML 是否有足夠資料支持（評估框架已就緒（CA-006）；需真實／Proxy 資料才有意義）
 
 ### Stage 3B — Material Spec Compliance
-- [x] 建立材料與文件測試集（CA-009：歷史 v1 合成 SPEC／COA benchmark 與正確答案；CA-048：七組英文 v2 SPEC 草案，parser／COA benchmark 尚未整合）
+- [x] 建立材料與文件測試集（CA-009：歷史 v1 合成 SPEC／COA benchmark 與正確答案；CA-048：七組英文 v2 SPEC 草案；CA-051：v2 SPEC parser 與連結 COA benchmark，僅 SYNTHETIC）
 - [x] 實作 PDF／Excel Parsing（CA-010）
 - [x] 評估 chunking 與 Hybrid Retrieval（CA-017，僅 SYNTHETIC；V9 付費模型比較仍屬授權閘門）
 - [x] 實作規格欄位擷取與單位正規化（CA-008A 單位正規化；CA-010 從文件擷取欄位）
@@ -115,7 +115,8 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
-| CA-050 | 2026-12-19 | Claude Code（主 agent，Opus 5.5） | P9-WP1 replay 2.0.0：多面板一致性預先計算 | Completed with limitations | 本次 commit |
+| CA-051 | 2026-12-19 | Claude Code（主 agent，Opus 5.5） | v2 SPEC parser 與連結 COA benchmark | Completed with limitations | 本次 commit |
+| CA-050 | 2026-12-19 | Claude Code（主 agent，Opus 5.5） | P9-WP1 replay 2.0.0：多面板一致性預先計算 | Completed with limitations | `9860994` |
 | CA-049 | 2026-12-19 | Codex（主 agent） | Claude Code 交接與當前進度文件同步 | Completed（文件交接） | `2b12ac3` |
 | CA-048 | 2026-12-19 | Codex（主 agent） | 五類材料英文企業深度合成 SPEC v2 | Completed with limitations | `7bbd9de` |
 | CA-047 | 2026-12-19 | Codex（主 agent） | CA-029 截止後原始檔與取樣節奏稽核 | Completed with limitations | `4887569` |
@@ -197,6 +198,20 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-051 — v2 SPEC parser 與連結 COA benchmark
+
+- 日期：2026-12-19；執行者：Claude Code（主 agent，Opus 5.5）；依據：`PROJECT_SCOPE.md` §5、`docs/development/24_ENTERPRISE_SYNTHETIC_SPECS_P3.md` §6、`HANDOFF.md` 候選任務卡；Owner 本次指示「實作v2 SPEC parser／COA benchmark」並對四項授權問題回覆「1.a 2.a 3.a 4.a」；未委派 subagent
+- Owner 決策：1A v2 control-plan 結構為 `spec_compliance` 模組內版本化資料形狀，benchmark 評估後才考慮升為共享契約；共享契約僅加法變更 `MeasureUnit`（`N/cm`、`deg`、`mm2`），domain contracts 0.4.0→0.5.0。2A 非數值列須方法 ID／版次相符、圖面版次相符（需圖面時）、profile 適用、證據引用存在且 COA 明示 CONFORMS 才 PASS；任一缺口 UNKNOWN／NEEDS_REVIEW；需未提供受控文件之列（visual atlas、model table、master sample）一律 NEEDS_REVIEW；INFORMATIONAL 永不 PASS；QA 保有最終權限。3A 每 profile 24 份 COA（共 168，半數乾淨），混合 v1 與 v2 型缺陷。4A SPEC／COA 皆由 PDF＋XLSX 端到端解析，truth-SPEC 與 parsed-SPEC 模式分開量測，v1 benchmark 保持可重現
+- 執行前 Git 狀態：`dev/foundation`，HEAD `9860994`，與 origin 同步，工作樹乾淨
+- 完成：authored 結構真值 `enterprise_spec_v2_structure.json`（82 控制列→85 結構化需求：NUMERIC 50、ATTESTATION 17、INFORMATIONAL 14、HOLD 3、CATEGORICAL 1）；`msa-synthetic coa-v2` 產生 specs、168 份 COA（PDF／XLSX 交錯）、`truth/`、含全部 SHA-256 的 manifest；`spec_compliance/v2`：SPEC／COA 讀取器（PDF 表格與 XLSX）、需求文字直譯器、文件閘門＋逐列評估（數值列走既有 `rules.check_requirement`）、三模式 benchmark 與 `msa-spec benchmark-v2`；因共享 schema 版本變更，replay artifact 重建並重新 pin（逐欄比對僅 38 個 `schema_version` 與來源雜湊改變，數值不變）；本機重建 `data/synthetic/replay_source_20261218/`、`replay_decision_20260301T1741/`（舊 0.4.0 版移至暫存區）並新增 `data/synthetic/spec-v2-coa-2.0.0/`（皆 git-ignored）
+- 新增檔案：`packages/synthetic-data/src/synthetic_data/enterprise_spec_v2_structure.json`、`enterprise_coa_v2.py`、`packages/synthetic-data/tests/test_enterprise_coa_v2.py`、`modules/spec_compliance/src/spec_compliance/v2/`（`__init__.py`、`model.py`、`readers.py`、`interpret.py`、`evaluate.py`、`benchmark.py`）、`modules/spec_compliance/tests/test_v2.py`、`docs/development/25_SPEC_V2_COA_BENCHMARK_P3.md`、`docs/validation/SPEC_V2_COA_BENCHMARK_SYNTHETIC.md`
+- 修改檔案：`packages/domain-contracts/src/domain_contracts/spec.py`、`base.py`、`schemas/*.schema.json`（26）、`modules/spec_compliance/src/spec_compliance/units.py`、`cli.py`、`README.md`、`packages/synthetic-data/src/synthetic_data/cli.py`、`README.md`、`apps/backend/src/msa_backend/replay.py`、`replay_artifact.json`、`docs/validation/REPLAY_V2_COHERENCE_P9.md`、`docs/data/ENTERPRISE_SYNTHETIC_SPEC_V2.md`、`docs/development/README.md`、`docs/planning/DEVELOPMENT_PLAN.md`、`CODING_AGENT_LOG.md`、`HANDOFF.md`；本機 `tmp/LEARNING_NOTES.md`；未修改權威根登錄
+- 驗證：`packages/domain-contracts` 110 passed；`packages/synthetic-data` 120 passed（新 5）；`modules/spec_compliance` 339 passed／2 skipped（optional local DB；新 27，含 v1 `tests/test_benchmark.py` 全過）；`apps/backend` 119 passed／14 skipped，`python -m msa_backend.replay_build verify` 通過、以重新生成來源重建之 artifact 位元組相同；ruff／format／mypy strict 各元件通過；`msa-spec benchmark-v2` false PASS 總數 0；`scripts/check_all.sh`（11 元件）952 passed／18 optional DB skipped／0 failed，exit 0
+- 證據與限制：資料型別 SYNTHETIC、`DRAFT_SYNTHETIC_NOT_APPROVED`；SPEC 解析 PDF 與 XLSX 皆 85/85 需求完全一致、metadata 49/49；三模式列與判定準確率 1.0、false PASS 0（含 9 份缺關鍵證據 COA）。直譯器規則依此 fixture 開發，100% 為回歸檢查而非泛化；oracle 與 evaluator 採同一優先順序（決策 2A），獨立部分為共享規則引擎與檔案讀取；僅單一版面數位檔，無掃描檔或供應商用語；數值需求僅於 benchmark 內以 ADR-021 demo profile 核准，未持久化、無買方權限；未稱 expert-reviewed。詳 `docs/validation/SPEC_V2_COA_BENCHMARK_SYNTHETIC.md`
+- 費用：未呼叫付費 API、未啟用雲端資源、未下載模型或外部資料，費用零；待 Owner 決策：v2 共享契約升級、後端正式核准／持久化、replay `document_check` 整合是否列為下一步；Commit：本次 `dev/foundation` commit；最終狀態：Completed with limitations
+
+---
 
 ### CA-050 — P9-WP1 replay 2.0.0：多面板一致性預先計算
 
@@ -964,7 +979,9 @@
 
 ---
 
-## D. 下一個預定任務：v2 SPEC parser／COA 契約與驗收範圍審查（待 Owner 確認範圍）
+## D. 下一個預定任務：待 Owner 選擇（v2 後續整合或其他候選）
+
+> CA-051 已完成 v2 SPEC parser 與連結 COA benchmark（SYNTHETIC，三模式 false PASS 0）。後續候選：v2 結構升為共享契約、經後端權限服務正式核准／持久化 v2 需求、replay `document_check` 連結 COA；皆需 Owner 範圍審查。C11 等閘門不變。
 
 > CA-050 已完成 P9-WP1 replay 2.0.0（每幀 ETA、決策點缺料／建議、收料品質面板，SYNTHETIC）。下一個候選為 v2 SPEC parser／COA benchmark：須先提出契約與驗收範圍供 Owner 審查，再實作；其他候選與閘門見 `HANDOFF.md` §5、`docs/development/23_READY_WORK_AUDIT.md`。
 
@@ -984,6 +1001,7 @@
 7. 2026-12-17 核准精簡 `HANDOFF.md` 與 AI 必讀範圍；CA-037 已執行，權威登錄與歷史紀錄未刪除。
 8. 2026-12-17 要求先實作 P8-WP3；CA-038 已完成離線風險／行動 Graph 切片，CA-043 已完成本機 PostgreSQL durable saver；production 身分／thread 所有權與保留策略未完成。
 9. 2026-12-18 授權 P9-WP1、P9-WP2、P8-WP4 與 P8-WP3 的離線／設計工作，CA-040～043 已完成對應切片；P9-WP1 更完整的合成 replay 可依同一授權延伸，正式身分、公開 MCP、付費 API 與部署仍未授權。
+10. 2026-12-19 核准 v2 SPEC parser／COA benchmark 範圍 1A／2A／3A／4A（模組內結構、證明列規則、168 份 COA、PDF＋XLSX 端到端三模式）；CA-051 已完成。
 
 ### 下一步（HANDOFF.md §5 任務卡）
 - **Stage 3A：** CA-047 已完成高雄限量觀察的原始檔與取樣節奏稽核：18/24 次全成功，但有延遲與末輪漏取；詳 `docs/validation/TWPORT_BOUNDED_OBSERVATION_CA029.md`。P5-WP4 正式資料表與預設關閉的 HTTP 入口已完成，production 身分／索引整合待 P9。

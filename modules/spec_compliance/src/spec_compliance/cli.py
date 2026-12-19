@@ -43,6 +43,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     b.add_argument("--dataset", required=True, help="directory written by msa-synthetic documents")
     b.add_argument("--report", required=True, help="Markdown report path")
     b.add_argument("--json", default=None, help="optional JSON metrics path")
+    b2 = sub.add_parser(
+        "benchmark-v2", help="SYNTHETIC SPEC v2 + linked COA benchmark (msa-synthetic coa-v2)"
+    )
+    b2.add_argument("--dataset", required=True, help="directory written by msa-synthetic coa-v2")
+    b2.add_argument("--report", required=True, help="Markdown report path")
+    b2.add_argument("--json", default=None, help="optional JSON metrics path")
     r = sub.add_parser(
         "retrieval-eval", help="SYNTHETIC retrieval baseline: BM25 / dense / hybrid (P3-WP3)"
     )
@@ -63,6 +69,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     t.add_argument("--model-dir", default="../../data/models/bge-m3")
     t.add_argument("--db", action="store_true", help="read existing synthetic BGE-M3 vectors")
     args = parser.parse_args(argv)
+    if args.command == "benchmark-v2":
+        return _benchmark_v2(args, argv)
     if args.command == "benchmark":
         return _benchmark(args, argv)
     if args.command == "retrieval-eval":
@@ -128,6 +136,33 @@ def _benchmark(args: argparse.Namespace, argv: Sequence[str] | None) -> int:
     )
     print(f"wrote {args.report}; false PASS total: {false_pass}")
     return 0 if false_pass == 0 else 1
+
+
+def _benchmark_v2(args: argparse.Namespace, argv: Sequence[str] | None) -> int:
+    import shlex
+
+    from spec_compliance.v2.benchmark import (
+        V2BenchmarkInputError,
+        false_pass_total,
+        run_v2_benchmark,
+        to_json,
+        to_markdown,
+    )
+
+    try:
+        res = run_v2_benchmark(Path(args.dataset))
+    except V2BenchmarkInputError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 3
+    raw = list(argv) if argv is not None else sys.argv[1:]
+    command = "msa-spec " + " ".join(shlex.quote(a) for a in raw)
+    Path(args.report).write_text(to_markdown(res, command), "utf-8")
+    metrics = to_json(res)
+    if args.json:
+        Path(args.json).write_text(json.dumps(metrics, indent=1, sort_keys=True) + "\n", "utf-8")
+    false_pass = false_pass_total(metrics)
+    print(f"wrote {args.report}; false PASS total: {false_pass}")
+    return 0 if false_pass == 0 and not metrics["read_errors"] else 1
 
 
 def _retrieval_eval(args: argparse.Namespace, argv: Sequence[str] | None) -> int:

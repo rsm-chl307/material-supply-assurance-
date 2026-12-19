@@ -43,6 +43,9 @@ class MeasureUnit(StrEnum):
     GIGAPASCAL = "GPa"
     NEWTON = "N"
     KILONEWTON = "kN"
+    NEWTON_PER_CM = "N/cm"  # 0.5.0: peel / adhesion force per width
+    DEGREE = "deg"  # 0.5.0: plane angle
+    SQUARE_MILLIMETER = "mm2"  # 0.5.0: conductor cross-section
     GRAM_PER_CM3 = "g/cm3"
     KILOGRAM_PER_M3 = "kg/m3"
     KILOGRAM_PER_M2 = "kg/m2"

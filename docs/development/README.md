@@ -64,6 +64,7 @@ Use this section as the entry point for current progress. These identifiers desc
 | 22 | [Internal MCP tool contracts](22_INTERNAL_MCP_P8.md) | P8-WP4 | In-process tool contracts done; actual SDK transport and trusted loaders open |
 | 23 | [Offline work readiness and record audit](23_READY_WORK_AUDIT.md) | Cross-stage documentation audit | Done; ranked offline candidates and exact gates |
 | 24 | [Enterprise-depth synthetic specifications](24_ENTERPRISE_SYNTHETIC_SPECS_P3.md) | P3/P4 synthetic document fixture; Owner 2026-12-19 request | Done with limitations; 7 English draft profiles, 82 controls, PDF/XLSX/JSON; v1 benchmark historical |
+| 25 | [SPEC v2 parser and linked COA benchmark](25_SPEC_V2_COA_BENCHMARK_P3.md) | P3/P4; Owner decisions 1A–4A (2026-12-19) | Done with limitations; SYNTHETIC 168 COAs, 3 modes, 0 false PASS; contracts 0.5.0 |
 
 ## Current state at a glance
 

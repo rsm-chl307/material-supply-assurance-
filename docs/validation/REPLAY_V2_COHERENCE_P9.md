@@ -6,15 +6,20 @@
 
 | Item | Value |
 |---|---|
-| Artifact | `apps/backend/src/msa_backend/replay_artifact.json`, version 2.0.0, SHA-256 `e3126f4e60336234fcbc568bfee447c71c16c642cdeae8003917abd2b3b281eb` (pinned in `replay.py`) |
-| Generator | `msa-synthetic-data` 0.2.0, preset `small`, seed 20261218, domain contracts 0.4.0 |
-| Timeline source | `as_of` 2026-04-27T08:00Z; config SHA-256 `9d8fe06d…f88741`; manifest SHA-256 `93fda814…2be9f54` |
-| Decision source | `as_of` 2026-03-01T17:41Z (`apps/backend/replay/decision_source.toml`); config SHA-256 `b41d3a85…0549291`; manifest SHA-256 `362e3fc1…7829592` |
+| Artifact | `apps/backend/src/msa_backend/replay_artifact.json`, version 2.0.0, SHA-256 `010abd01de9aa1a6cbacec276e388a27007f762da4f572c3440bd3e84fd23a86` (pinned in `replay.py`; CA-051 rebuild for domain contracts 0.5.0, see §1a) |
+| Generator | `msa-synthetic-data` 0.2.0, preset `small`, seed 20261218, domain contracts 0.5.0 (0.4.0 at CA-050) |
+| Timeline source | `as_of` 2026-04-27T08:00Z; config SHA-256 `9d8fe06d…f88741`; manifest SHA-256 `d40fb6a1…ea240509` (CA-050: `93fda814…2be9f54`) |
+| Decision source | `as_of` 2026-03-01T17:41Z (`apps/backend/replay/decision_source.toml`); config SHA-256 `b41d3a85…0549291`; manifest SHA-256 `435fbc11…6e2fe7c2` (CA-050: `362e3fc1…7829592`) |
 | Same world | configs equal except `as_of`; all six `truth/` file hashes identical (recorded in `sources.same_world_truth_sha256`) |
 | ETA | `eta-stage-mc-empirical-0.1.0`, config `4a70c1389cda`, seed 20261215, 2000 simulations; one snapshot per frame time |
 | Shortage | `shortage-mc-0.1.0`, config `58d579a96f87`, seed 20261215, 2000 simulations, 56-day horizon |
 | Recommendation | `msa-action-recommendation` 0.1.0, rule config `315652f9d9fe` (module defaults) |
 | Entity | `S-PO-P01-AF-0007-1-L1` / PO line `PO-P01-AF-0007-L1` / receipt line `GR-S-PO-P01-AF-0007-1-1-L1`; P01 × MAT-AF-001; SUP-AF-002; OCEAN |
+
+
+### 1a. CA-051 rebuild (2026-12-19)
+
+The additive domain-contracts 0.5.0 change (three new `MeasureUnit` members) changes the `schema_version` field every regenerated record carries, so source file hashes and the artifact bytes change. The rebuilt artifact was compared field by field with the CA-050 artifact: the only differences are 38 `schema_version` strings (`0.4.0` → `0.5.0`) and the hashes under `sources`. Every ETA quantile, shortage figure, recommendation and quality-gate value is unchanged, so the results below still apply.
 
 ## 2. Frames (UTC; ETA columns are P50 / P80 / P90 forecast at the frame time)
 

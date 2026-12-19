@@ -86,7 +86,13 @@ The forward-looking English synthetic SPEC fixture is `specs-v2`: seven controll
 uv run msa-synthetic specs-v2 --seed 1 --out ../../data/synthetic/specs-v2-2.0.0
 ```
 
-The values, methods and sample frequencies are invented assumptions; these documents do not approve any buyer limit. The current compliance parser/benchmark has not yet been extended to consume v2.
+The values, methods and sample frequencies are invented assumptions; these documents do not approve any buyer limit.
+
+`coa-v2` builds the linked benchmark set: the same SPEC drafts, 168 lot COAs with known injected defects, the structured SPEC truth and expected outcomes (consumed by `msa-spec benchmark-v2`):
+
+```bash
+uv run msa-synthetic coa-v2 --seed 1 --out ../../data/synthetic/spec-v2-coa-2.0.0
+```
 
 ## Historical synthetic SPEC / COA benchmark (`documents` subcommand)
 

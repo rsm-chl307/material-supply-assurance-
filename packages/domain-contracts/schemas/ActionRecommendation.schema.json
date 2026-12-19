@@ -1,5 +1,5 @@
 {
-  "$comment": "domain-contracts schema_version 0.4.0; generated",
+  "$comment": "domain-contracts schema_version 0.5.0; generated",
   "$defs": {
     "ActionType": {
       "enum": [
@@ -396,7 +396,7 @@
       "title": "Rule Version"
     },
     "schema_version": {
-      "default": "0.4.0",
+      "default": "0.5.0",
       "title": "Schema Version",
       "type": "string"
     },

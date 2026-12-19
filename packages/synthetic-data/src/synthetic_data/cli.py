@@ -28,6 +28,7 @@ from synthetic_data.documents import (
     build_document_set,
     write_documents,
 )
+from synthetic_data.enterprise_coa_v2 import build_coa_benchmark
 from synthetic_data.enterprise_specs import build_enterprise_specs
 from synthetic_data.world import build_world
 from synthetic_data.writer import DatasetInvalidError, write_dataset
@@ -93,7 +94,23 @@ def main(argv: list[str] | None = None) -> int:
     v2 = sub.add_parser("specs-v2", help="generate controlled English synthetic SPEC drafts")
     v2.add_argument("--seed", type=int, default=1)
     v2.add_argument("--out", type=Path, required=True)
+    coa2 = sub.add_parser("coa-v2", help="generate the SPEC v2 + linked lot COA benchmark set")
+    coa2.add_argument("--seed", type=int, default=1)
+    coa2.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
+
+    if args.command == "coa-v2":
+        try:
+            coa_manifest = build_coa_benchmark(args.out, seed=args.seed)
+        except (ValueError, FileExistsError) as exc:
+            print(f"refused: {exc}", file=sys.stderr)
+            return 2
+        print(
+            f"wrote {coa_manifest['coas']} synthetic COAs against "
+            f"{coa_manifest['structured_requirements']} structured requirements to {args.out}; "
+            f"expected verdicts {coa_manifest['expected_verdicts']}"
+        )
+        return 0
 
     if args.command == "specs-v2":
         try:
