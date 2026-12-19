@@ -111,6 +111,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-046 | 2026-12-19 | Codex（主 agent） | 五類材料企業級 SPEC 公開來源深度研究 | Completed（研究；未實作） | 本次 commit |
 | CA-045 | 2026-12-18 | Codex（主 agent） | 五類材料英文合成 SPEC 覆蓋盤點 | Completed（文件稽核） | 本次 commit |
 | CA-044 | 2026-12-18 | Codex（主 agent） | 離線可先行工作盤點與現況紀錄修正 | Completed（文件稽核） | 本次 commit |
 | CA-043 | 2026-12-18 | Codex（主 agent） | P8-WP3 PostgreSQL checkpoint 後續 | Completed（本機持久化；production 綁定待後續） | 本次 commit |
@@ -188,6 +189,19 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-046 — 五類材料企業級 SPEC 公開來源深度研究
+
+- 日期：2026-12-19；執行者：Codex（主 agent）；依據：Owner 要求先研究五類原物料更完整的 SPEC，參考政府或實際供應商文件；`PROJECT_SCOPE.md` §2.2–2.3、§5，`DECISION_LOG.md` B2，`OPEN_QUESTIONS.md` B2；未委派 subagent
+- 執行前 Git 狀態：`dev/foundation`，HEAD `f029495`，工作樹乾淨
+- 完成：對照現有 29 個 canonical parameter 與五類材料的供應商原始來源、印度 BHEL 公開採購 SPEC／品質計畫、台灣經濟部模組登錄／工廠查驗規定，以及 IEC／ISO 公開摘要；建立 `docs/research/FIVE_MATERIAL_SPEC_DEPTH_REVIEW.md` 的來源矩陣、欄位缺口、英文 SPEC v2 文件組合及後續驗收；發現 Jolywood／Betterial 官方 EPE 資料，更新 B2 舊「找不到 EPE」證據，但未變更暫定類別或 Owner 決議
+- 新增檔案：`docs/research/FIVE_MATERIAL_SPEC_DEPTH_REVIEW.md`
+- 修改檔案：`OPEN_QUESTIONS.md`、`docs/development/04_SPEC_COMPLIANCE_P3_P4.md`、`docs/development/README.md`、`docs/planning/DEVELOPMENT_PLAN.md`、`CODING_AGENT_LOG.md`、`HANDOFF.md`；本機 `tmp/LEARNING_NOTES.md`
+- 驗證：公開官方／供應商頁面與文件唯讀查核（查閱日 2026-12-19）、本機來源路徑與 Markdown 連結檢查、`git diff --check`；`scripts/check_all.sh` **未執行**（純研究與文件，未修改程式或規格數值）；最近完整回歸仍為 CA-043：895 passed／18 skipped／0 failed
+- 限制：公開 TDS 是 PUBLIC_PROXY，不能自動轉成台灣企業採購限值；部分供應商資料缺 revision，Jolywood 電池 PDF 此次未能開啟；公開可讀不代表可再散布，BHEL 文件有權利聲明；沒有下載／提交來源 PDF 或付費標準全文；未由合格專家審核
+- 費用：未呼叫付費 API 或啟用雲端資源，費用零；待 Owner 決策：後續若要實作英文 SPEC v2／更動共用契約，再明確界定該單元；Commit：本次 `dev/foundation` 文件 commit；最終狀態：Completed（研究）
+
+---
 
 ### CA-045 — 五類材料英文合成 SPEC 覆蓋盤點
 
@@ -897,6 +911,8 @@
 ## D. 下一個預定任務：P9-WP1 離線 replay 延伸；CA-029 到期後驗證
 
 > CA-040～043 四項授權單元已完成其離線／設計切片。CA-044 盤點發現 P9-WP1 延伸可在 CA-029 觀察期間獨立執行，任務卡見 `HANDOFF.md` §5；CA-029 最終驗證仍須等到 2026-12-19T03:33:51Z 或提前停止。原流程變動原因記於 §A。
+
+> CA-046 僅完成五類材料 SPEC 來源深度研究與英文 v2 方案，尚未實作；後續若選擇 SPEC v2 開發，應先明確界定本工作單元、共用契約及驗收。既有 P9-WP1／CA-029 任務卡與閘門不變。
 
 ### Owner 已回覆
 1. 核准離線 T5、T6；兩者已完成（CA-021、CA-022）。

@@ -267,6 +267,7 @@ Each run records purpose, environment, versions, command, data, result, token us
 | 2026-12-18 | P8-WP4 internal MCP tools | DONE (offline contract slice) | In-process tools/list, tools/call-shaped read and controlled draft-write boundary tested (CA-042); no transport/public server. |
 | 2026-12-18 | P8-WP3 durable checkpoint follow-up | DONE (local) | Existing agent_state schema/role, hand-written SQL migration and PostgresSaver 3.3.0; cross-runner resume tested locally (CA-043). Production identity/retention open. |
 | 2026-12-18 | Cross-stage ready-work audit | DONE (documentation) | CA-044 corrected stale current-state records and ranked offline follow-ups; see `docs/development/23_READY_WORK_AUDIT.md`. No gate changed. |
+| 2026-12-19 | B2 five-material SPEC source-depth review | DONE (research only) | CA-046 reviewed public supplier/government document structures and proposed a controlled English SPEC v2 in `docs/research/FIVE_MATERIAL_SPEC_DEPTH_REVIEW.md`; no code, limit or authority change. |
 
 ## 7. Immediate next step
 

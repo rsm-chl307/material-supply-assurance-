@@ -78,6 +78,8 @@ Classify each material:
 
 Never call a public TDS an internal enterprise acceptance specification.
 
+The 2026-12-19 source-depth follow-up is in `docs/research/FIVE_MATERIAL_SPEC_DEPTH_REVIEW.md`. It found official EPE supplier specifications and a public government-buyer frame purchase-specification example. The 2026-12-15 "no public EPE TDS found" observation is superseded; B2 evidence remains PARTIALLY_VERIFIED because source revisions, reuse rights and real buyer applicability are unresolved. Material class changes require a separate evidence review; no class or Owner decision is changed here.
+
 ## 5. B3 — Six-stage ETA data feasibility
 
 For every stage below, research source candidates, available fields, timestamp labels, historical span/sample size, source licensing/cost, entity association, data freshness, limitations, and suitable baseline. Do not gather large datasets yet.
@@ -184,6 +186,7 @@ Update this register only when evidence changes a status. Do not mark a validati
 
 | Date | Item | Change | Evidence |
 |---|---|---|---|
+| 2026-12-19 | B2 five-material SPEC depth | Found substantially richer supplier/government document structures for all five families, including official EPE examples; earlier no-EPE finding superseded. Public technical sheets remain proxy evidence, not buyer limits. Reuse rights and applicability remain unresolved; prior provisional classes are unchanged pending review. | `docs/research/FIVE_MATERIAL_SPEC_DEPTH_REVIEW.md` |
 | 2026-12-18 | V10; §7 #4 | Corrected stale guard status: offline gateway caps/kill switch and process-local invite admission are implemented and tested; replay works while live LLM is disabled. Provider-side budget behavior, production identity, shared quota ledger and live binding remain OPEN. | `packages/llm-gateway/README.md`; `docs/development/20_DEMO_ACCESS_P9.md`; `docs/development/21_REPLAY_DEMO_P9.md` |
 | 2026-12-16 | V9 metric selection | Owner selected `document` Recall@5 and `family` Precision@5 (ADR-027). V9 remains OPEN; paid comparison and public-document evidence have not run. | Owner instruction; ADR-027 |
 | 2026-12-15 | V1–V10 | Evidence status recorded from official-documentation review; original Status unchanged (OPEN) | TFR §5–§6 |

@@ -26,7 +26,7 @@ Use this section as the entry point for current progress. These identifiers desc
 |---|---|---|---|
 | Foundation and synthetic data | Stages 0–2 | P0–P2; CA-001–005, CA-025 | Foundation, generator and logistics-event contract done |
 | Logistics and ETA | Stage 3A | P5; CA-006, CA-013, CA-016, CA-021, CA-025–029, CA-032, CA-035 | Synthetic ETA baseline, adapters, formal milestone intake and local collector storage verified; bounded KHH observation in progress (see live manifest) |
-| Spec compliance and retrieval | Stage 3B | P3–P4; CA-008A, CA-009, CA-010, CA-012, CA-017, CA-022 | Offline pipeline and synthetic benchmark done; T6 held-out tuning found no improvement, so the default stays; V9 paid model comparison gated |
+| Spec compliance and retrieval | Stage 3B | P3–P4; CA-008A, CA-009, CA-010, CA-012, CA-017, CA-022, CA-046 | Offline pipeline and synthetic benchmark done; five-material SPEC depth research proposes an English v2; V9 paid model comparison gated |
 | Event intelligence and shortage risk | Stage 4 | P6–P7; CA-007, CA-030, CA-036 | Synthetic shortage engine, offline event evidence scoring and synthetic candidate matching/evaluation done; source selection, live extraction and recalculation pending |
 | Action recommendation | Stage 5 | P8-WP1; CA-011 | Synthetic rule-based advice done; supplier alternatives assessment pending |
 | Platform integration and deployment | Stage 6 | P8–P9; CA-014–015, CA-034, CA-038, CA-040–043 | Backend authority boundary, offline risk/action graphs, local durable checkpoints, replay and internal tool contracts done; production identity, broader UI, notifications and deployment pending |
@@ -37,13 +37,13 @@ Use this section as the entry point for current progress. These identifiers desc
 
 ## Stage documents
 
-| # | Document | Plan phases | Status (2026-12-17) |
+| # | Document | Plan phases | Status (2026-12-19) |
 |---|---|---|---|
 | 00 | [Foundation: audit, research, monorepo, contracts, LLM guard, CI](00_FOUNDATION_P0_P1.md) | Stage 0/1, P0, P1 | Done |
 | 01 | [Synthetic data generator](01_SYNTHETIC_DATA_P2.md) | P2 | Done |
 | 02 | [ETA prediction: baselines, Monte Carlo, evaluation](02_ETA_PREDICTION_P5.md) | P5-WP5..7 | Done (synthetic). P5-WP1 done; provider integration and milestone import pending. |
 | 03 | [Shortage risk](03_SHORTAGE_RISK_P6.md) | P6 | Done (synthetic) |
-| 04 | [Spec compliance: contracts, rule engine, approval workflow](04_SPEC_COMPLIANCE_P3_P4.md) | P3-WP1/5, P4-WP1 (+ prep for P3-WP2) | Parts A, B1–B3 done; CA-045 confirmed English SYNTHETIC SPEC coverage across all five families; 0 false PASS in the synthetic benchmark |
+| 04 | [Spec compliance: contracts, rule engine, approval workflow](04_SPEC_COMPLIANCE_P3_P4.md) | P3-WP1/5, P4-WP1 (+ prep for P3-WP2) | Parts A, B1–B3 done; CA-046 source-depth review identifies English SPEC v2 design gaps; 0 false PASS in the synthetic benchmark |
 | 05 | [Action recommendation (rule-based, advisory)](05_ACTION_RECOMMENDATION_P8.md) | P8-WP1 | Done (synthetic) |
 | 06 | [Backend skeleton (FastAPI)](06_BACKEND_SKELETON_P9.md) | ADR-023, P9 prep | Skeleton + persistence foundation (roles, schemas, audit, retrieval tables) done |
 | 07 | [Public logistics data: MPB 99641 reader and profile](07_PUBLIC_LOGISTICS_DATA_P5.md) | P5-WP2 (part), ADR-024/025 | Done (REAL_OBSERVED, vessel level); T2b calibration done; later adapters in 11 |

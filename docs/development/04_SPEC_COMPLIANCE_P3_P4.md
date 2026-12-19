@@ -19,6 +19,8 @@ The generator already defines all five approved material families in `packages/s
 
 These limits are generator-defined **ASSUMPTION** values. No supplier document, customer purchasing standard or qualified domain review establishes their commercial suitability. The current documents support parser and rule-engine tests only; the synthetic benchmark below measures those tests, not real specification quality. The catalogue covers POE and EPE grades; EVA is retained as a comparison category, without a separate generated EVA grade. A future source-grounding pass should assess public technical data per B2, record each source and test method, then seek domain review before treating any limit as an acceptance criterion. The generated files remain git-ignored; regenerate them with the command in `packages/synthetic-data/README.md`.
 
+**CA-046 research update (2026-12-19):** [`FIVE_MATERIAL_SPEC_DEPTH_REVIEW.md`](../research/FIVE_MATERIAL_SPEC_DEPTH_REVIEW.md) compares current fields with supplier and public-buyer documents for all five families. It identifies missing drawing/BOM applicability, test conditions, sampling, lot evidence and change control, and corrects the earlier no-public-EPE-document finding. It proposes a controlled English SPEC v2 package. No generator/parser code or requirement limit changed; future buyer limits still need QA review.
+
 ## 2. What was built (Part A)
 
 - **Contracts** (`domain_contracts.spec`):
@@ -156,4 +158,4 @@ uv run msa-spec benchmark --dataset data/synthetic/docs_standard --report REPORT
 
 ## 8. Commits
 
-`32da608` (Part A), `2356dbf` (format brief + contract 0.4.0), `c580699` (four-eyes demo annotation), Part B1 parsing (see `CODING_AGENT_LOG.md` CA-010).
+`32da608` (Part A), `2356dbf` (format brief + contract 0.4.0), `c580699` (four-eyes demo annotation), Part B1 parsing (see `CODING_AGENT_LOG.md` CA-010). CA-046 is a research-only extension; its commit is recorded in `CODING_AGENT_LOG.md`.
