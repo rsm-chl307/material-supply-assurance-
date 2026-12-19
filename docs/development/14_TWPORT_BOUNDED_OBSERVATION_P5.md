@@ -2,7 +2,7 @@
 
 ## 1. Status and scope
 
-**IN PROGRESS**, started 2026-12-17T03:33:51Z. The Owner selected option C on 2026-12-17: observe only Kaohsiung TWPort type 5/6/7, at most 48 hours and 24 attempted requests. The deadline is 2026-12-19T03:33:51Z. This stage is not complete until the final manifest is reviewed and the validation report is written.
+**PASS WITH LIMITATIONS**, final offline audit 2026-12-19. The Owner selected option C on 2026-12-17: observe only Kaohsiung TWPort type 5/6/7, at most 48 hours and 24 attempted requests. The deadline was 2026-12-19T03:33:51Z. See the final evidence and cadence gaps in `docs/validation/TWPORT_BOUNDED_OBSERVATION_CA029.md`.
 
 ## 2. What was built
 
@@ -45,15 +45,15 @@ After the deadline or an early stop, inspect the manifest and source files, comp
 
 ## 6. Limitations and open items
 
-- The 48-hour period has not elapsed. Future requests depend on this local machine/process staying alive. A stopped process is not silently restarted; inspect `manifest.json` and report the exact result.
+- The 48-hour period has elapsed. The manifest contains 18 successful attempts in six rounds, no errors, and a null stop reason. The final scheduled round before the deadline was missed; the local log says `DONE`, but the cause of the missed round is unverified. No request or deadline extension was performed.
 - The second sample was late relative to its scheduled time. The 60-second sleep cap limits future wall-clock recheck delay but cannot reconstruct missed updates or guarantee that the host stays awake. Preserve actual request timestamps in the final report.
 - Only KHH is sampled. Cross-port identity, official timezone basis, source uptime over longer periods, shipment links and real-world ETA predictive value remain VERIFY.
 - The manifest and raw files are git-ignored; a future handover must access the same local workspace to verify them.
 
 ## 7. Handover notes
 
-Check `data/public/twport_pilot/manifest.json` first. The background process PID is in `pilot.pid`; its log is `pilot.log`. If the process is absent before the deadline, inspect `stopped_reason` and reserved attempts before any restart. The absolute cap remains 24 attempted requests and the deadline remains 2026-12-19T03:33:51Z. Do not change or reset the manifest to gain additional requests. At the end, write a reproducible final report, update `CODING_AGENT_LOG.md`, this stage document and `HANDOFF.md`, run affected tests and `scripts/check_all.sh`, then commit/push the verified unit.
+Check `docs/validation/TWPORT_BOUNDED_OBSERVATION_CA029.md` and the local `data/public/twport_pilot/manifest.json` for evidence. Preserve the raw snapshots and manifest until the recorded retention-review date. Any further sampling, different port or production use requires separate authorization. The source's timezone, cross-port consistency and shipment linkage remain open.
 
 ## 8. Commits
 
-CA-029: pilot implementation and initial observation commit on `dev/foundation`. CA-032: bounded-sleep recovery and second observation round; see `CODING_AGENT_LOG.md` for verification and commits.
+CA-029: pilot implementation and initial observation commit on `dev/foundation`. CA-032: bounded-sleep recovery and second observation round. CA-047: final offline audit and report; see `CODING_AGENT_LOG.md` for verification and commits.

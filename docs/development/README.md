@@ -25,7 +25,7 @@ Use this section as the entry point for current progress. These identifiers desc
 | Capability | Checklist | Plan / current evidence | Current state and next work |
 |---|---|---|---|
 | Foundation and synthetic data | Stages 0–2 | P0–P2; CA-001–005, CA-025 | Foundation, generator and logistics-event contract done |
-| Logistics and ETA | Stage 3A | P5; CA-006, CA-013, CA-016, CA-021, CA-025–029, CA-032, CA-035 | Synthetic ETA baseline, adapters, formal milestone intake and local collector storage verified; bounded KHH observation in progress (see live manifest) |
+| Logistics and ETA | Stage 3A | P5; CA-006, CA-013, CA-016, CA-021, CA-025–029, CA-032, CA-035, CA-047 | Synthetic ETA baseline, adapters, formal milestone intake and local collector storage verified; bounded KHH observation audited with cadence limitations |
 | Spec compliance and retrieval | Stage 3B | P3–P4; CA-008A, CA-009, CA-010, CA-012, CA-017, CA-022, CA-046 | Offline pipeline and synthetic benchmark done; five-material SPEC depth research proposes an English v2; V9 paid model comparison gated |
 | Event intelligence and shortage risk | Stage 4 | P6–P7; CA-007, CA-030, CA-036 | Synthetic shortage engine, offline event evidence scoring and synthetic candidate matching/evaluation done; source selection, live extraction and recalculation pending |
 | Action recommendation | Stage 5 | P8-WP1; CA-011 | Synthetic rule-based advice done; supplier alternatives assessment pending |
@@ -33,7 +33,7 @@ Use this section as the entry point for current progress. These identifiers desc
 
 `T1–T6` are complete handover tasks; the Owner selected V9's primary metrics (ADR-027). No `T7–T9` task cards are defined. A `V9` reference means the retrieval validation question, not task nine or completion of P9. Synthetic completion never claims real-world predictive accuracy. See `HANDOFF.md` for the current gates and task cards.
 
-**Stage 2 dependency:** its final item, the P5-WP1 logistics-event contract, is done under ADR-028 (CA-025). Offline adapters (CA-026), milestone candidate validation (CA-027) and synthetic-only collector persistence/freshness (CA-028) passed regression. ADR-029 authorized a bounded 48-hour/24-request Kaohsiung observation; CA-029 has started it. Source timezone and other-port behavior remain VERIFY. Any parallel delegation still follows AGENTS.md §8.1's proposed-split review.
+**Stage 2 dependency:** its final item, the P5-WP1 logistics-event contract, is done under ADR-028 (CA-025). Offline adapters (CA-026), milestone candidate validation (CA-027) and synthetic-only collector persistence/freshness (CA-028) passed regression. ADR-029 authorized a bounded 48-hour/24-request Kaohsiung observation; CA-047 audited the completed window with sampling gaps. Source timezone and other-port behavior remain VERIFY. Any parallel delegation still follows AGENTS.md §8.1's proposed-split review.
 
 ## Stage documents
 
@@ -53,7 +53,7 @@ Use this section as the entry point for current progress. These identifiers desc
 | 11 | [Offline logistics provider adapters](11_OFFLINE_LOGISTICS_PROVIDERS_P5.md) | Stage 3A, P5-WP2/3 | Done (offline adapters; 828 passed, 9 optional DB skips in full regression) |
 | 12 | [Milestone candidate and formal intake](12_MILESTONE_IMPORT_P5.md) | Stage 3A, P5-WP4 | Done (synthetic validation core, formal persistence, default-closed API; production identity/index wiring pending) |
 | 13 | [Collector event persistence and freshness](13_LOGISTICS_STORAGE_FRESHNESS_P5.md) | Stage 3A, P5-WP3 (local storage) | Done (synthetic-only DB, cross-batch revisions and freshness; live observation pending) |
-| 14 | [Bounded Kaohsiung TWPort observation](14_TWPORT_BOUNDED_OBSERVATION_P5.md) | Stage 3A, P5-WP3, ADR-029 | In progress; use the local manifest for changing counts; second round was late |
+| 14 | [Bounded Kaohsiung TWPort observation](14_TWPORT_BOUNDED_OBSERVATION_P5.md) | Stage 3A, P5-WP3, ADR-029 | Done with limitations: 18 successful attempts; late and missed rounds; see final validation report |
 | 15 | [Offline event evidence scoring and matching](15_EVENT_EVIDENCE_SCORING_P7.md) | Stage 4, P7-WP1 and P7-WP2 synthetic slice | Done (SYNTHETIC-only); C11 source-fit decision open |
 | 16 | [Backend specification authority boundary](16_BACKEND_SPEC_AUTHORITY_P8.md) | Stage 6, P8-WP2 | Done (internal service and local SYNTHETIC tests; authenticated HTTP binding pending) |
 | 17 | [Context-efficient agent handover](17_CONTEXT_EFFICIENT_HANDOFF_P0.md) | Cross-stage documentation workflow | Done (Owner-approved section-based reading and concise current-state handover) |
@@ -75,7 +75,7 @@ Use this section as the entry point for current progress. These identifiers desc
 | ETA prediction | `modules/eta_prediction` | Physical Arrival / Available-to-Use P50/P80/P90 |
 | Shortage risk | `modules/shortage_risk` | Plant × Material × Date shortage probability |
 | Spec compliance | `modules/spec_compliance` | Units, value parsing, rule engine, approval workflow, PDF/XLSX parsing |
-| Logistics collector | `services/logistics-collector` | MPB/TWPort adapters, synthetic-only local event persistence/freshness, bounded KHH observation in progress |
+| Logistics collector | `services/logistics-collector` | MPB/TWPort adapters, synthetic-only local event persistence/freshness, bounded KHH observation audited |
 | Backend | `apps/backend` | FastAPI, default-closed milestone intake, internal SPEC authority and tools, synthetic replay, local PostgreSQL checkpoint; production identity/index wiring pending |
 | Action recommendation | `modules/action_recommendation` | Advisory, traceable recommendations (commercial actions gated) |
 | Event intelligence | `modules/event_intelligence` | Offline event/impact scoring and source-neutral candidate matching; SYNTHETIC-only |
@@ -84,7 +84,7 @@ Verify everything with `scripts/check_all.sh`, which mirrors CI: offline, with t
 
 ## Blocked / gated (needs Owner authorization)
 
-- Continuous TWPort XML collection beyond the Owner's bounded 48-hour/24-request Kaohsiung observation remains gated. The P5-WP1 shared contract is complete; MPB 99641 history has already been downloaded and profiled.
+- Continuous TWPort XML collection beyond the Owner's completed bounded 48-hour/24-request Kaohsiung observation remains gated. The P5-WP1 shared contract is complete; MPB 99641 history has already been downloaded and profiled.
 - V7, V8 and V9 paid API tests.
 - Cloud deployment and infrastructure tests V1–V6.
 

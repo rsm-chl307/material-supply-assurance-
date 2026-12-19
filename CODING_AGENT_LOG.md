@@ -68,9 +68,9 @@
 - [x] 建立資料驗證、去重與可重現性測試（CA-005）
 
 ### Stage 3A — 物流資料與 ETA
-- [ ] 驗證台灣港務 XML 欄位與更新限制（CA-023／026 高雄樣本欄位判讀；CA-029 48 小時限量觀察進行中；跨港與長期穩定度仍待驗證，擴大收集需另行授權）
+- [ ] 驗證台灣港務 XML 欄位與更新限制（CA-047 完成高雄 48 小時取樣稽核；末輪漏取，跨港與長期穩定度仍待驗證，擴大收集需另行授權）
 - [x] 驗證航港局 99641 欄位與歷史涵蓋（CA-013：81 個月檔分析；CA-016：參數校正）
-- [ ] 實作 Collector Provider 與 Ingestion（CA-013 MPB reader、CA-026 離線 MPB/TWPort adapter、CA-028 合成資料本機寫入已完成；CA-029 高雄 48 小時／24 次限量觀察進行中；正式排程收集未授權）
+- [ ] 實作 Collector Provider 與 Ingestion（CA-013 MPB reader、CA-026 離線 MPB/TWPort adapter、CA-028 合成資料本機寫入、CA-047 高雄限量取樣稽核已完成；正式排程收集未授權）
 - [ ] 實作 Normalization、Validation、Dedup、Freshness（CA-026 離線正規化與批內去重、CA-028 跨批次修訂及證據門檻 freshness 已完成；真實來源門檻與時區語意待驗證）
 - [x] 建立 ETA Baseline（CA-006，僅 SYNTHETIC 評估）
 - [x] 建立 Monte Carlo 與 P50／P80／P90（CA-006）
@@ -111,6 +111,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-047 | 2026-12-19 | Codex（主 agent） | CA-029 截止後原始檔與取樣節奏稽核 | Completed with limitations | 本次 commit |
 | CA-046 | 2026-12-19 | Codex（主 agent） | 五類材料企業級 SPEC 公開來源深度研究 | Completed（研究；未實作） | 本次 commit |
 | CA-045 | 2026-12-18 | Codex（主 agent） | 五類材料英文合成 SPEC 覆蓋盤點 | Completed（文件稽核） | 本次 commit |
 | CA-044 | 2026-12-18 | Codex（主 agent） | 離線可先行工作盤點與現況紀錄修正 | Completed（文件稽核） | 本次 commit |
@@ -189,6 +190,18 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-047 — CA-029 截止後原始檔與取樣節奏稽核
+
+- 日期：2026-12-19；執行者：Codex（主 agent）；依據：ADR-029、P5-WP3、Owner 要求回報 CA-029 資料蒐集狀況；未委派 subagent
+- 執行前 Git 狀態：`dev/foundation`，HEAD `c72b4c3`，工作樹乾淨；原截止 2026-12-19T03:33:51Z 已過
+- 完成：唯讀檢查本機 manifest、PID、log 和 18 份原始 XML；18/18 bytes、SHA-256、解析列數相符；6 輪、18/24 次 OK、0 ERROR／RESERVED，每 feed 每 UTC 日 3 次，未超上限；type 5／6／7 各輪列數與 22 欄位集合見 `docs/validation/TWPORT_BOUNDED_OBSERVATION_CA029.md`。第二至第三輪間隔 12.37 小時，最後預定 2026-12-18T23:45:49Z 一輪漏取；log 為 DONE、PID 已結束，漏取原因未證實。未新增網路請求、未重設或延長授權。
+- 新增檔案：`docs/validation/TWPORT_BOUNDED_OBSERVATION_CA029.md`；修改檔案：`docs/development/14_TWPORT_BOUNDED_OBSERVATION_P5.md`、`docs/development/README.md`、`CODING_AGENT_LOG.md`、`HANDOFF.md`、本機 `tmp/LEARNING_NOTES.md`
+- 驗證：本機 `uv run --project services/logistics-collector --no-sync python` 唯讀逐檔稽核；`uv run --no-sync pytest -q tests`（於 collector 目錄）96 passed／2 optional DB skipped／0 failed；`scripts/check_all.sh` 895 passed／18 optional DB skipped／0 failed，11 元件。起初於 repo 根目錄用單一 collector venv 執行 pytest，產生 9 個其他元件依賴的 collection errors；改按 monorepo 各元件環境執行後全數通過。
+- 證據類別與限制：港口船舶清單為 REAL_OBSERVED，作為貨件 ETA 證據僅 PUBLIC_PROXY；只驗證取樣時的高雄欄位／列數變化，無法推定 10 分鐘更新頻率、貨件關聯、時區、跨港與長期可靠性；type 5／6 的 VISA_NO 有重複，未當作唯一識別。原始檔保留至 manifest 所載留存檢討日。
+- 費用：本次 0 次網路與付費 API、0 雲端資源；待 Owner 決策：擴大蒐集才需另行授權；Commit：本次 `dev/foundation` commit；最終狀態：Completed with limitations
+
+---
 
 ### CA-046 — 五類材料企業級 SPEC 公開來源深度研究
 
@@ -908,7 +921,9 @@
 
 ---
 
-## D. 下一個預定任務：P9-WP1 離線 replay 延伸；CA-029 到期後驗證
+## D. 下一個預定任務：五類材料英文合成 SPEC v2
+
+> CA-047 已完成 CA-029 截止後稽核；依 Owner 2026-12-19 指示，下一單元為五類材料的英文企業深度合成 SPEC，舊版標示歷史參考，詳 `HANDOFF.md` §5。P9-WP1 replay 延伸仍可依既有授權在後續執行。
 
 > CA-040～043 四項授權單元已完成其離線／設計切片。CA-044 盤點發現 P9-WP1 延伸可在 CA-029 觀察期間獨立執行，任務卡見 `HANDOFF.md` §5；CA-029 最終驗證仍須等到 2026-12-19T03:33:51Z 或提前停止。原流程變動原因記於 §A。
 
@@ -926,12 +941,11 @@
 9. 2026-12-18 授權 P9-WP1、P9-WP2、P8-WP4 與 P8-WP3 的離線／設計工作，CA-040～043 已完成對應切片；P9-WP1 更完整的合成 replay 可依同一授權延伸，正式身分、公開 MCP、付費 API 與部署仍未授權。
 
 ### 下一步（HANDOFF.md §5 任務卡）
-- **Stage 3A：** CA-029 已實作硬性上限並啟動高雄限量觀察。下一步依 `HANDOFF.md` 任務卡在截止或提前停止後驗證來源檔與請求清單，完成樣本變化、更新間隔與限制報告。P5-WP4 正式資料表與預設關閉的 HTTP 入口已完成，production 身分／索引整合待 P9。
-- **CA-029 中途狀態：** CA-032 於 2026-12-17 修復睡眠排程風險；第二輪逾時缺口須在最終報告揭露。動態計數以本機 `data/public/twport_pilot/manifest.json` 為準；CA-044 盤點時為 9/24 attempts、3 rounds、未停止。
+- **Stage 3A：** CA-047 已完成高雄限量觀察的原始檔與取樣節奏稽核：18/24 次全成功，但有延遲與末輪漏取；詳 `docs/validation/TWPORT_BOUNDED_OBSERVATION_CA029.md`。P5-WP4 正式資料表與預設關閉的 HTTP 入口已完成，production 身分／索引整合待 P9。
 - **Stage 4：** P7-WP1 合成資料離線評分（CA-030）與 P7-WP2 合成匹配／評估切片（CA-036）完成。真實來源接入、LLM 擷取仍待 C11 決策；P7-WP3 尚未授權。
 - **Stage 6：** P8-WP3 離線 risk/action specialist、Supervisor 與本機 PostgreSQL checkpoint（CA-038／043）、P9-WP1 合成貨件 replay（CA-041）、P9-WP2 邀請／額度離線政策與設計（CA-040）、P8-WP4 內部工具契約（CA-042）已完成各自切片。更完整 replay 可先做；production 身分／HTTP 綁定仍待後續。
 - **C11：** CA-031 查核後，航船布告建議定位為補充海事風險候選；港口管制狀態較直接，但條款／歷史仍待查。C11 來源與使用條件尚待 Owner 決定。
-- **已授權的下一單元：** 可先進行 `HANDOFF.md` 的 P9-WP1 合成資料 replay 延伸；CA-029 在原截止或提前停止後依既有任務卡做最終驗證。其他候選與閘門見 `docs/development/23_READY_WORK_AUDIT.md`；C11 真實來源仍待 Owner 決定使用條件。
+- **已授權的下一單元：** 依 Owner 新指示製作英文合成 SPEC v2，現有 v1 保留歷史重現但退出後續正式參考；P9-WP1 replay 延伸仍已授權。其他候選與閘門見 `docs/development/23_READY_WORK_AUDIT.md`；C11 真實來源仍待 Owner 決定使用條件。
 - **平行工作：** Owner 同意互不影響的後續任務可以平行，但具體分工仍須先依 AGENTS.md §8.1 說明範圍、驗收與互動風險並取得同意；本次沒有委派 subagent。
 
 ### 範圍限制
