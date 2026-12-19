@@ -48,6 +48,8 @@
 
 > **流程調整紀錄（2026-12-19，CA-048）：** Owner 明確要求依 CA-046 研究製作更完整英文合成 SPEC，並將原 v1 退出未來正式 SPEC 參考；因此新增獨立 v2 草案資料集，保留 v1 僅作歷史 benchmark 重播。既有 v1 parser 未具備 v2 控制欄位，故未將 v2 冒充已通過的合規測試。§D 改列 v2 parser／COA 整合與既有 P9 replay 延伸，未新增正式規格批准。
 
+> **流程調整紀錄（2026-12-19，CA-049）：** Owner 改由 Claude Code 接續開發。§D 尚有 CA-029 截止前的過期敘述，且計畫 §7 也保留舊下一步；本次依 CA-047／048 的已完成證據修正當前進度與交接任務卡，不更動歷史 §C2 紀錄、已確認決策或授權閘門。§A 無新階段可勾選。
+
 ### Stage 0 — 產品與技術規劃
 - [x] 產品定位、核心問題與使用者確認（CA-001）
 - [x] 專案範圍與非目標確認（CA-001）
@@ -113,9 +115,10 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
-| CA-048 | 2026-12-19 | Codex（主 agent） | 五類材料英文企業深度合成 SPEC v2 | Completed with limitations | 本次 commit |
-| CA-047 | 2026-12-19 | Codex（主 agent） | CA-029 截止後原始檔與取樣節奏稽核 | Completed with limitations | 本次 commit |
-| CA-046 | 2026-12-19 | Codex（主 agent） | 五類材料企業級 SPEC 公開來源深度研究 | Completed（研究；未實作） | 本次 commit |
+| CA-049 | 2026-12-19 | Codex（主 agent） | Claude Code 交接與當前進度文件同步 | Completed（文件交接） | 本次 commit |
+| CA-048 | 2026-12-19 | Codex（主 agent） | 五類材料英文企業深度合成 SPEC v2 | Completed with limitations | `7bbd9de` |
+| CA-047 | 2026-12-19 | Codex（主 agent） | CA-029 截止後原始檔與取樣節奏稽核 | Completed with limitations | `4887569` |
+| CA-046 | 2026-12-19 | Codex（主 agent） | 五類材料企業級 SPEC 公開來源深度研究 | Completed（研究；未實作） | `c72b4c3` |
 | CA-045 | 2026-12-18 | Codex（主 agent） | 五類材料英文合成 SPEC 覆蓋盤點 | Completed（文件稽核） | 本次 commit |
 | CA-044 | 2026-12-18 | Codex（主 agent） | 離線可先行工作盤點與現況紀錄修正 | Completed（文件稽核） | 本次 commit |
 | CA-043 | 2026-12-18 | Codex（主 agent） | P8-WP3 PostgreSQL checkpoint 後續 | Completed（本機持久化；production 綁定待後續） | 本次 commit |
@@ -153,7 +156,7 @@
 | CA-032 | 2026-12-17 | Codex（主 agent） | CA-029 逾時排程恢復與休眠上限 | Completed（觀察仍 In Progress） | 本次 commit |
 | CA-031 | 2026-12-17 | Codex（主 agent） | C11 航船布告來源適用性查核 | Completed（唯讀研究） | 本次 commit |
 | CA-030 | 2026-12-17 | Codex（主 agent） | P7-WP1 合成資料事件證據評分與 C11 決策材料 | Completed（SYNTHETIC-only） | 本次 commit |
-| CA-029 | 2026-12-17 | Codex（主 agent） | Stage 3A：高雄 TWPort 限量觀察啟動 | In Progress（3/24 次已成功） | 本次 commit |
+| CA-029 | 2026-12-17 | Codex（主 agent） | Stage 3A：高雄 TWPort 限量觀察啟動 | Completed with limitations（最終稽核 CA-047） | 本次 commit |
 | CA-028 | 2026-12-17 | Codex（主 agent） | Stage 3A：Collector 本機持久化與 freshness | Completed（合成資料範圍） | `7e4905a` |
 | CA-027 | 2026-12-17 | Codex（主 agent） | P5-WP4：離線里程碑候選匯入 | Completed（驗證核心） | `79aecda` |
 | CA-026 | 2026-12-16 | Codex（主 agent） | Stage 3A：離線 MPB／TWPort Provider adapter | Completed（離線範圍） | `10420a0` |
@@ -193,6 +196,17 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-049 — Claude Code 交接與當前進度文件同步
+
+- 日期：2026-12-19；執行者：Codex（主 agent）；依據：Owner 要求更新交接／進度文件並改由 Claude Code 接續；未委派 subagent
+- 執行前 Git 狀態：`dev/foundation`，HEAD `7bbd9de`，與 `origin/dev/foundation` 同步，工作樹乾淨；最近完整回歸 CA-048：897 passed／18 optional DB skipped／0 failed
+- 完成：核對 Git、`CLAUDE.md` 的 `@AGENTS.md`／`@HANDOFF.md` 匯入、CA-047／048 證據、進度索引及授權邊界；更新 `HANDOFF.md` 的已驗證 commit／測試數、無進行中實作、git-ignored 本機資料位置、首個可執行 P9-WP1 replay 延伸任務卡、v2 SPEC 後續候選與 C11 閘門；修正計畫 §7 過期的 CA-029 觀察中敘述，更新 development 索引與 Stage 17 交接方法；在目前 shell 輸出 Claude Code 接手 prompt
+- 修改檔案：`HANDOFF.md`、`docs/planning/DEVELOPMENT_PLAN.md`、`docs/development/README.md`、`docs/development/17_CONTEXT_EFFICIENT_HANDOFF_P0.md`、`CODING_AGENT_LOG.md`；未修改程式、資料、權威根登錄或授權決策；§A 無新增可勾選項目
+- 驗證：`git status --short --branch`、`git log -3 --oneline`、`cat CLAUDE.md`、`wc -c HANDOFF.md`、`git diff --check` 與文件內容／連結查核；`scripts/check_all.sh` 未執行（純文件交接，無程式變更），最近完整回歸保持 CA-048 的 897 passed／18 optional DB skipped／0 failed
+- 限制與費用：沒有進行下一單元的程式實作；未呼叫付費 API、未啟用雲端資源，費用零；P9 replay 延伸可依既有離線授權執行，v2 parser／COA benchmark 需先審查契約與驗收，C11 live 來源／付費測試／production 整合仍有閘門；Commit：本次 `dev/foundation` 文件 commit；最終狀態：Completed（文件交接）
+
+---
 
 ### CA-048 — 五類材料英文企業深度合成 SPEC v2
 
@@ -940,7 +954,7 @@
 
 > CA-047 已完成 CA-029 截止後稽核；CA-048 已依 Owner 指示完成五類材料英文合成 SPEC v2，舊版僅作歷史 benchmark。P9-WP1 replay 延伸仍可依既有授權執行。v2 parser／COA benchmark 需先界定契約與驗收，不能沿用 v1 的已通過結果。
 
-> CA-040～043 四項授權單元已完成其離線／設計切片。CA-044 盤點發現 P9-WP1 延伸可在 CA-029 觀察期間獨立執行，任務卡見 `HANDOFF.md` §5；CA-029 最終驗證仍須等到 2026-12-19T03:33:51Z 或提前停止。原流程變動原因記於 §A。
+> CA-040～043 四項授權離線單元已完成；CA-047 已在原截止後完成 CA-029 稽核。Claude Code 的首個可執行工作為 `HANDOFF.md` §5 的 P9-WP1 replay 延伸；不需重啟 CA-029 蒐集。
 
 > CA-046 的公開來源研究已成為 CA-048 的欄位設計依據；公開來源數值未轉為正式採購限值。CA-029 已完成限量觀察，擴大請求仍需 Owner 另行授權。
 
@@ -948,11 +962,11 @@
 1. 核准離線 T5、T6；兩者已完成（CA-021、CA-022）。
 2. V9 主要指標：單份文件內 `Recall@5`、跨文件 `Precision@5`（ADR-027）。V9 付費呼叫未獲授權。
 3. 核准 P5-WP1 本機契約與測試（ADR-028）；已完成（CA-025），Stage 2 完成。
-4. 2026-12-17 選擇 Stage 3A 方案 C（ADR-029）：依序完成 P5-WP4 離線候選匯入、合成資料持久化／freshness，及高雄 TWPort 最多 48 小時／24 次請求的限量觀察；本機測試所需 logistics schema／role 亦獲核准。前兩單元已完成（CA-027／028），觀察已啟動（CA-029）。
+4. 2026-12-17 選擇 Stage 3A 方案 C（ADR-029）：依序完成 P5-WP4 離線候選匯入、合成資料持久化／freshness，及高雄 TWPort 最多 48 小時／24 次請求的限量觀察；本機測試所需 logistics schema／role 亦獲核准。三項限量工作已完成（CA-027／028／047）；觀察有取樣缺口，擴大蒐集未獲授權。
 5. 2026-12-17 核准 P7-WP1 僅合成資料的離線評分與 C11 決策材料；CA-030 已完成。C11 外部來源選擇尚未決定。
 6. 2026-12-17 核准 CA-029 完成前先做 C11 唯讀查核、P8-WP2 後端權限邊界、P5-WP4 正式匯入及 P7-WP2 合成資料匹配評估；任何新增閘門須列出原因。四項授權切片已由 CA-033～036 完成，真實來源／production 整合仍受各自閘門限制。
 7. 2026-12-17 核准精簡 `HANDOFF.md` 與 AI 必讀範圍；CA-037 已執行，權威登錄與歷史紀錄未刪除。
-8. 2026-12-17 要求先實作 P8-WP3；CA-038 已完成離線風險／行動 Graph 切片，process-local checkpoint 可測，但 durable saver 與 production 整合未完成。
+8. 2026-12-17 要求先實作 P8-WP3；CA-038 已完成離線風險／行動 Graph 切片，CA-043 已完成本機 PostgreSQL durable saver；production 身分／thread 所有權與保留策略未完成。
 9. 2026-12-18 授權 P9-WP1、P9-WP2、P8-WP4 與 P8-WP3 的離線／設計工作，CA-040～043 已完成對應切片；P9-WP1 更完整的合成 replay 可依同一授權延伸，正式身分、公開 MCP、付費 API 與部署仍未授權。
 
 ### 下一步（HANDOFF.md §5 任務卡）

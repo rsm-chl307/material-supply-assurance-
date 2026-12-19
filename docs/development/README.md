@@ -31,7 +31,7 @@ Use this section as the entry point for current progress. These identifiers desc
 | Action recommendation | Stage 5 | P8-WP1; CA-011 | Synthetic rule-based advice done; supplier alternatives assessment pending |
 | Platform integration and deployment | Stage 6 | P8–P9; CA-014–015, CA-034, CA-038, CA-040–043 | Backend authority boundary, offline risk/action graphs, local durable checkpoints, replay and internal tool contracts done; production identity, broader UI, notifications and deployment pending |
 
-`T1–T6` are complete handover tasks; the Owner selected V9's primary metrics (ADR-027). No `T7–T9` task cards are defined. A `V9` reference means the retrieval validation question, not task nine or completion of P9. Synthetic completion never claims real-world predictive accuracy. See `HANDOFF.md` for the current gates and task cards.
+`T1–T6` are complete handover tasks; the Owner selected V9's primary metrics (ADR-027). No `T7–T9` task cards are defined. A `V9` reference means the retrieval validation question, not task nine or completion of P9. Synthetic completion never claims real-world predictive accuracy. The Claude Code handover is CA-049: last verified code commit `7bbd9de`, full offline regression 897 passed / 18 optional DB skipped / 0 failed. See `HANDOFF.md` for current gates and task cards.
 
 **Stage 2 dependency:** its final item, the P5-WP1 logistics-event contract, is done under ADR-028 (CA-025). Offline adapters (CA-026), milestone candidate validation (CA-027) and synthetic-only collector persistence/freshness (CA-028) passed regression. ADR-029 authorized a bounded 48-hour/24-request Kaohsiung observation; CA-047 audited the completed window with sampling gaps. Source timezone and other-port behavior remain VERIFY. Any parallel delegation still follows AGENTS.md §8.1's proposed-split review.
 
@@ -41,7 +41,7 @@ Use this section as the entry point for current progress. These identifiers desc
 |---|---|---|---|
 | 00 | [Foundation: audit, research, monorepo, contracts, LLM guard, CI](00_FOUNDATION_P0_P1.md) | Stage 0/1, P0, P1 | Done |
 | 01 | [Synthetic data generator](01_SYNTHETIC_DATA_P2.md) | P2 | Done |
-| 02 | [ETA prediction: baselines, Monte Carlo, evaluation](02_ETA_PREDICTION_P5.md) | P5-WP5..7 | Done (synthetic). P5-WP1 done; provider integration and milestone import pending. |
+| 02 | [ETA prediction: baselines, Monte Carlo, evaluation](02_ETA_PREDICTION_P5.md) | P5-WP5..7 | Done (synthetic). P5-WP1 contract and P5-WP4 formal milestone intake done; production provider/index integration pending. |
 | 03 | [Shortage risk](03_SHORTAGE_RISK_P6.md) | P6 | Done (synthetic) |
 | 04 | [Spec compliance: contracts, rule engine, approval workflow](04_SPEC_COMPLIANCE_P3_P4.md) | P3-WP1/5, P4-WP1 (+ prep for P3-WP2) | Parts A, B1–B3 done; v1 synthetic benchmark historical; v2 draft fixture in stage 24; 0 false PASS in the v1 benchmark |
 | 05 | [Action recommendation (rule-based, advisory)](05_ACTION_RECOMMENDATION_P8.md) | P8-WP1 | Done (synthetic) |
@@ -52,11 +52,11 @@ Use this section as the entry point for current progress. These identifiers desc
 | 10 | [Logistics-event shared contract](10_LOGISTICS_EVENT_CONTRACT_P5.md) | Stage 2, P5-WP1, ADR-028 | Done (local contract 0.1.0); later offline adapters in 11 |
 | 11 | [Offline logistics provider adapters](11_OFFLINE_LOGISTICS_PROVIDERS_P5.md) | Stage 3A, P5-WP2/3 | Done (offline adapters; 828 passed, 9 optional DB skips in full regression) |
 | 12 | [Milestone candidate and formal intake](12_MILESTONE_IMPORT_P5.md) | Stage 3A, P5-WP4 | Done (synthetic validation core, formal persistence, default-closed API; production identity/index wiring pending) |
-| 13 | [Collector event persistence and freshness](13_LOGISTICS_STORAGE_FRESHNESS_P5.md) | Stage 3A, P5-WP3 (local storage) | Done (synthetic-only DB, cross-batch revisions and freshness; live observation pending) |
+| 13 | [Collector event persistence and freshness](13_LOGISTICS_STORAGE_FRESHNESS_P5.md) | Stage 3A, P5-WP3 (local storage) | Done (synthetic-only DB, cross-batch revisions and freshness); bounded KHH observation audited in stage 14 |
 | 14 | [Bounded Kaohsiung TWPort observation](14_TWPORT_BOUNDED_OBSERVATION_P5.md) | Stage 3A, P5-WP3, ADR-029 | Done with limitations: 18 successful attempts; late and missed rounds; see final validation report |
 | 15 | [Offline event evidence scoring and matching](15_EVENT_EVIDENCE_SCORING_P7.md) | Stage 4, P7-WP1 and P7-WP2 synthetic slice | Done (SYNTHETIC-only); C11 source-fit decision open |
 | 16 | [Backend specification authority boundary](16_BACKEND_SPEC_AUTHORITY_P8.md) | Stage 6, P8-WP2 | Done (internal service and local SYNTHETIC tests; authenticated HTTP binding pending) |
-| 17 | [Context-efficient agent handover](17_CONTEXT_EFFICIENT_HANDOFF_P0.md) | Cross-stage documentation workflow | Done (Owner-approved section-based reading and concise current-state handover) |
+| 17 | [Context-efficient agent handover](17_CONTEXT_EFFICIENT_HANDOFF_P0.md) | Cross-stage documentation workflow | Done; CA-049 refreshed Claude Code transfer, verified state and next task cards |
 | 18 | [Offline LangGraph workflows and local durable checkpoint](18_LANGGRAPH_WORKFLOWS_P8.md) | Stage 6, P8-WP3 | Offline graph and local PostgreSQL saver done; production identity/retention pending |
 | 19 | [Resume technology reference](19_RESUME_TECH_REFERENCE.md) | Owner-requested documentation task | Done; local Traditional Chinese reference at `tmp/RESUME_TECH_REFERENCE.md` (git-ignored) |
 | 20 | [Offline demo access and trusted-index design](20_DEMO_ACCESS_P9.md) | P9-WP2 | Offline policy and design done; production identity/UI binding open |
