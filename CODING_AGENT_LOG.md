@@ -115,7 +115,8 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
-| CA-052 | 2026-12-19 | Claude Code（主 agent，Opus 5.5） | 擬真 SPEC 語料研究（格式多樣性與關鍵指標） | Completed（研究） | 本次 commit |
+| CA-053 | 2026-12-19 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3 Phase A（CTQ 登錄）＋ Phase E（公開文件基準 ledger） | Completed with limitations | 本次 commit |
+| CA-052 | 2026-12-19 | Claude Code（主 agent，Opus 5.5） | 擬真 SPEC 語料研究（格式多樣性與關鍵指標） | Completed（研究） | `84d4b8b` |
 | CA-051 | 2026-12-19 | Claude Code（主 agent，Opus 5.5） | v2 SPEC parser 與連結 COA benchmark | Completed with limitations | `f68233e` |
 | CA-050 | 2026-12-19 | Claude Code（主 agent，Opus 5.5） | P9-WP1 replay 2.0.0：多面板一致性預先計算 | Completed with limitations | `9860994` |
 | CA-049 | 2026-12-19 | Codex（主 agent） | Claude Code 交接與當前進度文件同步 | Completed（文件交接） | `2b12ac3` |
@@ -200,13 +201,23 @@
 
 ## C2. 執行紀錄（新紀錄加在最上方）
 
+### CA-053 — SPEC 語料 v3 Phase A（CTQ 登錄）＋ Phase E（公開文件基準 ledger）
+
+- 日期：2026-12-19；執行者：Claude Code（主 agent，Opus 5.5）；依據：Owner 回覆 CA-052 研究 §7「1. a, 2 a, 3.a, 4. a, 5. 如果無法讀取也沒關係，你可以去自行找其他更相關的spec文件」；未委派子代理開發
+- 完成：`packages/synthetic-data/src/synthetic_data/spec_v3/`（`ctq_register.json` 五類材料 58 個 CTQ、`ctq.py` 載入與 fail-closed 驗證）；`docs/data/public_spec_document_ledger.json`（22 份公開 PDF：URL、存取日、sha256、頁數、文字層、條款狀態、觀察到的干擾）；本機 git-ignored `data/public/spec_documents/`；測試 `tests/test_spec_v3_ctq.py`（6）；階段文件 `docs/development/26_SPEC_CORPUS_V3_P3.md`
+- 證據與限制：CTQ 買方限值為 SYNTHETIC 假設，公開錨點僅為 PUBLIC_PROXY 範圍依據；ledger 標註為 agent 標註，非專家審查；多數文件再利用條款未驗證，PDF 不提交；鋁框以 MIL-A-8625F、Hydro 6063 等代理文件
+- 驗證：`cd packages/synthetic-data && uv run pytest -q tests/test_spec_v3_ctq.py` 6 passed；`MSA_LLM_KILL_SWITCH=1 scripts/check_all.sh` 958 passed、18 個選用本機 DB skip、0 failed（11 components）
+- 費用：未呼叫付費 API、未啟用雲端資源，費用零；待 Owner 決策：無（Phase C 套件與授權清單將於進入 C 前提出）；Commit：本次 `dev/foundation` commit；最終狀態：Completed with limitations
+
+---
+
 ### CA-052 — 擬真 SPEC 語料研究（格式多樣性與關鍵指標）
 
 - 日期：2026-12-19；執行者：Claude Code（主 agent，Opus 5.5）；依據：Owner 指示「先作完整的研究再決定下一步」，認為現有合成資料過於制式；僅研究，未修改程式；使用 web-fetch 子代理作為抓取工具（唯讀，未改檔），未委派開發工作
 - 完成：`docs/research/REALISTIC_SPEC_CORPUS_RESEARCH.md`。分析 12 份公開文件（供應商 datasheet、型錄、品質規格書、買方採購規格與品質計畫、VDE 框架規格、MIL 規格與修訂、台灣模組技術規範、公用事業材料規範、EPRI 規格指引），歸納七個難度軸（文件類型與權威、長度與位置、版面、文字層品質、需求表達、間接引用與變更、文件本身缺陷），並提出五類材料的 CTQ 候選、v3 語料計畫（CTQ 登錄、世界模型、≥9 種文件類型、可開關干擾庫、分級規模、CTQ 層級評分、真實文件對照）與分期閘門
 - 證據與限制：外部文件皆 PUBLIC_PROXY，僅作結構參考；PDF 只下載到暫存區分析，未提交；Owner 提供的 NY DPS 連結三種 URL 皆回傳伺服器例外頁，無法取得，未納入分析；標準全文（GB/T、T/CPIA、IEC、CNS）付費未讀
 - 驗證：純研究，未執行程式測試（未修改程式碼）
-- 費用：未呼叫付費 API、未啟用雲端資源，費用零；待 Owner 決策：研究文件 §7 五題（CTQ 登錄框架、Phase B 規模、降質庫與 OCR 引擎、本機保存公開文件、提供 NY DPS PDF）；Commit：本次 `dev/foundation` commit；最終狀態：Completed（研究）
+- 費用：未呼叫付費 API、未啟用雲端資源，費用零；待 Owner 決策：研究文件 §7 五題（CTQ 登錄框架、Phase B 規模、降質庫與 OCR 引擎、本機保存公開文件、提供 NY DPS PDF）；Commit：`84d4b8b`；最終狀態：Completed（研究）
 
 ---
 
@@ -990,7 +1001,9 @@
 
 ---
 
-## D. 下一個預定任務：待 Owner 選擇（v2 後續整合或其他候選）
+## D. 下一個預定任務：SPEC 語料 v3 Phase B（世界模型＋文件類型渲染器＋干擾庫，`small` 預設）
+
+> CA-053 完成 Phase A（CTQ 登錄 58 項）與 Phase E（公開文件基準 22 份 ledger）。下一步 Phase B 已獲 Owner 授權（2a）；Phase C 安裝前須列出確切套件與授權待 Owner 確認。見 `docs/development/26_SPEC_CORPUS_V3_P3.md`。
 
 > CA-052 完成擬真 SPEC 語料研究；建議下一步為 SPEC 語料 v3（CTQ 登錄＋世界模型＋多文件類型＋干擾庫），須 Owner 回覆 `docs/research/REALISTIC_SPEC_CORPUS_RESEARCH.md` §7 後才實作。
 

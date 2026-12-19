@@ -1,0 +1,2289 @@
+{
+ "register_version": "3.0.0",
+ "status": "DRAFT_SYNTHETIC_NOT_APPROVED",
+ "evidence_class": "SYNTHETIC",
+ "note": "Buyer CTQ register (Owner decision 2026-12-19, 1a). Requirements are synthetic assumptions; public_anchor values are PUBLIC_PROXY claims used only to set plausible ranges (docs/research/REALISTIC_SPEC_CORPUS_RESEARCH.md). Not QA-reviewed, not buyer-approved.",
+ "families": {
+  "SOLAR_GLASS": {
+   "prefix": "GL",
+   "label": "Solar glass",
+   "label_zh": "光伏玻璃",
+   "variants": {
+    "FRONT_AR": "2.0 mm heat-strengthened low-iron patterned front glass, single-sided AR coating",
+    "REAR": "2.0 mm heat-strengthened low-iron rear glass, uncoated, pre-drilled"
+   },
+   "ctqs": [
+    {
+     "ctq_id": "GL.THICKNESS",
+     "name": "Thickness",
+     "aliases": {
+      "en": [
+       "Thickness",
+       "Nominal thickness",
+       "Glass thickness"
+      ],
+      "zh": [
+       "厚度",
+       "厚度公差"
+      ]
+     },
+     "criticality": "CRITICAL",
+     "kind": "NUMERIC",
+     "comparator": "NOMINAL_TOL",
+     "unit": "mm",
+     "requirement": {
+      "nominal": "2.0",
+      "tol": "0.15"
+     },
+     "supplier_range": [
+      "0.10",
+      "0.20"
+     ],
+     "context": {
+      "nominal_thickness": "2.0 mm"
+     },
+     "evidence": [
+      "COA",
+      "IQC"
+     ],
+     "public_anchor": {
+      "note": "±0.20 mm at 2.5-3.2 mm in a supplier quality spec",
+      "sources": [
+       "PDB-GL-002"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "GL.TRANSMITTANCE",
+     "name": "PV transmittance",
+     "aliases": {
+      "en": [
+       "Solar transmittance",
+       "PV transmittance",
+       "Light transmittance",
+       "Transmittance",
+       "TEPV"
+      ],
+      "zh": [
+       "透射比",
+       "透光率",
+       "光伏透射比"
+      ]
+     },
+     "criticality": "CRITICAL",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "%",
+     "requirement": {
+      "lower": "91.5"
+     },
+     "supplier_range": [
+      "91.0",
+      "92.5"
+     ],
+     "context": {
+      "band": "380-1100 nm",
+      "method": "ISO 9050",
+      "state": "tempered, before AR"
+     },
+     "evidence": [
+      "COA",
+      "IQC"
+     ],
+     "public_anchor": {
+      "note": "91.6-91.8 % by thickness (D1); >= 91.6 % uncoated (D2)",
+      "sources": [
+       "PDB-GL-001",
+       "PDB-GL-002"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION",
+     "variant_requirements": {
+      "FRONT_AR": {
+       "lower": "93.5"
+      }
+     },
+     "resolution": "0.1"
+    },
+    {
+     "ctq_id": "GL.IRON",
+     "name": "Iron oxide content",
+     "aliases": {
+      "en": [
+       "Fe2O3",
+       "Iron content",
+       "Iron oxide (Fe2O3)"
+      ],
+      "zh": [
+       "铁含量",
+       "三氧化二铁"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "NUMERIC",
+     "comparator": "MAX",
+     "unit": "ppm",
+     "requirement": {
+      "upper": "120"
+     },
+     "supplier_range": [
+      "90",
+      "150"
+     ],
+     "context": {
+      "method": "XRF"
+     },
+     "evidence": [
+      "COA"
+     ],
+     "public_anchor": {
+      "note": "<= 120 ppm (D2)",
+      "sources": [
+       "PDB-GL-002"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "GL.LENGTH",
+     "name": "Length",
+     "aliases": {
+      "en": [
+       "Length",
+       "Dimension (length)"
+      ],
+      "zh": [
+       "长度",
+       "尺寸公差"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "NUMERIC",
+     "comparator": "NOMINAL_TOL",
+     "unit": "mm",
+     "requirement": {
+      "nominal": "2382",
+      "tol": "1.0"
+     },
+     "supplier_range": [
+      "0.5",
+      "1.5"
+     ],
+     "context": {
+      "drawing": "buyer glass drawing"
+     },
+     "evidence": [
+      "IQC",
+      "DRAWING"
+     ],
+     "public_anchor": {
+      "note": "dimension tolerance ±1 mm (D2)",
+      "sources": [
+       "PDB-GL-002"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "GL.DIAGONAL",
+     "name": "Diagonal difference",
+     "aliases": {
+      "en": [
+       "Diagonal difference",
+       "Diagonal tolerance"
+      ],
+      "zh": [
+       "对角线差",
+       "对角线"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "NUMERIC",
+     "comparator": "MAX",
+     "unit": "mm",
+     "requirement": {
+      "upper": "2.0"
+     },
+     "supplier_range": [
+      "1.5",
+      "3.0"
+     ],
+     "context": {},
+     "evidence": [
+      "IQC"
+     ],
+     "public_anchor": {
+      "note": "diagonal 3 mm (D2)",
+      "sources": [
+       "PDB-GL-002"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "GL.BOW",
+     "name": "Overall bow",
+     "aliases": {
+      "en": [
+       "Overall bow",
+       "Bow",
+       "Bow/warp"
+      ],
+      "zh": [
+       "弯曲度",
+       "整体弯曲"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "NUMERIC",
+     "comparator": "MAX",
+     "unit": "%",
+     "requirement": {
+      "upper": "0.20"
+     },
+     "supplier_range": [
+      "0.15",
+      "0.30"
+     ],
+     "context": {
+      "method": "straight edge on vertical sheet"
+     },
+     "evidence": [
+      "IQC"
+     ],
+     "public_anchor": {
+      "note": "<= 0.2 % (D2)",
+      "sources": [
+       "PDB-GL-002"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "GL.SURFACE_STRESS",
+     "name": "Surface compressive stress",
+     "aliases": {
+      "en": [
+       "Surface stress",
+       "Surface compressive stress",
+       "Surface tension"
+      ],
+      "zh": [
+       "表面应力",
+       "表面压应力"
+      ]
+     },
+     "criticality": "CRITICAL",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "MPa",
+     "requirement": {
+      "lower": "80"
+     },
+     "supplier_range": [
+      "70",
+      "110"
+     ],
+     "context": {
+      "method": "photoelastic (GASP) or 3-point bending",
+      "state": "heat strengthened"
+     },
+     "evidence": [
+      "COA",
+      "IQC"
+     ],
+     "public_anchor": {
+      "note": "glass-glass >= 1.9 mm with >= 80 MPa (VDE SMQS-1)",
+      "sources": [
+       "PDB-QF-001"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "GL.FRAGMENTATION",
+     "name": "Fragmentation count",
+     "aliases": {
+      "en": [
+       "Fragmentation",
+       "Fragment count",
+       "Particle count"
+      ],
+      "zh": [
+       "碎片颗粒数",
+       "碎片数"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "NUMERIC",
+     "comparator": "RANGE",
+     "unit": "1",
+     "requirement": {
+      "lower": "40",
+      "upper": "120"
+     },
+     "supplier_range": [
+      "35",
+      "130"
+     ],
+     "context": {
+      "area": "50 mm x 50 mm"
+     },
+     "evidence": [
+      "IQC",
+      "TYPE_TEST"
+     ],
+     "public_anchor": {
+      "note": "40-120 particles in 50x50 mm (D2)",
+      "sources": [
+       "PDB-GL-002"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "GL.AR_DH_LOSS",
+     "name": "AR transmittance loss after damp heat",
+     "aliases": {
+      "en": [
+       "Transmittance loss after damp heat",
+       "Damp heat (double 85)",
+       "Damp heat test"
+      ],
+      "zh": [
+       "恒温恒湿测试",
+       "湿热后透光率衰减"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "NUMERIC",
+     "comparator": "MAX",
+     "unit": "%",
+     "requirement": {
+      "upper": "1.0"
+     },
+     "supplier_range": [
+      "0.5",
+      "1.5"
+     ],
+     "context": {
+      "condition": "85 degC / 85 % RH, 1000 h"
+     },
+     "evidence": [
+      "TYPE_TEST"
+     ],
+     "public_anchor": {
+      "note": "< 1 % loss after DH (D2)",
+      "sources": [
+       "PDB-GL-002"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION",
+     "variant_requirements": {
+      "REAR": null
+     }
+    },
+    {
+     "ctq_id": "GL.AR_ABRASION_LOSS",
+     "name": "AR transmittance loss after abrasion",
+     "aliases": {
+      "en": [
+       "Wear resistance",
+       "Abrasion resistance",
+       "Transmittance loss after abrasion"
+      ],
+      "zh": [
+       "耐磨性能",
+       "耐磨"
+      ]
+     },
+     "criticality": "MINOR",
+     "kind": "NUMERIC",
+     "comparator": "MAX",
+     "unit": "%",
+     "requirement": {
+      "upper": "4.0"
+     },
+     "supplier_range": [
+      "2.0",
+      "5.0"
+     ],
+     "context": {
+      "method": "GB/T 14915.1 type abrasion"
+     },
+     "evidence": [
+      "TYPE_TEST"
+     ],
+     "public_anchor": {
+      "note": "< 4 % loss (D2)",
+      "sources": [
+       "PDB-GL-002"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION",
+     "variant_requirements": {
+      "REAR": null
+     }
+    },
+    {
+     "ctq_id": "GL.ANTIMONY",
+     "name": "Antimony oxide content",
+     "aliases": {
+      "en": [
+       "Sb2O3",
+       "Antimony content"
+      ],
+      "zh": [
+       "锑含量",
+       "三氧化二锑"
+      ]
+     },
+     "criticality": "MINOR",
+     "kind": "NUMERIC",
+     "comparator": "MAX",
+     "unit": "%",
+     "requirement": {
+      "upper": "0.20"
+     },
+     "supplier_range": [
+      "0.01",
+      "0.30"
+     ],
+     "context": {},
+     "evidence": [
+      "COA"
+     ],
+     "public_anchor": {
+      "note": "<= 0.2 % (D2); antimony-free claims (D1)",
+      "sources": [
+       "PDB-GL-001",
+       "PDB-GL-002"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "GL.VISUAL",
+     "name": "Visual defects",
+     "aliases": {
+      "en": [
+       "Visual defects",
+       "Appearance",
+       "Bubbles and scratches"
+      ],
+      "zh": [
+       "外观",
+       "气泡",
+       "划伤"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "ATTESTATION",
+     "comparator": "ATTESTATION",
+     "unit": "",
+     "requirement": {
+      "text": "per buyer visual table: no open bubbles; bubbles 1-2 mm <= 4 per m2"
+     },
+     "supplier_range": null,
+     "context": {},
+     "evidence": [
+      "IQC"
+     ],
+     "public_anchor": {
+      "note": "area-scaled defect tables (D2)",
+      "sources": [
+       "PDB-GL-002"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    }
+   ]
+  },
+  "ENCAPSULANT_FILM": {
+   "prefix": "EN",
+   "label": "Encapsulant film",
+   "label_zh": "封装胶膜",
+   "variants": {
+    "POE_FRONT": "front-side POE film, UV-transmitting",
+    "EPE_REAR": "rear-side EPE (POE/EVA/POE co-extruded) film"
+   },
+   "ctqs": [
+    {
+     "ctq_id": "EN.TYPE",
+     "name": "Film type",
+     "aliases": {
+      "en": [
+       "Film type",
+       "Product type",
+       "Material"
+      ],
+      "zh": [
+       "胶膜类型",
+       "类型"
+      ]
+     },
+     "criticality": "CRITICAL",
+     "kind": "CATEGORICAL",
+     "comparator": "CATEGORICAL",
+     "unit": "",
+     "requirement": {
+      "allowed": [
+       "POE"
+      ]
+     },
+     "supplier_range": null,
+     "context": {},
+     "evidence": [
+      "COA",
+      "CERT"
+     ],
+     "public_anchor": {
+      "note": "POE and EPE are distinct grades (D3, D4)",
+      "sources": [
+       "PDB-EN-001"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION",
+     "variant_requirements": {
+      "EPE_REAR": {
+       "allowed": [
+        "EPE"
+       ]
+      }
+     }
+    },
+    {
+     "ctq_id": "EN.THICKNESS",
+     "name": "Thickness",
+     "aliases": {
+      "en": [
+       "Thickness",
+       "Film thickness"
+      ],
+      "zh": [
+       "厚度"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "NUMERIC",
+     "comparator": "NOMINAL_TOL",
+     "unit": "mm",
+     "requirement": {
+      "nominal": "0.50",
+      "tol": "0.05"
+     },
+     "supplier_range": [
+      "0.04",
+      "0.10"
+     ],
+     "context": {
+      "method": "GB/T 6672 type micrometer"
+     },
+     "evidence": [
+      "COA",
+      "IQC"
+     ],
+     "public_anchor": {
+      "note": "[+0.10, -0.10] mm (D3)",
+      "sources": [
+       "PDB-EN-001"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "EN.TRANSMITTANCE",
+     "name": "Optical transmittance 380-1100 nm",
+     "aliases": {
+      "en": [
+       "Light transmittance",
+       "Optical transmission",
+       "Transmittance"
+      ],
+      "zh": [
+       "光线透过率",
+       "透光率"
+      ]
+     },
+     "criticality": "CRITICAL",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "%",
+     "requirement": {
+      "lower": "91.0"
+     },
+     "supplier_range": [
+      "90.0",
+      "92.0"
+     ],
+     "context": {
+      "band": "380-1100 nm",
+      "state": "laminated glass/film/glass"
+     },
+     "evidence": [
+      "COA"
+     ],
+     "public_anchor": {
+      "note": ">= 91 % (D3); > 90 % (D4)",
+      "sources": [
+       "PDB-EN-001"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "EN.UV_TRANSMITTANCE",
+     "name": "UV transmittance 280-380 nm",
+     "aliases": {
+      "en": [
+       "UV transmittance",
+       "Light transmittance (280-380 nm)",
+       "Optical transmission (280-380nm)"
+      ],
+      "zh": [
+       "紫外透过率",
+       "光线透过率(280-380nm)"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "%",
+     "requirement": {
+      "lower": "80"
+     },
+     "supplier_range": [
+      "75",
+      "88"
+     ],
+     "context": {
+      "band": "280-380 nm"
+     },
+     "evidence": [
+      "COA"
+     ],
+     "public_anchor": {
+      "note": ">= 80 % UV-transmitting grade (D3, D4)",
+      "sources": [
+       "PDB-EN-001"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION",
+     "variant_requirements": {
+      "EPE_REAR": null
+     }
+    },
+    {
+     "ctq_id": "EN.CROSSLINK",
+     "name": "Degree of crosslinking",
+     "aliases": {
+      "en": [
+       "Degree of crosslinking",
+       "Crosslink degree",
+       "Gel content"
+      ],
+      "zh": [
+       "交联度"
+      ]
+     },
+     "criticality": "CRITICAL",
+     "kind": "NUMERIC",
+     "comparator": "RANGE",
+     "unit": "%",
+     "requirement": {
+      "lower": "75",
+      "upper": "95"
+     },
+     "supplier_range": [
+      "70",
+      "96"
+     ],
+     "context": {
+      "state": "laminated",
+      "method": "xylene extraction"
+     },
+     "evidence": [
+      "COA",
+      "IQC"
+     ],
+     "public_anchor": {
+      "note": "80-95 % (D3); > 80 % (D4)",
+      "sources": [
+       "PDB-EN-001"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "EN.PEEL_GLASS",
+     "name": "Peel strength to glass",
+     "aliases": {
+      "en": [
+       "Peel strength with glass",
+       "Peeling strength with glass",
+       "Peel strength (film/glass)",
+       "Adhesion to glass"
+      ],
+      "zh": [
+       "与玻璃剥离强度",
+       "剥离强度"
+      ]
+     },
+     "criticality": "CRITICAL",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "N/cm",
+     "requirement": {
+      "lower": "60"
+     },
+     "supplier_range": [
+      "50",
+      "90"
+     ],
+     "context": {
+      "angle": "180 deg",
+      "speed": "100 mm/min",
+      "state": "laminated"
+     },
+     "evidence": [
+      "COA",
+      "IQC"
+     ],
+     "public_anchor": {
+      "note": "> 60 N/cm (D3, D4); intro claims 80 N/cm (D4 conflict)",
+      "sources": [
+       "PDB-EN-001"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "EN.SHRINK_MD",
+     "name": "Heat shrinkage MD",
+     "aliases": {
+      "en": [
+       "Heat shrinkage MD",
+       "Shrinkage ratio MD",
+       "Shrinkage (MD)"
+      ],
+      "zh": [
+       "纵向热收缩率",
+       "热收缩率"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "NUMERIC",
+     "comparator": "MAX",
+     "unit": "%",
+     "requirement": {
+      "upper": "3.0"
+     },
+     "supplier_range": [
+      "2.0",
+      "4.0"
+     ],
+     "context": {
+      "condition": "120 degC, 3 min"
+     },
+     "evidence": [
+      "COA"
+     ],
+     "public_anchor": {
+      "note": "MD <= 3.0 % (D3, D4)",
+      "sources": [
+       "PDB-EN-001"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "EN.SHRINK_TD",
+     "name": "Heat shrinkage TD",
+     "aliases": {
+      "en": [
+       "Heat shrinkage TD",
+       "Shrinkage ratio TD",
+       "Shrinkage (TD)"
+      ],
+      "zh": [
+       "横向热收缩率"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "NUMERIC",
+     "comparator": "MAX",
+     "unit": "%",
+     "requirement": {
+      "upper": "1.5"
+     },
+     "supplier_range": [
+      "1.0",
+      "2.0"
+     ],
+     "context": {
+      "condition": "120 degC, 3 min"
+     },
+     "evidence": [
+      "COA"
+     ],
+     "public_anchor": {
+      "note": "TD <= 1.5 % (D3, D4)",
+      "sources": [
+       "PDB-EN-001"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "EN.VOLUME_RESISTIVITY",
+     "name": "Volume resistivity",
+     "aliases": {
+      "en": [
+       "Volume resistivity",
+       "Volume resistance"
+      ],
+      "zh": [
+       "体积电阻率"
+      ]
+     },
+     "criticality": "CRITICAL",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "ohm*cm",
+     "requirement": {
+      "lower": "1.0E15"
+     },
+     "supplier_range": [
+      "5.0E14",
+      "5.0E16"
+     ],
+     "context": {
+      "temperature": "25 degC",
+      "state": "laminated"
+     },
+     "evidence": [
+      "COA",
+      "TYPE_TEST"
+     ],
+     "public_anchor": {
+      "note": ">= 1.0E15 (D3); tiered 1E10/1E11 Ohm by level (VDE SMQS-1)",
+      "sources": [
+       "PDB-EN-001",
+       "PDB-QF-001"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "EN.DYI_UV",
+     "name": "Yellowness change after UV",
+     "aliases": {
+      "en": [
+       "UV light resistance",
+       "UV aging",
+       "Delta YI after UV"
+      ],
+      "zh": [
+       "抗紫外能力",
+       "紫外老化黄变"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "NUMERIC",
+     "comparator": "MAX",
+     "unit": "1",
+     "requirement": {
+      "upper": "5.0"
+     },
+     "supplier_range": [
+      "2.0",
+      "6.0"
+     ],
+     "context": {
+      "condition": "UV 120 kWh/m2"
+     },
+     "evidence": [
+      "TYPE_TEST"
+     ],
+     "public_anchor": {
+      "note": "<= 5.0 (D3); < 3.0 (D4)",
+      "sources": [
+       "PDB-EN-001"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "EN.DYI_DH",
+     "name": "Yellowness change after damp heat",
+     "aliases": {
+      "en": [
+       "Heat/humidity resistance",
+       "Damp heat test",
+       "Delta YI after damp heat"
+      ],
+      "zh": [
+       "抗湿热能力",
+       "湿热老化黄变"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "NUMERIC",
+     "comparator": "MAX",
+     "unit": "1",
+     "requirement": {
+      "upper": "5.0"
+     },
+     "supplier_range": [
+      "2.0",
+      "6.0"
+     ],
+     "context": {
+      "condition": "85 degC / 85 % RH, 1000 h"
+     },
+     "evidence": [
+      "TYPE_TEST"
+     ],
+     "public_anchor": {
+      "note": "<= 5.0 (D3)",
+      "sources": [
+       "PDB-EN-001"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "EN.SHELF_LIFE",
+     "name": "Shelf life",
+     "aliases": {
+      "en": [
+       "Shelf life",
+       "Storage period"
+      ],
+      "zh": [
+       "保质期"
+      ]
+     },
+     "criticality": "MINOR",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "month",
+     "requirement": {
+      "lower": "3"
+     },
+     "supplier_range": [
+      "3",
+      "12"
+     ],
+     "context": {
+      "storage": "0-30 degC, 10-60 % RH, sealed"
+     },
+     "evidence": [
+      "CERT"
+     ],
+     "public_anchor": {
+      "note": "3 months, 0-30 degC (D3)",
+      "sources": [
+       "PDB-EN-001"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    }
+   ]
+  },
+  "ALUMINUM_FRAME": {
+   "prefix": "AF",
+   "label": "Aluminium frame",
+   "label_zh": "铝合金边框",
+   "variants": {
+    "LONG_SIDE": "long-side frame profile, 6063-T5, anodized",
+    "SHORT_SIDE": "short-side frame profile, 6063-T5, anodized"
+   },
+   "ctqs": [
+    {
+     "ctq_id": "AF.ALLOY_TEMPER",
+     "name": "Alloy and temper",
+     "aliases": {
+      "en": [
+       "Alloy",
+       "Alloy/temper",
+       "Material"
+      ],
+      "zh": [
+       "牌号",
+       "合金状态"
+      ]
+     },
+     "criticality": "CRITICAL",
+     "kind": "CATEGORICAL",
+     "comparator": "CATEGORICAL",
+     "unit": "",
+     "requirement": {
+      "allowed": [
+       "6063-T5",
+       "6063-T6"
+      ]
+     },
+     "supplier_range": null,
+     "context": {},
+     "evidence": [
+      "COA",
+      "MILL_CERT"
+     ],
+     "public_anchor": {
+      "note": "6063 T5/T6 profiles (Hydro; T/SHLX 005-2024)",
+      "sources": [
+       "PDB-AL-003"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "AF.ANODIC_THICKNESS",
+     "name": "Anodic film thickness",
+     "aliases": {
+      "en": [
+       "Anodic film thickness",
+       "Anodizing thickness",
+       "Oxide film thickness",
+       "Coating thickness"
+      ],
+      "zh": [
+       "氧化膜厚",
+       "膜厚"
+      ]
+     },
+     "criticality": "CRITICAL",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "um",
+     "requirement": {
+      "lower": "15"
+     },
+     "supplier_range": [
+      "10",
+      "20"
+     ],
+     "context": {
+      "statistic": "average",
+      "method": "eddy current"
+     },
+     "evidence": [
+      "COA",
+      "IQC"
+     ],
+     "public_anchor": {
+      "note": "anodising >= 15 um in tenders; coating classes (MIL-A-8625F)",
+      "sources": [
+       "PDB-AL-001",
+       "PDB-MO-001"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "AF.SEALING",
+     "name": "Sealing quality",
+     "aliases": {
+      "en": [
+       "Sealing",
+       "Seal quality",
+       "Sealing test"
+      ],
+      "zh": [
+       "封孔质量",
+       "封孔"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "ATTESTATION",
+     "comparator": "ATTESTATION",
+     "unit": "",
+     "requirement": {
+      "text": "dye spot or admittance test passed"
+     },
+     "supplier_range": null,
+     "context": {},
+     "evidence": [
+      "COA"
+     ],
+     "public_anchor": {
+      "note": "sealing classes (MIL-A-8625F)",
+      "sources": [
+       "PDB-AL-001"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "AF.HARDNESS",
+     "name": "Webster hardness",
+     "aliases": {
+      "en": [
+       "Webster hardness",
+       "Hardness (HW)",
+       "Hardness"
+      ],
+      "zh": [
+       "韦氏硬度",
+       "硬度"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "1",
+     "requirement": {
+      "lower": "8"
+     },
+     "supplier_range": [
+      "8",
+      "13"
+     ],
+     "context": {
+      "method": "Webster W-20"
+     },
+     "evidence": [
+      "COA",
+      "IQC"
+     ],
+     "public_anchor": {
+      "note": "Webster hardness test method (YS/T 420)",
+      "sources": []
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "AF.WALL_THICKNESS",
+     "name": "Wall thickness",
+     "aliases": {
+      "en": [
+       "Wall thickness",
+       "Minimum wall thickness"
+      ],
+      "zh": [
+       "壁厚"
+      ]
+     },
+     "criticality": "CRITICAL",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "mm",
+     "requirement": {
+      "lower": "1.5"
+     },
+     "supplier_range": [
+      "1.3",
+      "1.8"
+     ],
+     "context": {
+      "location": "drawing control points"
+     },
+     "evidence": [
+      "IQC",
+      "DRAWING"
+     ],
+     "public_anchor": {
+      "note": "profile wall thickness per drawing",
+      "sources": []
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "AF.PROFILE_HEIGHT",
+     "name": "Profile height",
+     "aliases": {
+      "en": [
+       "Profile height",
+       "Frame height",
+       "Height"
+      ],
+      "zh": [
+       "型材高度",
+       "边框高度"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "NUMERIC",
+     "comparator": "NOMINAL_TOL",
+     "unit": "mm",
+     "requirement": {
+      "nominal": "30.0",
+      "tol": "0.2"
+     },
+     "supplier_range": [
+      "0.15",
+      "0.30"
+     ],
+     "context": {
+      "drawing": "buyer frame drawing"
+     },
+     "evidence": [
+      "IQC",
+      "DRAWING"
+     ],
+     "public_anchor": {
+      "note": "cross-section dimensions per drawing",
+      "sources": []
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "AF.CUT_LENGTH",
+     "name": "Cut length",
+     "aliases": {
+      "en": [
+       "Cut length",
+       "Length"
+      ],
+      "zh": [
+       "切割长度",
+       "长度"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "NUMERIC",
+     "comparator": "NOMINAL_TOL",
+     "unit": "mm",
+     "requirement": {
+      "nominal": "2382.0",
+      "tol": "0.5"
+     },
+     "supplier_range": [
+      "0.3",
+      "1.0"
+     ],
+     "context": {
+      "drawing": "buyer frame drawing"
+     },
+     "evidence": [
+      "IQC",
+      "DRAWING"
+     ],
+     "public_anchor": {
+      "note": "cut length/angle in buyer specs (alcircle guidance)",
+      "sources": []
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "AF.CUT_ANGLE",
+     "name": "Cut angle",
+     "aliases": {
+      "en": [
+       "Cut angle",
+       "Mitre angle"
+      ],
+      "zh": [
+       "切角",
+       "角度"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "NUMERIC",
+     "comparator": "NOMINAL_TOL",
+     "unit": "deg",
+     "requirement": {
+      "nominal": "45.0",
+      "tol": "0.3"
+     },
+     "supplier_range": [
+      "0.2",
+      "0.5"
+     ],
+     "context": {},
+     "evidence": [
+      "IQC",
+      "DRAWING"
+     ],
+     "public_anchor": {
+      "note": "",
+      "sources": []
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "AF.TENSILE",
+     "name": "Tensile strength Rm",
+     "aliases": {
+      "en": [
+       "Tensile strength",
+       "Rm",
+       "Ultimate tensile strength"
+      ],
+      "zh": [
+       "抗拉强度"
+      ]
+     },
+     "criticality": "CRITICAL",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "MPa",
+     "requirement": {
+      "lower": "175"
+     },
+     "supplier_range": [
+      "170",
+      "215"
+     ],
+     "context": {
+      "standard": "EN 755-2 type values for the temper"
+     },
+     "evidence": [
+      "MILL_CERT"
+     ],
+     "public_anchor": {
+      "note": "EN 755-2 mechanical properties (Hydro 6063 sheet)",
+      "sources": [
+       "PDB-AL-003"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "AF.YIELD",
+     "name": "Proof strength Rp0.2",
+     "aliases": {
+      "en": [
+       "Proof strength",
+       "Yield strength",
+       "Rp0.2"
+      ],
+      "zh": [
+       "规定非比例延伸强度",
+       "屈服强度"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "MPa",
+     "requirement": {
+      "lower": "130"
+     },
+     "supplier_range": [
+      "120",
+      "180"
+     ],
+     "context": {},
+     "evidence": [
+      "MILL_CERT"
+     ],
+     "public_anchor": {
+      "note": "",
+      "sources": [
+       "PDB-AL-003"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "AF.ELONGATION",
+     "name": "Elongation A",
+     "aliases": {
+      "en": [
+       "Elongation",
+       "A50",
+       "Elongation after fracture"
+      ],
+      "zh": [
+       "断后伸长率",
+       "伸长率"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "%",
+     "requirement": {
+      "lower": "6"
+     },
+     "supplier_range": [
+      "5",
+      "12"
+     ],
+     "context": {},
+     "evidence": [
+      "MILL_CERT"
+     ],
+     "public_anchor": {
+      "note": "",
+      "sources": [
+       "PDB-AL-003"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "AF.MG_CONTENT",
+     "name": "Magnesium content",
+     "aliases": {
+      "en": [
+       "Mg",
+       "Magnesium"
+      ],
+      "zh": [
+       "镁"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "NUMERIC",
+     "comparator": "RANGE",
+     "unit": "%",
+     "requirement": {
+      "lower": "0.45",
+      "upper": "0.90"
+     },
+     "supplier_range": [
+      "0.40",
+      "0.95"
+     ],
+     "context": {
+      "standard": "EN 573-3 6063"
+     },
+     "evidence": [
+      "MILL_CERT"
+     ],
+     "public_anchor": {
+      "note": "6063 composition window",
+      "sources": [
+       "PDB-AL-003"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    }
+   ]
+  },
+  "TOPCON_CELL": {
+   "prefix": "CE",
+   "label": "TOPCon solar cell",
+   "label_zh": "TOPCon电池片",
+   "variants": {
+    "G12R_16BB": "N-type TOPCon bifacial cell 182.2 x 210 mm, 16 busbars"
+   },
+   "ctqs": [
+    {
+     "ctq_id": "CE.EFFICIENCY",
+     "name": "Efficiency bin",
+     "aliases": {
+      "en": [
+       "Efficiency",
+       "Conversion efficiency",
+       "Efficiency class",
+       "Bin"
+      ],
+      "zh": [
+       "转换效率",
+       "效率档"
+      ]
+     },
+     "criticality": "CRITICAL",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "%",
+     "requirement": {
+      "lower": "25.4"
+     },
+     "supplier_range": [
+      "24.8",
+      "25.9"
+     ],
+     "context": {
+      "condition": "STC 1000 W/m2, AM1.5G, 25 degC"
+     },
+     "evidence": [
+      "COA",
+      "IQC"
+     ],
+     "public_anchor": {
+      "note": "bins 24.8-25.7 % in 0.1 % steps (D5)",
+      "sources": [
+       "PDB-CE-001",
+       "PDB-CE-002"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION",
+     "resolution": "0.1"
+    },
+    {
+     "ctq_id": "CE.PMPP",
+     "name": "Maximum power per cell",
+     "aliases": {
+      "en": [
+       "Pmpp",
+       "Maximum output power",
+       "Pmax"
+      ],
+      "zh": [
+       "最大功率"
+      ]
+     },
+     "criticality": "CRITICAL",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "W",
+     "requirement": {
+      "lower": "9.70"
+     },
+     "supplier_range": [
+      "9.40",
+      "10.10"
+     ],
+     "context": {
+      "condition": "STC"
+     },
+     "evidence": [
+      "COA"
+     ],
+     "public_anchor": {
+      "note": "9.47-9.81 W per bin (D5 G12R)",
+      "sources": [
+       "PDB-CE-002"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "CE.LENGTH",
+     "name": "Cell length",
+     "aliases": {
+      "en": [
+       "Dimension",
+       "Length",
+       "Cell size"
+      ],
+      "zh": [
+       "尺寸",
+       "长度"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "NUMERIC",
+     "comparator": "NOMINAL_TOL",
+     "unit": "mm",
+     "requirement": {
+      "nominal": "210.0",
+      "tol": "0.25"
+     },
+     "supplier_range": [
+      "0.20",
+      "0.50"
+     ],
+     "context": {},
+     "evidence": [
+      "IQC",
+      "DRAWING"
+     ],
+     "public_anchor": {
+      "note": "182.2 x 210 mm ±0.25 (D5)",
+      "sources": [
+       "PDB-CE-002"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "CE.WIDTH",
+     "name": "Cell width",
+     "aliases": {
+      "en": [
+       "Width",
+       "Dimension"
+      ],
+      "zh": [
+       "宽度"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "NUMERIC",
+     "comparator": "NOMINAL_TOL",
+     "unit": "mm",
+     "requirement": {
+      "nominal": "182.2",
+      "tol": "0.25"
+     },
+     "supplier_range": [
+      "0.20",
+      "0.50"
+     ],
+     "context": {},
+     "evidence": [
+      "IQC",
+      "DRAWING"
+     ],
+     "public_anchor": {
+      "note": "",
+      "sources": [
+       "PDB-CE-002"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "CE.THICKNESS",
+     "name": "Cell thickness",
+     "aliases": {
+      "en": [
+       "Thickness",
+       "Wafer thickness"
+      ],
+      "zh": [
+       "厚度"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "NUMERIC",
+     "comparator": "NOMINAL_TOL",
+     "unit": "um",
+     "requirement": {
+      "nominal": "130",
+      "tol": "13"
+     },
+     "supplier_range": [
+      "10",
+      "15"
+     ],
+     "context": {},
+     "evidence": [
+      "COA",
+      "IQC"
+     ],
+     "public_anchor": {
+      "note": "130 um ±10 % (D5)",
+      "sources": [
+       "PDB-CE-001",
+       "PDB-CE-002"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "CE.LID",
+     "name": "Light induced degradation",
+     "aliases": {
+      "en": [
+       "Light induced degradation",
+       "LID"
+      ],
+      "zh": [
+       "光致衰减"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "NUMERIC",
+     "comparator": "MAX",
+     "unit": "%",
+     "requirement": {
+      "upper": "0.8"
+     },
+     "supplier_range": [
+      "0.5",
+      "1.2"
+     ],
+     "context": {
+      "condition": "5 kWh/m2 xenon, AM1.5"
+     },
+     "evidence": [
+      "TYPE_TEST"
+     ],
+     "public_anchor": {
+      "note": "<= 0.8 % after 5 kWh/m2 (D5)",
+      "sources": [
+       "PDB-CE-001"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "CE.BIFACIALITY",
+     "name": "Bifaciality",
+     "aliases": {
+      "en": [
+       "Bifaciality",
+       "Bifacial factor"
+      ],
+      "zh": [
+       "双面率"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "%",
+     "requirement": {
+      "lower": "80"
+     },
+     "supplier_range": [
+      "75",
+      "88"
+     ],
+     "context": {
+      "condition": "STC, rear/front Pmpp"
+     },
+     "evidence": [
+      "COA"
+     ],
+     "public_anchor": {
+      "note": "> 80 % claims (cell sheets)",
+      "sources": []
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "CE.TC_PMAX",
+     "name": "Temperature coefficient of Pmax",
+     "aliases": {
+      "en": [
+       "Temperature coefficient of Pmax",
+       "Pmax temperature coefficient"
+      ],
+      "zh": [
+       "功率温度系数"
+      ]
+     },
+     "criticality": "MINOR",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "%/degC",
+     "requirement": {
+      "lower": "-0.32"
+     },
+     "supplier_range": [
+      "-0.32",
+      "-0.28"
+     ],
+     "context": {},
+     "evidence": [
+      "TYPE_TEST"
+     ],
+     "public_anchor": {
+      "note": "-(0.30±0.02) %/degC typical (D5)",
+      "sources": [
+       "PDB-CE-001"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "CE.BUSBARS",
+     "name": "Busbar configuration",
+     "aliases": {
+      "en": [
+       "Busbar",
+       "Main busbars",
+       "Grid design"
+      ],
+      "zh": [
+       "主栅",
+       "栅线"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "CATEGORICAL",
+     "comparator": "CATEGORICAL",
+     "unit": "",
+     "requirement": {
+      "allowed": [
+       "16BB"
+      ]
+     },
+     "supplier_range": null,
+     "context": {},
+     "evidence": [
+      "DRAWING",
+      "COA"
+     ],
+     "public_anchor": {
+      "note": "16BB/18BB variants (D5)",
+      "sources": [
+       "PDB-CE-001"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "CE.EL",
+     "name": "EL and visual acceptance",
+     "aliases": {
+      "en": [
+       "EL",
+       "Electroluminescence",
+       "Micro crack"
+      ],
+      "zh": [
+       "EL",
+       "隐裂"
+      ]
+     },
+     "criticality": "CRITICAL",
+     "kind": "ATTESTATION",
+     "comparator": "ATTESTATION",
+     "unit": "",
+     "requirement": {
+      "text": "no cracks, no dark areas > 5 %, no dead cells"
+     },
+     "supplier_range": null,
+     "context": {},
+     "evidence": [
+      "IQC"
+     ],
+     "public_anchor": {
+      "note": "EL acceptance counts (BHEL annexure)",
+      "sources": [
+       "PDB-MO-001"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    }
+   ]
+  },
+  "JUNCTION_BOX": {
+   "prefix": "JB",
+   "label": "Junction box",
+   "label_zh": "接线盒",
+   "variants": {
+    "SPLIT_3BOX": "split 3-box junction box with potted diodes, 4 mm2 cable, MC4-type connectors"
+   },
+   "ctqs": [
+    {
+     "ctq_id": "JB.RATED_VOLTAGE",
+     "name": "Rated voltage",
+     "aliases": {
+      "en": [
+       "Rated voltage",
+       "System voltage",
+       "Max. system voltage"
+      ],
+      "zh": [
+       "额定电压"
+      ]
+     },
+     "criticality": "CRITICAL",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "V",
+     "requirement": {
+      "lower": "1500"
+     },
+     "supplier_range": [
+      "1500",
+      "1500"
+     ],
+     "context": {
+      "standard": "IEC 62790 / UL"
+     },
+     "evidence": [
+      "CERT"
+     ],
+     "public_anchor": {
+      "note": "1500 V (D6)",
+      "sources": [
+       "PDB-JB-001"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "JB.RATED_CURRENT",
+     "name": "Rated current",
+     "aliases": {
+      "en": [
+       "Rated current",
+       "Max. current"
+      ],
+      "zh": [
+       "额定电流"
+      ]
+     },
+     "criticality": "CRITICAL",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "A",
+     "requirement": {
+      "lower": "30"
+     },
+     "supplier_range": [
+      "25",
+      "35"
+     ],
+     "context": {
+      "temperature": "at 85 degC ambient"
+     },
+     "evidence": [
+      "CERT",
+      "COA"
+     ],
+     "public_anchor": {
+      "note": "20-35 A (D6)",
+      "sources": [
+       "PDB-JB-001"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "JB.DIODE_IFAV",
+     "name": "Diode average rectified current",
+     "aliases": {
+      "en": [
+       "Average rectified output current",
+       "IF(AV)",
+       "Diode current"
+      ],
+      "zh": [
+       "二极管正向平均电流"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "A",
+     "requirement": {
+      "lower": "40"
+     },
+     "supplier_range": [
+      "30",
+      "50"
+     ],
+     "context": {},
+     "evidence": [
+      "CERT"
+     ],
+     "public_anchor": {
+      "note": "30/40/50/80 A diodes (D6)",
+      "sources": [
+       "PDB-JB-001"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "JB.DIODE_VRRM",
+     "name": "Diode peak reverse voltage",
+     "aliases": {
+      "en": [
+       "Peak reverse voltage",
+       "VRRM"
+      ],
+      "zh": [
+       "反向峰值电压"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "V",
+     "requirement": {
+      "lower": "45"
+     },
+     "supplier_range": [
+      "40",
+      "50"
+     ],
+     "context": {},
+     "evidence": [
+      "CERT"
+     ],
+     "public_anchor": {
+      "note": "45 V (D6)",
+      "sources": [
+       "PDB-JB-001"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "JB.DIODE_TJ",
+     "name": "Diode junction temperature",
+     "aliases": {
+      "en": [
+       "Junction temperature",
+       "Tj max"
+      ],
+      "zh": [
+       "结温"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "degC",
+     "requirement": {
+      "lower": "200"
+     },
+     "supplier_range": [
+      "175",
+      "200"
+     ],
+     "context": {},
+     "evidence": [
+      "CERT"
+     ],
+     "public_anchor": {
+      "note": "-55 to +200 degC (D6)",
+      "sources": [
+       "PDB-JB-001"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "JB.IP_RATING",
+     "name": "Degree of protection",
+     "aliases": {
+      "en": [
+       "Degree of protection",
+       "IP rating",
+       "Ingress protection"
+      ],
+      "zh": [
+       "防护等级"
+      ]
+     },
+     "criticality": "CRITICAL",
+     "kind": "CATEGORICAL",
+     "comparator": "CATEGORICAL",
+     "unit": "",
+     "requirement": {
+      "allowed": [
+       "IP68"
+      ]
+     },
+     "supplier_range": null,
+     "context": {
+      "condition": "1 m, 1 h, mated"
+     },
+     "evidence": [
+      "CERT"
+     ],
+     "public_anchor": {
+      "note": "IP68 (1m,1H mated) (D6); IP67 min in tenders",
+      "sources": [
+       "PDB-JB-001",
+       "PDB-MO-001"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "JB.CABLE_CSA",
+     "name": "Cable cross-section",
+     "aliases": {
+      "en": [
+       "Conductor size",
+       "Cable cross-section",
+       "Cable"
+      ],
+      "zh": [
+       "线缆截面积"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "NUMERIC",
+     "comparator": "MIN",
+     "unit": "mm2",
+     "requirement": {
+      "lower": "4"
+     },
+     "supplier_range": [
+      "4",
+      "6"
+     ],
+     "context": {
+      "standard": "EN 50618"
+     },
+     "evidence": [
+      "COA",
+      "CERT"
+     ],
+     "public_anchor": {
+      "note": "4 mm2 (D6, BHEL)",
+      "sources": [
+       "PDB-JB-001",
+       "PDB-MO-001"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "JB.CABLE_LENGTH",
+     "name": "Cable length",
+     "aliases": {
+      "en": [
+       "Cable length",
+       "Lead length"
+      ],
+      "zh": [
+       "线缆长度"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "NUMERIC",
+     "comparator": "NOMINAL_TOL",
+     "unit": "mm",
+     "requirement": {
+      "nominal": "300",
+      "tol": "10"
+     },
+     "supplier_range": [
+      "5",
+      "15"
+     ],
+     "context": {
+      "drawing": "buyer JB drawing"
+     },
+     "evidence": [
+      "IQC",
+      "DRAWING"
+     ],
+     "public_anchor": {
+      "note": "customer-specific length (D6); ±13 mm example IQC",
+      "sources": [
+       "PDB-JB-001"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "JB.CONTACT_RESISTANCE",
+     "name": "Contact resistance",
+     "aliases": {
+      "en": [
+       "Contact resistance"
+      ],
+      "zh": [
+       "接触电阻"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "NUMERIC",
+     "comparator": "MAX",
+     "unit": "mohm",
+     "requirement": {
+      "upper": "5"
+     },
+     "supplier_range": [
+      "0.5",
+      "5"
+     ],
+     "context": {},
+     "evidence": [
+      "COA"
+     ],
+     "public_anchor": {
+      "note": "",
+      "sources": []
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "JB.CONNECTOR",
+     "name": "Connector type",
+     "aliases": {
+      "en": [
+       "Connector",
+       "Connector type"
+      ],
+      "zh": [
+       "连接器"
+      ]
+     },
+     "criticality": "CRITICAL",
+     "kind": "CATEGORICAL",
+     "comparator": "CATEGORICAL",
+     "unit": "",
+     "requirement": {
+      "allowed": [
+       "MC4",
+       "MC4-EVO2"
+      ]
+     },
+     "supplier_range": null,
+     "context": {
+      "condition": "same-brand intermateable pair"
+     },
+     "evidence": [
+      "CERT",
+      "DRAWING"
+     ],
+     "public_anchor": {
+      "note": "H4/MC4/EVO2 options (D6)",
+      "sources": [
+       "PDB-JB-001"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "JB.FLAMMABILITY",
+     "name": "Housing flammability",
+     "aliases": {
+      "en": [
+       "Flammability",
+       "Flame class",
+       "UL94"
+      ],
+      "zh": [
+       "阻燃等级"
+      ]
+     },
+     "criticality": "MAJOR",
+     "kind": "CATEGORICAL",
+     "comparator": "CATEGORICAL",
+     "unit": "",
+     "requirement": {
+      "allowed": [
+       "V-0"
+      ]
+     },
+     "supplier_range": null,
+     "context": {},
+     "evidence": [
+      "CERT"
+     ],
+     "public_anchor": {
+      "note": "PPE housing (D6)",
+      "sources": [
+       "PDB-JB-001"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    },
+    {
+     "ctq_id": "JB.CERTIFICATE",
+     "name": "Safety certificate",
+     "aliases": {
+      "en": [
+       "Certificate",
+       "IEC 62790 certificate",
+       "Certified No."
+      ],
+      "zh": [
+       "证书"
+      ]
+     },
+     "criticality": "CRITICAL",
+     "kind": "ATTESTATION",
+     "comparator": "ATTESTATION",
+     "unit": "",
+     "requirement": {
+      "text": "valid IEC 62790 and UL certificate for the exact model"
+     },
+     "supplier_range": null,
+     "context": {},
+     "evidence": [
+      "CERT"
+     ],
+     "public_anchor": {
+      "note": "certificate numbers (D6)",
+      "sources": [
+       "PDB-JB-001"
+      ]
+     },
+     "basis": "SYNTHETIC_ASSUMPTION"
+    }
+   ]
+  }
+ }
+}
