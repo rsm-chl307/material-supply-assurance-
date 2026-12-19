@@ -4,12 +4,12 @@ Read after `AGENTS.md`. This file holds only current state, active gates and nex
 
 | Field | Current state |
 |---|---|
-| Branch / last verified code | `dev/foundation`; `7bbd9de` (CA-048), before this documentation handoff commit. |
-| Last full regression | `scripts/check_all.sh`: **897 passed, 18 optional local-DB skips, 0 failed** across 11 components (CA-048). |
+| Branch / last verified code | `dev/foundation`; CA-050 replay 2.0.0 commit (check `git log`; parent `2b12ac3`). |
+| Last full regression | `scripts/check_all.sh`: **920 passed, 18 optional local-DB skips, 0 failed** across 11 components (CA-050). |
 | Synthetic SPEC | Seven English v2 draft profiles and 82 controls; v1 SPEC/COA is historical benchmark only. All limits are assumptions. See stages 04 and 24. |
-| Current work | No implementation in flight. CA-029 final audit and CA-048 synthetic SPEC v2 are complete with documented limitations. |
+| Current work | No implementation in flight. CA-050 completed P9-WP1 replay 2.0.0 (SYNTHETIC; limits in stage 21 §6). |
 | Authorized offline work | CA-040–043 completed the four 2026-12-18 units; stage details: `docs/development/18_LANGGRAPH_WORKFLOWS_P8.md`, `20_DEMO_ACCESS_P9.md`, `21_REPLAY_DEMO_P9.md`, `22_INTERNAL_MCP_P8.md`. |
-| Working tree | Clean before CA-049 documentation update; recheck after checkout. Preserve any new work. |
+| Working tree | Clean after the CA-050 commit; recheck after checkout. Preserve any new work. |
 
 ## 3. Completed observation and local artifacts
 
@@ -34,17 +34,13 @@ CA-038/043 added offline P8-WP3 risk/action graphs, Supervisor routing and a loc
 
 `CLAUDE.md` imports `AGENTS.md` and this file. Start with Git status and the reads in §6. Do not infer that a completed offline slice also authorizes production integration.
 
-### First ready unit: extend P9-WP1 offline replay
+### Completed: P9-WP1 replay 2.0.0 (CA-050)
 
-- **Source/authorization:** `docs/planning/DEVELOPMENT_PLAN.md` P9-WP1; Owner's 2026-12-18 offline authorization; `docs/development/21_REPLAY_DEMO_P9.md` §6.
-- **Inputs and steps:** inspect existing replay code/tests and stage 21. Use only existing SYNTHETIC generator and validated module outputs. Precompute coherent ETA P50/P80/P90, shortage, compliance and recommendation panels beside the eight-frame shipment timeline. Preserve entity IDs, source-file hashes, seed, versions and evidence class; distinguish Physical Arrival from Available-to-Use. LLM kill switch stays ON.
-- **Allowed paths:** `apps/backend/` replay files/tests; existing module public APIs when needed; relevant `docs/development/`, `docs/validation/`, `CODING_AGENT_LOG.md` and `HANDOFF.md`. A shared contract change is a separate main-agent review step.
-- **Acceptance:** all panels agree on IDs and provenance; tampered input/artifact fails closed; replay works without live LLM; focused tests and `scripts/check_all.sh` pass. Record exact results and limits, then commit/push per AGENTS.md §13.2.
-- **Interaction risk:** no CA-029 collection, public-data write or production identity binding is needed.
+Per-frame ETA, decision-point shortage/advice and quality-gate panels over a same-world decision source; pinned SHA-256, fail-closed serving. Rebuild and pitfalls: `docs/development/21_REPLAY_DEMO_P9.md` §§4, 7; evidence: `docs/validation/REPLAY_V2_COHERENCE_P9.md`. Git-ignored sources: `data/synthetic/replay_source_20261218/`, `data/synthetic/replay_decision_20260301T1741/` (regenerate if absent). Changing module defaults, the generator or contracts breaks the byte-identical rebuild test by design.
 
-### Later candidate: v2 SPEC parser and linked COA benchmark
+### Next candidate (needs Owner scope review): v2 SPEC parser and linked COA benchmark
 
-- **Source:** `PROJECT_SCOPE.md` §5 and `docs/development/24_ENTERPRISE_SYNTHETIC_SPECS_P3.md` §6. This is a proposed follow-up, not an accepted v2 benchmark or formal buyer-rule integration.
+- **Source:** `PROJECT_SCOPE.md` §5 and `docs/development/24_ENTERPRISE_SYNTHETIC_SPECS_P3.md` §6. First propose the contract and acceptance scope to the Owner; a linked lot COA could later feed the replay's `document_check` (stage 21 §6). This is a proposed follow-up, not an accepted v2 benchmark or formal buyer-rule integration.
 - **Preparation:** review `docs/data/ENTERPRISE_SYNTHETIC_SPEC_V2.md`, v1 format contract, parser and shared contracts; define applicability/evidence fields and exact test scope before implementation. Keep the v1 benchmark reproducible. Tests should cover missing method/evidence, drawing revision mismatch, POE/EPE confusion and informational-only rows; zero false PASS on missing critical evidence.
 - **Boundary:** all v2 limits remain `SYNTHETIC` and `DRAFT_SYNTHETIC_NOT_APPROVED`. Do not copy supplier values into buyer authority or call a synthetic set expert-reviewed. Raise any new schema/role/database gate before implementing it.
 
@@ -55,7 +51,7 @@ CA-038/043 added offline P8-WP3 risk/action graphs, Supervisor routing and a loc
 
 ## 6. Operating checks and pitfalls
 
-- Read `AGENTS.md` and this file first (`CLAUDE.md` imports both), then `docs/planning/DEVELOPMENT_PLAN.md` P9-WP1 and §6–7, `docs/development/README.md`, stage 21 and any stage linked by the chosen task. Read `CODING_AGENT_LOG.md` §A, §B, §D and CA-049/048/047 as relevant; search the three root registers by topic per AGENTS.md §1. Inspect Git status before edits.
+- Read `AGENTS.md` and this file first (`CLAUDE.md` imports both), then `docs/planning/DEVELOPMENT_PLAN.md` P9-WP1 and §6–7, `docs/development/README.md`, stage 21 and any stage linked by the chosen task. Read `CODING_AGENT_LOG.md` §A, §B, §D and CA-050/049/048 as relevant; search the three root registers by topic per AGENTS.md §1. Inspect Git status before edits.
 - Preserve the CA-029 local archive. Run `scripts/secrets_status.sh` for SET/UNSET only; never print secret values.
 - Local PostgreSQL 17/pgvector and BGE-M3 are already authorized. Database URLs live outside Git in `~/.config/material-supply-assurance/secrets.env`. The backend is at Alembic revision 0006; the collector has its own migration.
 - Keep vessel events separate from shipment evidence. TWPort/MPB source times and cross-port behavior still need source-specific verification. Public Taiwan files may be Big5/cp950.

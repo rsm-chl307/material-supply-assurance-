@@ -1,62 +1,2216 @@
 {
-  "artifact_version": "1.0.0",
-  "config_sha256": "9d8fe06d68a7a8c6c4a0ba936f2e8ad2e7c42c3a6afd189378b37e1561f88741",
-  "destination_plant_id": "P01",
+  "artifact_version": "2.0.0",
+  "compliance": {
+    "document_check": "NOT_LINKED",
+    "document_note": "No SPEC/COA document is linked to this synthetic lot; the IQC result is the generator's observed record, not a rule-engine verdict.",
+    "iqc_inspections": [
+      {
+        "accepted_qty": "18330",
+        "attempt": 1,
+        "completed_at": "2026-03-12T11:02:00Z",
+        "inspected_qty": "18330",
+        "inspection_id": "IQC-GR-S-PO-P01-AF-0007-1-1-L1-1",
+        "provenance": {
+          "data_origin": "SYNTHETIC",
+          "field_lineage": [
+            {
+              "data_origin": "SYNTHETIC",
+              "derived_from": [
+                "assumption:iqc.ALUMINUM_FRAME"
+              ],
+              "field": "completed_at",
+              "note": "simulated from assumption-based durations; see manifest",
+              "source_reference": null
+            }
+          ],
+          "generated_by": "msa-synthetic-data",
+          "generator_version": "0.2.0",
+          "recorded_at": "2026-04-27T08:00:00Z",
+          "retrieved_at": null,
+          "source_reference": "synthetic-config:9d8fe06d68a7a8c6"
+        },
+        "receipt_line_id": "GR-S-PO-P01-AF-0007-1-1-L1",
+        "rejected_qty": "0",
+        "result": "PASS",
+        "schema_version": "0.4.0",
+        "unit": "PCS"
+      }
+    ],
+    "material_specification": {
+      "material_id": "MAT-AF-001",
+      "provenance": {
+        "data_origin": "SYNTHETIC",
+        "field_lineage": [],
+        "generated_by": "msa-synthetic-data",
+        "generator_version": "0.2.0",
+        "recorded_at": "2026-04-27T08:00:00Z",
+        "retrieved_at": null,
+        "source_reference": "synthetic-config:9d8fe06d68a7a8c6"
+      },
+      "schema_version": "0.4.0",
+      "spec_id": "SPEC-MAT-AF-001",
+      "title": "Incoming specification for Synthetic Aluminum Frame SKU 001"
+    },
+    "qa_releases": [
+      {
+        "inspection_id": "IQC-GR-S-PO-P01-AF-0007-1-1-L1-1",
+        "provenance": {
+          "data_origin": "SYNTHETIC",
+          "field_lineage": [
+            {
+              "data_origin": "SYNTHETIC",
+              "derived_from": [
+                "assumption:qa_release"
+              ],
+              "field": "released_at",
+              "note": "simulated from assumption-based durations; see manifest",
+              "source_reference": null
+            }
+          ],
+          "generated_by": "msa-synthetic-data",
+          "generator_version": "0.2.0",
+          "recorded_at": "2026-04-27T08:00:00Z",
+          "retrieved_at": null,
+          "source_reference": "synthetic-config:9d8fe06d68a7a8c6"
+        },
+        "quantity": {
+          "unit": "PCS",
+          "value": "18330"
+        },
+        "release_id": "QA-GR-S-PO-P01-AF-0007-1-1-L1",
+        "released_at": "2026-03-13T19:22:00Z",
+        "schema_version": "0.4.0",
+        "status": "RELEASED"
+      }
+    ],
+    "receipt_line": {
+      "provenance": {
+        "data_origin": "SYNTHETIC",
+        "field_lineage": [],
+        "generated_by": "msa-synthetic-data",
+        "generator_version": "0.2.0",
+        "recorded_at": "2026-04-27T08:00:00Z",
+        "retrieved_at": null,
+        "source_reference": "synthetic-config:9d8fe06d68a7a8c6"
+      },
+      "receipt_id": "GR-S-PO-P01-AF-0007-1-1",
+      "receipt_line_id": "GR-S-PO-P01-AF-0007-1-1-L1",
+      "received": {
+        "unit": "PCS",
+        "value": "18330"
+      },
+      "schema_version": "0.4.0",
+      "shipment_line_id": "S-PO-P01-AF-0007-1-L1"
+    },
+    "specification_versions": [
+      {
+        "effective_from": "2025-01-05",
+        "effective_to": null,
+        "plant_ids": [],
+        "provenance": {
+          "data_origin": "SYNTHETIC",
+          "field_lineage": [],
+          "generated_by": "msa-synthetic-data",
+          "generator_version": "0.2.0",
+          "recorded_at": "2026-04-27T08:00:00Z",
+          "retrieved_at": null,
+          "source_reference": "synthetic-config:9d8fe06d68a7a8c6"
+        },
+        "schema_version": "0.4.0",
+        "spec_id": "SPEC-MAT-AF-001",
+        "status": "APPROVED",
+        "version": "1"
+      }
+    ]
+  },
+  "decision_point": {
+    "at": "2026-03-01T17:41:00Z",
+    "eta": {
+      "available_to_use": {
+        "availability": "AVAILABLE",
+        "borrowing_levels": {
+          "DESTINATION_INLAND": "SIMILAR_ROUTE",
+          "IMPORT_CUSTOMS": "SIMILAR_ROUTE",
+          "MAIN_CARRIAGE": "SIMILAR_ROUTE"
+        },
+        "completed_stages": [
+          "SUPPLIER_MANUFACTURING",
+          "ORIGIN_INLAND",
+          "EXPORT_CUSTOMS"
+        ],
+        "config_version": "4a70c1389cda",
+        "evidence_origin": "SYNTHETIC",
+        "input_version": "b90b6d7868192e18",
+        "model_version": "eta-stage-mc-empirical-0.1.0",
+        "p50": "2026-03-15T23:57:00Z",
+        "p80": "2026-03-20T07:37:00Z",
+        "p90": "2026-03-22T12:28:00Z",
+        "po_line_id": null,
+        "predicted_at": "2026-03-01T17:41:00Z",
+        "prediction_id": "ETA-AV-S-PO-P01-AF-0007-1-L1-202603011741",
+        "prob_by_required_date": 0.0,
+        "provenance": {
+          "data_origin": "SYNTHETIC",
+          "field_lineage": [],
+          "generated_by": "msa-eta-prediction",
+          "generator_version": "0.1.0",
+          "recorded_at": "2026-03-01T17:41:00Z",
+          "retrieved_at": null,
+          "source_reference": "eta-snapshot:b90b6d7868192e18"
+        },
+        "quality_borrowing_level": "SIMILAR_ROUTE",
+        "quantiles": [
+          "2026-03-10T03:02:00Z",
+          "2026-03-11T06:52:00Z",
+          "2026-03-12T01:20:00Z",
+          "2026-03-12T15:11:00Z",
+          "2026-03-13T04:55:00Z",
+          "2026-03-13T14:39:00Z",
+          "2026-03-14T03:03:00Z",
+          "2026-03-14T14:16:00Z",
+          "2026-03-15T01:12:00Z",
+          "2026-03-15T11:48:00Z",
+          "2026-03-15T23:57:00Z",
+          "2026-03-16T13:16:00Z",
+          "2026-03-17T02:02:00Z",
+          "2026-03-17T19:55:00Z",
+          "2026-03-18T14:49:00Z",
+          "2026-03-19T10:29:00Z",
+          "2026-03-20T07:37:00Z",
+          "2026-03-21T05:00:00Z",
+          "2026-03-22T12:28:00Z",
+          "2026-03-24T13:42:00Z",
+          "2026-03-28T12:22:00Z"
+        ],
+        "random_seed": 4174191035747786335,
+        "required_date": "2026-02-09",
+        "schema_version": "0.4.0",
+        "shipment_line_id": "S-PO-P01-AF-0007-1-L1",
+        "simulation_count": 2000,
+        "target": "AVAILABLE_TO_USE",
+        "unknown_reason": null
+      },
+      "physical_arrival": {
+        "availability": "AVAILABLE",
+        "borrowing_levels": {
+          "DESTINATION_INLAND": "SIMILAR_ROUTE",
+          "IMPORT_CUSTOMS": "SIMILAR_ROUTE",
+          "MAIN_CARRIAGE": "SIMILAR_ROUTE"
+        },
+        "completed_stages": [
+          "SUPPLIER_MANUFACTURING",
+          "ORIGIN_INLAND",
+          "EXPORT_CUSTOMS"
+        ],
+        "config_version": "4a70c1389cda",
+        "evidence_origin": "SYNTHETIC",
+        "input_version": "b90b6d7868192e18",
+        "model_version": "eta-stage-mc-empirical-0.1.0",
+        "p50": "2026-03-13T00:42:00Z",
+        "p80": "2026-03-16T01:33:00Z",
+        "p90": "2026-03-18T01:34:00Z",
+        "po_line_id": null,
+        "predicted_at": "2026-03-01T17:41:00Z",
+        "prediction_id": "ETA-PH-S-PO-P01-AF-0007-1-L1-202603011741",
+        "prob_by_required_date": 0.0,
+        "provenance": {
+          "data_origin": "SYNTHETIC",
+          "field_lineage": [],
+          "generated_by": "msa-eta-prediction",
+          "generator_version": "0.1.0",
+          "recorded_at": "2026-03-01T17:41:00Z",
+          "retrieved_at": null,
+          "source_reference": "eta-snapshot:b90b6d7868192e18"
+        },
+        "quality_borrowing_level": null,
+        "quantiles": [
+          "2026-03-08T09:42:00Z",
+          "2026-03-09T06:42:00Z",
+          "2026-03-09T21:48:00Z",
+          "2026-03-10T10:12:00Z",
+          "2026-03-10T19:57:00Z",
+          "2026-03-11T05:51:00Z",
+          "2026-03-11T15:08:00Z",
+          "2026-03-12T00:13:00Z",
+          "2026-03-12T07:08:00Z",
+          "2026-03-12T15:28:00Z",
+          "2026-03-13T00:42:00Z",
+          "2026-03-13T10:27:00Z",
+          "2026-03-13T20:11:00Z",
+          "2026-03-14T07:12:00Z",
+          "2026-03-14T18:40:00Z",
+          "2026-03-15T07:56:00Z",
+          "2026-03-16T01:33:00Z",
+          "2026-03-16T21:31:00Z",
+          "2026-03-18T01:34:00Z",
+          "2026-03-19T14:57:00Z",
+          "2026-03-22T13:15:00Z"
+        ],
+        "random_seed": 4174191035747786335,
+        "required_date": "2026-02-09",
+        "schema_version": "0.4.0",
+        "shipment_line_id": "S-PO-P01-AF-0007-1-L1",
+        "simulation_count": 2000,
+        "target": "PHYSICAL_ARRIVAL",
+        "unknown_reason": null
+      }
+    },
+    "portfolio": {
+      "pairs": 15,
+      "pairs_at_risk": 8,
+      "recommendations": 78,
+      "risk_bands": {
+        "CRITICAL": 6,
+        "HIGH": 1,
+        "LOW": 7,
+        "MEDIUM": 1
+      }
+    },
+    "recommendations": [
+      {
+        "action_type": "SUPPLIER_FOLLOW_UP",
+        "created_at": "2026-03-01T17:41:00Z",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_reason": null,
+        "evidence_ids": [
+          "SHF-e9af27e834cf0a2f5b6b",
+          "ETA-AV-PO-P01-AF-0013-L1-202603011741",
+          "PO-P01-AF-0013-L1",
+          "PO-P01-AF-0013"
+        ],
+        "priority": 12,
+        "provenance": {
+          "data_origin": "SYNTHETIC",
+          "field_lineage": [],
+          "generated_by": "msa-action-recommendation",
+          "generator_version": "0.1.0",
+          "recorded_at": "2026-03-01T17:41:00Z",
+          "retrieved_at": null,
+          "source_reference": "forecast:SHF-e9af27e834cf0a2f5b6b"
+        },
+        "rationale": "[AR-FOLLOW-UP-LATE-ETA v1.0.0] Follow up with supplier SUP-AF-002 on ON_ORDER PO-P01-AF-0013-L1 (20282 PCS not yet shipped): AVAILABLE_TO_USE ETA P50 2026-04-09, P80 2026-04-16, P90 2026-04-22 (ETA-AV-PO-P01-AF-0013-L1-202603011741, evidence SYNTHETIC) is 31 day(s) after the first-shortage P50 2026-03-09 (tolerance 0 d). Pair P01 x MAT-AF-001: P(shortage) 0.99 (band CRITICAL, conservative); optimistic 0.25 (band MEDIUM); gap 0.74; first-shortage P50 2026-03-09 (P10 2026-03-09); expected max shortfall 19330.9 PCS; unknown supply 18206 in 1 line(s).",
+        "recommendation_id": "REC-3774b42670d7402d5b7f4312",
+        "requires_human_approval": false,
+        "risk_event_id": null,
+        "rule_id": "AR-FOLLOW-UP-LATE-ETA",
+        "rule_version": "1.0.0",
+        "schema_version": "0.4.0",
+        "status": "DRAFT",
+        "target": {
+          "material_id": "MAT-AF-001",
+          "plant_id": "P01",
+          "po_line_id": "PO-P01-AF-0013-L1",
+          "receipt_line_id": null,
+          "shipment_line_id": null,
+          "supplier_id": "SUP-AF-002"
+        }
+      },
+      {
+        "action_type": "EXPEDITE",
+        "created_at": "2026-03-01T17:41:00Z",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_reason": null,
+        "evidence_ids": [
+          "SHF-e9af27e834cf0a2f5b6b",
+          "ETA-AV-PO-P01-AF-0013-L1-202603011741",
+          "PO-P01-AF-0013-L1",
+          "PO-P01-AF-0013"
+        ],
+        "priority": 13,
+        "provenance": {
+          "data_origin": "SYNTHETIC",
+          "field_lineage": [],
+          "generated_by": "msa-action-recommendation",
+          "generator_version": "0.1.0",
+          "recorded_at": "2026-03-01T17:41:00Z",
+          "retrieved_at": null,
+          "source_reference": "forecast:SHF-e9af27e834cf0a2f5b6b"
+        },
+        "rationale": "[AR-EXPEDITE-LATE-SUPPLY v1.0.0] Consider requesting expedite of ON_ORDER PO-P01-AF-0013-L1 (20282 PCS; covers up to 19330.9 PCS of the expected max shortfall) from supplier SUP-AF-002: AVAILABLE_TO_USE ETA P50 2026-04-09, P80 2026-04-16, P90 2026-04-22 (ETA-AV-PO-P01-AF-0013-L1-202603011741, evidence SYNTHETIC); needed by 2026-03-09 (31 day(s) earlier than P50). Feasibility and achievable lead-time reduction are not known from the inputs; cost unknown: no cost data in the inputs; no cost is estimated. Commercial action: human approval required. Pair P01 x MAT-AF-001: P(shortage) 0.99 (band CRITICAL, conservative); optimistic 0.25 (band MEDIUM); gap 0.74; first-shortage P50 2026-03-09 (P10 2026-03-09); expected max shortfall 19330.9 PCS; unknown supply 18206 in 1 line(s).",
+        "recommendation_id": "REC-fd5f3d93fbd5bab270aea900",
+        "requires_human_approval": true,
+        "risk_event_id": null,
+        "rule_id": "AR-EXPEDITE-LATE-SUPPLY",
+        "rule_version": "1.0.0",
+        "schema_version": "0.4.0",
+        "status": "PENDING_APPROVAL",
+        "target": {
+          "material_id": "MAT-AF-001",
+          "plant_id": "P01",
+          "po_line_id": "PO-P01-AF-0013-L1",
+          "receipt_line_id": null,
+          "shipment_line_id": null,
+          "supplier_id": "SUP-AF-002"
+        }
+      },
+      {
+        "action_type": "SUPPLIER_FOLLOW_UP",
+        "created_at": "2026-03-01T17:41:00Z",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_reason": null,
+        "evidence_ids": [
+          "SHF-e9af27e834cf0a2f5b6b",
+          "ETA-AV-PO-P01-AF-0012-L1-202603011741",
+          "PO-P01-AF-0012-L1",
+          "PO-P01-AF-0012"
+        ],
+        "priority": 14,
+        "provenance": {
+          "data_origin": "SYNTHETIC",
+          "field_lineage": [],
+          "generated_by": "msa-action-recommendation",
+          "generator_version": "0.1.0",
+          "recorded_at": "2026-03-01T17:41:00Z",
+          "retrieved_at": null,
+          "source_reference": "forecast:SHF-e9af27e834cf0a2f5b6b"
+        },
+        "rationale": "[AR-FOLLOW-UP-LATE-ETA v1.0.0] Follow up with supplier SUP-AF-001 on ON_ORDER PO-P01-AF-0012-L1 (19308 PCS not yet shipped): AVAILABLE_TO_USE ETA P50 2026-04-03, P80 2026-04-10, P90 2026-04-13 (ETA-AV-PO-P01-AF-0012-L1-202603011741, evidence SYNTHETIC) is 25 day(s) after the first-shortage P50 2026-03-09 (tolerance 0 d). Pair P01 x MAT-AF-001: P(shortage) 0.99 (band CRITICAL, conservative); optimistic 0.25 (band MEDIUM); gap 0.74; first-shortage P50 2026-03-09 (P10 2026-03-09); expected max shortfall 19330.9 PCS; unknown supply 18206 in 1 line(s).",
+        "recommendation_id": "REC-fab7f5a359db2d27b5379315",
+        "requires_human_approval": false,
+        "risk_event_id": null,
+        "rule_id": "AR-FOLLOW-UP-LATE-ETA",
+        "rule_version": "1.0.0",
+        "schema_version": "0.4.0",
+        "status": "DRAFT",
+        "target": {
+          "material_id": "MAT-AF-001",
+          "plant_id": "P01",
+          "po_line_id": "PO-P01-AF-0012-L1",
+          "receipt_line_id": null,
+          "shipment_line_id": null,
+          "supplier_id": "SUP-AF-001"
+        }
+      },
+      {
+        "action_type": "EXPEDITE",
+        "created_at": "2026-03-01T17:41:00Z",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_reason": null,
+        "evidence_ids": [
+          "SHF-e9af27e834cf0a2f5b6b",
+          "ETA-AV-PO-P01-AF-0012-L1-202603011741",
+          "PO-P01-AF-0012-L1",
+          "PO-P01-AF-0012"
+        ],
+        "priority": 15,
+        "provenance": {
+          "data_origin": "SYNTHETIC",
+          "field_lineage": [],
+          "generated_by": "msa-action-recommendation",
+          "generator_version": "0.1.0",
+          "recorded_at": "2026-03-01T17:41:00Z",
+          "retrieved_at": null,
+          "source_reference": "forecast:SHF-e9af27e834cf0a2f5b6b"
+        },
+        "rationale": "[AR-EXPEDITE-LATE-SUPPLY v1.0.0] Consider requesting expedite of ON_ORDER PO-P01-AF-0012-L1 (19308 PCS; covers up to 19308.0 PCS of the expected max shortfall) from supplier SUP-AF-001: AVAILABLE_TO_USE ETA P50 2026-04-03, P80 2026-04-10, P90 2026-04-13 (ETA-AV-PO-P01-AF-0012-L1-202603011741, evidence SYNTHETIC); needed by 2026-03-09 (25 day(s) earlier than P50). Feasibility and achievable lead-time reduction are not known from the inputs; cost unknown: no cost data in the inputs; no cost is estimated. Commercial action: human approval required. Pair P01 x MAT-AF-001: P(shortage) 0.99 (band CRITICAL, conservative); optimistic 0.25 (band MEDIUM); gap 0.74; first-shortage P50 2026-03-09 (P10 2026-03-09); expected max shortfall 19330.9 PCS; unknown supply 18206 in 1 line(s).",
+        "recommendation_id": "REC-27d92ca3bd162fe7b8585ada",
+        "requires_human_approval": true,
+        "risk_event_id": null,
+        "rule_id": "AR-EXPEDITE-LATE-SUPPLY",
+        "rule_version": "1.0.0",
+        "schema_version": "0.4.0",
+        "status": "PENDING_APPROVAL",
+        "target": {
+          "material_id": "MAT-AF-001",
+          "plant_id": "P01",
+          "po_line_id": "PO-P01-AF-0012-L1",
+          "receipt_line_id": null,
+          "shipment_line_id": null,
+          "supplier_id": "SUP-AF-001"
+        }
+      },
+      {
+        "action_type": "SUPPLIER_FOLLOW_UP",
+        "created_at": "2026-03-01T17:41:00Z",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_reason": null,
+        "evidence_ids": [
+          "SHF-e9af27e834cf0a2f5b6b",
+          "ETA-AV-S-PO-P01-AF-0008-1-L1-202603011741",
+          "S-PO-P01-AF-0008-1-L1",
+          "S-PO-P01-AF-0008-1",
+          "PO-P01-AF-0008-L1"
+        ],
+        "priority": 16,
+        "provenance": {
+          "data_origin": "SYNTHETIC",
+          "field_lineage": [],
+          "generated_by": "msa-action-recommendation",
+          "generator_version": "0.1.0",
+          "recorded_at": "2026-03-01T17:41:00Z",
+          "retrieved_at": null,
+          "source_reference": "forecast:SHF-e9af27e834cf0a2f5b6b"
+        },
+        "rationale": "[AR-FOLLOW-UP-LATE-ETA v1.0.0] Follow up with supplier SUP-AF-002 on IN_TRANSIT S-PO-P01-AF-0008-1-L1 (18493 PCS in transit (DEPARTED_ORIGIN)): AVAILABLE_TO_USE ETA P50 2026-03-14, P80 2026-03-18, P90 2026-03-20 (ETA-AV-S-PO-P01-AF-0008-1-L1-202603011741, evidence SYNTHETIC) is 5 day(s) after the first-shortage P50 2026-03-09 (tolerance 0 d). Pair P01 x MAT-AF-001: P(shortage) 0.99 (band CRITICAL, conservative); optimistic 0.25 (band MEDIUM); gap 0.74; first-shortage P50 2026-03-09 (P10 2026-03-09); expected max shortfall 19330.9 PCS; unknown supply 18206 in 1 line(s).",
+        "recommendation_id": "REC-d1a180a820649b70d58abf74",
+        "requires_human_approval": false,
+        "risk_event_id": null,
+        "rule_id": "AR-FOLLOW-UP-LATE-ETA",
+        "rule_version": "1.0.0",
+        "schema_version": "0.4.0",
+        "status": "DRAFT",
+        "target": {
+          "material_id": "MAT-AF-001",
+          "plant_id": "P01",
+          "po_line_id": "PO-P01-AF-0008-L1",
+          "receipt_line_id": null,
+          "shipment_line_id": "S-PO-P01-AF-0008-1-L1",
+          "supplier_id": "SUP-AF-002"
+        }
+      },
+      {
+        "action_type": "EXPEDITE",
+        "created_at": "2026-03-01T17:41:00Z",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_reason": null,
+        "evidence_ids": [
+          "SHF-e9af27e834cf0a2f5b6b",
+          "ETA-AV-S-PO-P01-AF-0008-1-L1-202603011741",
+          "S-PO-P01-AF-0008-1-L1",
+          "S-PO-P01-AF-0008-1",
+          "PO-P01-AF-0008-L1"
+        ],
+        "priority": 17,
+        "provenance": {
+          "data_origin": "SYNTHETIC",
+          "field_lineage": [],
+          "generated_by": "msa-action-recommendation",
+          "generator_version": "0.1.0",
+          "recorded_at": "2026-03-01T17:41:00Z",
+          "retrieved_at": null,
+          "source_reference": "forecast:SHF-e9af27e834cf0a2f5b6b"
+        },
+        "rationale": "[AR-EXPEDITE-LATE-SUPPLY v1.0.0] Consider requesting expedite of IN_TRANSIT S-PO-P01-AF-0008-1-L1 (18493 PCS; covers up to 18493.0 PCS of the expected max shortfall) from supplier SUP-AF-002: AVAILABLE_TO_USE ETA P50 2026-03-14, P80 2026-03-18, P90 2026-03-20 (ETA-AV-S-PO-P01-AF-0008-1-L1-202603011741, evidence SYNTHETIC); needed by 2026-03-09 (5 day(s) earlier than P50). Feasibility and achievable lead-time reduction are not known from the inputs; cost unknown: no cost data in the inputs; no cost is estimated. Commercial action: human approval required. Pair P01 x MAT-AF-001: P(shortage) 0.99 (band CRITICAL, conservative); optimistic 0.25 (band MEDIUM); gap 0.74; first-shortage P50 2026-03-09 (P10 2026-03-09); expected max shortfall 19330.9 PCS; unknown supply 18206 in 1 line(s).",
+        "recommendation_id": "REC-cd1d67c3bb14be26f9583c2e",
+        "requires_human_approval": true,
+        "risk_event_id": null,
+        "rule_id": "AR-EXPEDITE-LATE-SUPPLY",
+        "rule_version": "1.0.0",
+        "schema_version": "0.4.0",
+        "status": "PENDING_APPROVAL",
+        "target": {
+          "material_id": "MAT-AF-001",
+          "plant_id": "P01",
+          "po_line_id": "PO-P01-AF-0008-L1",
+          "receipt_line_id": null,
+          "shipment_line_id": "S-PO-P01-AF-0008-1-L1",
+          "supplier_id": "SUP-AF-002"
+        }
+      },
+      {
+        "action_type": "SUPPLIER_FOLLOW_UP",
+        "created_at": "2026-03-01T17:41:00Z",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_reason": null,
+        "evidence_ids": [
+          "SHF-e9af27e834cf0a2f5b6b",
+          "ETA-AV-S-PO-P01-AF-0007-1-L1-202603011741",
+          "S-PO-P01-AF-0007-1-L1",
+          "S-PO-P01-AF-0007-1",
+          "PO-P01-AF-0007-L1"
+        ],
+        "priority": 18,
+        "provenance": {
+          "data_origin": "SYNTHETIC",
+          "field_lineage": [],
+          "generated_by": "msa-action-recommendation",
+          "generator_version": "0.1.0",
+          "recorded_at": "2026-03-01T17:41:00Z",
+          "retrieved_at": null,
+          "source_reference": "forecast:SHF-e9af27e834cf0a2f5b6b"
+        },
+        "rationale": "[AR-FOLLOW-UP-LATE-ETA v1.0.0] Follow up with supplier SUP-AF-002 on IN_TRANSIT S-PO-P01-AF-0007-1-L1 (18330 PCS in transit (DEPARTED_ORIGIN)): AVAILABLE_TO_USE ETA P50 2026-03-15, P80 2026-03-20, P90 2026-03-22 (ETA-AV-S-PO-P01-AF-0007-1-L1-202603011741, evidence SYNTHETIC) is 6 day(s) after the first-shortage P50 2026-03-09 (tolerance 0 d). Pair P01 x MAT-AF-001: P(shortage) 0.99 (band CRITICAL, conservative); optimistic 0.25 (band MEDIUM); gap 0.74; first-shortage P50 2026-03-09 (P10 2026-03-09); expected max shortfall 19330.9 PCS; unknown supply 18206 in 1 line(s).",
+        "recommendation_id": "REC-8391726f5316878f935d9021",
+        "requires_human_approval": false,
+        "risk_event_id": null,
+        "rule_id": "AR-FOLLOW-UP-LATE-ETA",
+        "rule_version": "1.0.0",
+        "schema_version": "0.4.0",
+        "status": "DRAFT",
+        "target": {
+          "material_id": "MAT-AF-001",
+          "plant_id": "P01",
+          "po_line_id": "PO-P01-AF-0007-L1",
+          "receipt_line_id": null,
+          "shipment_line_id": "S-PO-P01-AF-0007-1-L1",
+          "supplier_id": "SUP-AF-002"
+        }
+      },
+      {
+        "action_type": "EXPEDITE",
+        "created_at": "2026-03-01T17:41:00Z",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_reason": null,
+        "evidence_ids": [
+          "SHF-e9af27e834cf0a2f5b6b",
+          "ETA-AV-S-PO-P01-AF-0007-1-L1-202603011741",
+          "S-PO-P01-AF-0007-1-L1",
+          "S-PO-P01-AF-0007-1",
+          "PO-P01-AF-0007-L1"
+        ],
+        "priority": 19,
+        "provenance": {
+          "data_origin": "SYNTHETIC",
+          "field_lineage": [],
+          "generated_by": "msa-action-recommendation",
+          "generator_version": "0.1.0",
+          "recorded_at": "2026-03-01T17:41:00Z",
+          "retrieved_at": null,
+          "source_reference": "forecast:SHF-e9af27e834cf0a2f5b6b"
+        },
+        "rationale": "[AR-EXPEDITE-LATE-SUPPLY v1.0.0] Consider requesting expedite of IN_TRANSIT S-PO-P01-AF-0007-1-L1 (18330 PCS; covers up to 18330.0 PCS of the expected max shortfall) from supplier SUP-AF-002: AVAILABLE_TO_USE ETA P50 2026-03-15, P80 2026-03-20, P90 2026-03-22 (ETA-AV-S-PO-P01-AF-0007-1-L1-202603011741, evidence SYNTHETIC); needed by 2026-03-09 (6 day(s) earlier than P50). Feasibility and achievable lead-time reduction are not known from the inputs; cost unknown: no cost data in the inputs; no cost is estimated. Commercial action: human approval required. Pair P01 x MAT-AF-001: P(shortage) 0.99 (band CRITICAL, conservative); optimistic 0.25 (band MEDIUM); gap 0.74; first-shortage P50 2026-03-09 (P10 2026-03-09); expected max shortfall 19330.9 PCS; unknown supply 18206 in 1 line(s).",
+        "recommendation_id": "REC-775c4d309af8c3769f644cf5",
+        "requires_human_approval": true,
+        "risk_event_id": null,
+        "rule_id": "AR-EXPEDITE-LATE-SUPPLY",
+        "rule_version": "1.0.0",
+        "schema_version": "0.4.0",
+        "status": "PENDING_APPROVAL",
+        "target": {
+          "material_id": "MAT-AF-001",
+          "plant_id": "P01",
+          "po_line_id": "PO-P01-AF-0007-L1",
+          "receipt_line_id": null,
+          "shipment_line_id": "S-PO-P01-AF-0007-1-L1",
+          "supplier_id": "SUP-AF-002"
+        }
+      },
+      {
+        "action_type": "SUPPLIER_FOLLOW_UP",
+        "created_at": "2026-03-01T17:41:00Z",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_reason": null,
+        "evidence_ids": [
+          "SHF-e9af27e834cf0a2f5b6b",
+          "ETA-AV-PO-P01-AF-0009-L1-202603011741",
+          "PO-P01-AF-0009-L1",
+          "PO-P01-AF-0009"
+        ],
+        "priority": 20,
+        "provenance": {
+          "data_origin": "SYNTHETIC",
+          "field_lineage": [],
+          "generated_by": "msa-action-recommendation",
+          "generator_version": "0.1.0",
+          "recorded_at": "2026-03-01T17:41:00Z",
+          "retrieved_at": null,
+          "source_reference": "forecast:SHF-e9af27e834cf0a2f5b6b"
+        },
+        "rationale": "[AR-FOLLOW-UP-UNKNOWN-ETA v1.0.0] Ask supplier SUP-AF-002 to confirm a dated availability for ON_ORDER PO-P01-AF-0009-L1 (18206 PCS not yet shipped; PO line required 2026-02-23): ETA UNKNOWN (no defensible basis for SUPPLIER_MANUFACTURING (elapsed 39.7 d; no level with enough observations)). This quantity is not counted as arriving in the conservative forecast. Conservative-optimistic gap 0.74 >= 0.2 indicates the risk depends on this kind of unresolved supply. Pair P01 x MAT-AF-001: P(shortage) 0.99 (band CRITICAL, conservative); optimistic 0.25 (band MEDIUM); gap 0.74; first-shortage P50 2026-03-09 (P10 2026-03-09); expected max shortfall 19330.9 PCS; unknown supply 18206 in 1 line(s).",
+        "recommendation_id": "REC-6d479fb56ac599bb31bef910",
+        "requires_human_approval": false,
+        "risk_event_id": null,
+        "rule_id": "AR-FOLLOW-UP-UNKNOWN-ETA",
+        "rule_version": "1.0.0",
+        "schema_version": "0.4.0",
+        "status": "DRAFT",
+        "target": {
+          "material_id": "MAT-AF-001",
+          "plant_id": "P01",
+          "po_line_id": "PO-P01-AF-0009-L1",
+          "receipt_line_id": null,
+          "shipment_line_id": null,
+          "supplier_id": "SUP-AF-002"
+        }
+      },
+      {
+        "action_type": "SUPPLIER_FOLLOW_UP",
+        "created_at": "2026-03-01T17:41:00Z",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_reason": null,
+        "evidence_ids": [
+          "SHF-e9af27e834cf0a2f5b6b",
+          "ETA-AV-PO-P01-AF-0014-L1-202603011741",
+          "PO-P01-AF-0014-L1",
+          "PO-P01-AF-0014"
+        ],
+        "priority": 21,
+        "provenance": {
+          "data_origin": "SYNTHETIC",
+          "field_lineage": [],
+          "generated_by": "msa-action-recommendation",
+          "generator_version": "0.1.0",
+          "recorded_at": "2026-03-01T17:41:00Z",
+          "retrieved_at": null,
+          "source_reference": "forecast:SHF-e9af27e834cf0a2f5b6b"
+        },
+        "rationale": "[AR-FOLLOW-UP-LATE-ETA v1.0.0] Follow up with supplier SUP-AF-002 on ON_ORDER PO-P01-AF-0014-L1 (17986 PCS not yet shipped): AVAILABLE_TO_USE ETA P50 2026-04-16, P80 2026-04-24, P90 2026-04-29 (ETA-AV-PO-P01-AF-0014-L1-202603011741, evidence SYNTHETIC) is 38 day(s) after the first-shortage P50 2026-03-09 (tolerance 0 d). Pair P01 x MAT-AF-001: P(shortage) 0.99 (band CRITICAL, conservative); optimistic 0.25 (band MEDIUM); gap 0.74; first-shortage P50 2026-03-09 (P10 2026-03-09); expected max shortfall 19330.9 PCS; unknown supply 18206 in 1 line(s).",
+        "recommendation_id": "REC-d7c50fe93dbf486ef9ba9e28",
+        "requires_human_approval": false,
+        "risk_event_id": null,
+        "rule_id": "AR-FOLLOW-UP-LATE-ETA",
+        "rule_version": "1.0.0",
+        "schema_version": "0.4.0",
+        "status": "DRAFT",
+        "target": {
+          "material_id": "MAT-AF-001",
+          "plant_id": "P01",
+          "po_line_id": "PO-P01-AF-0014-L1",
+          "receipt_line_id": null,
+          "shipment_line_id": null,
+          "supplier_id": "SUP-AF-002"
+        }
+      },
+      {
+        "action_type": "EXPEDITE",
+        "created_at": "2026-03-01T17:41:00Z",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_reason": null,
+        "evidence_ids": [
+          "SHF-e9af27e834cf0a2f5b6b",
+          "ETA-AV-PO-P01-AF-0014-L1-202603011741",
+          "PO-P01-AF-0014-L1",
+          "PO-P01-AF-0014"
+        ],
+        "priority": 22,
+        "provenance": {
+          "data_origin": "SYNTHETIC",
+          "field_lineage": [],
+          "generated_by": "msa-action-recommendation",
+          "generator_version": "0.1.0",
+          "recorded_at": "2026-03-01T17:41:00Z",
+          "retrieved_at": null,
+          "source_reference": "forecast:SHF-e9af27e834cf0a2f5b6b"
+        },
+        "rationale": "[AR-EXPEDITE-LATE-SUPPLY v1.0.0] Consider requesting expedite of ON_ORDER PO-P01-AF-0014-L1 (17986 PCS; covers up to 17986.0 PCS of the expected max shortfall) from supplier SUP-AF-002: AVAILABLE_TO_USE ETA P50 2026-04-16, P80 2026-04-24, P90 2026-04-29 (ETA-AV-PO-P01-AF-0014-L1-202603011741, evidence SYNTHETIC); needed by 2026-03-09 (38 day(s) earlier than P50). Feasibility and achievable lead-time reduction are not known from the inputs; cost unknown: no cost data in the inputs; no cost is estimated. Commercial action: human approval required. Pair P01 x MAT-AF-001: P(shortage) 0.99 (band CRITICAL, conservative); optimistic 0.25 (band MEDIUM); gap 0.74; first-shortage P50 2026-03-09 (P10 2026-03-09); expected max shortfall 19330.9 PCS; unknown supply 18206 in 1 line(s).",
+        "recommendation_id": "REC-8eae24060c35ef1acf52ffae",
+        "requires_human_approval": true,
+        "risk_event_id": null,
+        "rule_id": "AR-EXPEDITE-LATE-SUPPLY",
+        "rule_version": "1.0.0",
+        "schema_version": "0.4.0",
+        "status": "PENDING_APPROVAL",
+        "target": {
+          "material_id": "MAT-AF-001",
+          "plant_id": "P01",
+          "po_line_id": "PO-P01-AF-0014-L1",
+          "receipt_line_id": null,
+          "shipment_line_id": null,
+          "supplier_id": "SUP-AF-002"
+        }
+      },
+      {
+        "action_type": "SUPPLIER_FOLLOW_UP",
+        "created_at": "2026-03-01T17:41:00Z",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_reason": null,
+        "evidence_ids": [
+          "SHF-e9af27e834cf0a2f5b6b",
+          "ETA-AV-PO-P01-AF-0011-L1-202603011741",
+          "PO-P01-AF-0011-L1",
+          "PO-P01-AF-0011"
+        ],
+        "priority": 23,
+        "provenance": {
+          "data_origin": "SYNTHETIC",
+          "field_lineage": [],
+          "generated_by": "msa-action-recommendation",
+          "generator_version": "0.1.0",
+          "recorded_at": "2026-03-01T17:41:00Z",
+          "retrieved_at": null,
+          "source_reference": "forecast:SHF-e9af27e834cf0a2f5b6b"
+        },
+        "rationale": "[AR-FOLLOW-UP-LATE-ETA v1.0.0] Follow up with supplier SUP-AF-002 on ON_ORDER PO-P01-AF-0011-L1 (17916 PCS not yet shipped): AVAILABLE_TO_USE ETA P50 2026-03-29, P80 2026-04-06, P90 2026-04-11 (ETA-AV-PO-P01-AF-0011-L1-202603011741, evidence SYNTHETIC) is 20 day(s) after the first-shortage P50 2026-03-09 (tolerance 0 d). Pair P01 x MAT-AF-001: P(shortage) 0.99 (band CRITICAL, conservative); optimistic 0.25 (band MEDIUM); gap 0.74; first-shortage P50 2026-03-09 (P10 2026-03-09); expected max shortfall 19330.9 PCS; unknown supply 18206 in 1 line(s).",
+        "recommendation_id": "REC-e50403f4b0145c0a7a17f815",
+        "requires_human_approval": false,
+        "risk_event_id": null,
+        "rule_id": "AR-FOLLOW-UP-LATE-ETA",
+        "rule_version": "1.0.0",
+        "schema_version": "0.4.0",
+        "status": "DRAFT",
+        "target": {
+          "material_id": "MAT-AF-001",
+          "plant_id": "P01",
+          "po_line_id": "PO-P01-AF-0011-L1",
+          "receipt_line_id": null,
+          "shipment_line_id": null,
+          "supplier_id": "SUP-AF-002"
+        }
+      },
+      {
+        "action_type": "EXPEDITE",
+        "created_at": "2026-03-01T17:41:00Z",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_reason": null,
+        "evidence_ids": [
+          "SHF-e9af27e834cf0a2f5b6b",
+          "ETA-AV-PO-P01-AF-0011-L1-202603011741",
+          "PO-P01-AF-0011-L1",
+          "PO-P01-AF-0011"
+        ],
+        "priority": 24,
+        "provenance": {
+          "data_origin": "SYNTHETIC",
+          "field_lineage": [],
+          "generated_by": "msa-action-recommendation",
+          "generator_version": "0.1.0",
+          "recorded_at": "2026-03-01T17:41:00Z",
+          "retrieved_at": null,
+          "source_reference": "forecast:SHF-e9af27e834cf0a2f5b6b"
+        },
+        "rationale": "[AR-EXPEDITE-LATE-SUPPLY v1.0.0] Consider requesting expedite of ON_ORDER PO-P01-AF-0011-L1 (17916 PCS; covers up to 17916.0 PCS of the expected max shortfall) from supplier SUP-AF-002: AVAILABLE_TO_USE ETA P50 2026-03-29, P80 2026-04-06, P90 2026-04-11 (ETA-AV-PO-P01-AF-0011-L1-202603011741, evidence SYNTHETIC); needed by 2026-03-09 (20 day(s) earlier than P50). Feasibility and achievable lead-time reduction are not known from the inputs; cost unknown: no cost data in the inputs; no cost is estimated. Commercial action: human approval required. Pair P01 x MAT-AF-001: P(shortage) 0.99 (band CRITICAL, conservative); optimistic 0.25 (band MEDIUM); gap 0.74; first-shortage P50 2026-03-09 (P10 2026-03-09); expected max shortfall 19330.9 PCS; unknown supply 18206 in 1 line(s).",
+        "recommendation_id": "REC-5310df2937c293bf60b05ae5",
+        "requires_human_approval": true,
+        "risk_event_id": null,
+        "rule_id": "AR-EXPEDITE-LATE-SUPPLY",
+        "rule_version": "1.0.0",
+        "schema_version": "0.4.0",
+        "status": "PENDING_APPROVAL",
+        "target": {
+          "material_id": "MAT-AF-001",
+          "plant_id": "P01",
+          "po_line_id": "PO-P01-AF-0011-L1",
+          "receipt_line_id": null,
+          "shipment_line_id": null,
+          "supplier_id": "SUP-AF-002"
+        }
+      },
+      {
+        "action_type": "SUPPLIER_FOLLOW_UP",
+        "created_at": "2026-03-01T17:41:00Z",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_reason": null,
+        "evidence_ids": [
+          "SHF-e9af27e834cf0a2f5b6b",
+          "ETA-AV-S-PO-P01-AF-0010-1-L1-202603011741",
+          "S-PO-P01-AF-0010-1-L1",
+          "S-PO-P01-AF-0010-1",
+          "PO-P01-AF-0010-L1"
+        ],
+        "priority": 25,
+        "provenance": {
+          "data_origin": "SYNTHETIC",
+          "field_lineage": [],
+          "generated_by": "msa-action-recommendation",
+          "generator_version": "0.1.0",
+          "recorded_at": "2026-03-01T17:41:00Z",
+          "retrieved_at": null,
+          "source_reference": "forecast:SHF-e9af27e834cf0a2f5b6b"
+        },
+        "rationale": "[AR-FOLLOW-UP-LATE-ETA v1.0.0] Follow up with supplier SUP-AF-001 on IN_TRANSIT S-PO-P01-AF-0010-1-L1 (17730 PCS in transit (BOOKED)): AVAILABLE_TO_USE ETA P50 2026-03-27, P80 2026-03-31, P90 2026-04-02 (ETA-AV-S-PO-P01-AF-0010-1-L1-202603011741, evidence SYNTHETIC) is 18 day(s) after the first-shortage P50 2026-03-09 (tolerance 0 d). Pair P01 x MAT-AF-001: P(shortage) 0.99 (band CRITICAL, conservative); optimistic 0.25 (band MEDIUM); gap 0.74; first-shortage P50 2026-03-09 (P10 2026-03-09); expected max shortfall 19330.9 PCS; unknown supply 18206 in 1 line(s).",
+        "recommendation_id": "REC-f79168660b27d29f8c882020",
+        "requires_human_approval": false,
+        "risk_event_id": null,
+        "rule_id": "AR-FOLLOW-UP-LATE-ETA",
+        "rule_version": "1.0.0",
+        "schema_version": "0.4.0",
+        "status": "DRAFT",
+        "target": {
+          "material_id": "MAT-AF-001",
+          "plant_id": "P01",
+          "po_line_id": "PO-P01-AF-0010-L1",
+          "receipt_line_id": null,
+          "shipment_line_id": "S-PO-P01-AF-0010-1-L1",
+          "supplier_id": "SUP-AF-001"
+        }
+      },
+      {
+        "action_type": "EXPEDITE",
+        "created_at": "2026-03-01T17:41:00Z",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_reason": null,
+        "evidence_ids": [
+          "SHF-e9af27e834cf0a2f5b6b",
+          "ETA-AV-S-PO-P01-AF-0010-1-L1-202603011741",
+          "S-PO-P01-AF-0010-1-L1",
+          "S-PO-P01-AF-0010-1",
+          "PO-P01-AF-0010-L1"
+        ],
+        "priority": 26,
+        "provenance": {
+          "data_origin": "SYNTHETIC",
+          "field_lineage": [],
+          "generated_by": "msa-action-recommendation",
+          "generator_version": "0.1.0",
+          "recorded_at": "2026-03-01T17:41:00Z",
+          "retrieved_at": null,
+          "source_reference": "forecast:SHF-e9af27e834cf0a2f5b6b"
+        },
+        "rationale": "[AR-EXPEDITE-LATE-SUPPLY v1.0.0] Consider requesting expedite of IN_TRANSIT S-PO-P01-AF-0010-1-L1 (17730 PCS; covers up to 17730.0 PCS of the expected max shortfall) from supplier SUP-AF-001: AVAILABLE_TO_USE ETA P50 2026-03-27, P80 2026-03-31, P90 2026-04-02 (ETA-AV-S-PO-P01-AF-0010-1-L1-202603011741, evidence SYNTHETIC); needed by 2026-03-09 (18 day(s) earlier than P50). Feasibility and achievable lead-time reduction are not known from the inputs; cost unknown: no cost data in the inputs; no cost is estimated. Commercial action: human approval required. Pair P01 x MAT-AF-001: P(shortage) 0.99 (band CRITICAL, conservative); optimistic 0.25 (band MEDIUM); gap 0.74; first-shortage P50 2026-03-09 (P10 2026-03-09); expected max shortfall 19330.9 PCS; unknown supply 18206 in 1 line(s).",
+        "recommendation_id": "REC-4e6c7068e10c2cadcc1f71b8",
+        "requires_human_approval": true,
+        "risk_event_id": null,
+        "rule_id": "AR-EXPEDITE-LATE-SUPPLY",
+        "rule_version": "1.0.0",
+        "schema_version": "0.4.0",
+        "status": "PENDING_APPROVAL",
+        "target": {
+          "material_id": "MAT-AF-001",
+          "plant_id": "P01",
+          "po_line_id": "PO-P01-AF-0010-L1",
+          "receipt_line_id": null,
+          "shipment_line_id": "S-PO-P01-AF-0010-1-L1",
+          "supplier_id": "SUP-AF-001"
+        }
+      }
+    ],
+    "shortage_forecast": {
+      "as_of": "2026-03-01T17:41:00Z",
+      "band_note": "illustrative placeholder bands (PROJECT_SCOPE.md \u00a77); not calibrated thresholds",
+      "config_version": "58d579a96f87",
+      "daily_probability": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.94,
+        0.829,
+        0.6945,
+        0.5525,
+        0.398,
+        0.281,
+        0.1965,
+        0.564,
+        0.463,
+        0.3565,
+        0.278,
+        0.191,
+        0.1415,
+        0.0935,
+        0.58,
+        0.468,
+        0.361,
+        0.263,
+        0.177,
+        0.1115,
+        0.0625,
+        0.296,
+        0.2285,
+        0.169,
+        0.126,
+        0.0915,
+        0.0735,
+        0.054,
+        0.2515,
+        0.1905,
+        0.142,
+        0.1145,
+        0.0845,
+        0.0595,
+        0.046,
+        0.2565,
+        0.2105,
+        0.1635,
+        0.1245,
+        0.1005,
+        0.072,
+        0.056,
+        0.389,
+        0.336,
+        0.305,
+        0.273,
+        0.2375,
+        0.21,
+        0.186
+      ],
+      "demand_scenario": null,
+      "expected_max_shortfall": 19330.8975,
+      "expected_max_shortfall_optimistic": 3557.878,
+      "expected_shortage_days": 12.849,
+      "first_shortage_p10": "2026-03-09",
+      "first_shortage_p50": "2026-03-09",
+      "first_shortage_p50_optimistic": "2026-03-23",
+      "forecast_id": "SHF-e9af27e834cf0a2f5b6b",
+      "horizon_demand": "141176.0",
+      "horizon_end": "2026-04-26",
+      "input_version": "b41d3a85156e8b50",
+      "is_critical_material": false,
+      "known_supply": "130045",
+      "material_id": "MAT-AF-001",
+      "model_version": "shortage-mc-0.1.0",
+      "optimistic_assumption": "ASSUMPTION: supply without a usable ETA becomes available on its PO line required date (next day if overdue); lower bound of shortage risk, not a forecast",
+      "plant_id": "P01",
+      "provenance": {
+        "data_origin": "SYNTHETIC",
+        "field_lineage": [],
+        "generated_by": "msa-shortage-risk",
+        "generator_version": "0.1.0",
+        "recorded_at": "2026-03-01T17:41:00Z",
+        "retrieved_at": null,
+        "source_reference": "shortage-input:b41d3a85156e8b50"
+      },
+      "random_seed": 8046542035372700732,
+      "risk_band": "CRITICAL",
+      "risk_band_optimistic": "MEDIUM",
+      "schema_version": "0.4.0",
+      "shortage_probability": 0.9905,
+      "shortage_probability_optimistic": 0.252,
+      "simulations": 2000,
+      "starting_available": "20050.0",
+      "unit": "PCS",
+      "unknown_supply_lines": 1,
+      "unknown_supply_qty": "18206"
+    },
+    "step": 3
+  },
+  "entity": {
+    "material_id": "MAT-AF-001",
+    "mode": "OCEAN",
+    "plant_id": "P01",
+    "po_line_id": "PO-P01-AF-0007-L1",
+    "receipt_line_id": "GR-S-PO-P01-AF-0007-1-1-L1",
+    "shipment_id": "S-PO-P01-AF-0007-1",
+    "shipment_line_id": "S-PO-P01-AF-0007-1-L1",
+    "supplier_id": "SUP-AF-002"
+  },
   "evidence_class": "SYNTHETIC",
   "frames": [
     {
-      "at": "2025-12-22T07:11:00Z",
+      "at": "2026-02-12T22:34:00Z",
+      "compliance": {
+        "inspection_ids": [],
+        "receipt_line_id": null,
+        "release_ids": [],
+        "spec_versions_in_force": [
+          "1"
+        ],
+        "status": "AWAITING_RECEIPT"
+      },
+      "decision_phase": "BEFORE_DECISION",
+      "eta": {
+        "available_to_use": {
+          "availability": "AVAILABLE",
+          "borrowing_levels": {
+            "DESTINATION_INLAND": "SIMILAR_ROUTE",
+            "EXPORT_CUSTOMS": "SIMILAR_ROUTE",
+            "IMPORT_CUSTOMS": "SIMILAR_ROUTE",
+            "MAIN_CARRIAGE": "SIMILAR_ROUTE",
+            "ORIGIN_INLAND": "SIMILAR_ROUTE"
+          },
+          "completed_stages": [
+            "SUPPLIER_MANUFACTURING"
+          ],
+          "config_version": "4a70c1389cda",
+          "evidence_origin": "SYNTHETIC",
+          "input_version": "26419ee6f6e8d7e6",
+          "model_version": "eta-stage-mc-empirical-0.1.0",
+          "p50": "2026-03-02T14:19:00Z",
+          "p80": "2026-03-06T13:08:00Z",
+          "p90": "2026-03-09T06:14:00Z",
+          "po_line_id": null,
+          "predicted_at": "2026-02-12T22:34:00Z",
+          "prediction_id": "ETA-AV-S-PO-P01-AF-0007-1-L1-202602122234",
+          "prob_by_required_date": 0.0,
+          "provenance": {
+            "data_origin": "SYNTHETIC",
+            "field_lineage": [],
+            "generated_by": "msa-eta-prediction",
+            "generator_version": "0.1.0",
+            "recorded_at": "2026-02-12T22:34:00Z",
+            "retrieved_at": null,
+            "source_reference": "eta-snapshot:26419ee6f6e8d7e6"
+          },
+          "quality_borrowing_level": "SIMILAR_ROUTE",
+          "quantiles": [
+            "2026-02-24T09:44:00Z",
+            "2026-02-25T21:34:00Z",
+            "2026-02-26T18:43:00Z",
+            "2026-02-27T09:38:00Z",
+            "2026-02-27T23:10:00Z",
+            "2026-02-28T10:22:00Z",
+            "2026-02-28T20:55:00Z",
+            "2026-03-01T05:26:00Z",
+            "2026-03-01T16:46:00Z",
+            "2026-03-02T04:07:00Z",
+            "2026-03-02T14:19:00Z",
+            "2026-03-03T01:34:00Z",
+            "2026-03-03T14:41:00Z",
+            "2026-03-04T05:58:00Z",
+            "2026-03-04T21:04:00Z",
+            "2026-03-05T14:23:00Z",
+            "2026-03-06T13:08:00Z",
+            "2026-03-07T17:19:00Z",
+            "2026-03-09T06:14:00Z",
+            "2026-03-11T02:22:00Z",
+            "2026-03-15T12:45:00Z"
+          ],
+          "random_seed": 2583372412964683024,
+          "required_date": "2026-02-09",
+          "schema_version": "0.4.0",
+          "shipment_line_id": "S-PO-P01-AF-0007-1-L1",
+          "simulation_count": 2000,
+          "target": "AVAILABLE_TO_USE",
+          "unknown_reason": null
+        },
+        "available_to_use_check": {
+          "actual_at": "2026-03-13T19:22:00Z",
+          "actual_le_p80": false,
+          "actual_le_p90": false,
+          "p50_error_days": 11.21
+        },
+        "available_to_use_resolved": false,
+        "physical_arrival": {
+          "availability": "AVAILABLE",
+          "borrowing_levels": {
+            "DESTINATION_INLAND": "SIMILAR_ROUTE",
+            "EXPORT_CUSTOMS": "SIMILAR_ROUTE",
+            "IMPORT_CUSTOMS": "SIMILAR_ROUTE",
+            "MAIN_CARRIAGE": "SIMILAR_ROUTE",
+            "ORIGIN_INLAND": "SIMILAR_ROUTE"
+          },
+          "completed_stages": [
+            "SUPPLIER_MANUFACTURING"
+          ],
+          "config_version": "4a70c1389cda",
+          "evidence_origin": "SYNTHETIC",
+          "input_version": "26419ee6f6e8d7e6",
+          "model_version": "eta-stage-mc-empirical-0.1.0",
+          "p50": "2026-02-28T00:50:00Z",
+          "p80": "2026-03-02T19:00:00Z",
+          "p90": "2026-03-04T15:31:00Z",
+          "po_line_id": null,
+          "predicted_at": "2026-02-12T22:34:00Z",
+          "prediction_id": "ETA-PH-S-PO-P01-AF-0007-1-L1-202602122234",
+          "prob_by_required_date": 0.0,
+          "provenance": {
+            "data_origin": "SYNTHETIC",
+            "field_lineage": [],
+            "generated_by": "msa-eta-prediction",
+            "generator_version": "0.1.0",
+            "recorded_at": "2026-02-12T22:34:00Z",
+            "retrieved_at": null,
+            "source_reference": "eta-snapshot:26419ee6f6e8d7e6"
+          },
+          "quality_borrowing_level": null,
+          "quantiles": [
+            "2026-02-22T10:49:00Z",
+            "2026-02-23T21:27:00Z",
+            "2026-02-24T16:00:00Z",
+            "2026-02-25T04:34:00Z",
+            "2026-02-25T17:59:00Z",
+            "2026-02-26T05:15:00Z",
+            "2026-02-26T14:31:00Z",
+            "2026-02-26T23:06:00Z",
+            "2026-02-27T06:23:00Z",
+            "2026-02-27T16:20:00Z",
+            "2026-02-28T00:50:00Z",
+            "2026-02-28T10:45:00Z",
+            "2026-02-28T21:36:00Z",
+            "2026-03-01T09:00:00Z",
+            "2026-03-01T19:26:00Z",
+            "2026-03-02T06:36:00Z",
+            "2026-03-02T19:00:00Z",
+            "2026-03-03T13:30:00Z",
+            "2026-03-04T15:31:00Z",
+            "2026-03-06T08:34:00Z",
+            "2026-03-08T21:44:00Z"
+          ],
+          "random_seed": 2583372412964683024,
+          "required_date": "2026-02-09",
+          "schema_version": "0.4.0",
+          "shipment_line_id": "S-PO-P01-AF-0007-1-L1",
+          "simulation_count": 2000,
+          "target": "PHYSICAL_ARRIVAL",
+          "unknown_reason": null
+        },
+        "physical_arrival_check": {
+          "actual_at": "2026-03-11T22:22:00Z",
+          "actual_le_p80": false,
+          "actual_le_p90": false,
+          "p50_error_days": 11.897
+        },
+        "physical_arrival_resolved": false
+      },
       "kind": "STAGE_COMPLETE",
+      "recommendation_ids": [],
+      "shortage_forecast_id": null,
       "stage": "SUPPLIER_MANUFACTURING",
       "step": 1
     },
     {
-      "at": "2025-12-25T01:05:00Z",
+      "at": "2026-02-28T03:51:00Z",
+      "compliance": {
+        "inspection_ids": [],
+        "receipt_line_id": null,
+        "release_ids": [],
+        "spec_versions_in_force": [
+          "1"
+        ],
+        "status": "AWAITING_RECEIPT"
+      },
+      "decision_phase": "BEFORE_DECISION",
+      "eta": {
+        "available_to_use": {
+          "availability": "AVAILABLE",
+          "borrowing_levels": {
+            "DESTINATION_INLAND": "SIMILAR_ROUTE",
+            "EXPORT_CUSTOMS": "ROUTE_MODE",
+            "IMPORT_CUSTOMS": "SIMILAR_ROUTE",
+            "MAIN_CARRIAGE": "SIMILAR_ROUTE"
+          },
+          "completed_stages": [
+            "SUPPLIER_MANUFACTURING",
+            "ORIGIN_INLAND"
+          ],
+          "config_version": "4a70c1389cda",
+          "evidence_origin": "SYNTHETIC",
+          "input_version": "e12694a2206e246c",
+          "model_version": "eta-stage-mc-empirical-0.1.0",
+          "p50": "2026-03-17T19:22:00Z",
+          "p80": "2026-03-24T04:28:00Z",
+          "p90": "2026-03-28T03:01:00Z",
+          "po_line_id": null,
+          "predicted_at": "2026-02-28T03:51:00Z",
+          "prediction_id": "ETA-AV-S-PO-P01-AF-0007-1-L1-202602280351",
+          "prob_by_required_date": 0.0,
+          "provenance": {
+            "data_origin": "SYNTHETIC",
+            "field_lineage": [],
+            "generated_by": "msa-eta-prediction",
+            "generator_version": "0.1.0",
+            "recorded_at": "2026-02-28T03:51:00Z",
+            "retrieved_at": null,
+            "source_reference": "eta-snapshot:e12694a2206e246c"
+          },
+          "quality_borrowing_level": "SIMILAR_ROUTE",
+          "quantiles": [
+            "2026-03-10T07:52:00Z",
+            "2026-03-12T02:12:00Z",
+            "2026-03-12T23:36:00Z",
+            "2026-03-13T16:13:00Z",
+            "2026-03-14T08:22:00Z",
+            "2026-03-14T22:50:00Z",
+            "2026-03-15T12:24:00Z",
+            "2026-03-16T01:46:00Z",
+            "2026-03-16T15:28:00Z",
+            "2026-03-17T04:25:00Z",
+            "2026-03-17T19:22:00Z",
+            "2026-03-18T11:17:00Z",
+            "2026-03-19T06:58:00Z",
+            "2026-03-20T09:10:00Z",
+            "2026-03-21T07:52:00Z",
+            "2026-03-22T17:32:00Z",
+            "2026-03-24T04:28:00Z",
+            "2026-03-26T02:22:00Z",
+            "2026-03-28T03:01:00Z",
+            "2026-03-31T06:52:00Z",
+            "2026-04-05T00:59:00Z"
+          ],
+          "random_seed": 1870599841641583193,
+          "required_date": "2026-02-09",
+          "schema_version": "0.4.0",
+          "shipment_line_id": "S-PO-P01-AF-0007-1-L1",
+          "simulation_count": 2000,
+          "target": "AVAILABLE_TO_USE",
+          "unknown_reason": null
+        },
+        "available_to_use_check": {
+          "actual_at": "2026-03-13T19:22:00Z",
+          "actual_le_p80": true,
+          "actual_le_p90": true,
+          "p50_error_days": -4.0
+        },
+        "available_to_use_resolved": false,
+        "physical_arrival": {
+          "availability": "AVAILABLE",
+          "borrowing_levels": {
+            "DESTINATION_INLAND": "SIMILAR_ROUTE",
+            "EXPORT_CUSTOMS": "ROUTE_MODE",
+            "IMPORT_CUSTOMS": "SIMILAR_ROUTE",
+            "MAIN_CARRIAGE": "SIMILAR_ROUTE"
+          },
+          "completed_stages": [
+            "SUPPLIER_MANUFACTURING",
+            "ORIGIN_INLAND"
+          ],
+          "config_version": "4a70c1389cda",
+          "evidence_origin": "SYNTHETIC",
+          "input_version": "e12694a2206e246c",
+          "model_version": "eta-stage-mc-empirical-0.1.0",
+          "p50": "2026-03-14T12:26:00Z",
+          "p80": "2026-03-19T21:08:00Z",
+          "p90": "2026-03-25T04:42:00Z",
+          "po_line_id": null,
+          "predicted_at": "2026-02-28T03:51:00Z",
+          "prediction_id": "ETA-PH-S-PO-P01-AF-0007-1-L1-202602280351",
+          "prob_by_required_date": 0.0,
+          "provenance": {
+            "data_origin": "SYNTHETIC",
+            "field_lineage": [],
+            "generated_by": "msa-eta-prediction",
+            "generator_version": "0.1.0",
+            "recorded_at": "2026-02-28T03:51:00Z",
+            "retrieved_at": null,
+            "source_reference": "eta-snapshot:e12694a2206e246c"
+          },
+          "quality_borrowing_level": null,
+          "quantiles": [
+            "2026-03-08T14:33:00Z",
+            "2026-03-09T22:36:00Z",
+            "2026-03-10T17:40:00Z",
+            "2026-03-11T06:22:00Z",
+            "2026-03-11T17:48:00Z",
+            "2026-03-12T05:25:00Z",
+            "2026-03-12T16:02:00Z",
+            "2026-03-13T03:19:00Z",
+            "2026-03-13T13:08:00Z",
+            "2026-03-14T00:44:00Z",
+            "2026-03-14T12:26:00Z",
+            "2026-03-14T23:05:00Z",
+            "2026-03-15T11:00:00Z",
+            "2026-03-16T02:35:00Z",
+            "2026-03-16T22:39:00Z",
+            "2026-03-18T01:31:00Z",
+            "2026-03-19T21:08:00Z",
+            "2026-03-22T12:05:00Z",
+            "2026-03-25T04:42:00Z",
+            "2026-03-27T17:28:00Z",
+            "2026-04-02T02:17:00Z"
+          ],
+          "random_seed": 1870599841641583193,
+          "required_date": "2026-02-09",
+          "schema_version": "0.4.0",
+          "shipment_line_id": "S-PO-P01-AF-0007-1-L1",
+          "simulation_count": 2000,
+          "target": "PHYSICAL_ARRIVAL",
+          "unknown_reason": null
+        },
+        "physical_arrival_check": {
+          "actual_at": "2026-03-11T22:22:00Z",
+          "actual_le_p80": true,
+          "actual_le_p90": true,
+          "p50_error_days": -2.586
+        },
+        "physical_arrival_resolved": false
+      },
       "kind": "STAGE_COMPLETE",
+      "recommendation_ids": [],
+      "shortage_forecast_id": null,
       "stage": "ORIGIN_INLAND",
       "step": 2
     },
     {
-      "at": "2025-12-27T22:28:00Z",
+      "at": "2026-03-01T17:41:00Z",
+      "compliance": {
+        "inspection_ids": [],
+        "receipt_line_id": null,
+        "release_ids": [],
+        "spec_versions_in_force": [
+          "1"
+        ],
+        "status": "AWAITING_RECEIPT"
+      },
+      "decision_phase": "DECISION_POINT",
+      "eta": {
+        "available_to_use": {
+          "availability": "AVAILABLE",
+          "borrowing_levels": {
+            "DESTINATION_INLAND": "SIMILAR_ROUTE",
+            "IMPORT_CUSTOMS": "SIMILAR_ROUTE",
+            "MAIN_CARRIAGE": "SIMILAR_ROUTE"
+          },
+          "completed_stages": [
+            "SUPPLIER_MANUFACTURING",
+            "ORIGIN_INLAND",
+            "EXPORT_CUSTOMS"
+          ],
+          "config_version": "4a70c1389cda",
+          "evidence_origin": "SYNTHETIC",
+          "input_version": "b90b6d7868192e18",
+          "model_version": "eta-stage-mc-empirical-0.1.0",
+          "p50": "2026-03-15T23:57:00Z",
+          "p80": "2026-03-20T07:37:00Z",
+          "p90": "2026-03-22T12:28:00Z",
+          "po_line_id": null,
+          "predicted_at": "2026-03-01T17:41:00Z",
+          "prediction_id": "ETA-AV-S-PO-P01-AF-0007-1-L1-202603011741",
+          "prob_by_required_date": 0.0,
+          "provenance": {
+            "data_origin": "SYNTHETIC",
+            "field_lineage": [],
+            "generated_by": "msa-eta-prediction",
+            "generator_version": "0.1.0",
+            "recorded_at": "2026-03-01T17:41:00Z",
+            "retrieved_at": null,
+            "source_reference": "eta-snapshot:b90b6d7868192e18"
+          },
+          "quality_borrowing_level": "SIMILAR_ROUTE",
+          "quantiles": [
+            "2026-03-10T03:02:00Z",
+            "2026-03-11T06:52:00Z",
+            "2026-03-12T01:20:00Z",
+            "2026-03-12T15:11:00Z",
+            "2026-03-13T04:55:00Z",
+            "2026-03-13T14:39:00Z",
+            "2026-03-14T03:03:00Z",
+            "2026-03-14T14:16:00Z",
+            "2026-03-15T01:12:00Z",
+            "2026-03-15T11:48:00Z",
+            "2026-03-15T23:57:00Z",
+            "2026-03-16T13:16:00Z",
+            "2026-03-17T02:02:00Z",
+            "2026-03-17T19:55:00Z",
+            "2026-03-18T14:49:00Z",
+            "2026-03-19T10:29:00Z",
+            "2026-03-20T07:37:00Z",
+            "2026-03-21T05:00:00Z",
+            "2026-03-22T12:28:00Z",
+            "2026-03-24T13:42:00Z",
+            "2026-03-28T12:22:00Z"
+          ],
+          "random_seed": 4174191035747786335,
+          "required_date": "2026-02-09",
+          "schema_version": "0.4.0",
+          "shipment_line_id": "S-PO-P01-AF-0007-1-L1",
+          "simulation_count": 2000,
+          "target": "AVAILABLE_TO_USE",
+          "unknown_reason": null
+        },
+        "available_to_use_check": {
+          "actual_at": "2026-03-13T19:22:00Z",
+          "actual_le_p80": true,
+          "actual_le_p90": true,
+          "p50_error_days": -2.191
+        },
+        "available_to_use_resolved": false,
+        "physical_arrival": {
+          "availability": "AVAILABLE",
+          "borrowing_levels": {
+            "DESTINATION_INLAND": "SIMILAR_ROUTE",
+            "IMPORT_CUSTOMS": "SIMILAR_ROUTE",
+            "MAIN_CARRIAGE": "SIMILAR_ROUTE"
+          },
+          "completed_stages": [
+            "SUPPLIER_MANUFACTURING",
+            "ORIGIN_INLAND",
+            "EXPORT_CUSTOMS"
+          ],
+          "config_version": "4a70c1389cda",
+          "evidence_origin": "SYNTHETIC",
+          "input_version": "b90b6d7868192e18",
+          "model_version": "eta-stage-mc-empirical-0.1.0",
+          "p50": "2026-03-13T00:42:00Z",
+          "p80": "2026-03-16T01:33:00Z",
+          "p90": "2026-03-18T01:34:00Z",
+          "po_line_id": null,
+          "predicted_at": "2026-03-01T17:41:00Z",
+          "prediction_id": "ETA-PH-S-PO-P01-AF-0007-1-L1-202603011741",
+          "prob_by_required_date": 0.0,
+          "provenance": {
+            "data_origin": "SYNTHETIC",
+            "field_lineage": [],
+            "generated_by": "msa-eta-prediction",
+            "generator_version": "0.1.0",
+            "recorded_at": "2026-03-01T17:41:00Z",
+            "retrieved_at": null,
+            "source_reference": "eta-snapshot:b90b6d7868192e18"
+          },
+          "quality_borrowing_level": null,
+          "quantiles": [
+            "2026-03-08T09:42:00Z",
+            "2026-03-09T06:42:00Z",
+            "2026-03-09T21:48:00Z",
+            "2026-03-10T10:12:00Z",
+            "2026-03-10T19:57:00Z",
+            "2026-03-11T05:51:00Z",
+            "2026-03-11T15:08:00Z",
+            "2026-03-12T00:13:00Z",
+            "2026-03-12T07:08:00Z",
+            "2026-03-12T15:28:00Z",
+            "2026-03-13T00:42:00Z",
+            "2026-03-13T10:27:00Z",
+            "2026-03-13T20:11:00Z",
+            "2026-03-14T07:12:00Z",
+            "2026-03-14T18:40:00Z",
+            "2026-03-15T07:56:00Z",
+            "2026-03-16T01:33:00Z",
+            "2026-03-16T21:31:00Z",
+            "2026-03-18T01:34:00Z",
+            "2026-03-19T14:57:00Z",
+            "2026-03-22T13:15:00Z"
+          ],
+          "random_seed": 4174191035747786335,
+          "required_date": "2026-02-09",
+          "schema_version": "0.4.0",
+          "shipment_line_id": "S-PO-P01-AF-0007-1-L1",
+          "simulation_count": 2000,
+          "target": "PHYSICAL_ARRIVAL",
+          "unknown_reason": null
+        },
+        "physical_arrival_check": {
+          "actual_at": "2026-03-11T22:22:00Z",
+          "actual_le_p80": true,
+          "actual_le_p90": true,
+          "p50_error_days": -1.097
+        },
+        "physical_arrival_resolved": false
+      },
       "kind": "STAGE_COMPLETE",
+      "recommendation_ids": [
+        "REC-3774b42670d7402d5b7f4312",
+        "REC-fd5f3d93fbd5bab270aea900",
+        "REC-fab7f5a359db2d27b5379315",
+        "REC-27d92ca3bd162fe7b8585ada",
+        "REC-d1a180a820649b70d58abf74",
+        "REC-cd1d67c3bb14be26f9583c2e",
+        "REC-8391726f5316878f935d9021",
+        "REC-775c4d309af8c3769f644cf5",
+        "REC-6d479fb56ac599bb31bef910",
+        "REC-d7c50fe93dbf486ef9ba9e28",
+        "REC-8eae24060c35ef1acf52ffae",
+        "REC-e50403f4b0145c0a7a17f815",
+        "REC-5310df2937c293bf60b05ae5",
+        "REC-f79168660b27d29f8c882020",
+        "REC-4e6c7068e10c2cadcc1f71b8"
+      ],
+      "shortage_forecast_id": "SHF-e9af27e834cf0a2f5b6b",
       "stage": "EXPORT_CUSTOMS",
       "step": 3
     },
     {
-      "at": "2026-01-03T01:31:00Z",
+      "at": "2026-03-07T16:46:00Z",
+      "compliance": {
+        "inspection_ids": [],
+        "receipt_line_id": null,
+        "release_ids": [],
+        "spec_versions_in_force": [
+          "1"
+        ],
+        "status": "AWAITING_RECEIPT"
+      },
+      "decision_phase": "AFTER_DECISION",
+      "eta": {
+        "available_to_use": {
+          "availability": "AVAILABLE",
+          "borrowing_levels": {
+            "DESTINATION_INLAND": "SIMILAR_ROUTE",
+            "IMPORT_CUSTOMS": "SIMILAR_ROUTE"
+          },
+          "completed_stages": [
+            "SUPPLIER_MANUFACTURING",
+            "ORIGIN_INLAND",
+            "EXPORT_CUSTOMS",
+            "MAIN_CARRIAGE"
+          ],
+          "config_version": "4a70c1389cda",
+          "evidence_origin": "SYNTHETIC",
+          "input_version": "edd1aef2b244a3dd",
+          "model_version": "eta-stage-mc-empirical-0.1.0",
+          "p50": "2026-03-16T09:21:00Z",
+          "p80": "2026-03-19T12:16:00Z",
+          "p90": "2026-03-21T09:19:00Z",
+          "po_line_id": null,
+          "predicted_at": "2026-03-07T16:46:00Z",
+          "prediction_id": "ETA-AV-S-PO-P01-AF-0007-1-L1-202603071646",
+          "prob_by_required_date": 0.0,
+          "provenance": {
+            "data_origin": "SYNTHETIC",
+            "field_lineage": [],
+            "generated_by": "msa-eta-prediction",
+            "generator_version": "0.1.0",
+            "recorded_at": "2026-03-07T16:46:00Z",
+            "retrieved_at": null,
+            "source_reference": "eta-snapshot:edd1aef2b244a3dd"
+          },
+          "quality_borrowing_level": "SIMILAR_ROUTE",
+          "quantiles": [
+            "2026-03-11T20:47:00Z",
+            "2026-03-12T17:56:00Z",
+            "2026-03-13T06:18:00Z",
+            "2026-03-13T16:34:00Z",
+            "2026-03-14T00:29:00Z",
+            "2026-03-14T09:38:00Z",
+            "2026-03-14T18:37:00Z",
+            "2026-03-15T04:15:00Z",
+            "2026-03-15T14:28:00Z",
+            "2026-03-15T23:27:00Z",
+            "2026-03-16T09:21:00Z",
+            "2026-03-16T20:31:00Z",
+            "2026-03-17T06:13:00Z",
+            "2026-03-17T19:09:00Z",
+            "2026-03-18T06:48:00Z",
+            "2026-03-18T18:38:00Z",
+            "2026-03-19T12:16:00Z",
+            "2026-03-20T11:10:00Z",
+            "2026-03-21T09:19:00Z",
+            "2026-03-23T06:36:00Z",
+            "2026-03-26T21:24:00Z"
+          ],
+          "random_seed": 8636784796929765745,
+          "required_date": "2026-02-09",
+          "schema_version": "0.4.0",
+          "shipment_line_id": "S-PO-P01-AF-0007-1-L1",
+          "simulation_count": 2000,
+          "target": "AVAILABLE_TO_USE",
+          "unknown_reason": null
+        },
+        "available_to_use_check": {
+          "actual_at": "2026-03-13T19:22:00Z",
+          "actual_le_p80": true,
+          "actual_le_p90": true,
+          "p50_error_days": -2.583
+        },
+        "available_to_use_resolved": false,
+        "physical_arrival": {
+          "availability": "AVAILABLE",
+          "borrowing_levels": {
+            "DESTINATION_INLAND": "SIMILAR_ROUTE",
+            "IMPORT_CUSTOMS": "SIMILAR_ROUTE"
+          },
+          "completed_stages": [
+            "SUPPLIER_MANUFACTURING",
+            "ORIGIN_INLAND",
+            "EXPORT_CUSTOMS",
+            "MAIN_CARRIAGE"
+          ],
+          "config_version": "4a70c1389cda",
+          "evidence_origin": "SYNTHETIC",
+          "input_version": "edd1aef2b244a3dd",
+          "model_version": "eta-stage-mc-empirical-0.1.0",
+          "p50": "2026-03-13T11:01:00Z",
+          "p80": "2026-03-15T15:10:00Z",
+          "p90": "2026-03-16T13:35:00Z",
+          "po_line_id": null,
+          "predicted_at": "2026-03-07T16:46:00Z",
+          "prediction_id": "ETA-PH-S-PO-P01-AF-0007-1-L1-202603071646",
+          "prob_by_required_date": 0.0,
+          "provenance": {
+            "data_origin": "SYNTHETIC",
+            "field_lineage": [],
+            "generated_by": "msa-eta-prediction",
+            "generator_version": "0.1.0",
+            "recorded_at": "2026-03-07T16:46:00Z",
+            "retrieved_at": null,
+            "source_reference": "eta-snapshot:edd1aef2b244a3dd"
+          },
+          "quality_borrowing_level": null,
+          "quantiles": [
+            "2026-03-10T07:59:00Z",
+            "2026-03-10T20:04:00Z",
+            "2026-03-11T06:27:00Z",
+            "2026-03-11T14:32:00Z",
+            "2026-03-11T19:59:00Z",
+            "2026-03-12T02:00:00Z",
+            "2026-03-12T07:47:00Z",
+            "2026-03-12T16:16:00Z",
+            "2026-03-12T22:08:00Z",
+            "2026-03-13T05:47:00Z",
+            "2026-03-13T11:01:00Z",
+            "2026-03-13T20:37:00Z",
+            "2026-03-14T05:50:00Z",
+            "2026-03-14T12:06:00Z",
+            "2026-03-14T21:01:00Z",
+            "2026-03-15T05:56:00Z",
+            "2026-03-15T15:10:00Z",
+            "2026-03-16T01:51:00Z",
+            "2026-03-16T13:35:00Z",
+            "2026-03-17T16:30:00Z",
+            "2026-03-20T04:30:00Z"
+          ],
+          "random_seed": 8636784796929765745,
+          "required_date": "2026-02-09",
+          "schema_version": "0.4.0",
+          "shipment_line_id": "S-PO-P01-AF-0007-1-L1",
+          "simulation_count": 2000,
+          "target": "PHYSICAL_ARRIVAL",
+          "unknown_reason": null
+        },
+        "physical_arrival_check": {
+          "actual_at": "2026-03-11T22:22:00Z",
+          "actual_le_p80": true,
+          "actual_le_p90": true,
+          "p50_error_days": -1.527
+        },
+        "physical_arrival_resolved": false
+      },
       "kind": "STAGE_COMPLETE",
+      "recommendation_ids": [
+        "REC-3774b42670d7402d5b7f4312",
+        "REC-fd5f3d93fbd5bab270aea900",
+        "REC-fab7f5a359db2d27b5379315",
+        "REC-27d92ca3bd162fe7b8585ada",
+        "REC-d1a180a820649b70d58abf74",
+        "REC-cd1d67c3bb14be26f9583c2e",
+        "REC-8391726f5316878f935d9021",
+        "REC-775c4d309af8c3769f644cf5",
+        "REC-6d479fb56ac599bb31bef910",
+        "REC-d7c50fe93dbf486ef9ba9e28",
+        "REC-8eae24060c35ef1acf52ffae",
+        "REC-e50403f4b0145c0a7a17f815",
+        "REC-5310df2937c293bf60b05ae5",
+        "REC-f79168660b27d29f8c882020",
+        "REC-4e6c7068e10c2cadcc1f71b8"
+      ],
+      "shortage_forecast_id": "SHF-e9af27e834cf0a2f5b6b",
       "stage": "MAIN_CARRIAGE",
       "step": 4
     },
     {
-      "at": "2026-01-04T23:05:00Z",
+      "at": "2026-03-09T15:48:00Z",
+      "compliance": {
+        "inspection_ids": [],
+        "receipt_line_id": null,
+        "release_ids": [],
+        "spec_versions_in_force": [
+          "1"
+        ],
+        "status": "AWAITING_RECEIPT"
+      },
+      "decision_phase": "AFTER_DECISION",
+      "eta": {
+        "available_to_use": {
+          "availability": "AVAILABLE",
+          "borrowing_levels": {
+            "DESTINATION_INLAND": "SIMILAR_ROUTE"
+          },
+          "completed_stages": [
+            "SUPPLIER_MANUFACTURING",
+            "ORIGIN_INLAND",
+            "EXPORT_CUSTOMS",
+            "MAIN_CARRIAGE",
+            "IMPORT_CUSTOMS"
+          ],
+          "config_version": "4a70c1389cda",
+          "evidence_origin": "SYNTHETIC",
+          "input_version": "5e575bc985341ca7",
+          "model_version": "eta-stage-mc-empirical-0.1.0",
+          "p50": "2026-03-15T18:34:00Z",
+          "p80": "2026-03-18T12:08:00Z",
+          "p90": "2026-03-21T00:20:00Z",
+          "po_line_id": null,
+          "predicted_at": "2026-03-09T15:48:00Z",
+          "prediction_id": "ETA-AV-S-PO-P01-AF-0007-1-L1-202603091548",
+          "prob_by_required_date": 0.0,
+          "provenance": {
+            "data_origin": "SYNTHETIC",
+            "field_lineage": [],
+            "generated_by": "msa-eta-prediction",
+            "generator_version": "0.1.0",
+            "recorded_at": "2026-03-09T15:48:00Z",
+            "retrieved_at": null,
+            "source_reference": "eta-snapshot:5e575bc985341ca7"
+          },
+          "quality_borrowing_level": "SIMILAR_ROUTE",
+          "quantiles": [
+            "2026-03-12T13:40:00Z",
+            "2026-03-13T00:14:00Z",
+            "2026-03-13T08:05:00Z",
+            "2026-03-13T15:00:00Z",
+            "2026-03-13T20:38:00Z",
+            "2026-03-14T01:20:00Z",
+            "2026-03-14T06:26:00Z",
+            "2026-03-14T12:34:00Z",
+            "2026-03-14T23:03:00Z",
+            "2026-03-15T06:24:00Z",
+            "2026-03-15T18:34:00Z",
+            "2026-03-16T06:21:00Z",
+            "2026-03-16T13:53:00Z",
+            "2026-03-16T22:18:00Z",
+            "2026-03-17T09:27:00Z",
+            "2026-03-17T20:31:00Z",
+            "2026-03-18T12:08:00Z",
+            "2026-03-19T10:17:00Z",
+            "2026-03-21T00:20:00Z",
+            "2026-03-22T16:36:00Z",
+            "2026-03-25T07:22:00Z"
+          ],
+          "random_seed": 8328894328658421720,
+          "required_date": "2026-02-09",
+          "schema_version": "0.4.0",
+          "shipment_line_id": "S-PO-P01-AF-0007-1-L1",
+          "simulation_count": 2000,
+          "target": "AVAILABLE_TO_USE",
+          "unknown_reason": null
+        },
+        "available_to_use_check": {
+          "actual_at": "2026-03-13T19:22:00Z",
+          "actual_le_p80": true,
+          "actual_le_p90": true,
+          "p50_error_days": -1.967
+        },
+        "available_to_use_resolved": false,
+        "physical_arrival": {
+          "availability": "AVAILABLE",
+          "borrowing_levels": {
+            "DESTINATION_INLAND": "SIMILAR_ROUTE"
+          },
+          "completed_stages": [
+            "SUPPLIER_MANUFACTURING",
+            "ORIGIN_INLAND",
+            "EXPORT_CUSTOMS",
+            "MAIN_CARRIAGE",
+            "IMPORT_CUSTOMS"
+          ],
+          "config_version": "4a70c1389cda",
+          "evidence_origin": "SYNTHETIC",
+          "input_version": "5e575bc985341ca7",
+          "model_version": "eta-stage-mc-empirical-0.1.0",
+          "p50": "2026-03-12T18:00:00Z",
+          "p80": "2026-03-14T17:25:00Z",
+          "p90": "2026-03-15T09:20:00Z",
+          "po_line_id": null,
+          "predicted_at": "2026-03-09T15:48:00Z",
+          "prediction_id": "ETA-PH-S-PO-P01-AF-0007-1-L1-202603091548",
+          "prob_by_required_date": 0.0,
+          "provenance": {
+            "data_origin": "SYNTHETIC",
+            "field_lineage": [],
+            "generated_by": "msa-eta-prediction",
+            "generator_version": "0.1.0",
+            "recorded_at": "2026-03-09T15:48:00Z",
+            "retrieved_at": null,
+            "source_reference": "eta-snapshot:5e575bc985341ca7"
+          },
+          "quality_borrowing_level": null,
+          "quantiles": [
+            "2026-03-11T01:54:00Z",
+            "2026-03-11T11:27:00Z",
+            "2026-03-11T14:22:00Z",
+            "2026-03-11T15:53:00Z",
+            "2026-03-11T17:48:00Z",
+            "2026-03-11T20:00:00Z",
+            "2026-03-11T20:52:00Z",
+            "2026-03-12T03:02:00Z",
+            "2026-03-12T06:02:00Z",
+            "2026-03-12T08:52:00Z",
+            "2026-03-12T18:00:00Z",
+            "2026-03-12T21:12:00Z",
+            "2026-03-13T19:13:00Z",
+            "2026-03-14T00:26:00Z",
+            "2026-03-14T00:36:00Z",
+            "2026-03-14T08:47:00Z",
+            "2026-03-14T17:25:00Z",
+            "2026-03-15T04:41:00Z",
+            "2026-03-15T09:20:00Z",
+            "2026-03-15T17:40:00Z",
+            "2026-03-16T04:22:00Z"
+          ],
+          "random_seed": 8328894328658421720,
+          "required_date": "2026-02-09",
+          "schema_version": "0.4.0",
+          "shipment_line_id": "S-PO-P01-AF-0007-1-L1",
+          "simulation_count": 2000,
+          "target": "PHYSICAL_ARRIVAL",
+          "unknown_reason": null
+        },
+        "physical_arrival_check": {
+          "actual_at": "2026-03-11T22:22:00Z",
+          "actual_le_p80": true,
+          "actual_le_p90": true,
+          "p50_error_days": -0.818
+        },
+        "physical_arrival_resolved": false
+      },
       "kind": "STAGE_COMPLETE",
+      "recommendation_ids": [
+        "REC-3774b42670d7402d5b7f4312",
+        "REC-fd5f3d93fbd5bab270aea900",
+        "REC-fab7f5a359db2d27b5379315",
+        "REC-27d92ca3bd162fe7b8585ada",
+        "REC-d1a180a820649b70d58abf74",
+        "REC-cd1d67c3bb14be26f9583c2e",
+        "REC-8391726f5316878f935d9021",
+        "REC-775c4d309af8c3769f644cf5",
+        "REC-6d479fb56ac599bb31bef910",
+        "REC-d7c50fe93dbf486ef9ba9e28",
+        "REC-8eae24060c35ef1acf52ffae",
+        "REC-e50403f4b0145c0a7a17f815",
+        "REC-5310df2937c293bf60b05ae5",
+        "REC-f79168660b27d29f8c882020",
+        "REC-4e6c7068e10c2cadcc1f71b8"
+      ],
+      "shortage_forecast_id": "SHF-e9af27e834cf0a2f5b6b",
       "stage": "IMPORT_CUSTOMS",
       "step": 5
     },
     {
-      "at": "2026-01-06T19:54:00Z",
+      "at": "2026-03-11T22:22:00Z",
+      "compliance": {
+        "inspection_ids": [],
+        "receipt_line_id": "GR-S-PO-P01-AF-0007-1-1-L1",
+        "release_ids": [],
+        "spec_versions_in_force": [
+          "1"
+        ],
+        "status": "RECEIVED_IQC_PENDING"
+      },
+      "decision_phase": "AFTER_DECISION",
+      "eta": {
+        "available_to_use": {
+          "availability": "AVAILABLE",
+          "borrowing_levels": {},
+          "completed_stages": [
+            "SUPPLIER_MANUFACTURING",
+            "ORIGIN_INLAND",
+            "EXPORT_CUSTOMS",
+            "MAIN_CARRIAGE",
+            "IMPORT_CUSTOMS",
+            "DESTINATION_INLAND"
+          ],
+          "config_version": "4a70c1389cda",
+          "evidence_origin": "SYNTHETIC",
+          "input_version": "7b98d658901bf18a",
+          "model_version": "eta-stage-mc-empirical-0.1.0",
+          "p50": "2026-03-14T02:22:00Z",
+          "p80": "2026-03-16T22:01:00Z",
+          "p90": "2026-03-19T05:57:00Z",
+          "po_line_id": null,
+          "predicted_at": "2026-03-11T22:22:00Z",
+          "prediction_id": "ETA-AV-S-PO-P01-AF-0007-1-L1-202603112222",
+          "prob_by_required_date": 0.0,
+          "provenance": {
+            "data_origin": "SYNTHETIC",
+            "field_lineage": [],
+            "generated_by": "msa-eta-prediction",
+            "generator_version": "0.1.0",
+            "recorded_at": "2026-03-11T22:22:00Z",
+            "retrieved_at": null,
+            "source_reference": "eta-snapshot:7b98d658901bf18a"
+          },
+          "quality_borrowing_level": "SIMILAR_ROUTE",
+          "quantiles": [
+            "2026-03-12T22:45:00Z",
+            "2026-03-13T02:12:00Z",
+            "2026-03-13T04:10:00Z",
+            "2026-03-13T05:12:00Z",
+            "2026-03-13T05:53:00Z",
+            "2026-03-13T08:38:00Z",
+            "2026-03-13T14:26:00Z",
+            "2026-03-13T16:47:00Z",
+            "2026-03-13T20:43:00Z",
+            "2026-03-13T23:26:00Z",
+            "2026-03-14T02:22:00Z",
+            "2026-03-14T04:11:00Z",
+            "2026-03-14T05:22:00Z",
+            "2026-03-14T10:36:00Z",
+            "2026-03-14T12:33:00Z",
+            "2026-03-15T14:59:00Z",
+            "2026-03-16T22:01:00Z",
+            "2026-03-18T10:30:00Z",
+            "2026-03-19T05:57:00Z",
+            "2026-03-21T02:11:00Z",
+            "2026-03-23T05:18:00Z"
+          ],
+          "random_seed": 6072530232341821294,
+          "required_date": "2026-02-09",
+          "schema_version": "0.4.0",
+          "shipment_line_id": "S-PO-P01-AF-0007-1-L1",
+          "simulation_count": 2000,
+          "target": "AVAILABLE_TO_USE",
+          "unknown_reason": null
+        },
+        "available_to_use_check": {
+          "actual_at": "2026-03-13T19:22:00Z",
+          "actual_le_p80": true,
+          "actual_le_p90": true,
+          "p50_error_days": -0.292
+        },
+        "available_to_use_resolved": false,
+        "physical_arrival": null,
+        "physical_arrival_check": null,
+        "physical_arrival_resolved": true
+      },
       "kind": "STAGE_COMPLETE",
+      "recommendation_ids": [
+        "REC-3774b42670d7402d5b7f4312",
+        "REC-fd5f3d93fbd5bab270aea900",
+        "REC-fab7f5a359db2d27b5379315",
+        "REC-27d92ca3bd162fe7b8585ada",
+        "REC-d1a180a820649b70d58abf74",
+        "REC-cd1d67c3bb14be26f9583c2e",
+        "REC-8391726f5316878f935d9021",
+        "REC-775c4d309af8c3769f644cf5",
+        "REC-6d479fb56ac599bb31bef910",
+        "REC-d7c50fe93dbf486ef9ba9e28",
+        "REC-8eae24060c35ef1acf52ffae",
+        "REC-e50403f4b0145c0a7a17f815",
+        "REC-5310df2937c293bf60b05ae5",
+        "REC-f79168660b27d29f8c882020",
+        "REC-4e6c7068e10c2cadcc1f71b8"
+      ],
+      "shortage_forecast_id": "SHF-e9af27e834cf0a2f5b6b",
       "stage": "DESTINATION_INLAND",
       "step": 6
     },
     {
-      "at": "2026-01-06T19:54:00Z",
+      "at": "2026-03-11T22:22:00Z",
+      "compliance": {
+        "inspection_ids": [],
+        "receipt_line_id": "GR-S-PO-P01-AF-0007-1-1-L1",
+        "release_ids": [],
+        "spec_versions_in_force": [
+          "1"
+        ],
+        "status": "RECEIVED_IQC_PENDING"
+      },
+      "decision_phase": "AFTER_DECISION",
+      "eta": {
+        "available_to_use": {
+          "availability": "AVAILABLE",
+          "borrowing_levels": {},
+          "completed_stages": [
+            "SUPPLIER_MANUFACTURING",
+            "ORIGIN_INLAND",
+            "EXPORT_CUSTOMS",
+            "MAIN_CARRIAGE",
+            "IMPORT_CUSTOMS",
+            "DESTINATION_INLAND"
+          ],
+          "config_version": "4a70c1389cda",
+          "evidence_origin": "SYNTHETIC",
+          "input_version": "7b98d658901bf18a",
+          "model_version": "eta-stage-mc-empirical-0.1.0",
+          "p50": "2026-03-14T02:22:00Z",
+          "p80": "2026-03-16T22:01:00Z",
+          "p90": "2026-03-19T05:57:00Z",
+          "po_line_id": null,
+          "predicted_at": "2026-03-11T22:22:00Z",
+          "prediction_id": "ETA-AV-S-PO-P01-AF-0007-1-L1-202603112222",
+          "prob_by_required_date": 0.0,
+          "provenance": {
+            "data_origin": "SYNTHETIC",
+            "field_lineage": [],
+            "generated_by": "msa-eta-prediction",
+            "generator_version": "0.1.0",
+            "recorded_at": "2026-03-11T22:22:00Z",
+            "retrieved_at": null,
+            "source_reference": "eta-snapshot:7b98d658901bf18a"
+          },
+          "quality_borrowing_level": "SIMILAR_ROUTE",
+          "quantiles": [
+            "2026-03-12T22:45:00Z",
+            "2026-03-13T02:12:00Z",
+            "2026-03-13T04:10:00Z",
+            "2026-03-13T05:12:00Z",
+            "2026-03-13T05:53:00Z",
+            "2026-03-13T08:38:00Z",
+            "2026-03-13T14:26:00Z",
+            "2026-03-13T16:47:00Z",
+            "2026-03-13T20:43:00Z",
+            "2026-03-13T23:26:00Z",
+            "2026-03-14T02:22:00Z",
+            "2026-03-14T04:11:00Z",
+            "2026-03-14T05:22:00Z",
+            "2026-03-14T10:36:00Z",
+            "2026-03-14T12:33:00Z",
+            "2026-03-15T14:59:00Z",
+            "2026-03-16T22:01:00Z",
+            "2026-03-18T10:30:00Z",
+            "2026-03-19T05:57:00Z",
+            "2026-03-21T02:11:00Z",
+            "2026-03-23T05:18:00Z"
+          ],
+          "random_seed": 6072530232341821294,
+          "required_date": "2026-02-09",
+          "schema_version": "0.4.0",
+          "shipment_line_id": "S-PO-P01-AF-0007-1-L1",
+          "simulation_count": 2000,
+          "target": "AVAILABLE_TO_USE",
+          "unknown_reason": null
+        },
+        "available_to_use_check": {
+          "actual_at": "2026-03-13T19:22:00Z",
+          "actual_le_p80": true,
+          "actual_le_p90": true,
+          "p50_error_days": -0.292
+        },
+        "available_to_use_resolved": false,
+        "physical_arrival": null,
+        "physical_arrival_check": null,
+        "physical_arrival_resolved": true
+      },
       "kind": "PHYSICAL_ARRIVAL",
+      "recommendation_ids": [
+        "REC-3774b42670d7402d5b7f4312",
+        "REC-fd5f3d93fbd5bab270aea900",
+        "REC-fab7f5a359db2d27b5379315",
+        "REC-27d92ca3bd162fe7b8585ada",
+        "REC-d1a180a820649b70d58abf74",
+        "REC-cd1d67c3bb14be26f9583c2e",
+        "REC-8391726f5316878f935d9021",
+        "REC-775c4d309af8c3769f644cf5",
+        "REC-6d479fb56ac599bb31bef910",
+        "REC-d7c50fe93dbf486ef9ba9e28",
+        "REC-8eae24060c35ef1acf52ffae",
+        "REC-e50403f4b0145c0a7a17f815",
+        "REC-5310df2937c293bf60b05ae5",
+        "REC-f79168660b27d29f8c882020",
+        "REC-4e6c7068e10c2cadcc1f71b8"
+      ],
+      "shortage_forecast_id": "SHF-e9af27e834cf0a2f5b6b",
+      "stage": null,
       "step": 7
     },
     {
-      "at": "2026-01-09T03:26:00Z",
+      "at": "2026-03-13T19:22:00Z",
+      "compliance": {
+        "inspection_ids": [
+          "IQC-GR-S-PO-P01-AF-0007-1-1-L1-1"
+        ],
+        "receipt_line_id": "GR-S-PO-P01-AF-0007-1-1-L1",
+        "release_ids": [
+          "QA-GR-S-PO-P01-AF-0007-1-1-L1"
+        ],
+        "spec_versions_in_force": [
+          "1"
+        ],
+        "status": "QA_RELEASED"
+      },
+      "decision_phase": "AFTER_DECISION",
+      "eta": {
+        "available_to_use": null,
+        "available_to_use_check": null,
+        "available_to_use_resolved": true,
+        "physical_arrival": null,
+        "physical_arrival_check": null,
+        "physical_arrival_resolved": true
+      },
       "kind": "AVAILABLE_TO_USE",
+      "recommendation_ids": [
+        "REC-3774b42670d7402d5b7f4312",
+        "REC-fd5f3d93fbd5bab270aea900",
+        "REC-fab7f5a359db2d27b5379315",
+        "REC-27d92ca3bd162fe7b8585ada",
+        "REC-d1a180a820649b70d58abf74",
+        "REC-cd1d67c3bb14be26f9583c2e",
+        "REC-8391726f5316878f935d9021",
+        "REC-775c4d309af8c3769f644cf5",
+        "REC-6d479fb56ac599bb31bef910",
+        "REC-d7c50fe93dbf486ef9ba9e28",
+        "REC-8eae24060c35ef1acf52ffae",
+        "REC-e50403f4b0145c0a7a17f815",
+        "REC-5310df2937c293bf60b05ae5",
+        "REC-f79168660b27d29f8c882020",
+        "REC-4e6c7068e10c2cadcc1f71b8"
+      ],
+      "shortage_forecast_id": "SHF-e9af27e834cf0a2f5b6b",
+      "stage": null,
       "step": 8
     }
   ],
-  "generator_version": "0.2.0",
-  "material_id": "MAT-AF-001",
-  "mode": "OCEAN",
-  "notice": "Synthetic retrospective timeline; not an ETA accuracy claim.",
+  "notice": "SYNTHETIC replay generated from assumption-based parameters. Forecast panels show what the deterministic modules estimated at each moment; outcomes are generator truth. One shipment is not calibration evidence and nothing here is a real-world accuracy claim.",
+  "outcome": {
+    "accepted_qty": "18330",
+    "available_at": "2026-03-13T19:22:00Z",
+    "pair_shortage_label": {
+      "data_origin": "SYNTHETIC",
+      "first_shortage_date": "2026-03-09",
+      "injected": false,
+      "material_id": "MAT-AF-001",
+      "max_shortfall": "15244",
+      "plant_id": "P01",
+      "shortage_days": 14,
+      "unit": "PCS"
+    },
+    "physical_arrival_at": "2026-03-11T22:22:00Z",
+    "rejected_qty": "0",
+    "source": "generator truth (SYNTHETIC); revealed for retrospective comparison"
+  },
   "seed": 20261218,
-  "shipment_id": "S-PO-P01-AF-0001-1",
-  "shipment_line_id": "S-PO-P01-AF-0001-1-L1",
-  "source_manifest_sha256": "93fda814afd15f758fde3d06e9f6543b7512a6fbe5b845da0ae353c0e2be9f54"
+  "sources": {
+    "decision": {
+      "as_of": "2026-03-01T17:41:00+00:00",
+      "config_sha256": "b41d3a85156e8b50cf8aabe1d72486f01f5fbfef32ed0c008a21b25280549291",
+      "domain_contracts_schema_version": "0.4.0",
+      "files": {
+        "observed/demand_requirements.jsonl": "d29c98e2f190481ab497f59bbed5ecb8592f2b2861bf5c85777178e552ca7961",
+        "observed/goods_receipts.jsonl": "1bd440bbd9f8a61cdcd331323189bdcfddd75402683017434552f45b6daffe4e",
+        "observed/inventory_snapshots.jsonl": "a3d8cef3e3a1f3fd179ce7f595a982067ef33df08461e9fbbb51ea1e6e9e5438",
+        "observed/iqc_inspections.jsonl": "2229d3bd206f8bd8bbbf9cdafab88b1441f2d359e70a955fbaf4e29c5db6bb9c",
+        "observed/material_specifications.jsonl": "75bb9dff0dcf516f8c09138743564abf1925bac517cf4d84e38403963bf38266",
+        "observed/materials.jsonl": "3aac6e7a3dfcf50f642c46c532c5692ae706c8344e05d923509c04ded5170b9e",
+        "observed/plants.jsonl": "98b24258a1f1716621edb916d425f837d078c9800a0fbaf4336bacbccb3e31ad",
+        "observed/purchase_order_lines.jsonl": "606e7bf3a4127dc82c6af5754dac2b7ade003eb93c689951a6a14166175b6bed",
+        "observed/purchase_orders.jsonl": "de9a226da9beb9a42a16991ee57c8e18806b04d9a9ed3a6d9763f6e80ed6602f",
+        "observed/qa_releases.jsonl": "8ff1edbabf5794d35f0728e0bd16238be0b30a5331b2d2b101cb0fea354bad66",
+        "observed/receipt_lines.jsonl": "eace365fec550b04c9ea622a20f9c6265c8cd1eb264eed4b5a82269dcfa2ca39",
+        "observed/shipment_lines.jsonl": "7d0e95896e2361e91952b3bddbd27f10224179ccb646d22e039ff881023a3bf5",
+        "observed/shipments.jsonl": "fd75bcbd7506c1f895d9126d15f878018265318db395466b463c7a9bf9261844",
+        "observed/specification_versions.jsonl": "a25f33d658d0faead63f28fad703b4eb5128b527188c15d6fff2bc15e6ae9804",
+        "observed/supplier_materials.jsonl": "dd3333b16b77de1887ce6ef7e72ff1c5ad055bfac613e480fb46e0393c676d39",
+        "observed/suppliers.jsonl": "3183d59731ac1edf89e0329baae9720c183b467da4dd4ddb5d4e01272ff9e376",
+        "truth/disruption_windows.jsonl": "6ce989d7244bb5692d8f09d97e8309745dee99901c3ca1fb80ed54d492fecc7b",
+        "truth/receipt_line_outcomes.jsonl": "fbff3af710e2e01b12b5f48b193f9f8c3e5420f23d5c84d5eef42c5faba8c55d",
+        "truth/scenario_labels.jsonl": "6640f42c26c48ba69fc55a108c757db632e1d3be47a97ae98dc0675c7856f6dd",
+        "truth/shipment_bookings.jsonl": "16f4f7811cc47d164bb3b1157cd15a47ed0e68680c74123ad39d38e6173dcca9",
+        "truth/shortage_labels.jsonl": "267de47a4953c66e6f8aceacc5f66f447a69d6c2d3e0215542a746c26d2c2309",
+        "truth/stage_timings.jsonl": "7ca572a296731926a0ad6dc7eebc706b20df2e71e05f022e553561baa64d95b5"
+      },
+      "generator": "msa-synthetic-data",
+      "generator_version": "0.2.0",
+      "manifest_sha256": "362e3fc1761fcd6e5b5bcd477900aba15089ba9610db24f4d0c595ed47829592",
+      "seed": 20261218
+    },
+    "same_world_truth_sha256": {
+      "truth/disruption_windows.jsonl": "6ce989d7244bb5692d8f09d97e8309745dee99901c3ca1fb80ed54d492fecc7b",
+      "truth/receipt_line_outcomes.jsonl": "fbff3af710e2e01b12b5f48b193f9f8c3e5420f23d5c84d5eef42c5faba8c55d",
+      "truth/scenario_labels.jsonl": "6640f42c26c48ba69fc55a108c757db632e1d3be47a97ae98dc0675c7856f6dd",
+      "truth/shipment_bookings.jsonl": "16f4f7811cc47d164bb3b1157cd15a47ed0e68680c74123ad39d38e6173dcca9",
+      "truth/shortage_labels.jsonl": "267de47a4953c66e6f8aceacc5f66f447a69d6c2d3e0215542a746c26d2c2309",
+      "truth/stage_timings.jsonl": "7ca572a296731926a0ad6dc7eebc706b20df2e71e05f022e553561baa64d95b5"
+    },
+    "timeline": {
+      "as_of": "2026-04-27T08:00:00+00:00",
+      "config_sha256": "9d8fe06d68a7a8c6c4a0ba936f2e8ad2e7c42c3a6afd189378b37e1561f88741",
+      "domain_contracts_schema_version": "0.4.0",
+      "files": {
+        "observed/demand_requirements.jsonl": "ed1d95c21afb5f290df46ee538fbf9631481dcd952455b9e1ef8376f597872e0",
+        "observed/goods_receipts.jsonl": "4d77423e9ff2901cbb6833022f56b7a184543edaa563d52704ac8a75fb68ca74",
+        "observed/inventory_snapshots.jsonl": "28eadda06be9815c3db0096134f49df2316f3a6c1828f02e4ddf18e7e356b19a",
+        "observed/iqc_inspections.jsonl": "6e73054520b1c2d6d7dd92a0efa8b9eecba181325095ca5cf3c88a6fc22ed489",
+        "observed/material_specifications.jsonl": "af06bf45d90d073965c59950eb5546b9ffddc1432e01b0424c88640f75cfc834",
+        "observed/materials.jsonl": "e171c1f92b297571395beb3eb28c48b73b2a3cd709296943fe97475402647708",
+        "observed/plants.jsonl": "7ae94fd0e5fb5a156f1e0b620439ca1bcb1b60d6cb460ff9b1078ff4633e1741",
+        "observed/purchase_order_lines.jsonl": "1b79e2917bc9a572640be6e28db9295ee8f0b8ec2941bc1bc6918e44469f91b1",
+        "observed/purchase_orders.jsonl": "3c29af6e5c57a11368e97fa31d84df00c1054305f3385ce172b8cbcbaa109421",
+        "observed/qa_releases.jsonl": "d09527950da71df61a2bae777e64efdd877b37c967de975c037c6cac82433f04",
+        "observed/receipt_lines.jsonl": "33c2cb43c2ec95c2e986dbfc3cfb7b2ef32982238519a757486daf11f82829c4",
+        "observed/shipment_lines.jsonl": "67db1cbb832069cc734701ba99bc1f73d14680ec9562980e89ec12c34ad0d526",
+        "observed/shipments.jsonl": "1796db499bc1f4ec2d0b19b750c6e0ff2866309869c8c43d4abd793f376b71ef",
+        "observed/specification_versions.jsonl": "333bee877d67a967a9f2d3907c431d0fee5a10955ae231f1501c7ab01316314d",
+        "observed/supplier_materials.jsonl": "e291d32d8059cbba2ffa92a49f99e18ff982bbbc4ed1ed49af2fc98236648a5f",
+        "observed/suppliers.jsonl": "262114af3ab9ec6836aa8d8e98f8c8575f3a343b04e61e88bc93a234f433e850",
+        "truth/disruption_windows.jsonl": "6ce989d7244bb5692d8f09d97e8309745dee99901c3ca1fb80ed54d492fecc7b",
+        "truth/receipt_line_outcomes.jsonl": "fbff3af710e2e01b12b5f48b193f9f8c3e5420f23d5c84d5eef42c5faba8c55d",
+        "truth/scenario_labels.jsonl": "6640f42c26c48ba69fc55a108c757db632e1d3be47a97ae98dc0675c7856f6dd",
+        "truth/shipment_bookings.jsonl": "16f4f7811cc47d164bb3b1157cd15a47ed0e68680c74123ad39d38e6173dcca9",
+        "truth/shortage_labels.jsonl": "267de47a4953c66e6f8aceacc5f66f447a69d6c2d3e0215542a746c26d2c2309",
+        "truth/stage_timings.jsonl": "7ca572a296731926a0ad6dc7eebc706b20df2e71e05f022e553561baa64d95b5"
+      },
+      "generator": "msa-synthetic-data",
+      "generator_version": "0.2.0",
+      "manifest_sha256": "93fda814afd15f758fde3d06e9f6543b7512a6fbe5b845da0ae353c0e2be9f54",
+      "seed": 20261218
+    }
+  },
+  "versions": {
+    "domain_contracts_schema_version": "0.4.0",
+    "eta": {
+      "config_version": "4a70c1389cda",
+      "model_version": "eta-stage-mc-empirical-0.1.0",
+      "module_version": "0.1.0",
+      "seed": 20261215,
+      "simulations": 2000
+    },
+    "recommendation": {
+      "module_version": "0.1.0",
+      "rule_config_version": "315652f9d9fe"
+    },
+    "shortage": {
+      "config_version": "58d579a96f87",
+      "horizon_days": 56,
+      "model_version": "shortage-mc-0.1.0",
+      "module_version": "0.1.0",
+      "seed": 20261215,
+      "simulations": 2000
+    }
+  }
 }

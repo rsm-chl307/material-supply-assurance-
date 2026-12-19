@@ -29,9 +29,9 @@ Use this section as the entry point for current progress. These identifiers desc
 | Spec compliance and retrieval | Stage 3B | P3–P4; CA-008A, CA-009, CA-010, CA-012, CA-017, CA-022, CA-046, CA-048 | Historical v1 parser benchmark retained; English synthetic SPEC v2 draft fixture done; v2 parser/COA benchmark and V9 paid comparison pending |
 | Event intelligence and shortage risk | Stage 4 | P6–P7; CA-007, CA-030, CA-036 | Synthetic shortage engine, offline event evidence scoring and synthetic candidate matching/evaluation done; source selection, live extraction and recalculation pending |
 | Action recommendation | Stage 5 | P8-WP1; CA-011 | Synthetic rule-based advice done; supplier alternatives assessment pending |
-| Platform integration and deployment | Stage 6 | P8–P9; CA-014–015, CA-034, CA-038, CA-040–043 | Backend authority boundary, offline risk/action graphs, local durable checkpoints, replay and internal tool contracts done; production identity, broader UI, notifications and deployment pending |
+| Platform integration and deployment | Stage 6 | P8–P9; CA-014–015, CA-034, CA-038, CA-040–043, CA-050 | Backend authority boundary, offline risk/action graphs, local durable checkpoints, coherent multi-panel SYNTHETIC replay and internal tool contracts done; production identity, product dashboard, notifications and deployment pending |
 
-`T1–T6` are complete handover tasks; the Owner selected V9's primary metrics (ADR-027). No `T7–T9` task cards are defined. A `V9` reference means the retrieval validation question, not task nine or completion of P9. Synthetic completion never claims real-world predictive accuracy. The Claude Code handover is CA-049: last verified code commit `7bbd9de`, full offline regression 897 passed / 18 optional DB skipped / 0 failed. See `HANDOFF.md` for current gates and task cards.
+`T1–T6` are complete handover tasks; the Owner selected V9's primary metrics (ADR-027). No `T7–T9` task cards are defined. A `V9` reference means the retrieval validation question, not task nine or completion of P9. Synthetic completion never claims real-world predictive accuracy. Latest verified unit: CA-050 (P9-WP1 replay 2.0.0), full offline regression 920 passed / 18 optional DB skipped / 0 failed. See `HANDOFF.md` for current gates and task cards.
 
 **Stage 2 dependency:** its final item, the P5-WP1 logistics-event contract, is done under ADR-028 (CA-025). Offline adapters (CA-026), milestone candidate validation (CA-027) and synthetic-only collector persistence/freshness (CA-028) passed regression. ADR-029 authorized a bounded 48-hour/24-request Kaohsiung observation; CA-047 audited the completed window with sampling gaps. Source timezone and other-port behavior remain VERIFY. Any parallel delegation still follows AGENTS.md §8.1's proposed-split review.
 
@@ -60,7 +60,7 @@ Use this section as the entry point for current progress. These identifiers desc
 | 18 | [Offline LangGraph workflows and local durable checkpoint](18_LANGGRAPH_WORKFLOWS_P8.md) | Stage 6, P8-WP3 | Offline graph and local PostgreSQL saver done; production identity/retention pending |
 | 19 | [Resume technology reference](19_RESUME_TECH_REFERENCE.md) | Owner-requested documentation task | Done; local Traditional Chinese reference at `tmp/RESUME_TECH_REFERENCE.md` (git-ignored) |
 | 20 | [Offline demo access and trusted-index design](20_DEMO_ACCESS_P9.md) | P9-WP2 | Offline policy and design done; production identity/UI binding open |
-| 21 | [Versioned offline shipment replay](21_REPLAY_DEMO_P9.md) | P9-WP1 | Eight-frame synthetic shipment replay done; broader product panels open |
+| 21 | [Versioned offline shipment replay](21_REPLAY_DEMO_P9.md) | P9-WP1 | Artifact 2.0.0 done (CA-050): eight frames with per-frame ETA, decision-point shortage/advice and quality-gate panels, pinned hash; product dashboard and SPEC/COA link open |
 | 22 | [Internal MCP tool contracts](22_INTERNAL_MCP_P8.md) | P8-WP4 | In-process tool contracts done; actual SDK transport and trusted loaders open |
 | 23 | [Offline work readiness and record audit](23_READY_WORK_AUDIT.md) | Cross-stage documentation audit | Done; ranked offline candidates and exact gates |
 | 24 | [Enterprise-depth synthetic specifications](24_ENTERPRISE_SYNTHETIC_SPECS_P3.md) | P3/P4 synthetic document fixture; Owner 2026-12-19 request | Done with limitations; 7 English draft profiles, 82 controls, PDF/XLSX/JSON; v1 benchmark historical |
@@ -77,7 +77,7 @@ Use this section as the entry point for current progress. These identifiers desc
 | Shortage risk | `modules/shortage_risk` | Plant × Material × Date shortage probability |
 | Spec compliance | `modules/spec_compliance` | Units, value parsing, rule engine, approval workflow, PDF/XLSX parsing |
 | Logistics collector | `services/logistics-collector` | MPB/TWPort adapters, synthetic-only local event persistence/freshness, bounded KHH observation audited |
-| Backend | `apps/backend` | FastAPI, default-closed milestone intake, internal SPEC authority and tools, synthetic replay, local PostgreSQL checkpoint; production identity/index wiring pending |
+| Backend | `apps/backend` | FastAPI, default-closed milestone intake, internal SPEC authority and tools, multi-panel synthetic replay, local PostgreSQL checkpoint; production identity/index wiring pending |
 | Action recommendation | `modules/action_recommendation` | Advisory, traceable recommendations (commercial actions gated) |
 | Event intelligence | `modules/event_intelligence` | Offline event/impact scoring and source-neutral candidate matching; SYNTHETIC-only |
 

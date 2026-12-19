@@ -16,7 +16,7 @@ Settings are read from the environment when `msa_backend.app` is imported. To us
 
 ## Endpoints
 
-The offline synthetic replay is available at `GET /demo/replay`, `GET /demo/replay/{step}` and `GET /demo/replay/view/page`; it remains available with the LLM kill switch on. See `docs/development/21_REPLAY_DEMO_P9.md` for the versioned artifact and reproducible build.
+The offline synthetic replay (artifact 2.0.0: per-frame ETA, decision-point shortage/advice and quality-gate panels) is available at `GET /demo/replay`, `GET /demo/replay/{step}` and `GET /demo/replay/view/page`; it remains available with the LLM kill switch on and returns 503 if the artifact fails its pinned-hash or consistency check. Rebuild with `uv run python -m msa_backend.replay_build build ...`; see `docs/development/21_REPLAY_DEMO_P9.md`.
 
 | Method / path | Purpose |
 |---|---|

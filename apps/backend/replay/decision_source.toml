@@ -1,0 +1,6 @@
+# Decision-point source for the P9-WP1 replay (artifact 2.0.0).
+# Same world as `--preset small --seed 20261218`; only as_of differs (end of EXPORT_CUSTOMS
+# for S-PO-P01-AF-0007-1). The builder verifies identical config and truth hashes.
+preset = "small"
+seed = 20261218
+as_of = 2026-03-01T17:41:00Z

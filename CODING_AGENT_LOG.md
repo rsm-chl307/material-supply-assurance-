@@ -103,19 +103,20 @@
 - [x] 驗證建議的依據、限制與可追溯性（CA-011：每筆建議都有 evidence_ids、rule_id／version 及測試，僅 SYNTHETIC）
 
 ### Stage 6 — 平台整合與 MVP
-- [ ] 建立 Backend API 與模組整合（部分完成：CA-014 FastAPI 骨架；模組整合尚未開始）
+- [ ] 建立 Backend API 與模組整合（部分完成：CA-014 FastAPI 骨架；CA-038 風險／行動 graph；CA-050 replay 以離線 builder 串接 ETA→缺料→建議模組輸出；正式 API 層模組整合待後續）
 - [ ] 實作 LangGraph Supervisor／Specialist Agents（部分完成：CA-038 離線風險／行動專門流程與 Supervisor；CA-043 本機 PostgreSQL checkpoint；其他專門流程、正式身分與 thread 所有權待後續）
 - [ ] 建立內部 MCP 工具介面（部分完成：CA-042 in-process tools/list、tools/call 契約及 mock 測試；正式 SDK transport／trusted loader 待後續）
 - [x] 驗證 Draft／Formal 資料與權限邊界（CA-015 schema／角色；CA-034 Draft／正式 SPEC 表、後端驗證、四眼與本機權限測試；HTTP 身分整合另待 P9）
 - [ ] 整合 Dashboard、通知與 Audit Trail
 - [ ] 完成端到端測試、成本與安全驗收
-- [ ] 整理 Demo 與使用文件
+- [ ] 整理 Demo 與使用文件（部分完成：CA-041／050 SYNTHETIC replay 2.0.0 與 stage 21 文件；產品 dashboard 與使用手冊待後續）
 
 ## B. 任務索引
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
-| CA-049 | 2026-12-19 | Codex（主 agent） | Claude Code 交接與當前進度文件同步 | Completed（文件交接） | 本次 commit |
+| CA-050 | 2026-12-19 | Claude Code（主 agent，Opus 5.5） | P9-WP1 replay 2.0.0：多面板一致性預先計算 | Completed with limitations | 本次 commit |
+| CA-049 | 2026-12-19 | Codex（主 agent） | Claude Code 交接與當前進度文件同步 | Completed（文件交接） | `2b12ac3` |
 | CA-048 | 2026-12-19 | Codex（主 agent） | 五類材料英文企業深度合成 SPEC v2 | Completed with limitations | `7bbd9de` |
 | CA-047 | 2026-12-19 | Codex（主 agent） | CA-029 截止後原始檔與取樣節奏稽核 | Completed with limitations | `4887569` |
 | CA-046 | 2026-12-19 | Codex（主 agent） | 五類材料企業級 SPEC 公開來源深度研究 | Completed（研究；未實作） | `c72b4c3` |
@@ -196,6 +197,19 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-050 — P9-WP1 replay 2.0.0：多面板一致性預先計算
+
+- 日期：2026-12-19；執行者：Claude Code（主 agent，Opus 5.5）；依據：`docs/planning/DEVELOPMENT_PLAN.md` P9-WP1、Owner 2026-12-18 離線授權、`HANDOFF.md` §5 任務卡及 Owner 本次接手指示；未委派 subagent
+- 執行前 Git 狀態：`dev/foundation`，HEAD `2b12ac3`，與 `origin/dev/foundation` 同步，工作樹乾淨；最近完整回歸 CA-048：897 passed／18 optional DB skipped／0 failed
+- 完成：replay artifact 升為 2.0.0，改播在途貨件線 `S-PO-P01-AF-0007-1-L1`（P01 × MAT-AF-001，truth 有缺料）。八幀各自以 `eta_prediction` 在該時刻截斷資料重算 Physical Arrival／Available-to-Use P50/P80/P90；第 3 幀（出口報關完成）為決策點，使用同一 generator、同 seed／config、只改 `as_of` 的第二份來源（builder 驗證 config 與 6 個 truth 檔雜湊完全相同），將該幀 ETA 原樣餵入 `shortage_risk` 再餵入 `action_recommendation`，建議引用 forecast ID 與該幀 ETA ID；合規面板為各幀可見的規格版本、收料、IQC、QA 放行，明示 SPEC/COA 文件未連結（`NOT_LINKED`）。serving（`replay.py`）只依賴 shared contracts，驗證 pinned SHA-256 與跨面板一致性，失敗回 503；builder（`replay_build.py`）驗證來源 manifest 全部檔案雜湊、拒絕多餘檔案／非 SYNTHETIC／不同世界／決策時間不符／模組輸入問題
+- 新增檔案：`apps/backend/src/msa_backend/replay_build.py`、`apps/backend/replay/decision_source.toml`、`docs/validation/REPLAY_V2_COHERENCE_P9.md`；忽略目錄 `data/synthetic/replay_decision_20260301T1741/`
+- 修改檔案：`apps/backend/src/msa_backend/replay.py`、`replay_artifact.json`、`routers/replay.py`、`tests/test_replay.py`、`apps/backend/pyproject.toml`（runtime 加 `msa-eta-prediction`、dev 加 `msa-synthetic-data`）、`apps/backend/uv.lock`、`apps/backend/README.md`、`docs/development/21_REPLAY_DEMO_P9.md`、`docs/development/README.md`、`docs/planning/DEVELOPMENT_PLAN.md`、`CODING_AGENT_LOG.md`、`HANDOFF.md`；本機 `tmp/LEARNING_NOTES.md`；未修改 shared contracts、權威根登錄或授權決策
+- 驗證：`cd apps/backend && uv run pytest -q tests/test_replay.py` 24 passed／0 failed／0 skipped；`uv run pytest -q` 119 passed／14 skipped（optional local DB）／0 failed；`uv run ruff check .`、`uv run ruff format --check .`、`uv run mypy src tests` 通過；以重新生成的兩份來源重建 artifact 與已提交檔位元組相同（測試與 CLI `cmp` 皆確認），`python -m msa_backend.replay_build verify` 通過；`scripts/check_all.sh`（11 元件）920 passed／18 optional DB skipped／0 failed，exit 0
+- 證據與限制：資料型別 SYNTHETIC；決策點缺料 CRITICAL（P=0.9905，首缺 P50 2026-03-09，truth 首缺同日），同 pair 建議 15 筆（8 DRAFT follow-up、7 PENDING_APPROVAL expedite），其中 2 筆指向本貨件線；實際 Available-to-Use 落在第 2–7 幀 P80 內、第 1 幀超出 P90。單一貨件不構成校準證據。只有一條線、一個決策點；缺料模組無法在較早時間截斷，故決策前不顯示缺料／建議；無 SPEC/COA 文件合規、無事件面板（C11 閘門）；SHA-256 pin 為完整性檢查而非簽章。詳 `docs/validation/REPLAY_V2_COHERENCE_P9.md`
+- 費用：未呼叫付費 API、未啟用雲端資源、未下載模型或外部資料，費用零；待 Owner 決策：無新增；Commit：本次 `dev/foundation` commit；最終狀態：Completed with limitations
+
+---
 
 ### CA-049 — Claude Code 交接與當前進度文件同步
 
@@ -950,7 +964,9 @@
 
 ---
 
-## D. 下一個預定任務：P9-WP1 離線 replay 延伸；v2 SPEC parser／COA 整合待界定
+## D. 下一個預定任務：v2 SPEC parser／COA 契約與驗收範圍審查（待 Owner 確認範圍）
+
+> CA-050 已完成 P9-WP1 replay 2.0.0（每幀 ETA、決策點缺料／建議、收料品質面板，SYNTHETIC）。下一個候選為 v2 SPEC parser／COA benchmark：須先提出契約與驗收範圍供 Owner 審查，再實作；其他候選與閘門見 `HANDOFF.md` §5、`docs/development/23_READY_WORK_AUDIT.md`。
 
 > CA-047 已完成 CA-029 截止後稽核；CA-048 已依 Owner 指示完成五類材料英文合成 SPEC v2，舊版僅作歷史 benchmark。P9-WP1 replay 延伸仍可依既有授權執行。v2 parser／COA benchmark 需先界定契約與驗收，不能沿用 v1 的已通過結果。
 
@@ -972,7 +988,7 @@
 ### 下一步（HANDOFF.md §5 任務卡）
 - **Stage 3A：** CA-047 已完成高雄限量觀察的原始檔與取樣節奏稽核：18/24 次全成功，但有延遲與末輪漏取；詳 `docs/validation/TWPORT_BOUNDED_OBSERVATION_CA029.md`。P5-WP4 正式資料表與預設關閉的 HTTP 入口已完成，production 身分／索引整合待 P9。
 - **Stage 4：** P7-WP1 合成資料離線評分（CA-030）與 P7-WP2 合成匹配／評估切片（CA-036）完成。真實來源接入、LLM 擷取仍待 C11 決策；P7-WP3 尚未授權。
-- **Stage 6：** P8-WP3 離線 risk/action specialist、Supervisor 與本機 PostgreSQL checkpoint（CA-038／043）、P9-WP1 合成貨件 replay（CA-041）、P9-WP2 邀請／額度離線政策與設計（CA-040）、P8-WP4 內部工具契約（CA-042）已完成各自切片。更完整 replay 可先做；production 身分／HTTP 綁定仍待後續。
+- **Stage 6：** P8-WP3 離線 risk/action specialist、Supervisor 與本機 PostgreSQL checkpoint（CA-038／043）、P9-WP1 合成貨件 replay（CA-041；CA-050 擴充為 2.0.0 多面板）、P9-WP2 邀請／額度離線政策與設計（CA-040）、P8-WP4 內部工具契約（CA-042）已完成各自切片。production 身分／HTTP 綁定、產品 dashboard 仍待後續。
 - **C11：** CA-031 查核後，航船布告建議定位為補充海事風險候選；港口管制狀態較直接，但條款／歷史仍待查。C11 來源與使用條件尚待 Owner 決定。
 - **已授權的下一單元：** P9-WP1 replay 延伸仍已授權；v2 SPEC 與舊版邊界見 `docs/development/24_ENTERPRISE_SYNTHETIC_SPECS_P3.md`。其他候選與閘門見 `docs/development/23_READY_WORK_AUDIT.md`；C11 真實來源仍待 Owner 決定使用條件。
 - **平行工作：** Owner 同意互不影響的後續任務可以平行，但具體分工仍須先依 AGENTS.md §8.1 說明範圍、驗收與互動風險並取得同意；本次沒有委派 subagent。
