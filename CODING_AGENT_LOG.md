@@ -115,7 +115,8 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
-| CA-053 | 2026-12-19 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3 Phase A（CTQ 登錄）＋ Phase E（公開文件基準 ledger） | Completed with limitations | 本次 commit |
+| CA-054 | 2026-12-19 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3 Phase B（世界模型＋九種文件類型＋干擾＋真值，`small`） | Completed with limitations | 本次 commit |
+| CA-053 | 2026-12-19 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3 Phase A（CTQ 登錄）＋ Phase E（公開文件基準 ledger） | Completed with limitations | `ec4477b` |
 | CA-052 | 2026-12-19 | Claude Code（主 agent，Opus 5.5） | 擬真 SPEC 語料研究（格式多樣性與關鍵指標） | Completed（研究） | `84d4b8b` |
 | CA-051 | 2026-12-19 | Claude Code（主 agent，Opus 5.5） | v2 SPEC parser 與連結 COA benchmark | Completed with limitations | `f68233e` |
 | CA-050 | 2026-12-19 | Claude Code（主 agent，Opus 5.5） | P9-WP1 replay 2.0.0：多面板一致性預先計算 | Completed with limitations | `9860994` |
@@ -201,13 +202,24 @@
 
 ## C2. 執行紀錄（新紀錄加在最上方）
 
+### CA-054 — SPEC 語料 v3 Phase B（世界模型＋九種文件類型＋干擾＋真值，`small`）
+
+- 日期：2026-12-19；執行者：Claude Code（主 agent，Opus 5.5）；依據：Owner 回覆 CA-052 §7 第 2 題 a（9 種文件類型、1–60 頁、先 `small` 後 `standard`）；未委派子代理
+- 完成：`packages/synthetic-data/src/synthetic_data/spec_v3/` 新增 `world.py`、`ir.py`、`phrasing.py`、`genres.py`、`render_pdf.py`、`render_xlsx.py`、`build.py`；CLI `msa-synthetic corpus-v3`；`scripts/verify_spec_corpus_v3_locators.py`；測試 `tests/test_spec_v3_corpus.py`（15）；驗證報告 `docs/validation/SPEC_CORPUS_V3_SMALL_SYNTHETIC.md`；更新階段文件 26、README 索引、元件 README、HANDOFF
+- 結果：`small`（seed 1）135 份文件（PDF 125、XLSX 10）、609 頁（每份 1–30 頁）、1,539 個 CTQ 真值（STATED 946、NOT_STATED 557、DELEGATED 26、CONFLICT 7、PLACEHOLDER 3）、41 種干擾標記；定位檢查 1,034 項 0 缺漏；同 seed 全檔 sha256 一致；`standard` 試建 585 份、1–46 頁，定位檢查 4,433 項 0 缺漏
+- 證據與限制：SYNTHETIC，非專家審查；僅數位文字層（掃描/OCR 為 Phase C，需先核准套件與授權）；干擾比例為設計假設；`standard` 最長 46 頁，未達核准上限 60；部分干擾在 `small` 中稀少；v1/v2 程式未修改（僅 CLI 新增子命令）
+- 驗證：`cd packages/synthetic-data && uv run pytest -q` 141 passed；ruff、mypy 通過；`MSA_LLM_KILL_SWITCH=1 scripts/check_all.sh` 973 passed、18 個選用本機 DB skip、0 failed（11 components）
+- 費用：未呼叫付費 API、未啟用雲端資源、未新增相依套件，費用零；待 Owner 決策：Phase C 套件與授權清單（下一步提出）；Commit：本次 `dev/foundation` commit；最終狀態：Completed with limitations
+
+---
+
 ### CA-053 — SPEC 語料 v3 Phase A（CTQ 登錄）＋ Phase E（公開文件基準 ledger）
 
 - 日期：2026-12-19；執行者：Claude Code（主 agent，Opus 5.5）；依據：Owner 回覆 CA-052 研究 §7「1. a, 2 a, 3.a, 4. a, 5. 如果無法讀取也沒關係，你可以去自行找其他更相關的spec文件」；未委派子代理開發
 - 完成：`packages/synthetic-data/src/synthetic_data/spec_v3/`（`ctq_register.json` 五類材料 58 個 CTQ、`ctq.py` 載入與 fail-closed 驗證）；`docs/data/public_spec_document_ledger.json`（22 份公開 PDF：URL、存取日、sha256、頁數、文字層、條款狀態、觀察到的干擾）；本機 git-ignored `data/public/spec_documents/`；測試 `tests/test_spec_v3_ctq.py`（6）；階段文件 `docs/development/26_SPEC_CORPUS_V3_P3.md`
 - 證據與限制：CTQ 買方限值為 SYNTHETIC 假設，公開錨點僅為 PUBLIC_PROXY 範圍依據；ledger 標註為 agent 標註，非專家審查；多數文件再利用條款未驗證，PDF 不提交；鋁框以 MIL-A-8625F、Hydro 6063 等代理文件
 - 驗證：`cd packages/synthetic-data && uv run pytest -q tests/test_spec_v3_ctq.py` 6 passed；`MSA_LLM_KILL_SWITCH=1 scripts/check_all.sh` 958 passed、18 個選用本機 DB skip、0 failed（11 components）
-- 費用：未呼叫付費 API、未啟用雲端資源，費用零；待 Owner 決策：無（Phase C 套件與授權清單將於進入 C 前提出）；Commit：本次 `dev/foundation` commit；最終狀態：Completed with limitations
+- 費用：未呼叫付費 API、未啟用雲端資源，費用零；待 Owner 決策：無（Phase C 套件與授權清單將於進入 C 前提出）；Commit：`ec4477b`；最終狀態：Completed with limitations
 
 ---
 
@@ -1001,7 +1013,9 @@
 
 ---
 
-## D. 下一個預定任務：SPEC 語料 v3 Phase B（世界模型＋文件類型渲染器＋干擾庫，`small` 預設）
+## D. 下一個預定任務：SPEC 語料 v3 Phase D（CTQ 目標抽取基線＋逐干擾報告）；Phase C 待套件核准
+
+> CA-054 完成 Phase B（`small` 135 份文件、真值定位 0 缺漏）。下一步 Phase D 已在核准計畫內（離線）；Phase C 須先由 Owner 核准確切套件與授權。
 
 > CA-053 完成 Phase A（CTQ 登錄 58 項）與 Phase E（公開文件基準 22 份 ledger）。下一步 Phase B 已獲 Owner 授權（2a）；Phase C 安裝前須列出確切套件與授權待 Owner 確認。見 `docs/development/26_SPEC_CORPUS_V3_P3.md`。
 

@@ -30,6 +30,8 @@ from synthetic_data.documents import (
 )
 from synthetic_data.enterprise_coa_v2 import build_coa_benchmark
 from synthetic_data.enterprise_specs import build_enterprise_specs
+from synthetic_data.spec_v3.build import PRESETS as V3_PRESETS
+from synthetic_data.spec_v3.build import CorpusError, build_corpus
 from synthetic_data.world import build_world
 from synthetic_data.writer import DatasetInvalidError, write_dataset
 
@@ -97,7 +99,24 @@ def main(argv: list[str] | None = None) -> int:
     coa2 = sub.add_parser("coa-v2", help="generate the SPEC v2 + linked lot COA benchmark set")
     coa2.add_argument("--seed", type=int, default=1)
     coa2.add_argument("--out", type=Path, required=True)
+    v3 = sub.add_parser("corpus-v3", help="generate the realistic multi-genre SPEC corpus v3")
+    v3.add_argument("--seed", type=int, default=1)
+    v3.add_argument("--preset", choices=sorted(V3_PRESETS), default="small")
+    v3.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
+
+    if args.command == "corpus-v3":
+        try:
+            v3_manifest = build_corpus(args.out, seed=args.seed, preset=args.preset)
+        except CorpusError as exc:
+            print(f"refused: {exc}", file=sys.stderr)
+            return 2
+        print(
+            f"wrote {v3_manifest['documents']} synthetic documents "
+            f"({v3_manifest['pdf_pages']['total']} PDF pages, {v3_manifest['facts']} CTQ facts) "
+            f"to {args.out}; fact status {v3_manifest['fact_status']}"
+        )
+        return 0
 
     if args.command == "coa-v2":
         try:

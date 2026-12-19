@@ -1,0 +1,289 @@
+"""Build the v3 corpus: world model -> genre documents -> rendered files + truth + manifest.
+
+Presets (Owner decision 2a): ``small`` = 5 families x 9 genres x 3 instances (one per tier:
+clean, realistic, hard) = 135 documents; ``standard`` = 13 instances per family and genre
+(585 documents), 6 suppliers per family and up to 60 pages. ``standard`` is defined but is
+built only after ``small`` has been validated.
+
+Output (a new directory; never overwrites)::
+
+    docs/<family>/<doc_id>.pdf|.xlsx
+    truth/documents.jsonl          one record per document, one fact per applicable CTQ
+    truth/products.jsonl           supplier guarantees vs buyer requirements (world truth)
+    truth/requirements.jsonl       buyer requirement per CTQ and variant, with amendments
+    truth/ctq_register.json        the register used
+    manifest.json                  counts, nuisance totals, page statistics, sha256 per file
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from collections import Counter
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from synthetic_data import GENERATOR_NAME, __version__
+from synthetic_data.spec_v3 import CORPUS_VERSION, DATASET_TYPE, STATUS, ir
+from synthetic_data.spec_v3.ctq import REGISTER_PATH, Family, load_register
+from synthetic_data.spec_v3.genres import (
+    GENRES,
+    TIERS,
+    build_amendment,
+    build_catalogue,
+    build_coa,
+    build_datasheet,
+    build_drawing,
+    build_iqc,
+    build_purchase_spec,
+    build_quality_spec,
+    build_standard,
+)
+from synthetic_data.spec_v3.ir import Doc
+from synthetic_data.spec_v3.render_pdf import render_pdf
+from synthetic_data.spec_v3.render_xlsx import render_xlsx
+from synthetic_data.spec_v3.world import World, build_world
+
+
+class CorpusError(RuntimeError):
+    pass
+
+
+@dataclass(frozen=True, slots=True)
+class Preset:
+    name: str
+    suppliers_per_family: int
+    instances: int
+    max_pages: int
+
+
+PRESETS = {
+    "small": Preset("small", 3, 3, 40),
+    "standard": Preset("standard", 6, 13, 60),
+}
+
+
+def _docs_for(world: World, fam: Family, genre: str, preset: Preset) -> list[Doc]:
+    sups = world.suppliers[fam.code]
+    out: list[Doc] = []
+    # Rotate tiers across families and genres so supplier style, language and tier are not
+    # confounded; every family x genre still receives each tier.
+    offset = list(world.register.families).index(fam.code) + GENRES.index(genre)
+    for i in range(preset.instances):
+        tier = TIERS[(i + offset) % len(TIERS)]
+        sup = sups[i % len(sups)]
+        idx = i
+        supplier_builders: dict[str, Callable[..., Doc]] = {
+            "SUPPLIER_DATASHEET": build_datasheet,
+            "SUPPLIER_CATALOGUE": build_catalogue,
+            "SUPPLIER_QUALITY_SPEC": build_quality_spec,
+            "COA_OR_CERT": build_coa,
+        }
+        if genre in supplier_builders:
+            out.append(supplier_builders[genre](world, fam, sup, idx, tier))
+        elif genre == "BUYER_PURCHASE_SPEC":
+            out.append(build_purchase_spec(world, fam, idx, tier, preset.max_pages))
+        elif genre == "BUYER_IQC_STANDARD":
+            out.append(build_iqc(world, fam, idx, tier))
+        elif genre == "STANDARD_REFERENCE":
+            out.append(build_standard(world, fam, idx, tier))
+        elif genre == "DRAWING_SHEET":
+            out.append(build_drawing(world, fam, idx, tier))
+        elif genre == "AMENDMENT_NOTICE":
+            out.append(build_amendment(world, fam, idx, tier))
+        else:  # pragma: no cover - guarded by GENRES
+            raise CorpusError(f"unknown genre {genre}")
+    return out
+
+
+def _render(doc: Doc) -> bytes:
+    return render_xlsx(doc) if doc.fmt == "xlsx" else render_pdf(doc)
+
+
+def validate_doc(doc: Doc, max_pages: int) -> list[str]:
+    """Fail-closed checks on one rendered document; returns problems (empty = valid)."""
+    problems: list[str] = []
+    if doc.fmt == "pdf" and not 1 <= doc.pages <= max_pages:
+        problems.append(f"{doc.doc_id}: {doc.pages} pages outside 1..{max_pages}")
+    stated = [f for f in doc.facts.values() if f.status != ir.NOT_STATED]
+    if not stated and "EDITORIAL_ONLY" not in doc.doc_nuisances:
+        problems.append(f"{doc.doc_id}: no CTQ stated")
+    for f in stated:
+        if doc.fmt == "pdf" and not f.pages:
+            problems.append(f"{f.fact_id}: stated but no page locator")
+        if doc.fmt == "xlsx" and not f.cells:
+            problems.append(f"{f.fact_id}: stated but no cell locator")
+        if f.status == ir.STATED and f.authority is None:
+            problems.append(f"{f.fact_id}: stated without authority")
+        if f.status == ir.DELEGATED and not f.delegated_to:
+            problems.append(f"{f.fact_id}: delegated without target")
+        if f.status == ir.CONFLICT and len(f.conflict_values) < 2:
+            problems.append(f"{f.fact_id}: conflict without two values")
+    return problems
+
+
+def _doc_record(doc: Doc, rel: str, sha: str) -> dict[str, Any]:
+    return {
+        "doc_id": doc.doc_id,
+        "file": rel,
+        "sha256": sha,
+        "format": doc.fmt,
+        "genre": doc.genre,
+        "family": doc.family,
+        "tier": doc.tier,
+        "language": doc.language,
+        "title": doc.title,
+        "issuer": doc.issuer,
+        "issuer_role": doc.issuer_role,
+        "doc_number": doc.doc_number,
+        "revision": doc.revision,
+        "issued": doc.issued,
+        "target_product": doc.target_product,
+        "target_variant": doc.target_variant,
+        "amends": doc.amends,
+        "pages": doc.pages,
+        "nuisances": sorted(
+            set(doc.doc_nuisances) | {n for f in doc.facts.values() for n in f.nuisances}
+        ),
+        "facts": [doc.facts[k].as_dict() for k in sorted(doc.facts)],
+        "evidence_class": "SYNTHETIC",
+        "status": STATUS,
+    }
+
+
+def _world_truth(world: World) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    products, reqs = [], []
+    for code, fam in world.register.families.items():
+        for variant in fam.variants:
+            for c in fam.ctqs:
+                if not c.applies_to(variant):
+                    continue
+                amds = [
+                    a
+                    for a in world.amendments.get(code, [])
+                    if a.ctq_id == c.ctq_id and a.variant == variant
+                ]
+                reqs.append(
+                    {
+                        "family": code,
+                        "variant": variant,
+                        "ctq_id": c.ctq_id,
+                        "criticality": c.criticality,
+                        "comparator": c.comparator,
+                        "unit": c.unit,
+                        "base": c.requirement_for(variant).as_dict(),
+                        "amendments": [
+                            {"effective": a.effective.isoformat(), "new": a.new.as_dict()}
+                            for a in amds
+                        ],
+                    }
+                )
+        for sup in world.suppliers[code]:
+            for p in sup.products:
+                products.append(
+                    {
+                        "product_id": p.product_id,
+                        "grade": p.grade,
+                        "supplier_id": sup.supplier_id,
+                        "family": code,
+                        "variant": p.variant,
+                        "supplier_style": sup.style,
+                        "values": {
+                            cid: {
+                                "guaranteed": v.guaranteed.as_dict(),
+                                "typical": v.typical,
+                                "measured_lot": v.measured,
+                                "guarantee_meets_base_requirement": not v.weak,
+                            }
+                            for cid, v in sorted(p.values.items())
+                        },
+                    }
+                )
+    return products, reqs
+
+
+def _jsonl(path: Path, rows: list[dict[str, Any]]) -> bytes:
+    data = "".join(json.dumps(r, ensure_ascii=False, sort_keys=True) + "\n" for r in rows)
+    raw = data.encode("utf-8")
+    path.write_bytes(raw)
+    return raw
+
+
+def build_corpus(
+    out: Path, *, seed: int = 1, preset: str = "small", genres: tuple[str, ...] = GENRES
+) -> dict[str, Any]:
+    if preset not in PRESETS:
+        raise CorpusError(f"unknown preset {preset}; choose from {sorted(PRESETS)}")
+    if out.exists():
+        raise CorpusError(f"{out} already exists; choose a new directory")
+    cfg = PRESETS[preset]
+    register = load_register()
+    world = build_world(register, seed=seed, suppliers_per_family=cfg.suppliers_per_family)
+    docs: list[Doc] = []
+    for fam in register.families.values():
+        for genre in genres:
+            docs.extend(_docs_for(world, fam, genre, cfg))
+    ids = [d.doc_id for d in docs]
+    if len(ids) != len(set(ids)):
+        raise CorpusError("duplicate document ids")
+    out.mkdir(parents=True)
+    (out / "truth").mkdir()
+    files: dict[str, str] = {}
+    records: list[dict[str, Any]] = []
+    problems: list[str] = []
+    for doc in docs:
+        data = _render(doc)
+        problems += validate_doc(doc, cfg.max_pages)
+        rel = f"docs/{doc.family.lower()}/{doc.doc_id}.{doc.fmt}"
+        path = out / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        sha = hashlib.sha256(data).hexdigest()
+        files[rel] = sha
+        records.append(_doc_record(doc, rel, sha))
+    if problems:
+        raise CorpusError("corpus validation failed:\n" + "\n".join(problems[:50]))
+    products, reqs = _world_truth(world)
+    for name, rows in (("documents", records), ("products", products), ("requirements", reqs)):
+        files[f"truth/{name}.jsonl"] = hashlib.sha256(
+            _jsonl(out / "truth" / f"{name}.jsonl", rows)
+        ).hexdigest()
+    reg_bytes = REGISTER_PATH.read_bytes()
+    (out / "truth" / "ctq_register.json").write_bytes(reg_bytes)
+    files["truth/ctq_register.json"] = hashlib.sha256(reg_bytes).hexdigest()
+    status = Counter(f["status"] for r in records for f in r["facts"])
+    pages = [r["pages"] for r in records if r["format"] == "pdf"]
+    manifest: dict[str, Any] = {
+        "dataset_type": DATASET_TYPE,
+        "corpus_version": CORPUS_VERSION,
+        "preset": preset,
+        "seed": seed,
+        "generator": GENERATOR_NAME,
+        "generator_version": __version__,
+        "register_version": register.version,
+        "evidence_class": "SYNTHETIC",
+        "status": STATUS,
+        "documents": len(records),
+        "by_genre": dict(sorted(Counter(r["genre"] for r in records).items())),
+        "by_tier": dict(sorted(Counter(r["tier"] for r in records).items())),
+        "by_format": dict(sorted(Counter(r["format"] for r in records).items())),
+        "by_language": dict(sorted(Counter(r["language"] for r in records).items())),
+        "fact_status": dict(sorted(status.items())),
+        "facts": sum(status.values()),
+        "nuisance_documents": dict(
+            sorted(Counter(n for r in records for n in r["nuisances"]).items())
+        ),
+        "pdf_pages": {"min": min(pages), "max": max(pages), "total": sum(pages)},
+        "files": dict(sorted(files.items())),
+        "limitations": [
+            "SYNTHETIC: limits are assumptions, not QA-approved; not expert-reviewed.",
+            "Digital text layer only; scan/OCR realism is Phase C and not included.",
+            "Nuisance shares are design choices, not measured real-world frequencies.",
+        ],
+    }
+    (out / "manifest.json").write_text(
+        json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", "utf-8"
+    )
+    return manifest

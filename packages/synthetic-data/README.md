@@ -94,6 +94,17 @@ The values, methods and sample frequencies are invented assumptions; these docum
 uv run msa-synthetic coa-v2 --seed 1 --out ../../data/synthetic/spec-v2-coa-2.0.0
 ```
 
+## Realistic multi-genre SPEC corpus v3 (`corpus-v3` subcommand)
+
+A buyer CTQ register (`spec_v3/ctq_register.json`, 58 key indicators) defines what must be found. A seeded world model holds suppliers, products, guaranteed / typical / lot values, buyer requirements and amendments. Nine genre builders write that truth as supplier datasheets, catalogues, quality specifications, buyer purchase specifications, IQC standards, standard-like references, drawings, amendment notices and COA / mill certificates, with switchable nuisances (headers and footers, rotated text, bilingual rows, checkbox options, delegation, contradictions, decimal commas, ROC dates and more). Truth carries one fact per applicable CTQ with status, authority, value, context and a page or cell locator.
+
+```bash
+uv run msa-synthetic corpus-v3 --seed 1 --out ../../data/synthetic/spec-corpus-v3-small-3.0.0   # 135 documents
+uv run msa-synthetic corpus-v3 --preset standard --seed 1 --out <new dir>                       # 585 documents
+```
+
+Digital text layer only; scan and OCR realism is a separately gated phase. See `docs/development/26_SPEC_CORPUS_V3_P3.md`.
+
 ## Historical synthetic SPEC / COA benchmark (`documents` subcommand)
 
 ADR-006 / DEVELOPMENT_PLAN P4-WP2: digital PDF and XLSX specification sheets and Certificates of Analysis with **injected, known defects** and ground truth, for parser and rule-engine tests (P3-WP2). The interface is `docs/data/SYNTHETIC_SPEC_DOCUMENTS.md` (v1); code is in `src/synthetic_data/documents/`.
