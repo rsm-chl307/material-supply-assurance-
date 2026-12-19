@@ -6,6 +6,8 @@ Status: **interface brief**, 2026-12-15. It is the contract between:
 
 Both sides implement against this file. Change it only through the main agent (AGENTS.md §8.1).
 
+**Historical reference since 2026-12-19.** This v1 format is retained solely to reproduce the original synthetic SPEC/COA parser benchmark. Do not select its synthetic `APPROVED` rows as future formal buyer requirements. The current richer synthetic SPEC draft is [v2](ENTERPRISE_SYNTHETIC_SPEC_V2.md); it has no approved-rule or v1 parser integration.
+
 ## Context
 
 | Item | Value |

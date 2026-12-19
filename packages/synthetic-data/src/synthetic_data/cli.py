@@ -1,7 +1,10 @@
 """Command line.
 
 ``msa-synthetic generate --preset small --out data/synthetic/small`` (supply-chain dataset)
-``msa-synthetic documents --preset standard --seed 1 --out data/synthetic/documents`` (SPEC/COA)
+``msa-synthetic documents --preset standard --seed 1 --out data/synthetic/documents``
+    (historical v1 SPEC/COA)
+``msa-synthetic specs-v2 --seed 1 --out data/synthetic/specs-v2-2.0.0``
+    (current synthetic SPEC drafts)
 """
 
 from __future__ import annotations
@@ -25,6 +28,7 @@ from synthetic_data.documents import (
     build_document_set,
     write_documents,
 )
+from synthetic_data.enterprise_specs import build_enterprise_specs
 from synthetic_data.world import build_world
 from synthetic_data.writer import DatasetInvalidError, write_dataset
 
@@ -79,14 +83,29 @@ def main(argv: list[str] | None = None) -> int:
     gen.add_argument("--out", type=Path, required=True)
     gen.add_argument("--overwrite", action="store_true")
     sub.add_parser("presets", help="list presets")
-    docs = sub.add_parser("documents", help="generate synthetic SPEC / COA documents")
+    docs = sub.add_parser("documents", help="generate historical v1 SPEC / COA benchmark")
     dsrc = docs.add_mutually_exclusive_group()
     dsrc.add_argument("--preset", choices=sorted(DOCUMENT_PRESETS))
     dsrc.add_argument("--config", type=Path, help="TOML config (may name a base 'preset')")
     docs.add_argument("--seed", type=int)
     docs.add_argument("--out", type=Path, required=True)
     docs.add_argument("--overwrite", action="store_true")
+    v2 = sub.add_parser("specs-v2", help="generate controlled English synthetic SPEC drafts")
+    v2.add_argument("--seed", type=int, default=1)
+    v2.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
+
+    if args.command == "specs-v2":
+        try:
+            v2_manifest = build_enterprise_specs(args.out, seed=args.seed)
+        except (ValueError, FileExistsError) as exc:
+            print(f"refused: {exc}", file=sys.stderr)
+            return 2
+        print(
+            f"wrote {v2_manifest['profiles']} synthetic SPEC profiles, "
+            f"{v2_manifest['controls']} controls to {args.out}"
+        )
+        return 0
 
     if args.command == "documents":
         return _documents(args)

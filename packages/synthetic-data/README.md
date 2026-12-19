@@ -78,9 +78,21 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy src tests
 
 A config TOML may name a base `preset` and override any field, for example `seed`, `n_plants` or `[rates]`. `data/synthetic/` is git-ignored: generated datasets are never committed.
 
-## Synthetic SPEC / COA documents (`documents` subcommand)
+## Current synthetic SPEC drafts (`specs-v2` subcommand)
+
+The forward-looking English synthetic SPEC fixture is `specs-v2`: seven controlled profiles covering five material families and 82 control rows. It includes applicability, method/revision, conditions, sampling, evidence ownership, drawing/BOM references, lot and change control, and explicit `DRAFT_SYNTHETIC_NOT_APPROVED` status. JSON, digital PDF and XLSX are generated together with a versioned SHA-256 manifest. See [v2 format and authority boundary](../../docs/data/ENTERPRISE_SYNTHETIC_SPEC_V2.md).
+
+```bash
+uv run msa-synthetic specs-v2 --seed 1 --out ../../data/synthetic/specs-v2-2.0.0
+```
+
+The values, methods and sample frequencies are invented assumptions; these documents do not approve any buyer limit. The current compliance parser/benchmark has not yet been extended to consume v2.
+
+## Historical synthetic SPEC / COA benchmark (`documents` subcommand)
 
 ADR-006 / DEVELOPMENT_PLAN P4-WP2: digital PDF and XLSX specification sheets and Certificates of Analysis with **injected, known defects** and ground truth, for parser and rule-engine tests (P3-WP2). The interface is `docs/data/SYNTHETIC_SPEC_DOCUMENTS.md` (v1); code is in `src/synthetic_data/documents/`.
+
+This v1 set is retained for historical benchmark reproduction. Its `APPROVED` synthetic truth rows must not be promoted to formal buyer authority or used as the source of new purchasing specifications.
 
 ```bash
 uv run msa-synthetic documents --preset standard --seed 20261215 --out ../../data/synthetic/documents

@@ -46,6 +46,8 @@
 
 > **流程調整紀錄（2026-12-18，CA-044）：** 四項授權離線單元 CA-040～043 完成後，原 §D「下一步」仍列它們未實作並寫 backend checkpoint 待建；現況盤點證明此流程已走完，因此更新 §D 為 CA-029 截止後驗證與其前可獨立執行的 P9-WP1 replay 延伸。沒有勾選新的 Stage 6 完成項目，也沒有變更授權閘門。
 
+> **流程調整紀錄（2026-12-19，CA-048）：** Owner 明確要求依 CA-046 研究製作更完整英文合成 SPEC，並將原 v1 退出未來正式 SPEC 參考；因此新增獨立 v2 草案資料集，保留 v1 僅作歷史 benchmark 重播。既有 v1 parser 未具備 v2 控制欄位，故未將 v2 冒充已通過的合規測試。§D 改列 v2 parser／COA 整合與既有 P9 replay 延伸，未新增正式規格批准。
+
 ### Stage 0 — 產品與技術規劃
 - [x] 產品定位、核心問題與使用者確認（CA-001）
 - [x] 專案範圍與非目標確認（CA-001）
@@ -77,7 +79,7 @@
 - [ ] 評估 ML 是否有足夠資料支持（評估框架已就緒（CA-006）；需真實／Proxy 資料才有意義）
 
 ### Stage 3B — Material Spec Compliance
-- [x] 建立材料與文件測試集（CA-009：合成 SPEC／COA 文件與正確答案）
+- [x] 建立材料與文件測試集（CA-009：歷史 v1 合成 SPEC／COA benchmark 與正確答案；CA-048：七組英文 v2 SPEC 草案，parser／COA benchmark 尚未整合）
 - [x] 實作 PDF／Excel Parsing（CA-010）
 - [x] 評估 chunking 與 Hybrid Retrieval（CA-017，僅 SYNTHETIC；V9 付費模型比較仍屬授權閘門）
 - [x] 實作規格欄位擷取與單位正規化（CA-008A 單位正規化；CA-010 從文件擷取欄位）
@@ -111,6 +113,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-048 | 2026-12-19 | Codex（主 agent） | 五類材料英文企業深度合成 SPEC v2 | Completed with limitations | 本次 commit |
 | CA-047 | 2026-12-19 | Codex（主 agent） | CA-029 截止後原始檔與取樣節奏稽核 | Completed with limitations | 本次 commit |
 | CA-046 | 2026-12-19 | Codex（主 agent） | 五類材料企業級 SPEC 公開來源深度研究 | Completed（研究；未實作） | 本次 commit |
 | CA-045 | 2026-12-18 | Codex（主 agent） | 五類材料英文合成 SPEC 覆蓋盤點 | Completed（文件稽核） | 本次 commit |
@@ -190,6 +193,18 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-048 — 五類材料英文企業深度合成 SPEC v2
+
+- 日期：2026-12-19；執行者：Codex（主 agent）；依據：Owner 要求依 CA-046 研究合成更完整 SPEC、將原版改為歷史參考；`PROJECT_SCOPE.md` §§2.2–2.3、3.4、5，`DECISION_LOG.md` B2，`OPEN_QUESTIONS.md` B2；未委派 subagent
+- 執行前 Git 狀態：`dev/foundation`，HEAD `4887569`，工作樹乾淨；CA-047 已先完成、記錄並推送
+- 完成：在 `packages/synthetic-data` 建立英文 v2 合成 SPEC 產生器及七組 profile（五類材料、82 條控制項），輸出 JSON／PDF／XLSX 各 7 份、版本與來源目錄 SHA-256 manifest；文件涵蓋適用型號、設計圖／BOM、方法與修訂、測試條件、抽樣／證據、包裝儲存、偏差與變更控制。每筆皆為 SYNTHETIC、DRAFT_SYNTHETIC_NOT_APPROVED，且具逐列 basis／source reference；原 `documents` v1 只保留歷史 parser benchmark，未接入正式 backend rule。最終生成資料存於 git-ignored `data/synthetic/specs-v2-2.0.0/`。
+- 新增檔案：`packages/synthetic-data/src/synthetic_data/enterprise_specs.py`、`enterprise_spec_profiles.json`、`tests/test_enterprise_specs.py`、`docs/data/ENTERPRISE_SYNTHETIC_SPEC_V2.md`、`docs/development/24_ENTERPRISE_SYNTHETIC_SPECS_P3.md`；修改檔案：`packages/synthetic-data/src/synthetic_data/cli.py`、`README.md`、`docs/data/SYNTHETIC_SPEC_DOCUMENTS.md`、`docs/development/04_SPEC_COMPLIANCE_P3_P4.md`、`README.md`、`docs/planning/DEVELOPMENT_PLAN.md`、`CODING_AGENT_LOG.md`、`HANDOFF.md`；本機 `tmp/LEARNING_NOTES.md`
+- 驗證：兩次相同 seed 輸出 `diff -rq` 無差異；七份 PDF 各 2 頁且文字可擷取完整控制表與最後變更控制段落；離線 wheel build 包含 catalogue JSON；`uv run --no-sync pytest -q tests/test_enterprise_specs.py` 2 passed／0 failed／0 skipped；synthetic-data 元件 `ruff check .`、`ruff format --check .`、`mypy src tests` 全通過，`pytest -q tests` 115 passed／0 failed／0 skipped；`scripts/check_all.sh` 897 passed／18 optional DB skipped／0 failed，11 元件；`git diff --check` 通過
+- 證據與限制：資料型別 SYNTHETIC；公開來源只用於欄位結構，數值、方法 ID、抽樣數、圖面與 BOM ID 均為合成假設。無 QA 專家審核、無 v2 對應 COA／parser benchmark，不能聲稱真實企業採購可直接使用或 real-world accuracy。v1 benchmark 仍可重播，但不供未來正式規格採用。
+- 費用：本次未呼叫付費 API、未啟用雲端資源，費用零；待 Owner 決策：真實採購限值／方法／抽樣與正式批准需 QA 設計審核，正式來源擷取另受既有閘門；Commit：本次 `dev/foundation` commit；最終狀態：Completed with limitations
+
+---
 
 ### CA-047 — CA-029 截止後原始檔與取樣節奏稽核
 
@@ -921,13 +936,13 @@
 
 ---
 
-## D. 下一個預定任務：五類材料英文合成 SPEC v2
+## D. 下一個預定任務：P9-WP1 離線 replay 延伸；v2 SPEC parser／COA 整合待界定
 
-> CA-047 已完成 CA-029 截止後稽核；依 Owner 2026-12-19 指示，下一單元為五類材料的英文企業深度合成 SPEC，舊版標示歷史參考，詳 `HANDOFF.md` §5。P9-WP1 replay 延伸仍可依既有授權在後續執行。
+> CA-047 已完成 CA-029 截止後稽核；CA-048 已依 Owner 指示完成五類材料英文合成 SPEC v2，舊版僅作歷史 benchmark。P9-WP1 replay 延伸仍可依既有授權執行。v2 parser／COA benchmark 需先界定契約與驗收，不能沿用 v1 的已通過結果。
 
 > CA-040～043 四項授權單元已完成其離線／設計切片。CA-044 盤點發現 P9-WP1 延伸可在 CA-029 觀察期間獨立執行，任務卡見 `HANDOFF.md` §5；CA-029 最終驗證仍須等到 2026-12-19T03:33:51Z 或提前停止。原流程變動原因記於 §A。
 
-> CA-046 僅完成五類材料 SPEC 來源深度研究與英文 v2 方案，尚未實作；後續若選擇 SPEC v2 開發，應先明確界定本工作單元、共用契約及驗收。既有 P9-WP1／CA-029 任務卡與閘門不變。
+> CA-046 的公開來源研究已成為 CA-048 的欄位設計依據；公開來源數值未轉為正式採購限值。CA-029 已完成限量觀察，擴大請求仍需 Owner 另行授權。
 
 ### Owner 已回覆
 1. 核准離線 T5、T6；兩者已完成（CA-021、CA-022）。
@@ -945,7 +960,7 @@
 - **Stage 4：** P7-WP1 合成資料離線評分（CA-030）與 P7-WP2 合成匹配／評估切片（CA-036）完成。真實來源接入、LLM 擷取仍待 C11 決策；P7-WP3 尚未授權。
 - **Stage 6：** P8-WP3 離線 risk/action specialist、Supervisor 與本機 PostgreSQL checkpoint（CA-038／043）、P9-WP1 合成貨件 replay（CA-041）、P9-WP2 邀請／額度離線政策與設計（CA-040）、P8-WP4 內部工具契約（CA-042）已完成各自切片。更完整 replay 可先做；production 身分／HTTP 綁定仍待後續。
 - **C11：** CA-031 查核後，航船布告建議定位為補充海事風險候選；港口管制狀態較直接，但條款／歷史仍待查。C11 來源與使用條件尚待 Owner 決定。
-- **已授權的下一單元：** 依 Owner 新指示製作英文合成 SPEC v2，現有 v1 保留歷史重現但退出後續正式參考；P9-WP1 replay 延伸仍已授權。其他候選與閘門見 `docs/development/23_READY_WORK_AUDIT.md`；C11 真實來源仍待 Owner 決定使用條件。
+- **已授權的下一單元：** P9-WP1 replay 延伸仍已授權；v2 SPEC 與舊版邊界見 `docs/development/24_ENTERPRISE_SYNTHETIC_SPECS_P3.md`。其他候選與閘門見 `docs/development/23_READY_WORK_AUDIT.md`；C11 真實來源仍待 Owner 決定使用條件。
 - **平行工作：** Owner 同意互不影響的後續任務可以平行，但具體分工仍須先依 AGENTS.md §8.1 說明範圍、驗收與互動風險並取得同意；本次沒有委派 subagent。
 
 ### 範圍限制

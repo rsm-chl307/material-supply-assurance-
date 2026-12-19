@@ -4,10 +4,10 @@ Read after `AGENTS.md`. This file holds only current state, active gates and nex
 
 | Field | Current state |
 |---|---|
-| Branch / last verified code | `dev/foundation`; CA-047 final CA-029 audit (documentation only); check Git for latest commit. |
-| Last full regression | `scripts/check_all.sh`: **895 passed, 18 optional local-DB skips, 0 failed** across 11 components (CA-047). |
-| Synthetic SPEC | CA-046 source review proposes an English v2; current limits remain assumptions. See stage 04. |
-| Current work | CA-029 bounded Kaohsiung TWPort observation is complete with sampling limitations; see final report. English enterprise-depth synthetic SPEC v2 is next. |
+| Branch / last verified code | `dev/foundation`; CA-048 synthetic SPEC v2, check Git for latest commit. |
+| Last full regression | `scripts/check_all.sh`: **897 passed, 18 optional local-DB skips, 0 failed** across 11 components (CA-048). |
+| Synthetic SPEC | Seven English v2 draft profiles and 82 controls; v1 SPEC/COA is historical benchmark only. All limits are assumptions. See stages 04 and 24. |
+| Current work | CA-029 final audit and CA-048 synthetic SPEC v2 completed with documented limitations. |
 | Authorized offline work | CA-040–043 completed the four 2026-12-18 units; stage details: `docs/development/18_LANGGRAPH_WORKFLOWS_P8.md`, `20_DEMO_ACCESS_P9.md`, `21_REPLAY_DEMO_P9.md`, `22_INTERNAL_MCP_P8.md`. |
 | Working tree | Check `git status` before work. Do not discard any in-flight changes. |
 
@@ -32,13 +32,13 @@ CA-038/043 added offline P8-WP3 risk/action graphs, Supervisor routing and a loc
 
 ## 5. Next task cards
 
-### English enterprise-depth synthetic SPEC v2
+### V2 SPEC parser and COA benchmark (future scoped unit)
 
-- **Source:** Owner's 2026-12-19 request; `PROJECT_SCOPE.md` §§2.2–2.3, 3.4 and 5; `docs/research/FIVE_MATERIAL_SPEC_DEPTH_REVIEW.md`.
-- **Steps:** create controlled English synthetic specifications for all five material families, with distinct POE/EPE variants, applicability, methods and revisions, conditions, sampling/evidence responsibilities, drawing/BOM/change controls and a versioned assumption manifest. Mark the v1 SPEC/COA set as historical only.
-- **Allowed paths:** `packages/synthetic-data/`, `docs/data/`, `docs/development/`, `docs/validation/`, log and handover. Shared contracts remain under main-agent control; no new database objects or paid API.
-- **Acceptance:** deterministic output; no public supplier limits copied as buyer authority; all five families represented; PDF/XLSX output and machine-readable assumptions; focused and full regression pass. Keep legacy v1 reproducible for historical benchmarks.
-- **Interaction risk:** do not silently feed v2 into the existing v1 parser/benchmark; document the boundary and validate it before promoting a new benchmark.
+- **Source:** `PROJECT_SCOPE.md` §5; `docs/development/24_ENTERPRISE_SYNTHETIC_SPECS_P3.md` §6; Owner's 2026-12-19 richer SPEC request.
+- **Steps:** define a reviewed v2 parser/structured contract for applicability and evidence fields; generate linked lot COAs and expected outcomes; test missing methods, drawing/revision mismatch, POE/EPE confusion and informational-only requirements.
+- **Allowed paths:** `packages/synthetic-data/`, `modules/spec_compliance/`, main-agent-owned `packages/` contracts, `docs/data/`, development/validation records.
+- **Acceptance:** no false PASS from missing critical evidence; exact v2 source/ground-truth provenance; historical v1 benchmark remains reproducible; focused and full offline regression pass.
+- **Dependency:** first review the v2 contract and benchmark scope; do not treat current v2 drafts as formal buyer rules or a validated public benchmark.
 
 ### C11 live source (Owner decision)
 

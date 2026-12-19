@@ -21,6 +21,8 @@ These limits are generator-defined **ASSUMPTION** values. No supplier document, 
 
 **CA-046 research update (2026-12-19):** [`FIVE_MATERIAL_SPEC_DEPTH_REVIEW.md`](../research/FIVE_MATERIAL_SPEC_DEPTH_REVIEW.md) compares current fields with supplier and public-buyer documents for all five families. It identifies missing drawing/BOM applicability, test conditions, sampling, lot evidence and change control, and corrects the earlier no-public-EPE-document finding. It proposes a controlled English SPEC v2 package. No generator/parser code or requirement limit changed; future buyer limits still need QA review.
 
+**CA-048 fixture update (2026-12-19):** the separate [enterprise-depth synthetic SPEC v2](24_ENTERPRISE_SYNTHETIC_SPECS_P3.md) implements seven English controlled draft profiles and 82 control rows. The original v1 SPEC/COA set is now historical benchmark input only. V2 has no parser/COA benchmark or formal buyer-rule integration; all example limits remain synthetic assumptions.
+
 ## 2. What was built (Part A)
 
 - **Contracts** (`domain_contracts.spec`):
@@ -158,4 +160,4 @@ uv run msa-spec benchmark --dataset data/synthetic/docs_standard --report REPORT
 
 ## 8. Commits
 
-`32da608` (Part A), `2356dbf` (format brief + contract 0.4.0), `c580699` (four-eyes demo annotation), Part B1 parsing (see `CODING_AGENT_LOG.md` CA-010). CA-046 is a research-only extension; its commit is recorded in `CODING_AGENT_LOG.md`.
+`32da608` (Part A), `2356dbf` (format brief + contract 0.4.0), `c580699` (four-eyes demo annotation), Part B1 parsing (see `CODING_AGENT_LOG.md` CA-010). CA-046 is a research-only extension; CA-048 implements a separate synthetic v2 fixture. Their commits are recorded in `CODING_AGENT_LOG.md`.
