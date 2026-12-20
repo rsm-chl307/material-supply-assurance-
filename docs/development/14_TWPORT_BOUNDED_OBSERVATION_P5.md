@@ -48,6 +48,7 @@ After the deadline or an early stop, inspect the manifest and source files, comp
 - The 48-hour period has elapsed. The manifest contains 18 successful attempts in six rounds, no errors, and a null stop reason. The final scheduled round before the deadline was missed; the local log says `DONE`, but the cause of the missed round is unverified. No request or deadline extension was performed.
 - The second sample was late relative to its scheduled time. The 60-second sleep cap limits future wall-clock recheck delay but cannot reconstruct missed updates or guarantee that the host stays awake. Preserve actual request timestamps in the final report.
 - Only KHH is sampled. Cross-port identity, official timezone basis, source uptime over longer periods, shipment links and real-world ETA predictive value remain VERIFY.
+- **CA-057 collector fixes (2026-12-20, offline, Owner request).** `pilot.py` now (1) persists why a run ended: `stopped_reason` (`deadline reached`, `request cap reached`, `round cap reached`, or the abnormal reasons), plus `final_status` (`DONE` normal / `STOPPED` abnormal) and `stopped_at`; and (2) appends a `ROUND_MISSED` entry to `schedule_events` (`due_at`, `detected_at`, `late_seconds`, `outcome` `RUN_LATE` or `NOT_RUN_BEFORE_DEADLINE`) whenever a round starts more than 15 minutes late or never starts before the deadline. Manifests without `final_status` keep their old meaning (a set `stopped_reason` means STOPPED). The CA-029 manifest was not rewritten; its gaps remain documented only in the validation report. Code analysis: no cap was reached when the last CA-029 round was due, and the only path that ends without running a due round is waking after the deadline, so the process most likely did not run between 23:45Z and the deadline (for example a suspended host). This is an inference, not verified. The fixes make such gaps auditable; they do not keep the host awake.
 - The manifest and raw files are git-ignored; a future handover must access the same local workspace to verify them.
 
 ## 7. Handover notes
@@ -56,4 +57,4 @@ Check `docs/validation/TWPORT_BOUNDED_OBSERVATION_CA029.md` and the local `data/
 
 ## 8. Commits
 
-CA-029: pilot implementation and initial observation commit on `dev/foundation`. CA-032: bounded-sleep recovery and second observation round. CA-047: final offline audit and report; see `CODING_AGENT_LOG.md` for verification and commits.
+CA-029: pilot implementation and initial observation commit on `dev/foundation`. CA-032: bounded-sleep recovery and second observation round. CA-047: final offline audit and report. CA-057: stop-reason and missed-round recording (offline); see `CODING_AGENT_LOG.md` for verification and commits.

@@ -115,7 +115,8 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
-| CA-056 | 2026-12-20 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3.1（版面家族、模組 BOM、CTQ 分散、holdout）＋ ADR-032 | Completed with limitations | 本次 commit |
+| CA-057 | 2026-12-20 | Claude Code（主 agent，Opus 5.5） | CA-029 收集器修正（停止原因、錯過輪次紀錄） | Completed | 本次 commit |
+| CA-056 | 2026-12-20 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3.1（版面家族、模組 BOM、CTQ 分散、holdout）＋ ADR-032 | Completed with limitations | `cbfd009` |
 | CA-055 | 2026-12-20 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3 Phase C（掃描化：Augraphy 降質＋Tesseract OCR） | Completed with limitations | `6268f03` |
 | CA-054 | 2026-12-19 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3 Phase B（世界模型＋九種文件類型＋干擾＋真值，`small`） | Completed with limitations | `e03c933` |
 | CA-053 | 2026-12-19 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3 Phase A（CTQ 登錄）＋ Phase E（公開文件基準 ledger） | Completed with limitations | `ec4477b` |
@@ -204,6 +205,16 @@
 
 ## C2. 執行紀錄（新紀錄加在最上方）
 
+### CA-057 — CA-029 收集器修正（停止原因、錯過輪次紀錄）
+
+- 日期：2026-12-20；執行者：Claude Code（主 agent，Opus 5.5）；依據：Owner 回覆「排入，v3.1 commit 後修正 CA-029 的兩個缺陷」；未委派子代理；僅離線，未發出任何網路請求，未重啟蒐集
+- 修改：`services/logistics-collector/src/logistics_collector/pilot.py`：正常結束（到期、請求上限、輪次上限）寫入 `stopped_reason`、`final_status`（DONE／STOPPED）與 `stopped_at`，之後再執行仍回 DONE；排定輪次延遲超過 15 分鐘或到期前未執行，於 `schedule_events` 記錄 `ROUND_MISSED`（`due_at`、`detected_at`、`late_seconds`、`outcome` 為 RUN_LATE／NOT_RUN_BEFORE_DEADLINE）；舊 manifest 無 `final_status` 時維持原意（STOPPED）。`tests/test_pilot.py` 新增 7 項測試。更新階段文件 14、README 索引、`docs/validation/TWPORT_BOUNDED_OBSERVATION_CA029.md`（後續修正段落）、HANDOFF
+- 根因分析（推論，未驗證）：最後一輪到期時未達任何上限，唯一會跳過到期輪次而結束的路徑是到期後才醒來，最可能是主機休眠期間程序未執行；修正讓此類缺口可稽核，但無法讓主機保持喚醒
+- 驗證：`cd services/logistics-collector && uv run pytest -q tests` 103 passed、2 skip（選用本機 DB）；ruff、mypy 通過；`MSA_LLM_KILL_SWITCH=1 scripts/check_all.sh` 993 passed、19 skip（18 個選用本機 DB＋1 個掃描模組）、0 failed（11 components）；確認 `data/public/twport_pilot/manifest.json` 未被修改（mtime 仍為 2026-12-18T17:45:51Z）
+- 費用：零；待 Owner 決策：無；保留審查日 2027-01-18 不變；Commit：本次 `dev/foundation` commit；最終狀態：Completed
+
+---
+
 ### CA-056 — SPEC 語料 v3.1（版面家族、模組 BOM、CTQ 分散、頁數分布、多樣性指標、holdout）
 
 - 日期：2026-12-20；執行者：Claude Code（主 agent，Opus 5.5）；依據：Owner 抽樣 v3.0 後回覆「1. a, 2. a」（記為 ADR-031），以及討論後對 Phase D 的回覆「OCR 選 1，章節引用照建議順序，也要記錄轉指鏈」（記為 ADR-032）；未委派子代理
@@ -213,7 +224,7 @@
 - 掃描版（3.1.0，dev）：60 份來源→120 份（純影像、OCR 文字層各 60），每版 764 頁；OCR 頁面相似度 heavy 0.874／light 0.912；CTQ 數值完整 heavy 89.3%（646）／light 80.0%（80）；耗時 33 分鐘；本地 522 MB（git-ignored）
 - 驗證：`MSA_LLM_KILL_SWITCH=1 scripts/check_all.sh`（不含 extra，同 CI）986 passed、19 skip（18 個選用本機 DB＋1 個掃描模組）、0 failed（11 components）；`uv sync --locked --extra scan` 後 synthetic-data 162 passed；ruff、ruff format --check、mypy 通過；跨程序（不同 PYTHONHASHSEED）重建 manifest 相同
 - 限制：版面仍由模板產生（30 個家族）；DELEGATED 比例因 BOM 統括轉指而升高（26→451）；XLSX 降為 5 份；干擾條款來自約 45 個模板；圖面重複度高；全部為 SYNTHETIC／DRAFT_SYNTHETIC_NOT_APPROVED，不得稱為專家審閱；holdout 不可用於開發
-- 費用：未呼叫付費 API、未啟用雲端資源，費用零；待 Owner 決策：無（ADR-032 已決定 v3.2→Phase D 順序；`EvidenceRef` 加章節欄位屆時須審查契約）；Commit：本次 `dev/foundation` commit；最終狀態：Completed with limitations
+- 費用：未呼叫付費 API、未啟用雲端資源，費用零；待 Owner 決策：無（ADR-032 已決定 v3.2→Phase D 順序；`EvidenceRef` 加章節欄位屆時須審查契約）；Commit：`cbfd009`；最終狀態：Completed with limitations
 
 ---
 
@@ -1040,7 +1051,9 @@
 
 ---
 
-## D. 下一個預定任務：CA-029 收集器兩項缺陷修正，接著 SPEC 語料 v3.2（章節與轉指鏈真值）→ Phase D
+## D. 下一個預定任務：SPEC 語料 v3.2（章節與轉指鏈真值）→ Phase D
+
+> CA-057 完成 CA-029 收集器兩項修正（停止原因、ROUND_MISSED）。下一步依 ADR-032 做 v3.2，再做 Phase D。CA-029 原始資料保留審查日 2027-01-18。
 
 > CA-056 完成 v3.1（30 個版面家族、模組 BOM、CTQ 分散、holdout）。Owner 2026-12-20 指示：先修 CA-029 收集器兩項缺陷（正常到期寫入 `stopped_reason`；錯過輪次記錄 `ROUND_MISSED`，僅離線、不連網）。之後依 ADR-032 做 v3.2：真值加入每個事實的章節路徑、條款／表／附註／附件標籤與轉指鏈；再做 Phase D：只讀數位與 OCR 文字層（抽取器不跑 OCR），引用與數值分開評分；僅在 dev split 開發，holdout 最後評一次。
 

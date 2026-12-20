@@ -25,6 +25,9 @@ DURATION = timedelta(hours=48)
 INTERVAL = timedelta(hours=6)
 MAX_BYTES = 5_000_000
 MAX_SLEEP_SECONDS = 60.0
+# A round that starts more than this after its due time, or never starts before the deadline,
+# is recorded as ROUND_MISSED so sampling gaps can be audited from the manifest alone.
+MISSED_GRACE = timedelta(minutes=15)
 
 
 def _url(feed: int) -> str:
@@ -57,6 +60,7 @@ def _load_state(path: Path, now: datetime) -> dict[str, Any]:
         state: dict[str, Any] = json.loads(path.read_text())
         if any(attempt["status"] == "RESERVED" for attempt in state["attempts"]):
             state["stopped_reason"] = "interrupted request; no automatic retry"
+            state["final_status"] = "STOPPED"
             _save_state(path, state)
         return state
     state = {
@@ -65,6 +69,8 @@ def _load_state(path: Path, now: datetime) -> dict[str, Any]:
         "next_round_at": now.isoformat(),
         "rounds_completed": 0,
         "stopped_reason": None,
+        "final_status": None,
+        "schedule_events": [],
         "attempts": [],
         "source_pages": ["https://data.gov.tw/dataset/8157", "https://data.gov.tw/dataset/16826"],
         "license": "https://data.gov.tw/license/",
@@ -72,6 +78,36 @@ def _load_state(path: Path, now: datetime) -> dict[str, Any]:
     }
     _save_state(path, state)
     return state
+
+
+def _finish(path: Path, state: dict[str, Any], now: datetime, reason: str, status: str) -> str:
+    """Persist why the pilot ended; DONE is a normal end, STOPPED an abnormal one."""
+
+    state["stopped_reason"] = reason
+    state["final_status"] = status
+    state["stopped_at"] = now.isoformat()
+    _save_state(path, state)
+    return status
+
+
+def _note_missed(state: dict[str, Any], now: datetime, outcome: str) -> None:
+    """Record the due round as ROUND_MISSED when it is late beyond the grace period."""
+
+    due = datetime.fromisoformat(state["next_round_at"])
+    if now - due <= MISSED_GRACE:
+        return
+    events: list[dict[str, Any]] = state.setdefault("schedule_events", [])
+    if any(e["event"] == "ROUND_MISSED" and e["due_at"] == due.isoformat() for e in events):
+        return
+    events.append(
+        {
+            "event": "ROUND_MISSED",
+            "due_at": due.isoformat(),
+            "detected_at": now.isoformat(),
+            "late_seconds": round((now - due).total_seconds(), 1),
+            "outcome": outcome,  # RUN_LATE or NOT_RUN_BEFORE_DEADLINE
+        }
+    )
 
 
 def run_once(
@@ -89,22 +125,27 @@ def run_once(
         state = _load_state(path, now)
         attempts: list[dict[str, Any]] = state["attempts"]
         if state["stopped_reason"]:
-            return "STOPPED"
-        if now >= datetime.fromisoformat(state["deadline"]) or len(attempts) >= MAX_REQUESTS:
-            return "DONE"
+            # Manifests written before final_status existed only stopped abnormally.
+            return str(state.get("final_status") or "STOPPED")
+        deadline = datetime.fromisoformat(state["deadline"])
+        if len(attempts) >= MAX_REQUESTS:
+            return _finish(path, state, now, "request cap reached", "DONE")
+        if state["rounds_completed"] >= MAX_REQUESTS // len(FEEDS):
+            return _finish(path, state, now, "round cap reached", "DONE")
+        if now >= deadline:
+            if datetime.fromisoformat(state["next_round_at"]) < deadline:
+                _note_missed(state, now, "NOT_RUN_BEFORE_DEADLINE")
+            return _finish(path, state, now, "deadline reached", "DONE")
         if now < datetime.fromisoformat(state["next_round_at"]):
             return "WAIT"
-        if state["rounds_completed"] >= MAX_REQUESTS // len(FEEDS):
-            return "DONE"
+        _note_missed(state, now, "RUN_LATE")
         for feed in FEEDS:
             today_count = sum(
                 attempt["feed"] == feed and attempt["at"][:10] == now.date().isoformat()
                 for attempt in attempts
             )
             if today_count >= MAX_PER_FEED_UTC_DAY or len(attempts) >= MAX_REQUESTS:
-                state["stopped_reason"] = "request cap reached before full round"
-                _save_state(path, state)
-                return "STOPPED"
+                return _finish(path, state, now, "request cap reached before full round", "STOPPED")
             attempt: dict[str, Any] = {
                 "at": now.isoformat(),
                 "feed": feed,
@@ -135,13 +176,13 @@ def run_once(
                 _save_state(path, state)
             except Exception as exc:
                 attempt.update(status="ERROR", error_type=type(exc).__name__)
-                state["stopped_reason"] = f"source error on feed {feed}"
-                _save_state(path, state)
-                return "STOPPED"
+                return _finish(path, state, now, f"source error on feed {feed}", "STOPPED")
         state["rounds_completed"] += 1
         state["next_round_at"] = (now + INTERVAL).isoformat()
+        if len(attempts) >= MAX_REQUESTS:
+            return _finish(path, state, now, "request cap reached", "DONE")
         _save_state(path, state)
-        return "DONE" if len(attempts) >= MAX_REQUESTS else "OK"
+        return "OK"
 
 
 def repeat(directory: Path) -> str:
