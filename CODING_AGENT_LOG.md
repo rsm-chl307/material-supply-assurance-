@@ -81,7 +81,7 @@
 - [ ] 評估 ML 是否有足夠資料支持（評估框架已就緒（CA-006）；需真實／Proxy 資料才有意義）
 
 ### Stage 3B — Material Spec Compliance
-- [x] 建立材料與文件測試集（CA-009：歷史 v1 合成 SPEC／COA benchmark 與正確答案；CA-048：七組英文 v2 SPEC 草案；CA-051：v2 SPEC parser 與連結 COA benchmark，僅 SYNTHETIC）
+- [x] 建立材料與文件測試集（CA-009：歷史 v1 合成 SPEC／COA benchmark 與正確答案；CA-048：七組英文 v2 SPEC 草案；CA-051：v2 SPEC parser 與連結 COA benchmark；CA-053～CA-059：SPEC 語料 v3 與引用真值，僅 SYNTHETIC）
 - [x] 實作 PDF／Excel Parsing（CA-010）
 - [x] 評估 chunking 與 Hybrid Retrieval（CA-017，僅 SYNTHETIC；V9 付費模型比較仍屬授權閘門）
 - [x] 實作規格欄位擷取與單位正規化（CA-008A 單位正規化；CA-010 從文件擷取欄位）
@@ -115,7 +115,8 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
-| CA-058 | 2026-12-20 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3.1 覆蓋率稽核、挑戰批次與固定測試集（ADR-033） | Completed with limitations | 本次 commit |
+| CA-059 | 2026-12-20 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3.2：章節路徑、錨點與轉指鏈真值（ADR-032 (2)–(3)） | Completed with limitations | 本次 commit |
+| CA-058 | 2026-12-20 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3.1 覆蓋率稽核、挑戰批次與固定測試集（ADR-033） | Completed with limitations | `11f45c7` |
 | CA-057 | 2026-12-20 | Claude Code（主 agent，Opus 5.5） | CA-029 收集器修正（停止原因、錯過輪次紀錄） | Completed | `27acff2` |
 | CA-056 | 2026-12-20 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3.1（版面家族、模組 BOM、CTQ 分散、holdout）＋ ADR-032 | Completed with limitations | `cbfd009` |
 | CA-055 | 2026-12-20 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3 Phase C（掃描化：Augraphy 降質＋Tesseract OCR） | Completed with limitations | `6268f03` |
@@ -205,6 +206,18 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-059 — SPEC 語料 v3.2：章節路徑、錨點與轉指鏈真值
+
+- 日期：2026-12-20；執行者：Claude Code（主 agent，Opus 5.5）；依據：Owner「開始v3.2以及phase d」、ADR-032 (2)–(3)、「OCR 選 1，章節引用照建議順序，也要記錄轉指鏈」；未委派子代理；未使用 LLM
+- 實作：新增 `spec_v3/anchors.py`（排版後依文件順序以標題堆疊建立 `Fact.locations`：章節路徑＋錨點 table_row／clause／note／checklist／paragraph／drawing；`Fact.references`：POINTER（含 `points_to`）、SUPERSEDED、CONTEXT、AMENDS）；`ir.py` 新增欄位；`render_pdf.py`／`render_xlsx.py` 記錄每個區塊與表格列的頁碼／儲存格（不改輸出）；`genres.py`、`layouts.py`、`bom.py` 標記指向列；`build.py`／`challenge.py` 呼叫 annotate 並在 manifest 記錄 `reference_roles`；`CORPUS_VERSION = "3.2.0"`、`SPLITS_VERSION = "2.0.0"`；驗證腳本新增結構檢查（章節標題、錨點、表號、引用文字）與轉指鏈逐跳解析
+- 修正產生器缺陷（Phase D 開發時發現）：CAT-MATRIX、DS-COLUMNS 會在標準單位欄（mm）下寫出替代單位數值（µm）；改為數值格自帶單位（不改亂數序列）。受影響：small dev 2 份、small holdout 1 份、standard dev 10 份、standard holdout 8 份，真值不變；修正前 3.2.0 與 3.1.0 渲染位元組完全相同（150／150、150／150、30／30、30／30）
+- 產出（git-ignored）：`spec-corpus-v3-{small,small-holdout,standard,standard-holdout,challenge-dev,challenge-holdout}-3.2.0`。驗證：small dev 定位 1,988／結構 5,003／0 缺漏、轉指鏈 131 全解析；small holdout 1,945／4,795／67；standard dev 8,555／21,536／578；standard holdout 8,437／20,883／354；challenge dev 264／576／14；challenge holdout 284／522／0；無 `unplaced` 事實
+- 測試：`tests/test_spec_v3_anchors.py` 7 passed；synthetic-data（掃描 extra 使用中，未 sync，直接執行 ruff／format／mypy／pytest）177 passed；其餘 10 個 components `MSA_LLM_KILL_SWITCH=1 scripts/check_all.sh <components>` 862 passed、18 skip（選用本機 DB 等）、0 failed。未對 synthetic-data 執行 `check_all.sh`，原因：其 `uv sync --locked` 會移除掃描 extra，中斷進行中的 holdout 掃描
+- 限制：small dev 3.2.0 掃描版第一次執行中途失敗（推測與 benchmark 同時執行造成記憶體不足），重跑已停止以讓 holdout 掃描使用 CPU，OCR 開發暫用 3.1.0 dev 掃描版；holdout 掃描 3.2.0 與 splits v2.0.0 尚未完成（列入 CA-060）；全部為 SYNTHETIC／DRAFT_SYNTHETIC_NOT_APPROVED
+- 費用：零；待 Owner 決策：無；Commit：本次 `dev/foundation` commit；最終狀態：Completed with limitations
+
+---
 
 ### CA-058 — SPEC 語料 v3.1 覆蓋率稽核、挑戰批次與固定測試集
 
@@ -1065,7 +1078,9 @@
 
 ---
 
-## D. 下一個預定任務：SPEC 語料 v3.2（章節與轉指鏈真值）→ Phase D
+## D. 下一個預定任務：SPEC 語料 v3 Phase D（CTQ 抽取基線，CA-060）
+
+> CA-059 完成 v3.2 引用真值（章節路徑、錨點、轉指鏈；六個 3.2.0 語料 0 缺漏）。下一步：完成 holdout 掃描 3.2.0 後寫 splits v2.0.0；Phase D 抽取器只在 dev 與回歸集開發，固定 holdout、holdout 挑戰與 holdout OCR 各評一次並分見過／未見版面。
 
 > CA-058 完成覆蓋率稽核與擴充：挑戰批次、holdout 掃描版、釘住的回歸集與固定 holdout（`docs/data/spec_v3_benchmark_splits.json`）。v3.2 加章節與轉指鏈真值時須同時更新挑戰批次（新版本）並重新產生 splits 新版本；Phase D 只能在 dev 與回歸集上開發，固定 holdout、holdout 挑戰與 holdout OCR 最後各評一次。
 

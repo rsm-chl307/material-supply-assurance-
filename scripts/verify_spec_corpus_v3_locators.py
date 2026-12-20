@@ -6,6 +6,12 @@ notation, the allowed category, the delegation target or the attestation text) m
 the text pdfplumber extracts from the listed pages, or in the listed XLSX cells. Rotated
 drawing dimensions extract reversed, as in real drawings, and are accepted reversed.
 
+v3.2 truth (ADR-032) is checked too, when present: every heading of a fact's section path
+appears on or before its last page; a clause or note label, and a table caption, appear on
+the value's pages (caption: on or before); every reference's text appears on its own pages or
+cells; and every POINTER resolves, possibly through other references, to a label where the
+value sits (``chains`` counts resolved pointers).
+
 Usage (pdfplumber and openpyxl come from the spec_compliance environment)::
 
     cd modules/spec_compliance
@@ -41,7 +47,65 @@ def tokens(f):
     if f.get("status") == "DELEGATED": out = [(f["delegated_to"],)]
     return out
 
-bad = checked = 0
+bad = checked = sec_checked = sec_bad = chains = chain_bad = 0
+
+def cell_text(ws, refs):
+    out = ""
+    for ref in refs:
+        rng = ref.split("!")[1]
+        for row in ws[rng] if ":" in rng else [[ws[rng]]]:
+            for c in row: out += norm(str(c.value or ""))
+    return out
+
+def label_of(anchor):
+    return anchor.get("label") or anchor.get("table")
+
+def check_structure(d, f, texts, ws):
+    """v3.2 section paths, anchors, reference texts and pointer chains."""
+    global sec_checked, sec_bad, chains, chain_bad
+    def miss(what):
+        global sec_bad
+        sec_bad += 1
+        if sec_bad <= 25: print("MISS-STRUCT", d["doc_id"], f["ctq_id"], what)
+    pdf = d["format"] == "pdf"
+    last = max(f.get("pages") or [1])
+    upto = "".join(texts[p] for p in texts if p <= last) if pdf else None
+    here = "".join(texts[p] for p in f.get("pages", [])) if pdf else cell_text(ws, f.get("cells", []))
+    allxl = cell_text(ws, [f"x!A1:H{ws.max_row}"]) if not pdf else None
+    for loc in f["locations"]:
+        a = loc["anchor"]
+        if a["kind"] in ("drawing",): continue
+        for h in loc["section"]:
+            sec_checked += 1
+            if norm(h) not in (upto if pdf else allxl): miss(("section", h))
+        if a.get("label"):
+            sec_checked += 1
+            if norm(a["label"]) not in here: miss(("label", a["label"]))
+        if a.get("table"):
+            sec_checked += 1
+            if norm(a["table"]) not in (upto if pdf else allxl): miss(("table", a["table"]))
+    for r in f.get("references", []):
+        if r["role"] == "AMENDS": continue
+        sec_checked += 1
+        hay = "".join(texts[p] for p in r.get("pages", [])) if pdf else cell_text(ws, r.get("cells", []))
+        # Word by word: wrapped table cells interleave with neighbouring cells on extraction.
+        if not all(norm(w) in hay for w in r["text"][:40].split()[:6]):
+            miss(("reference", r["text"][:40]))
+    targets = {label_of(l["anchor"]) for l in f["locations"]}
+    hops = {label_of(r["anchor"]): r.get("points_to") for r in f.get("references", [])}
+    for r in f.get("references", []):
+        if r["role"] != "POINTER": continue
+        chains += 1
+        want, seen = r.get("points_to"), set()
+        while want not in targets and want in hops and want not in seen:
+            seen.add(want)
+            nxt = hops[want]
+            if nxt is None:  # the pointed table row is superseded elsewhere (annex override)
+                want = next(iter(targets)); break
+            want = nxt
+        if want not in targets:
+            chain_bad += 1
+            if chain_bad <= 25: print("MISS-CHAIN", d["doc_id"], f["ctq_id"], r["text"][:50], targets)
 docs = [json.loads(l) for l in open(root / "truth/documents.jsonl")]
 for d in docs:
     path = root / d["file"]
@@ -53,6 +117,8 @@ for d in docs:
         texts = None
     for f in d["facts"]:
         if f["status"] == "NOT_STATED": continue  # PLACEHOLDER: its unfilled token is checked
+        if "locations" in f:
+            check_structure(d, f, texts, ws if d["format"] != "pdf" else None)
         if d["format"] == "pdf":
             hay = "".join(texts[p] for p in f["pages"])
         else:
@@ -73,4 +139,6 @@ for d in docs:
                 bad += 1
                 if bad <= 25: print("MISS", d["doc_id"], f["ctq_id"], f["status"], tok, f.get("pages") or f.get("cells"))
 print(f"documents={len(docs)} checks={checked} missing={bad}")
-sys.exit(1 if bad else 0)
+if sec_checked:
+    print(f"structure_checks={sec_checked} missing={sec_bad} chains={chains} unresolved={chain_bad}")
+sys.exit(1 if bad or sec_bad or chain_bad else 0)

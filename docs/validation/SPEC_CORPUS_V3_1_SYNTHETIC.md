@@ -106,6 +106,28 @@ A latent generator bug was found while verifying the challenge batch: the datash
 
 Not covered (larger changes, deferred): Traditional-Chinese-only documents (the public benchmark has one), a full-revision supersession chain, a blur profile, and separate unit-corruption scoring for OCR.
 
+## 3b. v3.2: section paths, anchors and reference chains (CA-059, ADR-032 items 2–3)
+
+Corpus version 3.2.0 adds citation truth without changing any rendered text. An annotation pass runs after rendering, over the IR in document order:
+
+- `locations` per fact: the heading path (`section`) and an anchor: `table_row` (table caption and row label), `clause` (`3.4`, `A.2.1`), `note` (`Note 2`), `checklist`, `paragraph`, or `drawing` (drawings have no headings);
+- `references` per fact: `POINTER` (text that sends the reader to the value, with `points_to`), `SUPERSEDED` (an annex row replaced by a later override), `CONTEXT` (the method row of a split requirement/method table) and `AMENDS` (document-level link from an amendment notice). Each reference carries its own pages or cells, recorded by the renderers.
+
+| Corpus (3.2.0) | docs | locator checks | structure checks | POINTER chains resolved | reference roles |
+|---|---:|---:|---:|---:|---|
+| small dev | 150 | 1,988 / 0 missing | 5,003 / 0 missing | 131 / 131 | POINTER 131, SUPERSEDED 4, AMENDS 8 |
+| small holdout | 150 | 1,945 / 0 | 4,795 / 0 | 67 / 67 | POINTER 67, SUPERSEDED 2, CONTEXT 99, AMENDS 8 |
+| standard dev | 650 | 8,555 / 0 | 21,536 / 0 | 578 / 578 | POINTER 578, SUPERSEDED 21, AMENDS 8 |
+| standard holdout | 650 | 8,437 / 0 | 20,883 / 0 | 354 / 354 | POINTER 354, SUPERSEDED 12, CONTEXT 346, AMENDS 8 |
+| challenge dev | 30 | 264 / 0 | 576 / 0 | 14 / 14 | POINTER 14 |
+| challenge holdout | 30 | 284 / 0 | 522 / 0 | 0 | CONTEXT 50 |
+
+Structure checks (independent, `scripts/verify_spec_corpus_v3_locators.py`): every section heading appears on or before the fact's last page (XLSX: in the workbook); the anchor label is on the value pages; the table caption on or before them; each reference's text (first six words) is on its own pages or cells; each `POINTER` chain resolves hop by hop (`points_to`) to a location label, including two-hop chains (clause → Table A.n → scattered clause or annex override). No fact is left `unplaced`.
+
+A generator defect was found while building the Phase D baseline: the CAT-MATRIX and DS-COLUMNS layouts could write an alternative-unit value (for example `max. 2000`, in µm) under a canonical unit cell (`mm`). The value cell now carries its own unit when it differs from the unit cell; the RNG sequence is unchanged. Changed documents: small dev 2 (`V3-EN-CAT-01-S01`, `V3-GL-CAT-02-S02`), small holdout 1, standard dev 10, standard holdout 8, challenge none; truth values are unchanged. Apart from these, the rendered PDF and XLSX bytes of 3.2.0 are identical to 3.1.0 (150/150 small dev, 150/150 small holdout, 30/30 and 30/30 challenge before the fix).
+
+Manifest SHA-256 prefixes (full values in the splits file v2.0.0): small dev `01371736398f7122`, small holdout `20d5bc193046381e`, standard dev `ec1b27fc0e6f7685`, standard holdout `af166c4d2fe28570`, challenge dev `a646a27d46a22287`, challenge holdout `170ca04b8bffe831`.
+
 ## 4. How to read these results
 
 - **Page bands** compare the length mix with the target the Owner set after the v3.0 review: 10 pages or more about 35–40 %, 1 page about 25–30 %, some documents of 40 pages or more. Dev reaches 39 % / 29 % / 7 documents.
@@ -139,4 +161,6 @@ uv run msa-synthetic corpus-v3-splits --dev <small dev> --std-dev <standard dev>
     --std-holdout <standard holdout> --challenge-dev <..> --challenge-holdout <..> --holdout-scan <..> --out <new file>
 ```
 
-Generator `msa-synthetic-data`, corpus version 3.1.0, register 3.0.0, seeds 1 (dev) and 1001 (holdout), `small` preset (3 suppliers per family, 3 instances per family and genre, 60 pages).
+v3.2 (CA-059): the same commands with `-3.2.0` directory names (standard: `--preset standard`); then `verify_spec_corpus_v3_locators.py` on each directory (prints `checks=… missing=0` and `structure_checks=… missing=0 chains=… unresolved=0`).
+
+Generator `msa-synthetic-data`, corpus version 3.1.0 (3.2.0 for §3b), register 3.0.0, seeds 1 (dev) and 1001 (holdout), `small` preset (3 suppliers per family, 3 instances per family and genre, 60 pages).

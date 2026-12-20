@@ -33,12 +33,16 @@ def render_xlsx(doc: Doc) -> bytes:
         for fid in fids:
             cells.setdefault(fid, set()).add(f"{sheet}!{ref}")
 
+    def loc(block: object, ri: int, ref: str) -> None:  # truth only (v3.2 references)
+        doc.block_locs.setdefault((id(block), ri), set()).add(f"{sheet}!{ref}")
+
     for b in doc.blocks:
         if b.kind in ("heading", "para", "footnote"):
             ws.cell(row, 1, b.text)
             if b.kind == "heading":
                 ws.cell(row, 1).font = Font(bold=True, size=13 if b.level == 1 else 11)
             mark(b.facts, f"A{row}")
+            loc(b, -1, f"A{row}")
             row += 1
         elif b.kind in ("table", "table_chart"):
             start = row
@@ -51,6 +55,7 @@ def render_xlsx(doc: Doc) -> bytes:
                         cell.font = Font(bold=True)
                 for fid in b.row_facts.get(ri, []) + b.facts:
                     mark([fid], f"A{row}:{get_column_letter(len(r))}{row}")
+                loc(b, ri, f"A{row}:{get_column_letter(len(r))}{row}")
                 row += 1
             for c0, r0, c1, r1 in b.spans:
                 ws.merge_cells(
@@ -68,6 +73,7 @@ def render_xlsx(doc: Doc) -> bytes:
             for child in b.children:
                 ws.cell(row, 1, child.text)
                 mark(child.facts, f"A{row}")
+                loc(child, -1, f"A{row}")
                 row += 1
         elif b.kind in ("spacer", "pagebreak", "blankpage"):
             row += 1

@@ -151,19 +151,21 @@ def _component(
     attest = [c for c in stated if c.kind == "ATTESTATION"]
     rows = [["Characteristic", "Requirement", "Condition", "Class"]]
     row_facts: dict[int, list[str]] = {}
+    row_refs: dict[int, list[tuple[str, str]]] = {}
     for c in [x for x in stated if x.kind != "ATTESTATION"]:
         req = world.requirement(c, variant, issued)
         label, tags = _label(ctx, c)
         if c.ctq_id in scattered:
             ref = f"see clause {scattered[c.ctq_id]}"
             rows.append([label, ref, _cond(c) or "-", CLASS_CODE[c.criticality]])
+            row_refs[len(rows) - 1] = [("POINTER", _fid(ctx, c))]
             continue
         w = _wreq(ctx, c, req)
         rows.append([label, w.text, _cond(c) or "-", CLASS_CODE[c.criticality]])
         row_facts[len(rows) - 1] = [_fid(ctx, c)]
         _state(ctx, c, req, ir.REQUIREMENT, w, [*tags, "MULTI_MATERIAL"])
     if len(rows) > 1:
-        doc.add(Block("table", rows=rows, header_rows=1, row_facts=row_facts))
+        doc.add(Block("table", rows=rows, header_rows=1, row_facts=row_facts, row_refs=row_refs))
     for c in attest:
         req = world.requirement(c, variant, issued)
         w = _wreq(ctx, c, req)

@@ -158,6 +158,17 @@ def _cell(ctx: Ctx, c: Ctq, col: Column) -> tuple[str, Written | None]:
     return "-", None
 
 
+def _unit_cells(cells: list[str], written: list[Written | None], unit_cell: str) -> list[str]:
+    """Add the unit to a product cell written in a unit other than the row's unit cell (v3.2 fix:
+    an alternative-unit value under a canonical unit cell misstated the value)."""
+    return [
+        f"{t} {w.unit_as_written}"
+        if w is not None and w.unit_as_written and w.unit_as_written != unit_cell
+        else t
+        for t, w in zip(cells, written, strict=True)
+    ]
+
+
 def _is_target(col: Column, product: Product) -> bool:
     return col[1] is not None and col[1].product_id == product.product_id
 
@@ -252,13 +263,16 @@ def ds_product_columns(
     for c in _listed(ctx, fam, product, 0.2):
         label, tags = _label(ctx, c)
         cells, target = [], None
+        written: list[Written | None] = []
         for col in cols:
             text, w = _cell(ctx, c, col)
             cells.append(text)
+            written.append(w)
             if _is_target(col, product):
                 target = w
         if target is None:
             continue
+        cells = _unit_cells(cells, written, _unit_cell(target, c, False))
         req = product.values[c.ctq_id].guaranteed
         _state(
             ctx, c, req, ir.GUARANTEED, target, [*tags, "PRODUCT_COLUMNS", "DISTRACTOR_PRODUCTS"]
@@ -340,11 +354,14 @@ def cat_matrix(
         for c in listed:
             label, tags = _label(ctx, c)
             cells, target = [], None
+            written: list[Written | None] = []
             for col in chunk:
                 text, w = _cell(ctx, c, col)
                 cells.append(text)
+                written.append(w)
                 if _is_target(col, product):
                     target = w
+            cells = _unit_cells(cells, written, display_unit(c.unit) or "-")
             rows.append([label, display_unit(c.unit) or "-", *cells])
             if target is not None:
                 req = product.values[c.ctq_id].guaranteed
@@ -462,11 +479,14 @@ def qs_split(
     doc.add(Block("heading", "General conditions", level=2))
     fill(ctx, "2", pages_for(tier, idx, (1, 4, 8), 2, max_pages // 3))
     methods = [["Item No.", "Test method", "Conditions", "Frequency"]]
+    method_refs: dict[int, list[tuple[str, str]]] = {}
     for k, c in enumerate(listed, start=1):
         freq = "each lot" if "COA" in c.evidence else "yearly"
         methods.append([f"{fam.prefix}-{k:02d}", STANDARDS[fam.code][k % 4], _cond(c) or "-", freq])
+        if doc.facts[_fid(ctx, c)].status != ir.NOT_STATED:
+            method_refs[len(methods) - 1] = [("CONTEXT", _fid(ctx, c))]
     doc.add(Block("heading", "Table 2 - Test methods", level=2))
-    doc.add(Block("table", rows=methods, header_rows=1))
+    doc.add(Block("table", rows=methods, header_rows=1, row_refs=method_refs))
     doc.doc_nuisances.extend(["SPLIT_TABLES", "DISTRACTOR_NUMBERS"])
     doc.add(Block("footnote", DISCLAIMER))
     return doc
@@ -527,12 +547,19 @@ def ps_annex(
             _state(ctx, c, req, ir.REQUIREMENT, w, [])
         else:
             ref = table_no[group_of(c)]
-            doc.add(Block("para", f"3.{k} {c.name} shall comply with Table {ref} of Annex A."))
+            doc.add(
+                Block(
+                    "para",
+                    f"3.{k} {c.name} shall comply with Table {ref} of Annex A.",
+                    refs=[("POINTER", _fid(ctx, c))],
+                )
+            )
     doc.add(Block("pagebreak"))
     doc.add(Block("heading", "Annex A - Characteristic values", level=2))
     for g, cs in grouped:
         rows = [["Characteristic", "Requirement", "Condition", "Class"]]
         row_facts: dict[int, list[str]] = {}
+        row_refs: dict[int, list[tuple[str, str]]] = {}
         for c in cs:
             req = world.requirement(c, variant, issued)
             label, tags = _label(ctx, c)
@@ -541,14 +568,17 @@ def ps_annex(
                 rows.append(
                     [label, f"see clause {scattered[c.ctq_id]}", cond, CLASS_CODE[c.criticality]]
                 )
+                row_refs[len(rows) - 1] = [("POINTER", _fid(ctx, c))]
                 continue
             shown = _wreq(ctx, c, _shift(c, req, -1) if c is override else req)
             rows.append([label, shown.text, _cond(c) or "-", CLASS_CODE[c.criticality]])
-            if c is not override:
+            if c is override:
+                row_refs[len(rows) - 1] = [("SUPERSEDED", _fid(ctx, c))]
+            else:
                 row_facts[len(rows) - 1] = [_fid(ctx, c)]
                 _state(ctx, c, req, ir.REQUIREMENT, shown, [*tags, "CROSS_REFERENCE"])
         doc.add(Block("para", f"Table {table_no[g]} - {g}"))
-        doc.add(Block("table", rows=rows, header_rows=1, row_facts=row_facts))
+        doc.add(Block("table", rows=rows, header_rows=1, row_facts=row_facts, row_refs=row_refs))
     doc.doc_nuisances.append("CROSS_REFERENCE")
     doc.add(Block("pagebreak"))
     doc.add(Block("heading", "Annex B - Documentation and records", level=2))

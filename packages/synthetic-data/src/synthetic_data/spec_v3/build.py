@@ -30,6 +30,7 @@ from typing import Any
 
 from synthetic_data import GENERATOR_NAME, __version__
 from synthetic_data.spec_v3 import CORPUS_VERSION, DATASET_TYPE, STATUS, ir
+from synthetic_data.spec_v3.anchors import annotate
 from synthetic_data.spec_v3.ctq import REGISTER_PATH, Family, load_register
 from synthetic_data.spec_v3.diversity import diversity, page_bands
 from synthetic_data.spec_v3.genres import GENRES, TIERS
@@ -223,6 +224,7 @@ def build_corpus(
     problems: list[str] = []
     for doc in docs:
         data = _render(doc)
+        annotate(doc)
         problems += validate_doc(doc, cfg.max_pages)
         rel = f"docs/{doc.family.lower()}/{doc.doc_id}.{doc.fmt}"
         path = out / rel
@@ -266,6 +268,13 @@ def build_corpus(
         ),
         "pdf_pages": {"min": min(pages), "max": max(pages), "total": sum(pages)},
         "pdf_page_bands": page_bands(pages),
+        "reference_roles": dict(
+            sorted(
+                Counter(
+                    x["role"] for r in records for f in r["facts"] for x in f.get("references", [])
+                ).items()
+            )
+        ),
         "by_layout": dict(sorted(Counter(r["layout"] for r in records).items())),
         "holdout_layouts": sorted(HOLDOUT_LAYOUTS),
         "holdout_layout_documents": sum(r["layout_holdout"] for r in records),

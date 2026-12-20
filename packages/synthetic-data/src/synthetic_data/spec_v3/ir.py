@@ -56,6 +56,10 @@ class Fact:
     nuisances: list[str] = field(default_factory=list)
     pages: list[int] = field(default_factory=list)
     cells: list[str] = field(default_factory=list)
+    # v3.2 (ADR-032): where the value sits (section path + anchor) and every location that points
+    # to it or holds a superseded value. Filled by ``anchors.annotate`` after rendering.
+    locations: list[dict[str, Any]] = field(default_factory=list)
+    references: list[dict[str, Any]] = field(default_factory=list)
 
     def as_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {
@@ -96,6 +100,10 @@ class Fact:
         out["pages"] = sorted(set(self.pages))
         if self.cells:
             out["cells"] = sorted(set(self.cells))
+        if self.locations:
+            out["locations"] = self.locations
+        if self.references:
+            out["references"] = self.references
         return out
 
 
@@ -115,6 +123,10 @@ class Block:
     spans: list[tuple[int, int, int, int]] = field(default_factory=list)  # (c0, r0, c1, r1)
     small: bool = False
     children: list[Block] = field(default_factory=list)  # for "columns": [left, right]
+    # v3.2: (role, fact id) for text that points to a fact stated elsewhere (POINTER), holds a
+    # value a later section supersedes (SUPERSEDED) or carries its conditions (CONTEXT).
+    refs: list[tuple[str, str]] = field(default_factory=list)
+    row_refs: dict[int, list[tuple[str, str]]] = field(default_factory=dict)
 
 
 @dataclass(slots=True)
@@ -145,6 +157,8 @@ class Doc:
     layout_name: str = ""  # layout family (v3.1), see ``layouts.LAYOUTS``
     families: list[str] = field(default_factory=list)  # multi-material documents (v3.1)
     target_variants: dict[str, str] = field(default_factory=dict)
+    # (id(block), table row or -1) -> pages (PDF) or cell ranges (XLSX); filled by the renderer.
+    block_locs: dict[tuple[int, int], set[Any]] = field(default_factory=dict)
 
     def add(self, block: Block) -> Block:
         self.blocks.append(block)

@@ -919,6 +919,7 @@ def build_purchase_spec(world: World, fam: Family, idx: int, tier: str, max_page
     if use_cols and other:
         table_rows[0][2] = fam.variants[variant].split(",")[0]
     row_facts: dict[int, list[str]] = {}
+    row_refs: dict[int, list[tuple[str, str]]] = {}  # v3.2 truth: rows that point elsewhere
     placeholder_ids: set[str] = set()
     table_notes: list[tuple[Ctq, Requirement, Written, list[str]]] = []
     for k, c in enumerate(fam.ctqs):
@@ -936,6 +937,7 @@ def build_purchase_spec(world: World, fam: Family, idx: int, tier: str, max_page
                 {"CRITICAL": "CR", "MAJOR": "MA", "MINOR": "MI"}[c.criticality],
             ]
             table_rows.append(row)
+            row_refs[len(table_rows) - 1] = [("POINTER", _fid(ctx, c))]
             continue
         if c.ctq_id in DIMENSIONAL and ctx.on("DELEGATED_VALUE", 0.9, record=False):
             dwg = drawing_number(fam, variant)
@@ -982,6 +984,7 @@ def build_purchase_spec(world: World, fam: Family, idx: int, tier: str, max_page
                 {"CRITICAL": "CR", "MAJOR": "MA", "MINOR": "MI"}[c.criticality],
             ]
             table_rows.append(row)
+            row_refs[len(table_rows) - 1] = [("POINTER", _fid(ctx, c))]
             continue
         row = [clause, label, w.text]
         if use_cols and other:
@@ -997,7 +1000,7 @@ def build_purchase_spec(world: World, fam: Family, idx: int, tier: str, max_page
     if prose_ids:
         doc.doc_nuisances.append("PROSE_VALUE")
     doc.add(Block("para", "4.3 Characteristics. The following table applies."))
-    doc.add(Block("table", rows=table_rows, header_rows=1, row_facts=row_facts))
+    doc.add(Block("table", rows=table_rows, header_rows=1, row_facts=row_facts, row_refs=row_refs))
     for n, (c, req, w, tags) in enumerate(table_notes, start=1):
         cond = f" ({_cond(c)})" if c.context else ""
         text = f"Note {n}: {c.name} for {fam.variants[variant].split(',')[0]}: {w.text}{cond}."

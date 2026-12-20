@@ -166,6 +166,10 @@ class _State:
         for fid in fact_ids:
             self.fact_pages.setdefault(fid, set()).add(self.page_no)
 
+    def loc(self, b: Block, row: int = -1) -> None:
+        """Record the page of a block (or table row); truth only, nothing is drawn."""
+        self.doc.block_locs.setdefault((id(b), row), set()).add(self.page_no)
+
     def text(self, x: float, y: float, s: str, size: float = BODY, bold: bool = False) -> None:
         if s:
             self.pages[-1].ops.append(("t", x, y, bold, size, s))
@@ -178,6 +182,7 @@ def _para(st: _State, b: Block, x0: float, w: float, size: float, bold: bool = F
         st.need(lh)
         st.text(x0, st.y - size, line, size, bold)
         st.mark(b.facts)
+        st.loc(b)
         st.y -= lh
     st.y -= size * 0.5
 
@@ -265,6 +270,7 @@ def _table(
                 )
         st.mark(b.row_facts.get(ri, []))
         st.mark(b.facts)
+        st.loc(b, ri)
         chart_ticks.append((y_top - h / 2, ""))
         st.y -= h
 
@@ -310,18 +316,18 @@ def _checklist(st: _State, b: Block, x0: float) -> None:
 def _columns(st: _State, b: Block) -> None:
     gap = 18.0
     cw = (st.w - 2 * MARGIN - gap) / 2
-    items: list[tuple[str, list[str], bool]] = []
+    items: list[tuple[str, list[str], bool, Block | None]] = []
     for child in b.children:
         font = font_for(child.text, child.kind == "heading")
         size = BODY + (1.5 if child.kind == "heading" else 0)
         for line in wrap(child.text, font, size, cw):
-            items.append((line, child.facts, child.kind == "heading"))
-        items.append(("", [], False))
+            items.append((line, child.facts, child.kind == "heading", child))
+        items.append(("", [], False, None))
     lh = BODY * LEADING
     col = 0
     st.need(lh * 3)
     y_start = st.y
-    for line, facts, bold in items:
+    for line, facts, bold, owner in items:
         if st.y - lh < st.bottom:
             if col == 0:
                 col, st.y = 1, y_start
@@ -330,6 +336,8 @@ def _columns(st: _State, b: Block) -> None:
                 col, y_start = 0, st.y
         st.text(MARGIN + col * (cw + gap), st.y - BODY, line, BODY + (1.5 if bold else 0), bold)
         st.mark(facts)
+        if owner is not None:
+            st.loc(owner)
         st.y -= lh
     if col == 1:
         st.y = min(st.y, y_start - lh)

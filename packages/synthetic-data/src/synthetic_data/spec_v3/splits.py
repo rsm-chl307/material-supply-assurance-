@@ -30,7 +30,7 @@ from synthetic_data.rng import rng_for
 from synthetic_data.spec_v3 import CORPUS_VERSION, STATUS
 from synthetic_data.spec_v3.layouts import HOLDOUT_LAYOUTS
 
-SPLITS_VERSION = "1.0.0"
+SPLITS_VERSION = "2.0.0"  # 1.0.0 pinned corpus 3.1.0 (CA-058); 2.0.0 pins 3.2.0
 SELECTION_SEED = 7
 PER_GENRE = 15
 RARE_CAP = 10

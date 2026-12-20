@@ -32,6 +32,7 @@ from typing import Any
 from synthetic_data import GENERATOR_NAME, __version__
 from synthetic_data.rng import rng_for
 from synthetic_data.spec_v3 import CORPUS_VERSION, STATUS, ir
+from synthetic_data.spec_v3.anchors import annotate
 from synthetic_data.spec_v3.build import (
     CorpusError,
     _doc_record,
@@ -134,6 +135,8 @@ def _rename(doc: Doc, new_id: str) -> None:
     for b in _walk(doc.blocks):
         b.facts = [fid(x) for x in b.facts]
         b.row_facts = {r: [fid(x) for x in v] for r, v in b.row_facts.items()}
+        b.refs = [(role, fid(x)) for role, x in b.refs]
+        b.row_refs = {r: [(role, fid(x)) for role, x in v] for r, v in b.row_refs.items()}
 
 
 def _value_tokens(f: ir.Fact) -> list[str]:
@@ -279,6 +282,7 @@ def build_challenge(out: Path, *, split: str = "dev", seed: int | None = None) -
     problems: list[str] = []
     for doc in docs:
         data = _render(doc)
+        annotate(doc)
         problems += validate_doc(doc, MAX_PAGES)
         rel = f"docs/{doc.family.lower()}/{doc.doc_id}.{doc.fmt}"
         (out / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -320,6 +324,13 @@ def build_challenge(out: Path, *, split: str = "dev", seed: int | None = None) -
         "by_tier": dict(sorted(Counter(r["tier"] for r in records).items())),
         "holdout_layout_documents": sum(r["layout"] in HOLDOUT_LAYOUTS for r in records),
         "challenge_facts": dict(sorted(applied.items())),
+        "reference_roles": dict(
+            sorted(
+                Counter(
+                    x["role"] for r in records for f in r["facts"] for x in f.get("references", [])
+                ).items()
+            )
+        ),
         "fact_status": dict(sorted(status.items())),
         "facts": sum(status.values()),
         "pdf_pages": {"min": min(pages), "max": max(pages), "total": sum(pages)},
