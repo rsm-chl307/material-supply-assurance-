@@ -78,6 +78,34 @@ re-checked after the fix.
 Reproducibility: two builds in separate processes (different `PYTHONHASHSEED`) give
 identical file hashes and manifests.
 
+## 3a. Coverage audit, challenge batches and pinned splits (CA-058, ADR-033)
+
+A read-only audit counted coverage from the generated truth and manifests. All six corpora passed integrity checks (manifest files present, SHA-256 equal, truth equal to manifest, no extra files, unique doc ids). Findings that drove the expansion:
+
+- **Leakage:** 11 small-holdout documents (50 in standard) are byte-identical to dev documents: drawing sheets and one amendment notice, which do not depend on the world seed. Doc ids repeat across splits, so documents must be keyed by corpus, doc id and SHA-256.
+- **Thin states:** PLACEHOLDER 1 fact (small dev); no value without a written unit; no reference to a missing attachment; DELEGATED is 440 of 451 a single BOM sentence; XLSX 5 documents with only STATED / NOT_STATED.
+- **OCR:** no scanned holdout.
+
+Expansion (no existing corpus regenerated): two challenge batches (`V3C-dev-2001`, `V3C-holdout-3001`, 30 documents each) and scan twins of the small holdout (scan seed 1001). Before and after:
+
+| Set | docs | xlsx | STATED | NOT_STATED | DELEGATED | CONFLICT | PLACEHOLDER | MISSING_ATTACHMENT | UNIT_MISSING | xlsx DELEGATED | xlsx PLACEHOLDER | unseen-layout challenge facts |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| dev, before (small dev) | 150 | 5 | 1448 | 484 | 451 | 6 | 1 | 0 | 0 | 0 | 0 | 0 |
+| dev, after (+ challenge dev) | 180 | 15 | 1621 | 567 | 504 | 6 | 31 | 41 | 32 | 15 | 10 | 0 |
+| holdout, before (small holdout) | 150 | 5 | 1413 | 525 | 442 | 6 | 4 | 0 | 0 | 0 | 0 | 4 |
+| holdout, after (fixed holdout + challenge) | 188 | 10 | 1638 | 615 | 492 | 13 | 55 | 50 | 30 | 10 | 10 | 105 |
+| regression set | 39 | 9 | 264 | 154 | 50 | 6 | 14 | 15 | 12 | 5 | 3 | 0 |
+
+Pinned splits (`docs/data/spec_v3_benchmark_splits.json`): regression set 39 documents (24 dev layout families, all five families and three tiers, 9 XLSX, all rare-state documents, 10 challenge documents); fixed synthetic holdout 158 (139 small-holdout documents after excluding 11 dev-identical ones, 11 standard-holdout genre top-ups, 8 standard-holdout CONFLICT documents), 60 of them on unseen layouts; holdout challenge 30 (25 on unseen layouts); holdout OCR 110 scan twins. No holdout document is byte-identical to any dev-side document, and the regression set and holdout are disjoint.
+
+Locator verification (PLACEHOLDER tokens now included): small dev 1,988 / 0 missing; small holdout 1,945 / 0; standard dev 8,555 / 0; standard holdout 8,437 / 0; challenge dev 264 / 0; challenge holdout 284 / 0.
+
+Holdout scan twins: 60 small-holdout sources (all hard, 20 % of realistic) → 120 twins, 854 pages per variant, scan seed 1001, 46 min; OCR page similarity heavy 0.862 / light 0.941; CTQ values intact heavy 83.6 % (635) / light 84.5 % (271). On the 110 twins whose source is in the fixed holdout (55 sources; 5 scanned sources were dev-identical and excluded): 84.0 % of 898 values intact, seen layouts 85.9 % (384), unseen layouts 82.5 % (514). Local size 637 MB (git-ignored).
+
+A latent generator bug was found while verifying the challenge batch: the datasheet typical-value column could choose an alternative unit independently of its unit cell (`mΩ` shown next to a value in Ω). The fix keeps the RNG sequence; the persisted small corpora and the standard holdout are byte-identical after it, one standard-dev document (`V3-AF-DS-07-S01`) changed with identical truth, and the standard corpora are persisted from the corrected build.
+
+Not covered (larger changes, deferred): Traditional-Chinese-only documents (the public benchmark has one), a full-revision supersession chain, a blur profile, and separate unit-corruption scoring for OCR.
+
 ## 4. How to read these results
 
 - **Page bands** compare the length mix with the target the Owner set after the v3.0 review: 10 pages or more about 35–40 %, 1 page about 25–30 %, some documents of 40 pages or more. Dev reaches 39 % / 29 % / 7 documents.
@@ -103,6 +131,12 @@ uv run msa-synthetic corpus-v3 --out ../../data/synthetic/spec-corpus-v3-small-3
 uv run msa-synthetic corpus-v3 --split holdout --out ../../data/synthetic/spec-corpus-v3-small-holdout-3.1.0
 cd ../../modules/spec_compliance
 .venv/bin/python -I ../../scripts/verify_spec_corpus_v3_locators.py ../../data/synthetic/spec-corpus-v3-small-3.1.0
+uv run msa-synthetic corpus-v3-challenge --split dev --out ../../data/synthetic/spec-corpus-v3-challenge-dev-3.1.0
+uv run msa-synthetic corpus-v3-challenge --split holdout --out ../../data/synthetic/spec-corpus-v3-challenge-holdout-3.1.0
+uv run msa-synthetic corpus-v3-scan --source ../../data/synthetic/spec-corpus-v3-small-holdout-3.1.0 --seed 1001 \
+    --out ../../data/synthetic/spec-corpus-v3-small-holdout-scan-3.1.0
+uv run msa-synthetic corpus-v3-splits --dev <small dev> --std-dev <standard dev> --holdout <small holdout> \
+    --std-holdout <standard holdout> --challenge-dev <..> --challenge-holdout <..> --holdout-scan <..> --out <new file>
 ```
 
 Generator `msa-synthetic-data`, corpus version 3.1.0, register 3.0.0, seeds 1 (dev) and 1001 (holdout), `small` preset (3 suppliers per family, 3 instances per family and genre, 60 pages).

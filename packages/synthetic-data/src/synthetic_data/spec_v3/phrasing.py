@@ -203,3 +203,19 @@ def measured_text(value: str, unit: str, style: Style, rng: random.Random) -> Wr
         tags.append("ALT_UNIT")
     v = _scale(value, factor) if factor != 1 and "E" not in value.upper() else value
     return Written(_num(v, style, tags), unit_as_written=shown or None, nuisances=tags)
+
+
+def measured_text_as(value: str, unit: str, shown: str | None, style: Style) -> Written:
+    """A measured value written in the unit ``shown`` (the register unit or its alternative).
+
+    Used where a separate unit cell already fixes the unit of a value column.
+    """
+    tags: list[str] = []
+    factor = Decimal(1)
+    if unit in ALT_UNITS:
+        alt, alt_factor = ALT_UNITS[unit]
+        if shown in (alt, ALT_UNITS_ZH_FIX.get(alt, alt)):
+            factor = alt_factor
+            tags.append("ALT_UNIT")
+    v = _scale(value, factor) if factor != 1 and "E" not in value.upper() else value
+    return Written(_num(v, style, tags), unit_as_written=shown, nuisances=tags)

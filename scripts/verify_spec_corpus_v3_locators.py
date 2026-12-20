@@ -1,6 +1,6 @@
 """Check that every stated SPEC corpus v3 fact is present where its truth locator points.
 
-For each fact that is not NOT_STATED / PLACEHOLDER, the value tokens (canonical value, the
+For each fact that is not NOT_STATED, the value tokens (canonical value, the
 alternative-unit value when the document used one, the mantissa and exponent of scientific
 notation, the allowed category, the delegation target or the attestation text) must appear in
 the text pdfplumber extracts from the listed pages, or in the listed XLSX cells. Rotated
@@ -52,7 +52,7 @@ for d in docs:
         ws = openpyxl.load_workbook(path).active
         texts = None
     for f in d["facts"]:
-        if f["status"] in ("NOT_STATED", "PLACEHOLDER"): continue
+        if f["status"] == "NOT_STATED": continue  # PLACEHOLDER: its unfilled token is checked
         if d["format"] == "pdf":
             hay = "".join(texts[p] for p in f["pages"])
         else:

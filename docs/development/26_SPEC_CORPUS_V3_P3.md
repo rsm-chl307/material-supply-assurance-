@@ -77,6 +77,14 @@ Each CTQ carries: id (`GL.TRANSMITTANCE`), English and Chinese aliases (the name
 - **Holdout split by layout family plus seed.** The six holdout families are DS-PROSE, CAT-CARDS, QS-SPLIT, PS-GTP, COA-MULTILOT and BOM-ANNEX. They never appear in the dev split. The holdout split uses an unseen family for every other document and keeps seen families for comparison; `layout_holdout` in each truth record allows a seen/unseen breakdown.
 - **Metrics from the IR.** Diversity is computed from the document blocks after rendering (page locators known). Shingles are hashed with BLAKE2b, so manifests are identical across processes.
 
+### Coverage audit, challenge batches and pinned splits (CA-058, ADR-033)
+
+- **Audit before generating.** A read-only script counted coverage from the generated truth and manifests (not from generator capabilities). Gaps: PLACEHOLDER 1 fact; no missing unit; no reference to a missing attachment; XLSX 5 documents with two states; no scanned holdout; and dev/holdout share byte-identical drawings and an amendment notice (seed-independent buyer documents) plus every doc id.
+- **Challenge batches, not a new corpus.** `spec_v3/challenge.py` builds documents with the existing layout builders for seeds 2001 (dev) and 3001 (holdout), renames them (`V3CD-` / `V3CH-`), then rewrites chosen value slots (table cells or dot-leader lines that hold exactly one fact's canonical value) before rendering. Transforms: placeholder token, "see Annex F" with no Annex F, unit removed when the row and its header have it nowhere else. State meanings are unchanged; the renderer still records the locators.
+- **Pinned splits.** `spec_v3/splits.py` selects the regression set and fixed holdout as a pure function of truth records, excludes holdout documents byte-identical to any dev-side document, and pins source manifest hashes. Documents are keyed by corpus, doc id and SHA-256. The output `docs/data/spec_v3_benchmark_splits.json` is immutable; a change is a new splits version.
+- **Verifier.** PLACEHOLDER facts are now checked: their token must appear at the locator.
+- **Latent bug fixed.** The datasheet typical-value column could pick an alternative unit independently of its unit cell (`mΩ` next to a value in Ω). The fix rewrites the value only when the two units differ and keeps the RNG sequence, so the persisted small corpora and the standard holdout are byte-identical; one standard-dev document changed (truth unchanged).
+
 ## 4. How to run and verify
 
 ```bash
@@ -116,6 +124,20 @@ uv run msa-synthetic corpus-v3-scan --source ../../data/synthetic/spec-corpus-v3
     --out ../../data/synthetic/spec-corpus-v3-small-scan-3.1.0
 ```
 
+Coverage expansion (CA-058; standard corpora, challenge batches, holdout scan, pinned splits). Every output directory must be new; compare each `manifest.json` SHA-256 with `docs/data/spec_v3_benchmark_splits.json` `sources`:
+
+```bash
+cd packages/synthetic-data
+D=../../data/synthetic
+uv run msa-synthetic corpus-v3 --preset standard --out $D/spec-corpus-v3-standard-3.1.0
+uv run msa-synthetic corpus-v3 --preset standard --split holdout --out $D/spec-corpus-v3-standard-holdout-3.1.0
+uv run msa-synthetic corpus-v3-challenge --split dev --out $D/spec-corpus-v3-challenge-dev-3.1.0
+uv run msa-synthetic corpus-v3-challenge --split holdout --out $D/spec-corpus-v3-challenge-holdout-3.1.0
+uv run msa-synthetic corpus-v3-scan --source $D/spec-corpus-v3-small-holdout-3.1.0 --seed 1001 \
+    --out $D/spec-corpus-v3-small-holdout-scan-3.1.0          # about 46 minutes
+uv run pytest -q tests/test_spec_v3_challenge.py
+```
+
 Rebuilding the local benchmark copy: download each ledger URL into an isolated directory, verify the sha256 against the ledger, and copy it to `data/public/spec_documents/<document_id>.pdf`.
 
 ## 5. Results and evidence
@@ -129,6 +151,7 @@ Rebuilding the local benchmark copy: download each ledger URL into an isolated d
 
 - Scan variants (CA-055, 3.0.0, superseded): 50 sources → 100 scanned documents, 290 pages per variant; mean OCR page similarity heavy 0.838 / light 0.915; CTQ values intact after OCR 86.6 % (heavy) / 86.8 % (light). Report: `docs/validation/SPEC_CORPUS_V3_SCAN_SYNTHETIC.md` (SYNTHETIC).
 - Scan variants of 3.1.0 (CA-056, current): 60 sources → 120 scanned documents, 764 pages per variant; mean OCR page similarity heavy 0.874 / light 0.912; CTQ values intact 89.3 % heavy (646) / 80.0 % light (80). Weakest: amendment revised tables and COA tables. Same report, §2.
+- Coverage audit and expansion (CA-058): challenge dev 30 / holdout 30 documents (placeholders 30 / 49, missing attachments 41 / 50, missing units 32 / 30); holdout scan twins 120 (OCR values intact 83.6 % heavy, 84.5 % light); pinned splits: regression 39, fixed holdout 158, holdout challenge 30, holdout OCR 110, 11 dev-identical documents excluded. All six corpora 0 missing locators. Report: `docs/validation/SPEC_CORPUS_V3_1_SYNTHETIC.md` §3a.
 
 ## 6. Limitations and open items
 
@@ -139,6 +162,8 @@ Rebuilding the local benchmark copy: download each ledger URL into an isolated d
 - Phase C: simulated degradation only (no stamps, handwriting, photographs); one OCR engine; byte identity needs the recorded tool versions; `check_all.sh` (like CI) does not run the scan tests, which must be run after `uv sync --extra scan`.
 - v3.1: layout families are hand-written templates; the holdout tests unseen templates, not unseen real documents. DELEGATED facts are dominated by BOM blanket delegation, so per-status scores need a per-genre breakdown. XLSX documents fell to 5. Filler comes from about 45 templates. Drawings repeat by nature (83 % near-duplicates in `standard`).
 - Phase D (extraction baseline) not yet built.
+
+- Coverage gaps left open (ADR-033): Traditional-Chinese-only documents, full-revision supersession chains, blur in scans, OCR unit-corruption scoring. Challenge batches are deliberately dense and transform only table cells and dot-leader lines.
 
 ## 7. Handover notes
 
@@ -151,6 +176,7 @@ Rebuilding the local benchmark copy: download each ledger URL into an isolated d
 - Keep `data/public/spec_documents/` out of Git; public documents must never enter `msa_dev` (synthetic-only).
 - Phase C needs the Owner to approve an exact package and licence list before anything is installed.
 - **Next: v3.2, then Phase D (ADR-032).** v3.2 adds to the truth, for every fact, the section path and clause / table / note / annex label, plus every pointing location for values reached by reference (scattered clause, table note, annex override, amendment). Phase D reads digital and OCR-text-layer inputs only (no OCR engine in the extractor; image-only twins report "no text layer") and scores citations separately from values. An `EvidenceRef` section field needs Owner contract review first.
+- **Pinned splits (ADR-033).** Use `docs/data/spec_v3_benchmark_splits.json`: develop on dev and the regression set; score the fixed holdout, holdout challenge and holdout OCR once. Check each source `manifest_sha256` before use. A corpus change (for example v3.2) needs new challenge batches and a new splits version; never edit v1.0.0. Key documents by corpus, doc id and SHA-256: doc ids repeat across splits.
 - **Holdout rule (ADR-031).** Develop and tune Phase D only on the dev split (`spec-corpus-v3-small-3.1.0`). Do not open the holdout files or tune against them. Score the holdout once, report it separately, and break the result down into seen and unseen layout families.
 - Add a layout family by writing a builder with the `Builder` signature, registering it in `LAYOUTS` (and in `HOLDOUT_LAYOUTS` only when it is meant to be unseen), then checking page bands, the locator script and `test_registry_covers_every_genre_with_several_families`.
 - Long sections are budgeted per section (`pages_for` caps). A new section must fit the 60-page limit with every other section at its maximum, or `validate_doc` refuses the corpus.
@@ -160,4 +186,5 @@ Rebuilding the local benchmark copy: download each ledger URL into an isolated d
 - CA-053 (Phase A + E): `ec4477b`.
 - CA-054 (Phase B): `e03c933`.
 - CA-055 (Phase C): `6268f03`.
-- CA-056 (v3.1): this commit.
+- CA-056 (v3.1): `cbfd009`.
+- CA-058 (coverage audit, challenge batches, pinned splits): this commit.

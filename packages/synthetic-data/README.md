@@ -116,6 +116,13 @@ uv run msa-synthetic corpus-v3-scan --source ../../data/synthetic/spec-corpus-v3
 
 Each selected document (all hard PDFs, 20 % of realistic PDFs) gets an image-only twin and an OCR-text-layer twin with the same truth facts. See `docs/development/26_SPEC_CORPUS_V3_P3.md`.
 
+Challenge batches and pinned benchmark splits (coverage audit, ADR-033) fill thin scenarios without regenerating the corpora: placeholders, references to a missing attachment, values without a written unit and more XLSX (`spec_v3/challenge.py`), and a deterministic regression set and fixed holdout that exclude dev-identical documents (`spec_v3/splits.py`; pinned list in `docs/data/spec_v3_benchmark_splits.json`):
+
+```bash
+uv run msa-synthetic corpus-v3-challenge --split dev --out ../../data/synthetic/spec-corpus-v3-challenge-dev-3.1.0          # seed 2001
+uv run msa-synthetic corpus-v3-challenge --split holdout --out ../../data/synthetic/spec-corpus-v3-challenge-holdout-3.1.0  # seed 3001
+```
+
 ## Historical synthetic SPEC / COA benchmark (`documents` subcommand)
 
 ADR-006 / DEVELOPMENT_PLAN P4-WP2: digital PDF and XLSX specification sheets and Certificates of Analysis with **injected, known defects** and ground truth, for parser and rule-engine tests (P3-WP2). The interface is `docs/data/SYNTHETIC_SPEC_DOCUMENTS.md` (v1); code is in `src/synthetic_data/documents/`.

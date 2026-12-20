@@ -36,7 +36,14 @@ from synthetic_data.spec_v3 import ir
 from synthetic_data.spec_v3.clauses import Entry, clauses, structured
 from synthetic_data.spec_v3.ctq import Ctq, Family, Requirement
 from synthetic_data.spec_v3.ir import Block, Doc, Fact
-from synthetic_data.spec_v3.phrasing import Style, Written, display_unit, measured_text, write
+from synthetic_data.spec_v3.phrasing import (
+    Style,
+    Written,
+    display_unit,
+    measured_text,
+    measured_text_as,
+    write,
+)
 from synthetic_data.spec_v3.world import BUYER, BUYER_NAME, Product, Supplier, World
 
 GENRES = (
@@ -354,7 +361,15 @@ def build_datasheet(world: World, fam: Family, sup: Supplier, idx: int, tier: st
         if mode in ("GUAR", "BOTH"):
             row.append(w.text)
         if mode in ("TYP", "BOTH"):
-            typ = measured_text(v.typical, c.unit, ctx.style, ctx.rng).text if v.typical else w.text
+            if v.typical:
+                tw = measured_text(v.typical, c.unit, ctx.style, ctx.rng)
+                if tw.unit_as_written != w.unit_as_written:
+                    # The row's unit cell shows w's unit: write the typical value in that unit
+                    # (same RNG use as before, so unaffected documents keep their bytes).
+                    tw = measured_text_as(v.typical, c.unit, w.unit_as_written, ctx.style)
+                typ = tw.text
+            else:
+                typ = w.text
             row.append(typ)
         if two_products and sister is not None:
             sv = sister.values.get(c.ctq_id)

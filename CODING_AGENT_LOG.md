@@ -115,7 +115,8 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
-| CA-057 | 2026-12-20 | Claude Code（主 agent，Opus 5.5） | CA-029 收集器修正（停止原因、錯過輪次紀錄） | Completed | 本次 commit |
+| CA-058 | 2026-12-20 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3.1 覆蓋率稽核、挑戰批次與固定測試集（ADR-033） | Completed with limitations | 本次 commit |
+| CA-057 | 2026-12-20 | Claude Code（主 agent，Opus 5.5） | CA-029 收集器修正（停止原因、錯過輪次紀錄） | Completed | `27acff2` |
 | CA-056 | 2026-12-20 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3.1（版面家族、模組 BOM、CTQ 分散、holdout）＋ ADR-032 | Completed with limitations | `cbfd009` |
 | CA-055 | 2026-12-20 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3 Phase C（掃描化：Augraphy 降質＋Tesseract OCR） | Completed with limitations | `6268f03` |
 | CA-054 | 2026-12-19 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3 Phase B（世界模型＋九種文件類型＋干擾＋真值，`small`） | Completed with limitations | `e03c933` |
@@ -205,13 +206,26 @@
 
 ## C2. 執行紀錄（新紀錄加在最上方）
 
+### CA-058 — SPEC 語料 v3.1 覆蓋率稽核、挑戰批次與固定測試集
+
+- 日期：2026-12-20；執行者：Claude Code（主 agent，Opus 5.5）；依據：Owner 貼上的任務「Synthetic SPEC Dataset Coverage Audit & Incremental Expansion」，以及「如果你覺得沒有特別需要授權的部分就可以在REVIEW並規畫完後直接開始執行」（記為 ADR-033）；未委派子代理；未使用 LLM
+- Phase A–D（唯讀）：以確定性腳本統計六個語料的實際內容（非依產生器能力推論），報告 `tmp/SPEC_SYNTHETIC_COVERAGE_AUDIT.md`（本機、git-ignored）。發現：dev 與 holdout 有 11 份（standard 50 份）位元組完全相同的文件（圖面與一份修訂通知，不受世界種子影響），doc id 全部重複；PLACEHOLDER 僅 1 個事實；無缺單位、無「引用不存在附件」；DELEGATED 中 440／451 來自 BOM 統括句；XLSX 5 份且只有兩種狀態；沒有掃描版 holdout；驗證腳本不檢查 PLACEHOLDER
+- Phase E：新增 `spec_v3/challenge.py`（以既有版面建構器產生文件，再對 IR 中選定數值格做三種轉換：範本未填、引用不存在附件、移除單位；狀態語意不變）與 CLI `corpus-v3-challenge`；`spec_v3/splits.py` 與 CLI `corpus-v3-splits`（純函式選取、排除與 dev 相同雜湊的文件、釘住來源 manifest 雜湊）；`scripts/verify_spec_corpus_v3_locators.py` 改為也檢查 PLACEHOLDER；修正潛在 bug：datasheet 典型值欄位單位與單位欄不一致（只在兩者不同時改寫、不改變亂數序列）。產出（git-ignored）：challenge dev（seed 2001，30 份，XLSX 10）、challenge holdout（seed 3001，30 份，25 份為未見版面）、small holdout 掃描版（scan seed 1001）、standard dev／holdout 正式保存。釘住名單 `docs/data/spec_v3_benchmark_splits.json`
+- 結果：挑戰事實 dev PLACEHOLDER 30／缺附件 41／缺單位 32；holdout 49／50／30。回歸集 39 份；固定 holdout 158 份（139 base＋11 補足＋8 CONFLICT）＋挑戰 30 份；排除 dev 相同文件 11 份。定位驗證：small dev 1,988／0、small holdout 1,945／0、standard dev 8,555／0、standard holdout 8,437／0、challenge dev 264／0、challenge holdout 284／0。holdout 掃描版：60 份來源→120 份、每版 854 頁、耗時 46 分鐘；數值完整 heavy 83.6%（635）／light 84.5%（271）；固定 holdout 內 110 份 OCR 雙胞胎：84.0%（898），見過版面 85.9%、未見版面 82.5%
+- 保存驗證：既有 small dev、small holdout、small scan 3.1.0、3.0.0 fixtures 與公開基準的檔案樹雜湊在本次前後相同；以修正後程式重建 small dev、small holdout、standard holdout 的 manifest 與既有版本位元組相同；standard dev 只有 `V3-AF-DS-07-S01` 一份 PDF 不同（真值相同），standard 語料改以修正後版本保存
+- 驗證：`uv run pytest -q tests/test_spec_v3_challenge.py` 8 passed；`uv sync --locked --extra scan` 後 synthetic-data 170 passed；`MSA_LLM_KILL_SWITCH=1 scripts/check_all.sh` 1,001 passed、19 skip（18 個選用本機 DB＋1 個掃描模組）、0 failed（11 components）；公開基準檔案雜湊不變；ruff、mypy 通過
+- 限制：挑戰批次刻意高密度，不代表真實頻率；轉換只作用於表格格與點線引導行，不含散文；未涵蓋繁中單語文件、整份改版取代鏈、模糊化掃描、OCR 單位損壞指標；全部為 SYNTHETIC／DRAFT_SYNTHETIC_NOT_APPROVED
+- 費用：零；待 Owner 決策：無；Commit：本次 `dev/foundation` commit；最終狀態：Completed with limitations
+
+---
+
 ### CA-057 — CA-029 收集器修正（停止原因、錯過輪次紀錄）
 
 - 日期：2026-12-20；執行者：Claude Code（主 agent，Opus 5.5）；依據：Owner 回覆「排入，v3.1 commit 後修正 CA-029 的兩個缺陷」；未委派子代理；僅離線，未發出任何網路請求，未重啟蒐集
 - 修改：`services/logistics-collector/src/logistics_collector/pilot.py`：正常結束（到期、請求上限、輪次上限）寫入 `stopped_reason`、`final_status`（DONE／STOPPED）與 `stopped_at`，之後再執行仍回 DONE；排定輪次延遲超過 15 分鐘或到期前未執行，於 `schedule_events` 記錄 `ROUND_MISSED`（`due_at`、`detected_at`、`late_seconds`、`outcome` 為 RUN_LATE／NOT_RUN_BEFORE_DEADLINE）；舊 manifest 無 `final_status` 時維持原意（STOPPED）。`tests/test_pilot.py` 新增 7 項測試。更新階段文件 14、README 索引、`docs/validation/TWPORT_BOUNDED_OBSERVATION_CA029.md`（後續修正段落）、HANDOFF
 - 根因分析（推論，未驗證）：最後一輪到期時未達任何上限，唯一會跳過到期輪次而結束的路徑是到期後才醒來，最可能是主機休眠期間程序未執行；修正讓此類缺口可稽核，但無法讓主機保持喚醒
 - 驗證：`cd services/logistics-collector && uv run pytest -q tests` 103 passed、2 skip（選用本機 DB）；ruff、mypy 通過；`MSA_LLM_KILL_SWITCH=1 scripts/check_all.sh` 993 passed、19 skip（18 個選用本機 DB＋1 個掃描模組）、0 failed（11 components）；確認 `data/public/twport_pilot/manifest.json` 未被修改（mtime 仍為 2026-12-18T17:45:51Z）
-- 費用：零；待 Owner 決策：無；保留審查日 2027-01-18 不變；Commit：本次 `dev/foundation` commit；最終狀態：Completed
+- 費用：零；待 Owner 決策：無；保留審查日 2027-01-18 不變；Commit：`27acff2`；最終狀態：Completed
 
 ---
 
@@ -1052,6 +1066,8 @@
 ---
 
 ## D. 下一個預定任務：SPEC 語料 v3.2（章節與轉指鏈真值）→ Phase D
+
+> CA-058 完成覆蓋率稽核與擴充：挑戰批次、holdout 掃描版、釘住的回歸集與固定 holdout（`docs/data/spec_v3_benchmark_splits.json`）。v3.2 加章節與轉指鏈真值時須同時更新挑戰批次（新版本）並重新產生 splits 新版本；Phase D 只能在 dev 與回歸集上開發，固定 holdout、holdout 挑戰與 holdout OCR 最後各評一次。
 
 > CA-057 完成 CA-029 收集器兩項修正（停止原因、ROUND_MISSED）。下一步依 ADR-032 做 v3.2，再做 Phase D。CA-029 原始資料保留審查日 2027-01-18。
 

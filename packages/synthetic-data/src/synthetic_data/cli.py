@@ -117,7 +117,57 @@ def main(argv: list[str] | None = None) -> int:
     v3s.add_argument("--source", type=Path, required=True)
     v3s.add_argument("--seed", type=int, default=1)
     v3s.add_argument("--out", type=Path, required=True)
+    v3c = sub.add_parser(
+        "corpus-v3-challenge",
+        help="generate a targeted challenge batch (placeholders, missing attachments, "
+        "missing units, XLSX) into a new directory; existing corpora are not touched",
+    )
+    v3c.add_argument("--split", choices=("dev", "holdout"), default="dev")
+    v3c.add_argument("--seed", type=int, default=None, help="default 2001 (dev) or 3001 (holdout)")
+    v3c.add_argument("--out", type=Path, required=True)
+    v3p = sub.add_parser(
+        "corpus-v3-splits",
+        help="select the pinned regression set and fixed synthetic holdout from built corpora",
+    )
+    for name in ("dev", "std-dev", "holdout", "std-holdout", "challenge-dev", "challenge-holdout"):
+        v3p.add_argument(f"--{name}", type=Path, required=True)
+    v3p.add_argument("--holdout-scan", type=Path, default=None)
+    v3p.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
+
+    if args.command == "corpus-v3-challenge":
+        from synthetic_data.spec_v3.challenge import build_challenge
+
+        try:
+            ch = build_challenge(args.out, split=args.split, seed=args.seed)
+        except CorpusError as exc:
+            print(f"refused: {exc}", file=sys.stderr)
+            return 2
+        print(
+            f"wrote challenge batch {ch['batch_id']}: {ch['documents']} documents "
+            f"{ch['by_format']} to {args.out}; challenge facts {ch['challenge_facts']}"
+        )
+        return 0
+
+    if args.command == "corpus-v3-splits":
+        from synthetic_data.spec_v3.splits import SplitError, write_splits
+
+        try:
+            sp = write_splits(
+                args.out,
+                dev=args.dev,
+                std_dev=args.std_dev,
+                holdout=args.holdout,
+                std_holdout=args.std_holdout,
+                challenge_dev=args.challenge_dev,
+                challenge_holdout=args.challenge_holdout,
+                holdout_scan=args.holdout_scan,
+            )
+        except SplitError as exc:
+            print(f"refused: {exc}", file=sys.stderr)
+            return 2
+        print(f"wrote {args.out}: " + ", ".join(f"{k} {v}" for k, v in sp["counts"].items()))
+        return 0
 
     if args.command == "corpus-v3-scan":
         from synthetic_data.spec_v3.scan import ScanError, build_scan_corpus

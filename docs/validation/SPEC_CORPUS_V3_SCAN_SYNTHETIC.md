@@ -33,6 +33,10 @@ Lowest layouts (both profiles): `AMD-REVTABLE` 44 % (34), `COA-TABLE` 62 % (21),
 
 Reading: the heavy rate is higher than in 3.0.0 mainly because module BOM documents (282 facts, mostly prose and wide tables) now dominate the heavy sample; it is a corpus-mix effect, not better OCR. Light-profile numbers rest on 80 facts and are noisy.
 
+### Holdout scan twins (CA-058, ADR-033)
+
+60 small-holdout sources (all hard, 20 % of realistic) → 120 twins, 854 pages per variant, scan seed 1001, 46 min; OCR page similarity heavy 0.862 / light 0.941; CTQ values intact heavy 83.6 % (635) / light 84.5 % (271). On the 110 twins whose source is in the fixed holdout (55 sources; 5 scanned sources were dev-identical and excluded): 84.0 % of 898 values intact, seen layouts 85.9 % (384), unseen layouts 82.5 % (514). Local size 637 MB (git-ignored). Score these once, with the fixed holdout; never use them for development.
+
 ## 2a. Results, corpus 3.0.0 (CA-055, superseded, kept as history)
 
 
