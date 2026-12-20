@@ -103,7 +103,30 @@ def main(argv: list[str] | None = None) -> int:
     v3.add_argument("--seed", type=int, default=1)
     v3.add_argument("--preset", choices=sorted(V3_PRESETS), default="small")
     v3.add_argument("--out", type=Path, required=True)
+    v3s = sub.add_parser(
+        "corpus-v3-scan",
+        help="add scanned (image-only and OCR text layer) variants to a corpus v3 "
+        "(needs `uv sync --extra scan` and the tesseract-ocr system package)",
+    )
+    v3s.add_argument("--source", type=Path, required=True)
+    v3s.add_argument("--seed", type=int, default=1)
+    v3s.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
+
+    if args.command == "corpus-v3-scan":
+        from synthetic_data.spec_v3.scan import ScanError, build_scan_corpus
+
+        try:
+            scan_manifest = build_scan_corpus(args.source, args.out, seed=args.seed)
+        except ScanError as exc:
+            print(f"refused: {exc}", file=sys.stderr)
+            return 2
+        print(
+            f"wrote {scan_manifest['documents']} scanned documents from "
+            f"{scan_manifest['source_documents']} sources to {args.out}; OCR value intact "
+            f"{scan_manifest['ocr_value_intact_rate']}"
+        )
+        return 0
 
     if args.command == "corpus-v3":
         try:

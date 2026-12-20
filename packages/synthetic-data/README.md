@@ -103,7 +103,15 @@ uv run msa-synthetic corpus-v3 --seed 1 --out ../../data/synthetic/spec-corpus-v
 uv run msa-synthetic corpus-v3 --preset standard --seed 1 --out <new dir>                       # 585 documents
 ```
 
-Digital text layer only; scan and OCR realism is a separately gated phase. See `docs/development/26_SPEC_CORPUS_V3_P3.md`.
+Scanned variants (Phase C, Owner approval 2026-12-20) need the optional `scan` extra (augraphy MIT, pytesseract Apache-2.0, pypdfium2 BSD-3/Apache-2.0) and the system package `tesseract-ocr` 5 with `eng`, `chi_sim` and `chi_tra` data (Apache-2.0):
+
+```bash
+uv sync --extra scan          # plain `uv sync --locked` (CI) leaves it out; scan tests then skip
+uv run msa-synthetic corpus-v3-scan --source ../../data/synthetic/spec-corpus-v3-small-3.0.0 \
+    --out ../../data/synthetic/spec-corpus-v3-small-scan-3.0.0
+```
+
+Each selected document (all hard PDFs, 20 % of realistic PDFs) gets an image-only twin and an OCR-text-layer twin with the same truth facts. See `docs/development/26_SPEC_CORPUS_V3_P3.md`.
 
 ## Historical synthetic SPEC / COA benchmark (`documents` subcommand)
 

@@ -115,7 +115,8 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
-| CA-054 | 2026-12-19 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3 Phase B（世界模型＋九種文件類型＋干擾＋真值，`small`） | Completed with limitations | 本次 commit |
+| CA-055 | 2026-12-20 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3 Phase C（掃描化：Augraphy 降質＋Tesseract OCR） | Completed with limitations | 本次 commit |
+| CA-054 | 2026-12-19 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3 Phase B（世界模型＋九種文件類型＋干擾＋真值，`small`） | Completed with limitations | `e03c933` |
 | CA-053 | 2026-12-19 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3 Phase A（CTQ 登錄）＋ Phase E（公開文件基準 ledger） | Completed with limitations | `ec4477b` |
 | CA-052 | 2026-12-19 | Claude Code（主 agent，Opus 5.5） | 擬真 SPEC 語料研究（格式多樣性與關鍵指標） | Completed（研究） | `84d4b8b` |
 | CA-051 | 2026-12-19 | Claude Code（主 agent，Opus 5.5） | v2 SPEC parser 與連結 COA benchmark | Completed with limitations | `f68233e` |
@@ -202,6 +203,18 @@
 
 ## C2. 執行紀錄（新紀錄加在最上方）
 
+### CA-055 — SPEC 語料 v3 Phase C（掃描化：Augraphy 降質＋Tesseract OCR）
+
+- 日期：2026-12-20；執行者：Claude Code（主 agent，Opus 5.5）；依據：Owner 回覆「phase c: 1. a … 3.,ok」及「用 Tesseract，開始做 phase c」（記為 ADR-030）；未委派子代理
+- 安裝（已核准）：系統套件 `tesseract-ocr` 5.5.0 與 `eng`、`chi_sim`、`chi_tra` 語言包（Apache-2.0）；`packages/synthetic-data` 選用 extra `scan`：augraphy 8.2.6（MIT）、pytesseract 0.3.13（Apache-2.0）、pypdfium2 5.15.2（BSD-3/Apache-2.0；repo 中 spec_compliance 已間接使用）。augraphy 連帶安裝 opencv-python（Apache-2.0）、scikit-image、scikit-learn、scipy、numba、matplotlib 等（BSD/類 BSD 授權），已逐一檢查授權欄位
+- 完成：`spec_v3/scan.py`；CLI `msa-synthetic corpus-v3-scan`；測試 `tests/test_spec_v3_scan.py`（8，缺套件或 Tesseract 時 skip）；`DECISION_LOG.md` ADR-030；驗證報告 `docs/validation/SPEC_CORPUS_V3_SCAN_SYNTHETIC.md`；更新階段文件 26、README 索引、元件 README、HANDOFF
+- 結果：50 份來源（hard 全部＋realistic 20%）→ 100 份掃描文件（純影像、OCR 文字層各 50），每版 290 頁；OCR 頁面相似度 heavy 0.838／light 0.915；CTQ 數值經 OCR 仍完整 heavy 86.6%（306）／light 86.8%（53）；子集重跑 byte-identical 且與完整產出一致
+- 證據與限制：SYNTHETIC；降質與 OCR 錯誤為模擬（錯誤由 Tesseract 實際產生，非人工注入），不代表真實掃描準確度；byte 一致需相同工具版本；CI 與 `check_all.sh` 不安裝 extra，掃描測試須另行 `uv sync --extra scan` 後執行
+- 驗證：`uv sync --extra scan && uv run pytest -q tests/test_spec_v3_scan.py` 8 passed；`uv sync --locked --extra scan` 後 synthetic-data 149 passed、mypy 通過；Augraphy 會在工作目錄寫入 `augraphy_cache/`，已改為在暫存目錄執行並刪除殘留（30 張合成頁面圖，未提交），修正後子集重跑與完整產出 byte-identical；`MSA_LLM_KILL_SWITCH=1 scripts/check_all.sh`（不含 extra，同 CI）973 passed、19 skip（18 個選用本機 DB＋1 個掃描模組）、0 failed（11 components）；依賴 synthetic-data 的 5 個元件 `uv.lock` 僅更新 extra 中繼資料（無版本變動）
+- 費用：未呼叫付費 API、未啟用雲端資源，費用零；安裝的是本機開源套件；待 Owner 決策：無；Commit：本次 `dev/foundation` commit；最終狀態：Completed with limitations
+
+---
+
 ### CA-054 — SPEC 語料 v3 Phase B（世界模型＋九種文件類型＋干擾＋真值，`small`）
 
 - 日期：2026-12-19；執行者：Claude Code（主 agent，Opus 5.5）；依據：Owner 回覆 CA-052 §7 第 2 題 a（9 種文件類型、1–60 頁、先 `small` 後 `standard`）；未委派子代理
@@ -209,7 +222,7 @@
 - 結果：`small`（seed 1）135 份文件（PDF 125、XLSX 10）、609 頁（每份 1–30 頁）、1,539 個 CTQ 真值（STATED 946、NOT_STATED 557、DELEGATED 26、CONFLICT 7、PLACEHOLDER 3）、41 種干擾標記；定位檢查 1,034 項 0 缺漏；同 seed 全檔 sha256 一致；`standard` 試建 585 份、1–46 頁，定位檢查 4,433 項 0 缺漏
 - 證據與限制：SYNTHETIC，非專家審查；僅數位文字層（掃描/OCR 為 Phase C，需先核准套件與授權）；干擾比例為設計假設；`standard` 最長 46 頁，未達核准上限 60；部分干擾在 `small` 中稀少；v1/v2 程式未修改（僅 CLI 新增子命令）
 - 驗證：`cd packages/synthetic-data && uv run pytest -q` 141 passed；ruff、mypy 通過；`MSA_LLM_KILL_SWITCH=1 scripts/check_all.sh` 973 passed、18 個選用本機 DB skip、0 failed（11 components）
-- 費用：未呼叫付費 API、未啟用雲端資源、未新增相依套件，費用零；待 Owner 決策：Phase C 套件與授權清單（下一步提出）；Commit：本次 `dev/foundation` commit；最終狀態：Completed with limitations
+- 費用：未呼叫付費 API、未啟用雲端資源、未新增相依套件，費用零；待 Owner 決策：Phase C 套件與授權清單（下一步提出）；Commit：`e03c933`；最終狀態：Completed with limitations
 
 ---
 
@@ -1013,7 +1026,9 @@
 
 ---
 
-## D. 下一個預定任務：SPEC 語料 v3 Phase D（CTQ 目標抽取基線＋逐干擾報告）；Phase C 待套件核准
+## D. 下一個預定任務：SPEC 語料 v3 Phase D（CTQ 目標抽取基線＋逐干擾報告）
+
+> CA-055 完成 Phase C（掃描化雙版本、OCR 數值完整率約 87%）。下一步 Phase D（離線，已在核准計畫內）：於 `modules/spec_compliance` 建立 CTQ 目標抽取基線，依 `truth/documents.jsonl` 評分，含數位、純影像、OCR 層三種輸入。
 
 > CA-054 完成 Phase B（`small` 135 份文件、真值定位 0 缺漏）。下一步 Phase D 已在核准計畫內（離線）；Phase C 須先由 Owner 核准確切套件與授權。
 

@@ -4,10 +4,10 @@ Read after `AGENTS.md`. This file holds only current state, active gates and nex
 
 | Field | Current state |
 |---|---|
-| Branch / last verified code | `dev/foundation`; CA-054 SPEC corpus v3 Phase B commit (check `git log`; parent `ec4477b`). |
-| Last full regression | `scripts/check_all.sh`: **973 passed, 18 optional local-DB skips, 0 failed** across 11 components (CA-054). |
+| Branch / last verified code | `dev/foundation`; CA-055 SPEC corpus v3 Phase C commit (check `git log`; parent `e03c933`). |
+| Last full regression | `scripts/check_all.sh`: **973 passed, 19 skips (18 optional local DB, 1 scan module without the extra), 0 failed** across 11 components (CA-055); with `--extra scan`, synthetic-data 149 passed. |
 | Synthetic SPEC | Seven English v2 draft profiles, 82 controls / 85 structured requirements, 168 linked lot COAs and a three-mode benchmark (CA-051); v1 SPEC/COA is historical benchmark only. All limits are assumptions. See stages 04, 24 and 25. Domain contracts are 0.5.0. |
-| Current work | SPEC corpus v3 (stage 26). Owner answered CA-052 §7 with 1a–4a and 5 (2026-12-19). CA-053 finished Phase A (58 CTQs) and E (22-document public ledger; PDFs in git-ignored `data/public/spec_documents/`). CA-054 finished Phase B (`msa-synthetic corpus-v3`; `small` = 135 documents, locator check 0 missing). |
+| Current work | SPEC corpus v3 (stage 26). Owner answered CA-052 §7 with 1a–4a and 5 (2026-12-19). CA-053 finished Phase A (58 CTQs) and E (22-document public ledger; PDFs in git-ignored `data/public/spec_documents/`). CA-054 finished Phase B (`msa-synthetic corpus-v3`; `small` = 135 documents). CA-055 finished Phase C (`corpus-v3-scan`; 100 scanned twins; ADR-030). |
 | Authorized offline work | CA-040–043 completed the four 2026-12-18 units; stage details: `docs/development/18_LANGGRAPH_WORKFLOWS_P8.md`, `20_DEMO_ACCESS_P9.md`, `21_REPLAY_DEMO_P9.md`, `22_INTERNAL_MCP_P8.md`. |
 | Working tree | Clean after the CA-051 commit; recheck after checkout. Preserve any new work. |
 
@@ -15,7 +15,7 @@ Read after `AGENTS.md`. This file holds only current state, active gates and nex
 
 CA-029: **18/24 attempts OK**, six rounds and 18/18 saved-file hashes verified; late and missed rounds limit cadence claims. The deadline has passed. See `docs/validation/TWPORT_BOUNDED_OBSERVATION_CA029.md`; preserve git-ignored `data/public/twport_pilot/` until its manifest's retention review. Public observations must not enter synthetic-only `msa_dev`.
 
-CA-054: `data/synthetic/spec-corpus-v3-small-3.0.0/` (git-ignored; `msa-synthetic corpus-v3 --seed 1`). CA-048/051: generated v2 fixtures are git-ignored `data/synthetic/specs-v2-2.0.0/` (7 JSON, 7 PDF, 7 XLSX, manifest) and `data/synthetic/spec-v2-coa-2.0.0/` (specs, 168 COAs, truth, manifest; `msa-synthetic coa-v2 --seed 1`). Its source catalogue and generator are committed in `packages/synthetic-data/`; regenerate if the local fixture is absent. V1 documents remain historical benchmark input only. See `docs/data/ENTERPRISE_SYNTHETIC_SPEC_V2.md`.
+CA-050 replay sources (git-ignored, regenerate per `docs/development/21_REPLAY_DEMO_P9.md` §4): `data/synthetic/replay_source_20261218/`, `replay_decision_20260301T1741/`. CA-054/055: `data/synthetic/spec-corpus-v3-small-3.0.0/` and `-small-scan-3.0.0/` (git-ignored; `msa-synthetic corpus-v3` / `corpus-v3-scan`, seed 1). Scan needs `uv sync --extra scan` and system `tesseract-ocr` (installed); `check_all.sh` removes the extra. CA-048/051: generated v2 fixtures are git-ignored `data/synthetic/specs-v2-2.0.0/` (7 JSON, 7 PDF, 7 XLSX, manifest) and `data/synthetic/spec-v2-coa-2.0.0/` (specs, 168 COAs, truth, manifest; `msa-synthetic coa-v2 --seed 1`). Its source catalogue and generator are committed in `packages/synthetic-data/`; regenerate if the local fixture is absent. V1 documents remain historical benchmark input only. See `docs/data/ENTERPRISE_SYNTHETIC_SPEC_V2.md`.
 
 ## 4. Active gates
 
@@ -38,13 +38,9 @@ CA-038/043 added offline P8-WP3 risk/action graphs, Supervisor routing and a loc
 
 Owner decisions 1A–4A (2026-12-19). Module-local `spec_compliance/v2` readers, interpreter and evaluator; `msa-synthetic coa-v2`; `msa-spec benchmark-v2` with three modes and 0 false PASS. Details, rules and pitfalls: `docs/development/25_SPEC_V2_COA_BENCHMARK_P3.md` §§3, 7; evidence: `docs/validation/SPEC_V2_COA_BENCHMARK_SYNTHETIC.md`. Changing the profile catalogue requires updating `enterprise_spec_v2_structure.json` too. Any `domain_contracts` schema bump requires a replay artifact rebuild and re-pin (stage 21 §4; CA-051 did this for 0.5.0).
 
-### Completed: P9-WP1 replay 2.0.0 (CA-050)
-
-Rebuild and pitfalls: `docs/development/21_REPLAY_DEMO_P9.md` §§4, 7; evidence: `docs/validation/REPLAY_V2_COHERENCE_P9.md`. Git-ignored sources (regenerate if absent): `data/synthetic/replay_source_20261218/`, `data/synthetic/replay_decision_20260301T1741/`.
-
 ### Next candidates (need Owner scope review)
 
-- **SPEC corpus v3 Phase D** (planned, offline): CTQ-targeted extraction baseline scored against `truth/documents.jsonl` (found / not stated / delegated / conflict; value and context; locator), with a per-nuisance report, in `modules/spec_compliance`. **Phase C** (scan/OCR) needs the Owner to approve an exact package and licence list first. Stage 26; evidence `docs/validation/SPEC_CORPUS_V3_SMALL_SYNTHETIC.md`.
+- **SPEC corpus v3 Phase D** (planned, offline): CTQ-targeted extraction baseline in `modules/spec_compliance`, scored against `truth/documents.jsonl` (found / not stated / delegated / conflict; value and context; locator) on digital, image-only and OCR-layer inputs, with a per-nuisance report. Facts with `ocr_value_intact: false` must yield NEEDS_REVIEW, never a guessed value. Stage 26; evidence in `docs/validation/SPEC_CORPUS_V3_*`.
 - **v2 follow-ups** (source: stage 25 §6): promote the v2 structure to a shared contract after review; formal approval and persistence of v2 requirements through the backend authority service (P8-WP2); a linked COA feeding replay `document_check` (stage 21 §6). Each needs its own scope, and a new schema/role/database gate where applicable. Limits stay `SYNTHETIC` / `DRAFT_SYNTHETIC_NOT_APPROVED`; never call the set expert-reviewed.
 - Other candidates: `docs/development/23_READY_WORK_AUDIT.md`.
 

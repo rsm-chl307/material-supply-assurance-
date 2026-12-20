@@ -213,11 +213,15 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "augraphy", marker = "extra == 'scan'", specifier = ">=8.2,<9" },
     { name = "msa-domain-contracts", editable = "../../packages/domain-contracts" },
     { name = "openpyxl", specifier = ">=3.1,<4" },
     { name = "pydantic", specifier = ">=2.10,<3" },
+    { name = "pypdfium2", marker = "extra == 'scan'", specifier = ">=4.30,<6" },
+    { name = "pytesseract", marker = "extra == 'scan'", specifier = ">=0.3.13,<0.4" },
     { name = "reportlab", specifier = ">=4.2,<5" },
 ]
+provides-extras = ["scan"]
 
 [package.metadata.requires-dev]
 dev = [

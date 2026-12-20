@@ -17,6 +17,13 @@ msa-domain-contracts = { path = "../domain-contracts", editable = true }
 [project.scripts]
 msa-synthetic = "synthetic_data.cli:main"
 
+[project.optional-dependencies]
+scan = [
+    "augraphy>=8.2,<9",
+    "pypdfium2>=4.30,<6",
+    "pytesseract>=0.3.13,<0.4",
+]
+
 [dependency-groups]
 dev = [
     "pytest>=8.3",
@@ -56,4 +63,10 @@ plugins = ["pydantic.mypy"]
 # reportlab and openpyxl ship without type information; their use is confined to the two
 # renderer modules in synthetic_data.documents.
 module = ["reportlab", "reportlab.*", "openpyxl", "openpyxl.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# Optional "scan" extra (SPEC corpus v3 Phase C): untyped, and absent when the extra is not
+# installed (CI). Confined to synthetic_data.spec_v3.scan.
+module = ["augraphy", "augraphy.*", "pytesseract", "pytesseract.*", "pypdfium2", "pypdfium2.*", "numpy", "numpy.*", "PIL", "PIL.*"]
 ignore_missing_imports = true
