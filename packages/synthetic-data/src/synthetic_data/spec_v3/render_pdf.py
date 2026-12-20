@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import io
 import itertools
+import re
 from dataclasses import dataclass, field
 
 from reportlab.lib.pagesizes import A4, landscape
@@ -93,6 +94,9 @@ def draw(c: canvas.Canvas, x: float, y: float, text: str, size: float, bold: boo
         x += float(pdfmetrics.stringWidth(chunk, font, size))
 
 
+_CJK_TOKENS = re.compile(r"[\u3000-\u9fff\uff00-\uffef]|\s+|[^\s\u3000-\u9fff\uff00-\uffef]+")
+
+
 def wrap(text: str, font: str, size: float, max_w: float) -> list[str]:
     """Greedy wrap on spaces; text with CJK may also break between characters."""
     if not text:
@@ -100,7 +104,9 @@ def wrap(text: str, font: str, size: float, max_w: float) -> list[str]:
     lines: list[str] = []
     for para in text.split("\n"):
         cjk = font == CJK
-        tokens: list[str] = list(para) if cjk else para.split(" ")
+        # CJK text may break between ideographs, but never inside a run of Latin letters,
+        # digits and symbols ("不小于93.5%" must not become "不小于93" / ".5%").
+        tokens: list[str] = _CJK_TOKENS.findall(para) if cjk else para.split(" ")
         sep = "" if cjk else " "
         line = ""
         split: list[str] = []
@@ -118,8 +124,8 @@ def wrap(text: str, font: str, size: float, max_w: float) -> list[str]:
             if width(cand, font, size) <= max_w or not line:
                 line = cand
             else:
-                lines.append(line)
-                line = tok
+                lines.append(line.rstrip())
+                line = tok.lstrip()
         lines.append(line)
     return lines
 
@@ -188,7 +194,24 @@ def _col_widths(b: Block, total: float) -> list[float]:
             wd = width(longest, font_for(longest, ri < b.header_rows), BODY)
             need[i] = max(need[i], min(wd, 260.0) + 2 * CELL_PAD)
     s = sum(need) or 1.0
-    return [total * n / s for n in need]
+    widths = [total * n / s for n in need]
+    # Never squeeze a column below its longest single word (a value such as "3.0x10^15" or
+    # "2382±1.0"): hard-breaking a value inside a cell would corrupt the text layer.
+    floor = [0.0] * ncols
+    for ri, r in enumerate(b.rows):
+        for i, cell in enumerate(r):
+            for word in cell.replace("\n", " ").split(" "):
+                # +1 pt: a column exactly one word wide would wrap on float rounding.
+                wd = width(word, font_for(word, ri < b.header_rows), BODY) + 2 * CELL_PAD + 1.0
+                floor[i] = max(floor[i], min(wd, 140.0))
+    short = sum(max(0.0, f - w) for f, w in zip(floor, widths, strict=True))
+    if short > 0:
+        spare = [max(0.0, w - f) for f, w in zip(floor, widths, strict=True)]
+        pool = sum(spare)
+        if pool > 0:
+            take = min(1.0, short / pool)
+            widths = [max(f, w - sp * take) for f, w, sp in zip(floor, widths, spare, strict=True)]
+    return widths
 
 
 def _table(
@@ -381,6 +404,12 @@ def _draw_drawing(c: canvas.Canvas, doc: Doc, w: float, h: float) -> None:
             yy = py + ph + 14 + 16 * dim.get("row", 0)
             draw(c, px + pw / 2 - width(text, font, 9) / 2, yy, text, 9)
             c.line(px, yy - 4, px + pw, yy - 4)
+    # Dimension table (v3.1 DWG-TABLE): letters on the part, values listed bottom left.
+    for k, row in enumerate(d.get("dim_table", [])):
+        yy = 190.0 - 15 * k
+        for x0, cw, cell in zip((40.0, 80.0, 250.0), (40.0, 170.0, 110.0), row, strict=True):
+            c.rect(x0, yy, cw, 15)
+            draw(c, x0 + 3, yy + 4.5, str(cell), 8, k == 0)
     # Notes.
     y = h - 60
     c.setFont(LATIN_BOLD, 9)

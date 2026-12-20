@@ -33,6 +33,7 @@ from decimal import Decimal
 
 from synthetic_data.rng import rng_for
 from synthetic_data.spec_v3 import ir
+from synthetic_data.spec_v3.clauses import Entry, clauses, structured
 from synthetic_data.spec_v3.ctq import Ctq, Family, Requirement
 from synthetic_data.spec_v3.ir import Block, Doc, Fact
 from synthetic_data.spec_v3.phrasing import Style, Written, display_unit, measured_text, write
@@ -48,6 +49,7 @@ GENRES = (
     "DRAWING_SHEET",
     "AMENDMENT_NOTICE",
     "COA_OR_CERT",
+    "BUYER_MODULE_SPEC",  # v3.1: one document covering all five materials (``bom``)
 )
 TIERS = ("clean", "realistic", "hard")
 TIER_P = {"clean": 0.0, "realistic": 0.35, "hard": 0.75}
@@ -222,32 +224,68 @@ def _unit_cell(w: Written, c: Ctq, zh: bool) -> str:
 
 
 def _filler(rng: random.Random, topic: str, n: int) -> list[str]:
-    bank = [
-        "The supplier shall maintain a documented quality management system certified to ISO 9001.",
-        "Each delivery shall be accompanied by a packing list, a certificate of analysis and the "
-        "applicable test reports, quoting the purchase order and lot numbers.",
-        "Material shall be packed to prevent damage, moisture ingress and contamination during "
-        "sea and inland transport to the destination plant in Taiwan.",
-        "Any change of raw material, sub-supplier, process or production site requires written "
-        "notification at least 90 days in advance and the buyer's approval before shipment.",
-        "The buyer reserves the right to audit the supplier's facilities and records with "
-        "reasonable notice; findings shall be closed within the agreed corrective-action period.",
-        "Non-conforming material may be rejected and returned at the supplier's expense, "
-        "including freight, handling and re-inspection costs.",
-        "Prices are quoted DAP Taichung port unless otherwise agreed in the purchase order.",
-        "Warranty: the supplier warrants that the goods conform to this specification for a "
-        "period of 24 months from the date of delivery.",
-        "Delivery schedules shall be confirmed within five working days of the purchase order; "
-        "partial deliveries require prior consent.",
-        "Labels shall show the product designation, lot number, production date, quantity and "
-        "storage conditions in English.",
-        "Records of inspection and testing shall be retained for at least ten years.",
-        "Safety data sheets shall be provided for all chemical products and updated on change.",
+    """Non-CTQ clauses with distractor numbers (v3.1, see ``clauses``)."""
+    section = topic.rstrip(". ")
+    if section.replace(".", "").isdigit() or (len(section) == 1 and section.isalpha()):
+        return clauses(rng, section, n)
+    return [c.split(" ", 1)[1] for c in clauses(rng, "0", n)]  # unnumbered prose
+
+
+@dataclass(slots=True)
+class Scatter:
+    """A structured filler section in which some clauses will hold CTQ statements (v3.1).
+
+    Real tenders state a few technical requirements inside general, quality or commercial
+    sections, and the requirement table only points there ("see clause 1.4.2").
+    ``plan_scatter`` fixes the clause numbers first so a table can cite them;
+    ``emit_scatter`` writes the section with the statements in their slots.
+    """
+
+    entries: list[Entry]
+    slots: list[int]  # indices of paragraph entries that will carry a statement
+
+    def number(self, j: int) -> str:
+        return self.entries[self.slots[j]].number
+
+
+def plan_scatter(rng: random.Random, section: str, n_clauses: int, k: int) -> Scatter:
+    entries = structured(rng, section, max(n_clauses, k, 1))
+    paras = [i for i, e in enumerate(entries) if e.kind == "para"]
+    return Scatter(entries, sorted(rng.sample(paras, k)))
+
+
+def emit_structured(doc: Doc, entries: list[Entry]) -> None:
+    emit_scatter(doc, Scatter(entries, []), [])
+
+
+def emit_scatter(doc: Doc, s: Scatter, statements: list[tuple[str, list[str]]]) -> None:
+    by_slot = dict(zip(s.slots, statements, strict=False))
+    for i, e in enumerate(s.entries):
+        if e.kind == "heading":
+            doc.add(Block("heading", e.render(), level=3))
+        elif i in by_slot:
+            text, fids = by_slot[i]
+            doc.add(Block("para", f"{e.number} {text}", facts=fids))
+        else:
+            doc.add(Block("para", e.render()))
+
+
+SCATTER_TOPICS = ("Quality assurance", "Reliability", "Qualification", "Performance warranty")
+
+
+def scatter_statement(ctx: Ctx, c: Ctq, req: Requirement) -> tuple[str, list[str]]:
+    """State one CTQ as a sentence inside a non-technical section; records the fact."""
+    label, tags = _label(ctx, c)
+    w = _wreq(ctx, c, req)
+    _state(ctx, c, req, ir.REQUIREMENT, w, [*tags, "SCATTERED_CLAUSE"])
+    ctx.doc.doc_nuisances.append("SCATTERED_CLAUSE")
+    topic = SCATTER_TOPICS[ctx.rng.randrange(len(SCATTER_TOPICS))]
+    if c.unit in ("mm", "um", "deg"):
+        topic = "Acceptance"
+    cond = f" ({_cond(c)})" if c.context else ""
+    return f"{topic}. The {label.lower()} of delivered material shall be {w.text}{cond}.", [
+        _fid(ctx, c)
     ]
-    out = []
-    for i in range(n):
-        out.append(f"{topic} {i + 1}. " + " ".join(rng.sample(bank, 3)))
-    return out
 
 
 # ---------------------------------------------------------------- supplier datasheet
@@ -828,8 +866,21 @@ def build_purchase_spec(world: World, fam: Family, idx: int, tier: str, max_page
     pre_pages = {"clean": 7, "realistic": 12, "hard": 20}[tier] + min(idx, 10) * 3
     pre_pages = max(1, min(pre_pages, max_pages - 16))
     doc.add(Block("heading", "Section 1 - Commercial terms and conditions", level=2))
-    for para in _filler(ctx.rng, "1.", pre_pages * 10):
-        doc.add(Block("para", para))
+    # v3.1: a few CTQs are stated inside the preamble; the table only points there.
+    k_scatter = {"clean": 0, "realistic": 1, "hard": 2}[tier]
+    pool = [
+        c
+        for c in fam.ctqs
+        if c.applies_to(variant) and c.kind == "NUMERIC" and c.ctq_id not in DIMENSIONAL
+    ]
+    picked = ctx.rng.sample(pool, min(k_scatter, len(pool)))
+    plan = plan_scatter(ctx.rng, "1", pre_pages * 10, len(picked))
+    scattered = {c.ctq_id: plan.number(j) for j, c in enumerate(picked)}
+    emit_scatter(
+        doc,
+        plan,
+        [scatter_statement(ctx, c, world.requirement(c, variant, issued)) for c in picked],
+    )
     if pre_pages >= 4:
         doc.doc_nuisances.append("COMMERCIAL_PREAMBLE")
     doc.add(Block("pagebreak"))
@@ -854,12 +905,23 @@ def build_purchase_spec(world: World, fam: Family, idx: int, tier: str, max_page
         table_rows[0][2] = fam.variants[variant].split(",")[0]
     row_facts: dict[int, list[str]] = {}
     placeholder_ids: set[str] = set()
+    table_notes: list[tuple[Ctq, Requirement, Written, list[str]]] = []
     for k, c in enumerate(fam.ctqs):
         if not c.applies_to(variant):
             continue
         req = world.requirement(c, variant, issued)
         label, tags = _label(ctx, c)
         clause = f"4.2.{k + 1}"
+        if c.ctq_id in scattered:
+            row = [clause, label, f"see clause {scattered[c.ctq_id]}"]
+            if use_cols and other:
+                row.append(f"see clause {scattered[c.ctq_id]}")
+            row += [
+                _cond(c) or "-",
+                {"CRITICAL": "CR", "MAJOR": "MA", "MINOR": "MI"}[c.criticality],
+            ]
+            table_rows.append(row)
+            continue
         if c.ctq_id in DIMENSIONAL and ctx.on("DELEGATED_VALUE", 0.9, record=False):
             dwg = drawing_number(fam, variant)
             doc.add(
@@ -894,6 +956,18 @@ def build_purchase_spec(world: World, fam: Family, idx: int, tier: str, max_page
             _state(ctx, c, req, ir.REQUIREMENT, w, [*tags, "PROSE_VALUE"])
             prose_ids.add(c.ctq_id)
             continue
+        if c.kind == "NUMERIC" and ctx.on("TABLE_NOTE", 0.5, record=False):
+            # Value moved into a note under the table (dispersion, v3.1).
+            table_notes.append((c, req, w, tags))
+            row = [clause, label, f"see Note {len(table_notes)}"]
+            if use_cols and other:
+                row.append(f"see Note {len(table_notes)}")
+            row += [
+                _cond(c) or "-",
+                {"CRITICAL": "CR", "MAJOR": "MA", "MINOR": "MI"}[c.criticality],
+            ]
+            table_rows.append(row)
+            continue
         row = [clause, label, w.text]
         if use_cols and other:
             row.append(
@@ -909,6 +983,13 @@ def build_purchase_spec(world: World, fam: Family, idx: int, tier: str, max_page
         doc.doc_nuisances.append("PROSE_VALUE")
     doc.add(Block("para", "4.3 Characteristics. The following table applies."))
     doc.add(Block("table", rows=table_rows, header_rows=1, row_facts=row_facts))
+    for n, (c, req, w, tags) in enumerate(table_notes, start=1):
+        cond = f" ({_cond(c)})" if c.context else ""
+        text = f"Note {n}: {c.name} for {fam.variants[variant].split(',')[0]}: {w.text}{cond}."
+        doc.add(Block("footnote", text, facts=[_fid(ctx, c)]))
+        _state(ctx, c, req, ir.REQUIREMENT, w, [*tags, "TABLE_NOTE"])
+    if table_notes:
+        doc.doc_nuisances.append("TABLE_NOTE")
     if use_cols:
         doc.doc_nuisances.append("VARIANT_COLUMNS")
     # Quality plan annex with template placeholders (D7).

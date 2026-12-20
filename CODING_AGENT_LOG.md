@@ -115,7 +115,8 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
-| CA-055 | 2026-12-20 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3 Phase C（掃描化：Augraphy 降質＋Tesseract OCR） | Completed with limitations | 本次 commit |
+| CA-056 | 2026-12-20 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3.1（版面家族、模組 BOM、CTQ 分散、holdout）＋ ADR-032 | Completed with limitations | 本次 commit |
+| CA-055 | 2026-12-20 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3 Phase C（掃描化：Augraphy 降質＋Tesseract OCR） | Completed with limitations | `6268f03` |
 | CA-054 | 2026-12-19 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3 Phase B（世界模型＋九種文件類型＋干擾＋真值，`small`） | Completed with limitations | `e03c933` |
 | CA-053 | 2026-12-19 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3 Phase A（CTQ 登錄）＋ Phase E（公開文件基準 ledger） | Completed with limitations | `ec4477b` |
 | CA-052 | 2026-12-19 | Claude Code（主 agent，Opus 5.5） | 擬真 SPEC 語料研究（格式多樣性與關鍵指標） | Completed（研究） | `84d4b8b` |
@@ -203,6 +204,19 @@
 
 ## C2. 執行紀錄（新紀錄加在最上方）
 
+### CA-056 — SPEC 語料 v3.1（版面家族、模組 BOM、CTQ 分散、頁數分布、多樣性指標、holdout）
+
+- 日期：2026-12-20；執行者：Claude Code（主 agent，Opus 5.5）；依據：Owner 抽樣 v3.0 後回覆「1. a, 2. a」（記為 ADR-031），以及討論後對 Phase D 的回覆「OCR 選 1，章節引用照建議順序，也要記錄轉指鏈」（記為 ADR-032）；未委派子代理
+- 完成：新增 `spec_v3/layouts.py`（30 個版面家族，6 個 holdout）、`bom.py`（模組 BOM，一份文件涵蓋五種材料）、`clauses.py`（干擾數字條款庫，含編號子節）、`sections.py`（頁數配置、封面，拆出以避免循環 import）、`diversity.py`（結構簽章、5-gram 近重複、事實分散、頁數分布）；修改 `genres.py`（散置條款、表格附註）、`build.py`（split、layout 紀錄、manifest 多樣性）、`ir.py`、`render_pdf.py`（圖面尺寸表；中文換行不拆英數字串；欄寬下限）、`cli.py`（`--split`、`--seed` 預設 dev 1／holdout 1001）；CORPUS_VERSION 3.1.0；測試 `tests/test_spec_v3_layouts.py`（13）並更新 `test_spec_v3_corpus.py`；`DECISION_LOG.md` ADR-031、ADR-032；驗證報告 `docs/validation/SPEC_CORPUS_V3_1_SYNTHETIC.md`（新）與 `SPEC_CORPUS_V3_SCAN_SYNTHETIC.md`（3.1.0 結果，3.0.0 留作歷史）；更新階段文件 26、README 索引、元件 README、HANDOFF
+- 結果（small dev，seed 1）：150 份、1,478 頁、最長 47 頁；頁數分布 1 頁 29.0%／2–9 頁 32.4%／10–39 頁 33.8%／40+ 4.8%（v3.0：44／40／16／0%）；結構簽章 102；近重複 2.7%；長文件事實分布於 ≥3 頁 42.9%（v3.0：0%）；首個事實位置中位數 0.327（v3.0：0.717）。holdout（seed 1001，60 份為未見版面）：1,444 頁、簽章 97。standard（各 650 份）：dev 6,989 頁、holdout 6,767 頁，最長 47 頁，近重複約 10%（主要是圖面 83%）
+- 定位驗證：small dev 1,987／0 缺漏、small holdout 1,941／0、standard dev 8,548／0、standard holdout 8,422／0。首次 standard 驗證發現 2 處表格內數值被斷行（中文窄欄 `93`／`.5%`；欄寬剛好一字寬因浮點誤差斷成 `10^1`／`5`），修正渲染器後四組全部重建重驗
+- 掃描版（3.1.0，dev）：60 份來源→120 份（純影像、OCR 文字層各 60），每版 764 頁；OCR 頁面相似度 heavy 0.874／light 0.912；CTQ 數值完整 heavy 89.3%（646）／light 80.0%（80）；耗時 33 分鐘；本地 522 MB（git-ignored）
+- 驗證：`MSA_LLM_KILL_SWITCH=1 scripts/check_all.sh`（不含 extra，同 CI）986 passed、19 skip（18 個選用本機 DB＋1 個掃描模組）、0 failed（11 components）；`uv sync --locked --extra scan` 後 synthetic-data 162 passed；ruff、ruff format --check、mypy 通過；跨程序（不同 PYTHONHASHSEED）重建 manifest 相同
+- 限制：版面仍由模板產生（30 個家族）；DELEGATED 比例因 BOM 統括轉指而升高（26→451）；XLSX 降為 5 份；干擾條款來自約 45 個模板；圖面重複度高；全部為 SYNTHETIC／DRAFT_SYNTHETIC_NOT_APPROVED，不得稱為專家審閱；holdout 不可用於開發
+- 費用：未呼叫付費 API、未啟用雲端資源，費用零；待 Owner 決策：無（ADR-032 已決定 v3.2→Phase D 順序；`EvidenceRef` 加章節欄位屆時須審查契約）；Commit：本次 `dev/foundation` commit；最終狀態：Completed with limitations
+
+---
+
 ### CA-055 — SPEC 語料 v3 Phase C（掃描化：Augraphy 降質＋Tesseract OCR）
 
 - 日期：2026-12-20；執行者：Claude Code（主 agent，Opus 5.5）；依據：Owner 回覆「phase c: 1. a … 3.,ok」及「用 Tesseract，開始做 phase c」（記為 ADR-030）；未委派子代理
@@ -211,7 +225,7 @@
 - 結果：50 份來源（hard 全部＋realistic 20%）→ 100 份掃描文件（純影像、OCR 文字層各 50），每版 290 頁；OCR 頁面相似度 heavy 0.838／light 0.915；CTQ 數值經 OCR 仍完整 heavy 86.6%（306）／light 86.8%（53）；子集重跑 byte-identical 且與完整產出一致
 - 證據與限制：SYNTHETIC；降質與 OCR 錯誤為模擬（錯誤由 Tesseract 實際產生，非人工注入），不代表真實掃描準確度；byte 一致需相同工具版本；CI 與 `check_all.sh` 不安裝 extra，掃描測試須另行 `uv sync --extra scan` 後執行
 - 驗證：`uv sync --extra scan && uv run pytest -q tests/test_spec_v3_scan.py` 8 passed；`uv sync --locked --extra scan` 後 synthetic-data 149 passed、mypy 通過；Augraphy 會在工作目錄寫入 `augraphy_cache/`，已改為在暫存目錄執行並刪除殘留（30 張合成頁面圖，未提交），修正後子集重跑與完整產出 byte-identical；`MSA_LLM_KILL_SWITCH=1 scripts/check_all.sh`（不含 extra，同 CI）973 passed、19 skip（18 個選用本機 DB＋1 個掃描模組）、0 failed（11 components）；依賴 synthetic-data 的 5 個元件 `uv.lock` 僅更新 extra 中繼資料（無版本變動）
-- 費用：未呼叫付費 API、未啟用雲端資源，費用零；安裝的是本機開源套件；待 Owner 決策：無；Commit：本次 `dev/foundation` commit；最終狀態：Completed with limitations
+- 費用：未呼叫付費 API、未啟用雲端資源，費用零；安裝的是本機開源套件；待 Owner 決策：無；Commit：`6268f03`；最終狀態：Completed with limitations
 
 ---
 
@@ -1026,7 +1040,9 @@
 
 ---
 
-## D. 下一個預定任務：SPEC 語料 v3 Phase D（CTQ 目標抽取基線＋逐干擾報告）
+## D. 下一個預定任務：CA-029 收集器兩項缺陷修正，接著 SPEC 語料 v3.2（章節與轉指鏈真值）→ Phase D
+
+> CA-056 完成 v3.1（30 個版面家族、模組 BOM、CTQ 分散、holdout）。Owner 2026-12-20 指示：先修 CA-029 收集器兩項缺陷（正常到期寫入 `stopped_reason`；錯過輪次記錄 `ROUND_MISSED`，僅離線、不連網）。之後依 ADR-032 做 v3.2：真值加入每個事實的章節路徑、條款／表／附註／附件標籤與轉指鏈；再做 Phase D：只讀數位與 OCR 文字層（抽取器不跑 OCR），引用與數值分開評分；僅在 dev split 開發，holdout 最後評一次。
 
 > CA-055 完成 Phase C（掃描化雙版本、OCR 數值完整率約 87%）。下一步 Phase D（離線，已在核准計畫內）：於 `modules/spec_compliance` 建立 CTQ 目標抽取基線，依 `truth/documents.jsonl` 評分，含數位、純影像、OCR 層三種輸入。
 

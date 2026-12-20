@@ -142,6 +142,9 @@ class Doc:
     amends: str | None = None
     drawing: dict[str, Any] | None = None  # drawing sheet content (rendered on one canvas page)
     pages: int = 0
+    layout_name: str = ""  # layout family (v3.1), see ``layouts.LAYOUTS``
+    families: list[str] = field(default_factory=list)  # multi-material documents (v3.1)
+    target_variants: dict[str, str] = field(default_factory=dict)
 
     def add(self, block: Block) -> Block:
         self.blocks.append(block)

@@ -1,9 +1,13 @@
 """Build the v3 corpus: world model -> genre documents -> rendered files + truth + manifest.
 
-Presets (Owner decision 2a): ``small`` = 5 families x 9 genres x 3 instances (one per tier:
-clean, realistic, hard) = 135 documents; ``standard`` = 13 instances per family and genre
-(585 documents), 6 suppliers per family and up to 60 pages. ``standard`` is defined but is
-built only after ``small`` has been validated.
+Presets (Owner decision 2a): ``small`` = 5 families x 10 genres x 3 instances (one per tier:
+clean, realistic, hard) = 150 documents; ``standard`` = 13 instances per family and genre
+(650 documents) and 6 suppliers per family. Both allow up to 60 pages.
+
+v3.1 (Owner decisions 1a and 2a, 2026-12-20): each document is built by a **layout family**
+(``layouts.LAYOUTS``), rotated per family and instance. ``split="dev"`` never uses the
+holdout families; ``split="holdout"`` uses an unseen family for every other document and
+should be built with its own seed. The manifest carries diversity metrics (``diversity``).
 
 Output (a new directory; never overwrites)::
 
@@ -20,7 +24,6 @@ from __future__ import annotations
 import hashlib
 import json
 from collections import Counter
-from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -28,20 +31,10 @@ from typing import Any
 from synthetic_data import GENERATOR_NAME, __version__
 from synthetic_data.spec_v3 import CORPUS_VERSION, DATASET_TYPE, STATUS, ir
 from synthetic_data.spec_v3.ctq import REGISTER_PATH, Family, load_register
-from synthetic_data.spec_v3.genres import (
-    GENRES,
-    TIERS,
-    build_amendment,
-    build_catalogue,
-    build_coa,
-    build_datasheet,
-    build_drawing,
-    build_iqc,
-    build_purchase_spec,
-    build_quality_spec,
-    build_standard,
-)
+from synthetic_data.spec_v3.diversity import diversity, page_bands
+from synthetic_data.spec_v3.genres import GENRES, TIERS
 from synthetic_data.spec_v3.ir import Doc
+from synthetic_data.spec_v3.layouts import HOLDOUT_LAYOUTS, LAYOUTS, SPLITS, pick_layout
 from synthetic_data.spec_v3.render_pdf import render_pdf
 from synthetic_data.spec_v3.render_xlsx import render_xlsx
 from synthetic_data.spec_v3.world import World, build_world
@@ -60,41 +53,25 @@ class Preset:
 
 
 PRESETS = {
-    "small": Preset("small", 3, 3, 40),
+    "small": Preset("small", 3, 3, 60),
     "standard": Preset("standard", 6, 13, 60),
 }
 
 
-def _docs_for(world: World, fam: Family, genre: str, preset: Preset) -> list[Doc]:
+def _docs_for(world: World, fam: Family, genre: str, preset: Preset, split: str) -> list[Doc]:
     sups = world.suppliers[fam.code]
     out: list[Doc] = []
     # Rotate tiers across families and genres so supplier style, language and tier are not
-    # confounded; every family x genre still receives each tier.
-    offset = list(world.register.families).index(fam.code) + GENRES.index(genre)
+    # confounded; every family x genre still receives each tier. Layout families rotate with
+    # a different offset so layout and tier are not confounded either.
+    fam_index = list(world.register.families).index(fam.code)
+    offset = fam_index + GENRES.index(genre)
     for i in range(preset.instances):
         tier = TIERS[(i + offset) % len(TIERS)]
-        sup = sups[i % len(sups)]
-        idx = i
-        supplier_builders: dict[str, Callable[..., Doc]] = {
-            "SUPPLIER_DATASHEET": build_datasheet,
-            "SUPPLIER_CATALOGUE": build_catalogue,
-            "SUPPLIER_QUALITY_SPEC": build_quality_spec,
-            "COA_OR_CERT": build_coa,
-        }
-        if genre in supplier_builders:
-            out.append(supplier_builders[genre](world, fam, sup, idx, tier))
-        elif genre == "BUYER_PURCHASE_SPEC":
-            out.append(build_purchase_spec(world, fam, idx, tier, preset.max_pages))
-        elif genre == "BUYER_IQC_STANDARD":
-            out.append(build_iqc(world, fam, idx, tier))
-        elif genre == "STANDARD_REFERENCE":
-            out.append(build_standard(world, fam, idx, tier))
-        elif genre == "DRAWING_SHEET":
-            out.append(build_drawing(world, fam, idx, tier))
-        elif genre == "AMENDMENT_NOTICE":
-            out.append(build_amendment(world, fam, idx, tier))
-        else:  # pragma: no cover - guarded by GENRES
-            raise CorpusError(f"unknown genre {genre}")
+        layout = pick_layout(genre, split, i, fam_index)
+        doc = LAYOUTS[genre][layout](world, fam, sups[i % len(sups)], i, tier, preset.max_pages)
+        doc.layout_name = layout
+        out.append(doc)
     return out
 
 
@@ -143,6 +120,10 @@ def _doc_record(doc: Doc, rel: str, sha: str) -> dict[str, Any]:
         "target_product": doc.target_product,
         "target_variant": doc.target_variant,
         "amends": doc.amends,
+        "layout": doc.layout_name,
+        "layout_holdout": doc.layout_name in HOLDOUT_LAYOUTS,
+        "families": doc.families or [doc.family],
+        "target_variants": doc.target_variants or {doc.family: doc.target_variant},
         "pages": doc.pages,
         "nuisances": sorted(
             set(doc.doc_nuisances) | {n for f in doc.facts.values() for n in f.nuisances}
@@ -212,10 +193,17 @@ def _jsonl(path: Path, rows: list[dict[str, Any]]) -> bytes:
 
 
 def build_corpus(
-    out: Path, *, seed: int = 1, preset: str = "small", genres: tuple[str, ...] = GENRES
+    out: Path,
+    *,
+    seed: int = 1,
+    preset: str = "small",
+    genres: tuple[str, ...] = GENRES,
+    split: str = "dev",
 ) -> dict[str, Any]:
     if preset not in PRESETS:
         raise CorpusError(f"unknown preset {preset}; choose from {sorted(PRESETS)}")
+    if split not in SPLITS:
+        raise CorpusError(f"unknown split {split}; choose from {list(SPLITS)}")
     if out.exists():
         raise CorpusError(f"{out} already exists; choose a new directory")
     cfg = PRESETS[preset]
@@ -224,7 +212,7 @@ def build_corpus(
     docs: list[Doc] = []
     for fam in register.families.values():
         for genre in genres:
-            docs.extend(_docs_for(world, fam, genre, cfg))
+            docs.extend(_docs_for(world, fam, genre, cfg, split))
     ids = [d.doc_id for d in docs]
     if len(ids) != len(set(ids)):
         raise CorpusError("duplicate document ids")
@@ -259,6 +247,7 @@ def build_corpus(
         "dataset_type": DATASET_TYPE,
         "corpus_version": CORPUS_VERSION,
         "preset": preset,
+        "split": split,
         "seed": seed,
         "generator": GENERATOR_NAME,
         "generator_version": __version__,
@@ -276,10 +265,16 @@ def build_corpus(
             sorted(Counter(n for r in records for n in r["nuisances"]).items())
         ),
         "pdf_pages": {"min": min(pages), "max": max(pages), "total": sum(pages)},
+        "pdf_page_bands": page_bands(pages),
+        "by_layout": dict(sorted(Counter(r["layout"] for r in records).items())),
+        "holdout_layouts": sorted(HOLDOUT_LAYOUTS),
+        "holdout_layout_documents": sum(r["layout_holdout"] for r in records),
+        "diversity": diversity(docs),
         "files": dict(sorted(files.items())),
         "limitations": [
             "SYNTHETIC: limits are assumptions, not QA-approved; not expert-reviewed.",
-            "Digital text layer only; scan/OCR realism is Phase C and not included.",
+            "Digital text layer; scanned twins are built separately (corpus-v3-scan).",
+            "Layout families are hand-written templates; real documents vary more.",
             "Nuisance shares are design choices, not measured real-world frequencies.",
         ],
     }

@@ -14,7 +14,28 @@
 
 OCR errors are never injected by hand; they are what Tesseract produces.
 
-## 2. Results (seed 1)
+## 2. Results, corpus 3.1.0 (CA-056, seed 1, current)
+
+Source: `data/synthetic/spec-corpus-v3-small-3.1.0` (dev split only; the holdout split is never scanned for development). Same profiles and tool versions as 3.0.0 (Tesseract 5.5.0, Augraphy 8.2.6). Build time 33 min on the local CPU.
+
+| Measure | Value |
+|---|---|
+| Source PDFs scanned | 60 (heavy: hard tier; light: 20 % of realistic) |
+| Scanned documents | 120 (60 image-only, 60 OCR text layer) |
+| Pages | 764 per variant (3.0.0: 290); v3.1 sends more long documents to the hard tier |
+| OCR page similarity, mean | heavy 0.874, light 0.912 |
+| CTQ values intact after OCR | heavy 89.3 % of 646 facts; light 80.0 % of 80 facts |
+| Locally stored size | 522 MB (git-ignored) |
+
+Value survival by genre, heavy profile: quality spec 98.3 % (58), IQC standard 97.7 % (43), standard-like reference 93.8 % (48), drawing 92.3 % (13), datasheet 90.5 % (42), module BOM 90.1 % (282), catalogue 90.0 % (50), COA 86.7 % (30), purchase spec 85.7 % (56), amendment 41.7 % (24). Light profile: COA 46.2 % (13) and amendment 54.5 % (11) are the weak cells; the other light genres are 86–100 %.
+
+Lowest layouts (both profiles): `AMD-REVTABLE` 44 % (34), `COA-TABLE` 62 % (21), `PS-ANNEX` 78 % (32), `CAT-MATRIX` 79 % (19). Dense revision and certificate tables with small cells are where Tesseract drops or merges values, as in 3.0.0.
+
+Reading: the heavy rate is higher than in 3.0.0 mainly because module BOM documents (282 facts, mostly prose and wide tables) now dominate the heavy sample; it is a corpus-mix effect, not better OCR. Light-profile numbers rest on 80 facts and are noisy.
+
+## 2a. Results, corpus 3.0.0 (CA-055, superseded, kept as history)
+
+
 
 | Measure | Value |
 |---|---|
@@ -47,7 +68,7 @@ Typical failures seen: dense numeric table cells dropped or merged with neighbou
 
 - `ocr_value_intact` tells Phase D whether a CTQ value was still recoverable after OCR. A fact with `false` is one a correct extractor cannot read; the right behaviour is to report it as unreadable (NEEDS_REVIEW), never to guess.
 - The light and heavy rates are close because the light sample is small (53 facts) and contains catalogues and COAs with dense tables. Page similarity separates the profiles more clearly.
-- The image-only twins need OCR inside the extractor. The OCR twins test an extractor that trusts an existing, imperfect text layer.
+- Per ADR-032 (option 1) the Phase D extractor runs no OCR: image-only twins must be reported as "no text layer; needs review", and the OCR twins test an extractor that trusts an existing, imperfect text layer.
 
 ## 5. Limitations
 

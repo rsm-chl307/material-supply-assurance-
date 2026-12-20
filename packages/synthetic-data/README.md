@@ -98,17 +98,20 @@ uv run msa-synthetic coa-v2 --seed 1 --out ../../data/synthetic/spec-v2-coa-2.0.
 
 A buyer CTQ register (`spec_v3/ctq_register.json`, 58 key indicators) defines what must be found. A seeded world model holds suppliers, products, guaranteed / typical / lot values, buyer requirements and amendments. Nine genre builders write that truth as supplier datasheets, catalogues, quality specifications, buyer purchase specifications, IQC standards, standard-like references, drawings, amendment notices and COA / mill certificates, with switchable nuisances (headers and footers, rotated text, bilingual rows, checkbox options, delegation, contradictions, decimal commas, ROC dates and more). Truth carries one fact per applicable CTQ with status, authority, value, context and a page or cell locator.
 
+Version 3.1 (ADR-031) adds 30 layout families (`spec_v3/layouts.py`), a module bill-of-materials genre that covers all five materials in one document (`spec_v3/bom.py`), CTQs dispersed across long documents (scattered clauses, cross-referenced annexes, supersession), filler with distractor numbers (`spec_v3/clauses.py`), a page mix closer to real documents, diversity metrics in the manifest (`spec_v3/diversity.py`) and a **holdout split**: six layout families and seed 1001 that extractor development must not use.
+
 ```bash
-uv run msa-synthetic corpus-v3 --seed 1 --out ../../data/synthetic/spec-corpus-v3-small-3.0.0   # 135 documents
-uv run msa-synthetic corpus-v3 --preset standard --seed 1 --out <new dir>                       # 585 documents
+uv run msa-synthetic corpus-v3 --out ../../data/synthetic/spec-corpus-v3-small-3.1.0                   # dev, 150 documents
+uv run msa-synthetic corpus-v3 --split holdout --out ../../data/synthetic/spec-corpus-v3-small-holdout-3.1.0
+uv run msa-synthetic corpus-v3 --preset standard --out <new dir>                                      # 650 documents
 ```
 
 Scanned variants (Phase C, Owner approval 2026-12-20) need the optional `scan` extra (augraphy MIT, pytesseract Apache-2.0, pypdfium2 BSD-3/Apache-2.0) and the system package `tesseract-ocr` 5 with `eng`, `chi_sim` and `chi_tra` data (Apache-2.0):
 
 ```bash
 uv sync --extra scan          # plain `uv sync --locked` (CI) leaves it out; scan tests then skip
-uv run msa-synthetic corpus-v3-scan --source ../../data/synthetic/spec-corpus-v3-small-3.0.0 \
-    --out ../../data/synthetic/spec-corpus-v3-small-scan-3.0.0
+uv run msa-synthetic corpus-v3-scan --source ../../data/synthetic/spec-corpus-v3-small-3.1.0 \
+    --out ../../data/synthetic/spec-corpus-v3-small-scan-3.1.0
 ```
 
 Each selected document (all hard PDFs, 20 % of realistic PDFs) gets an image-only twin and an OCR-text-layer twin with the same truth facts. See `docs/development/26_SPEC_CORPUS_V3_P3.md`.

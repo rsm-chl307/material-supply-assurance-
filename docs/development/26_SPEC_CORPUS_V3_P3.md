@@ -4,7 +4,7 @@
 
 - **Source:** Owner answers 1a–4a and 5 (2026-12-19) to `docs/research/REALISTIC_SPEC_CORPUS_RESEARCH.md` §7 (CA-052); plan P3 Spec Compliance.
 - **Decisions applied:** 1a CTQ register defines "what the company cares most about" (target-list extraction); 2a nine genres, 1–60 pages, `small` (~135 documents) first, `standard` (~600) after validation; 3a scan/OCR realism approved in principle, exact packages and licences to be listed before installation (Phase C, not started); 4a keep public PDFs locally, git-ignored, with a committed ledger; 5 NY DPS document not needed, other relevant documents found instead.
-- **Phase status:** A (CTQ register) done — CA-053. E (Public Document Benchmark, storage + ledger) done — CA-053. B (world model, nine genre builders, PDF/XLSX renderers, nuisances, truth, `small` preset; `standard` defined and smoke-built) done — CA-054. C (scanned variants: Augraphy degradation, Tesseract OCR, image-only and OCR-text-layer twins) done — CA-055, Owner approval 2026-12-20, ADR-030. D (CTQ-targeted extraction baseline and per-nuisance report) next.
+- **Phase status:** A (CTQ register) done — CA-053. E (Public Document Benchmark, storage + ledger) done — CA-053. B (world model, nine genre builders, PDF/XLSX renderers, nuisances, truth, `small` preset; `standard` defined and smoke-built) done — CA-054. C (scanned variants: Augraphy degradation, Tesseract OCR, image-only and OCR-text-layer twins) done — CA-055, Owner approval 2026-12-20, ADR-030. **v3.1** (layout families, module BOM genre, CTQ dispersion, page mix, diversity metrics, holdout split) done — CA-056, Owner answers 1a and 2a 2026-12-20, ADR-031. D (CTQ-targeted extraction baseline and per-nuisance report) next; it develops on the dev split only.
 - Everything is `SYNTHETIC` / `DRAFT_SYNTHETIC_NOT_APPROVED` except the public documents, which are `PUBLIC_PROXY`. Nothing is expert-reviewed.
 
 ## 2. What was built
@@ -28,6 +28,13 @@
 | Scan variants (C) | `spec_v3/scan.py`, CLI `msa-synthetic corpus-v3-scan` | rasterise, degrade, OCR, image-only and OCR-layer twins, `ocr_value_intact` |
 | Optional extra (C) | `packages/synthetic-data/pyproject.toml` `[project.optional-dependencies] scan` | augraphy, pytesseract, pypdfium2; system `tesseract-ocr` |
 | Tests (C) | `packages/synthetic-data/tests/test_spec_v3_scan.py` | 8 tests; skip without the extra or Tesseract |
+| Layout families (v3.1) | `spec_v3/layouts.py` | `LAYOUTS` (30 families in 10 genres), `HOLDOUT_LAYOUTS` (6), `pick_layout`, dispersion helpers |
+| Module BOM genre (v3.1) | `spec_v3/bom.py` | `BUYER_MODULE_SPEC`: one document, five materials; `Doc.families`, `Doc.target_variants` |
+| Section helpers (v3.1) | `spec_v3/sections.py`, `spec_v3/clauses.py` | page budgeting (`pages_for`, `fill`), cover block; distractor clause bank with numbered subsections. Kept apart from `layouts` so `bom` imports without a cycle |
+| Clause bank (v3.1) | `spec_v3/clauses.py` | 12 topics, slot-specific ranges, numbered subsections |
+| Scattered clauses (v3.1) | `spec_v3/genres.py` `plan_scatter` / `emit_scatter` / `scatter_statement` | CTQ stated in a general section, table cites the clause number |
+| Diversity metrics (v3.1) | `spec_v3/diversity.py` | structure signatures, near-duplicate share, fact dispersion, page bands |
+| Tests (v3.1) | `packages/synthetic-data/tests/test_spec_v3_layouts.py` | 13 tests; `test_spec_v3_corpus.py` updated to 150 documents and multi-material facts |
 
 Each CTQ carries: id (`GL.TRANSMITTANCE`), English and Chinese aliases (the names real documents use), criticality (CRITICAL / MAJOR / MINOR), kind and comparator (MIN, MAX, RANGE, NOMINAL_TOL, CATEGORICAL, ATTESTATION), canonical unit, the synthetic buyer requirement, per-variant overrides or `null` = not applicable (AR durability does not apply to rear glass), a plausible supplier range for generating values, required context (band, condition, state, method), expected evidence type (COA, IQC, TYPE_TEST, CERT, MILL_CERT, DRAWING) and a public anchor pointing to ledger ids.
 
@@ -61,6 +68,15 @@ Each CTQ carries: id (`GL.TRANSMITTANCE`), English and Chinese aliases (the name
 - **Determinism.** Per-page seeds from `rng_for`, single-threaded Tesseract; the manifest records every tool version.
 - **Augraphy cache.** Augraphy writes its last 30 input images to `./augraphy_cache`. `degrade` runs it inside a temporary working directory so no page image lands in the repository; none of the augmentations used (unlike bleed-through, page border, book binding) reads that cache, so pages stay independent.
 
+### v3.1 design (CA-056)
+
+- **Layout families, not more instances.** Each genre has two to five families written as separate builders. They share the world model, the phrasing and the truth helpers, so truth semantics stay identical across layouts. Rotation uses `(i + k·family) mod n` with k = 2 for three-family genres; otherwise layout would follow tier one-to-one.
+- **Dispersion is structural.** A long document now spreads its CTQs: a general section states the value and the table cites the clause; annex tables are reached by cross-reference; a later annex supersedes a value, and truth is the superseding value; notes under tables carry values; requirement and test-method tables are joined only by item number. Truth pages follow the value, not the pointer.
+- **Module BOM genre.** Real module specifications cover several materials in one file. The primary material gets the full table; the others state their critical CTQs, and a single sentence delegates the rest to their purchase spec. That sentence is recorded as DELEGATED with its target. Module data (size, system voltage, fuse rating, loads) are distractors that share units with CTQs.
+- **Filler that does not contradict itself.** Slot values are drawn once per subsection and each template is used at most once in it. Distractor numbers have plausible ranges, so no "1000 dB(A)".
+- **Holdout split by layout family plus seed.** The six holdout families are DS-PROSE, CAT-CARDS, QS-SPLIT, PS-GTP, COA-MULTILOT and BOM-ANNEX. They never appear in the dev split. The holdout split uses an unseen family for every other document and keeps seen families for comparison; `layout_holdout` in each truth record allows a seen/unseen breakdown.
+- **Metrics from the IR.** Diversity is computed from the document blocks after rendering (page locators known). Shingles are hashed with BLAKE2b, so manifests are identical across processes.
+
 ## 4. How to run and verify
 
 ```bash
@@ -80,13 +96,24 @@ cd ../../modules/spec_compliance
 .venv/bin/python -I ../../scripts/verify_spec_corpus_v3_locators.py ../../data/synthetic/spec-corpus-v3-small-3.0.0
 ```
 
-Phase C (needs `uv sync --extra scan` and `apt install tesseract-ocr tesseract-ocr-eng tesseract-ocr-chi-sim tesseract-ocr-chi-tra`; about 18 minutes for `small`):
+v3.1 (dev and holdout; seeds default to 1 and 1001):
+
+```bash
+cd packages/synthetic-data
+uv run pytest -q tests/test_spec_v3_layouts.py tests/test_spec_v3_corpus.py
+uv run msa-synthetic corpus-v3 --out ../../data/synthetic/spec-corpus-v3-small-3.1.0
+uv run msa-synthetic corpus-v3 --split holdout --out ../../data/synthetic/spec-corpus-v3-small-holdout-3.1.0
+cd ../../modules/spec_compliance
+.venv/bin/python -I ../../scripts/verify_spec_corpus_v3_locators.py ../../data/synthetic/spec-corpus-v3-small-3.1.0
+```
+
+Phase C (needs `uv sync --extra scan` and `apt install tesseract-ocr tesseract-ocr-eng tesseract-ocr-chi-sim tesseract-ocr-chi-tra`; about 18 minutes for `small` 3.0.0, 33 minutes for 3.1.0):
 
 ```bash
 cd packages/synthetic-data
 uv run pytest -q tests/test_spec_v3_scan.py
-uv run msa-synthetic corpus-v3-scan --source ../../data/synthetic/spec-corpus-v3-small-3.0.0 \
-    --out ../../data/synthetic/spec-corpus-v3-small-scan-3.0.0
+uv run msa-synthetic corpus-v3-scan --source ../../data/synthetic/spec-corpus-v3-small-3.1.0 \
+    --out ../../data/synthetic/spec-corpus-v3-small-scan-3.1.0
 ```
 
 Rebuilding the local benchmark copy: download each ledger URL into an isolated directory, verify the sha256 against the ledger, and copy it to `data/public/spec_documents/<document_id>.pdf`.
@@ -98,7 +125,10 @@ Rebuilding the local benchmark copy: download each ledger URL into an isolated d
 
 - Corpus `small` (CA-054): 135 documents, 609 PDF pages (1–30 per document), 10 XLSX, 1,539 CTQ facts, 41 nuisance tags; locator check 1,034 / 0 missing. Full results and the real-vs-synthetic coverage map: `docs/validation/SPEC_CORPUS_V3_SMALL_SYNTHETIC.md` (SYNTHETIC).
 
-- Scan variants (CA-055): 50 sources → 100 scanned documents, 290 pages per variant; mean OCR page similarity heavy 0.838 / light 0.915; CTQ values intact after OCR 86.6 % (heavy) / 86.8 % (light). Report: `docs/validation/SPEC_CORPUS_V3_SCAN_SYNTHETIC.md` (SYNTHETIC).
+- Corpus v3.1 (CA-056): dev 150 documents, 1,478 PDF pages (1–47), 2,390 facts; page mix 1 page 29 %, 2–9 32 %, 10–39 34 %, 40+ 5 %; long PDFs with facts on 3 or more pages 43 % (v3.0: 0 %); 102 structural signatures; near-duplicate share 2.7 % (drawings only); locator check 1,987 / 0 missing. Holdout (seed 1001) 150 documents, 60 in unseen families, locator check 1,941 / 0 missing. Report: `docs/validation/SPEC_CORPUS_V3_1_SYNTHETIC.md` (SYNTHETIC).
+
+- Scan variants (CA-055, 3.0.0, superseded): 50 sources → 100 scanned documents, 290 pages per variant; mean OCR page similarity heavy 0.838 / light 0.915; CTQ values intact after OCR 86.6 % (heavy) / 86.8 % (light). Report: `docs/validation/SPEC_CORPUS_V3_SCAN_SYNTHETIC.md` (SYNTHETIC).
+- Scan variants of 3.1.0 (CA-056, current): 60 sources → 120 scanned documents, 764 pages per variant; mean OCR page similarity heavy 0.874 / light 0.912; CTQ values intact 89.3 % heavy (646) / 80.0 % light (80). Weakest: amendment revised tables and COA tables. Same report, §2.
 
 ## 6. Limitations and open items
 
@@ -107,6 +137,7 @@ Rebuilding the local benchmark copy: download each ledger URL into an isolated d
 - Observed-nuisance tags are one agent's reading, not a second-annotator or expert review.
 - Phase B: digital text layer only; some nuisances are rare in `small` (chart beside table, two-column prose, ordering code); `standard` reaches 46 pages, below the approved 60-page ceiling; padding text is generic.
 - Phase C: simulated degradation only (no stamps, handwriting, photographs); one OCR engine; byte identity needs the recorded tool versions; `check_all.sh` (like CI) does not run the scan tests, which must be run after `uv sync --extra scan`.
+- v3.1: layout families are hand-written templates; the holdout tests unseen templates, not unseen real documents. DELEGATED facts are dominated by BOM blanket delegation, so per-status scores need a per-genre breakdown. XLSX documents fell to 5. Filler comes from about 45 templates. Drawings repeat by nature (83 % near-duplicates in `standard`).
 - Phase D (extraction baseline) not yet built.
 
 ## 7. Handover notes
@@ -114,13 +145,19 @@ Rebuilding the local benchmark copy: download each ledger URL into an isolated d
 - Change the register only through `ctq_register.json`, then run the tests and regenerate the corpus.
 - Add a nuisance by tagging it in the builder (`ctx.on(...)` or the fact's `nuisances`) so it reaches truth and the manifest; add a ledger mapping in the validation report.
 - Any new glyph must render through `render_pdf.runs`; a character neither font can show fails closed.
+- Table cells never break inside a value: `render_pdf.wrap` keeps Latin/digit runs whole in CJK text, and column widths are floored at the longest word. A value split across lines (`93` / `.5%`) breaks text-layer locators; the standard-preset locator check found two such cases before this rule.
 - Phase D should score against `truth/documents.jsonl` and treat ROTATED_TEXT facts as reversed text, as real drawings do. For scanned twins, a fact with `ocr_value_intact: false` must come out as unreadable / NEEDS_REVIEW, never as a guessed value.
 - `scripts/check_all.sh` runs `uv sync --locked`, which removes the `scan` extra; re-run `uv sync --extra scan` before the scan tests.
 - Keep `data/public/spec_documents/` out of Git; public documents must never enter `msa_dev` (synthetic-only).
 - Phase C needs the Owner to approve an exact package and licence list before anything is installed.
+- **Next: v3.2, then Phase D (ADR-032).** v3.2 adds to the truth, for every fact, the section path and clause / table / note / annex label, plus every pointing location for values reached by reference (scattered clause, table note, annex override, amendment). Phase D reads digital and OCR-text-layer inputs only (no OCR engine in the extractor; image-only twins report "no text layer") and scores citations separately from values. An `EvidenceRef` section field needs Owner contract review first.
+- **Holdout rule (ADR-031).** Develop and tune Phase D only on the dev split (`spec-corpus-v3-small-3.1.0`). Do not open the holdout files or tune against them. Score the holdout once, report it separately, and break the result down into seen and unseen layout families.
+- Add a layout family by writing a builder with the `Builder` signature, registering it in `LAYOUTS` (and in `HOLDOUT_LAYOUTS` only when it is meant to be unseen), then checking page bands, the locator script and `test_registry_covers_every_genre_with_several_families`.
+- Long sections are budgeted per section (`pages_for` caps). A new section must fit the 60-page limit with every other section at its maximum, or `validate_doc` refuses the corpus.
 
 ## 8. Commits
 
 - CA-053 (Phase A + E): `ec4477b`.
 - CA-054 (Phase B): `e03c933`.
-- CA-055 (Phase C): this commit.
+- CA-055 (Phase C): `6268f03`.
+- CA-056 (v3.1): this commit.

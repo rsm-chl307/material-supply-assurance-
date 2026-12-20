@@ -1,4 +1,4 @@
-"""SPEC corpus v3 (CA-054 Phase B): world model, genres, rendering, truth and reproducibility."""
+"""SPEC corpus v3 (CA-054; v3.1 CA-056): world, genres, rendering, truth, reproducibility."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ def _docs(out: Path) -> list[dict[str, Any]]:
 
 def test_small_preset_shape(corpus: tuple[Path, dict[str, Any]]) -> None:
     _out, m = corpus
-    assert m["documents"] == 135
+    assert m["documents"] == 150 and m["split"] == "dev"
     assert set(m["by_genre"]) == set(GENRES) and set(m["by_genre"].values()) == {15}
     assert set(m["by_tier"]) == set(TIERS)
     assert m["evidence_class"] == "SYNTHETIC" and m["status"] == "DRAFT_SYNTHETIC_NOT_APPROVED"
@@ -52,9 +52,14 @@ def test_one_fact_per_applicable_ctq(corpus: tuple[Path, dict[str, Any]]) -> Non
     out, _ = corpus
     reg = load_register()
     for d in _docs(out):
-        fam = reg.families[d["family"]]
-        expected = {c.ctq_id for c in fam.ctqs if c.applies_to(d["target_variant"])}
+        expected = {
+            c.ctq_id
+            for code, variant in d["target_variants"].items()
+            for c in reg.families[code].ctqs
+            if c.applies_to(variant)
+        }
         assert {f["ctq_id"] for f in d["facts"]} == expected, d["doc_id"]
+        assert d["family"] in d["families"]
 
 
 def test_files_match_manifest_hashes(corpus: tuple[Path, dict[str, Any]]) -> None:
@@ -81,6 +86,20 @@ def test_nuisances_are_recorded(corpus: tuple[Path, dict[str, Any]]) -> None:
         "DECIMAL_COMMA",
         "TYPO_LABEL",
         "CLASS_MATRIX",
+        # v3.1
+        "SCATTERED_CLAUSE",
+        "CROSS_REFERENCE",
+        "ANNEX_OVERRIDE",
+        "TABLE_NOTE",
+        "MULTI_MATERIAL",
+        "MODULE_LEVEL_DISTRACTORS",
+        "DISTRACTOR_NUMBERS",
+        "DIMENSION_TABLE",
+        "CHANGE_NOTICE_FORM",
+        "REVISED_TABLE",
+        "TRANSPOSED_TABLE",
+        "KEY_VALUE_LIST",
+        "STAGE_MATRIX",
     ):
         assert m["nuisance_documents"].get(name, 0) > 0, name
 
@@ -183,5 +202,6 @@ def test_font_runs_mix_latin_and_cjk() -> None:
 
 def test_cli_corpus_v3(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["corpus-v3", "--out", str(tmp_path / "c"), "--seed", "3"]) == 0
-    assert "135 synthetic documents" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "150 synthetic documents" in out and "split dev, seed 3" in out
     assert main(["corpus-v3", "--out", str(tmp_path / "c")]) == 2

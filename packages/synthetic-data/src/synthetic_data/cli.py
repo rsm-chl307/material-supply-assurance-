@@ -100,8 +100,14 @@ def main(argv: list[str] | None = None) -> int:
     coa2.add_argument("--seed", type=int, default=1)
     coa2.add_argument("--out", type=Path, required=True)
     v3 = sub.add_parser("corpus-v3", help="generate the realistic multi-genre SPEC corpus v3")
-    v3.add_argument("--seed", type=int, default=1)
+    v3.add_argument("--seed", type=int, default=None, help="default 1 (dev) or 1001 (holdout)")
     v3.add_argument("--preset", choices=sorted(V3_PRESETS), default="small")
+    v3.add_argument(
+        "--split",
+        choices=("dev", "holdout"),
+        default="dev",
+        help="holdout adds unseen layout families; keep it out of extractor development",
+    )
     v3.add_argument("--out", type=Path, required=True)
     v3s = sub.add_parser(
         "corpus-v3-scan",
@@ -130,14 +136,16 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "corpus-v3":
         try:
-            v3_manifest = build_corpus(args.out, seed=args.seed, preset=args.preset)
+            seed = args.seed if args.seed is not None else (1001 if args.split == "holdout" else 1)
+            v3_manifest = build_corpus(args.out, seed=seed, preset=args.preset, split=args.split)
         except CorpusError as exc:
             print(f"refused: {exc}", file=sys.stderr)
             return 2
         print(
             f"wrote {v3_manifest['documents']} synthetic documents "
             f"({v3_manifest['pdf_pages']['total']} PDF pages, {v3_manifest['facts']} CTQ facts) "
-            f"to {args.out}; fact status {v3_manifest['fact_status']}"
+            f"to {args.out} (split {args.split}, seed {seed}); "
+            f"fact status {v3_manifest['fact_status']}"
         )
         return 0
 
