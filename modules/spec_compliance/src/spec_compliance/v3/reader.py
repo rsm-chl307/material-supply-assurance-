@@ -401,8 +401,15 @@ _VALUE_CELL = re.compile(r"[≥≤<>±]|\d")
 _CODE_CELL = re.compile(r"[A-Z][A-Za-z0-9]*(?:[-/][A-Za-z0-9]+)*")  # product codes: SG-111AR
 
 
+_LOT_CELL = re.compile(r"^(?:lot|batch)\b", re.I)  # "Lot L2611-01": a lot column header
+
+
 def _value_like(cell: str) -> bool:
-    return bool(_VALUE_CELL.search(cell)) and not _CODE_CELL.fullmatch(cell)
+    return (
+        bool(_VALUE_CELL.search(cell))
+        and not _CODE_CELL.fullmatch(cell)
+        and not _LOT_CELL.match(cell)
+    )
 
 
 CSV_ENCODINGS = ("utf-8-sig", "cp950")

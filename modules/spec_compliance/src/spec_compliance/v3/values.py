@@ -74,6 +74,7 @@ def normalise(text: str, decimal_comma: bool) -> str:
     t = re.sub(r"([µμ])\s+m\b", r"\1m", t)
     t = re.sub(r"不小于|不低于|≥\s*", "≥ ", t)
     t = re.sub(r"不大于|不高于|≤\s*", "≤ ", t)
+    t = _prose_comparators(t)
     # Scientific notation variants -> E.
     t = re.sub(r"(\d(?:[.,]\d+)?)\s*[x×*]\s*10\s*\^\s*([-+]?\d+)", r"\1E\2", t)  # noqa: RUF001
     t = re.sub(r"(\d(?:[.,]\d+)?)\s*[eE]\s*([-+]?\d+)\b", r"\1E\2", t)
@@ -83,6 +84,42 @@ def normalise(text: str, decimal_comma: bool) -> str:
         t = re.sub(r"(\d),(\d{3})\b", r"\1\2", t)
         t = re.sub(r"(\d),(\d{1,2})(?!\d)", r"\1.\2", t)  # never a thousands separator
     return " ".join(t.split())
+
+
+# Prose comparator words (0.2.0), applied only directly before a number so that table forms
+# such as "80 MPa min." keep their meaning.
+_PROSE = (
+    (
+        r"\b(?:at least|no[t]? less than|not lower than|no lower than|not below"
+        r"|(?:a )?minimum(?: of)?)",
+        "≥",
+    ),
+    (
+        r"\b(?:at most|no[t]? more than|not exceeding|(?:shall|must|does|do|should) not exceed"
+        r"|not to exceed|not higher than|no higher than|not greater than|no greater than"
+        r"|(?:a )?maximum(?: of)?)",
+        "≤",
+    ),
+    (r"\b(?:less than|lower than|below)", "<"),
+    (r"\b(?:more than|greater than|higher than|above|exceeding)", ">"),
+)
+
+
+def _prose_comparators(t: str) -> str:
+    for words, sign in _PROSE:
+        t = re.sub(rf"{words}\s*:?\s*(?=[-−]?\d)", f"{sign} ", t, flags=re.I)  # noqa: RUF001
+    t = re.sub(
+        r"(?<![\d.])(\d+(?:\.\d+)?)\s*([^\d\s;,]{0,8})\s+or\s+(?:more|higher|above|greater)\b",
+        r"≥ \1 \2",
+        t,
+        flags=re.I,
+    )
+    return re.sub(
+        r"(?<![\d.])(\d+(?:\.\d+)?)\s*([^\d\s;,]{0,8})\s+or\s+(?:less|lower|below)\b",
+        r"≤ \1 \2",
+        t,
+        flags=re.I,
+    )
 
 
 def _d(s: str) -> Decimal:

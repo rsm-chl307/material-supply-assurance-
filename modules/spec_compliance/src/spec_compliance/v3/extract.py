@@ -24,6 +24,8 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
 
+from spec_compliance.v3.layouts import product_view
+from spec_compliance.v3.lots import LotScan, lot_columns, other_lot, scan_lots
 from spec_compliance.v3.reader import Document, Row
 from spec_compliance.v3.register import CtqSpec, FamilySpec, skeleton
 from spec_compliance.v3.values import Parsed, parse_value
@@ -127,6 +129,7 @@ class Query:
     families: dict[str, str | None]  # family code -> target variant (None: any)
     target_product: str | None = None
     genre: str | None = None
+    lot: str | None = None  # delivered lot number known to the buyer (certificates)
 
 
 @dataclass(slots=True)
@@ -305,12 +308,21 @@ def _family_scope(doc: Document, fams: dict[str, FamilySpec]) -> list[str | None
 
 
 def _value_columns(
-    row: Row, label_col: int, query: Query, fam: FamilySpec, option: tuple[str, str] | None = None
+    row: Row,
+    label_col: int,
+    query: Query,
+    fam: FamilySpec,
+    option: tuple[str, str] | None = None,
+    lots: LotScan | None = None,
 ) -> list[int]:
     """Columns that may hold the CTQ value for this query, best first."""
     header = [skeleton(h) for h in row.header] if row.header else []
     n = len(row.cells)
     order: list[int] = []
+    if lots is not None:
+        is_lot_table, selected = lot_columns(lots, row)
+        if is_lot_table:
+            return selected if lots.selected is not None else selected[:1]
     if header and len(header) == n:
         target_names = []
         if query.target_product:
@@ -393,6 +405,7 @@ class Extractor:
                 )
                 for c in ctqs
             ]
+        doc, card_excluded, self.ambiguous = product_view(doc, query.target_product)
         self.doc = doc
         self.alias_skeletons = {
             skeleton(a) for fam in self.register.values() for x in fam.ctqs for a in x.aliases
@@ -401,7 +414,16 @@ class Extractor:
         self.decimal_comma = _decimal_comma(doc)
         self.scope = _family_scope(doc, fams) if len(fams) > 1 else [None] * len(doc.rows)
         self.option = _selected_option(doc)
-        self.excluded = [_excluded(r, query.target_product, self.option) for r in doc.rows]
+        self.excluded = [
+            r.index in card_excluded or _excluded(r, query.target_product, self.option)
+            for r in doc.rows
+        ]
+        self.lots: LotScan | None = None
+        if query.genre == "COA_OR_CERT":
+            self.lots = scan_lots(doc, query.lot)
+            for r in doc.rows:
+                if other_lot(self.lots, r):
+                    self.excluded[r.index] = True
         self.labels = {
             code: [skeleton(lab) for lab in (f.label, f.label_zh) if lab]
             for code, f in fams.items()
@@ -446,6 +468,11 @@ class Extractor:
                         blanket[code] = (m.group("target").rstrip(".,"), row)
                 continue
             found = self._row_candidates(row, row_matcher, fams)
+            if row.index in self.ambiguous:
+                found = [
+                    (fc, Candidate(row, cand.raw, "UNREADABLE", target="PRODUCT_GRID_AMBIGUOUS"))
+                    for fc, cand in found
+                ]
             for cand_ctq, cand in found:
                 cands[cand_ctq.ctq_id].append(cand)
             if not found and row.kind == "text" and len(row.cells) == 1:
@@ -469,8 +496,31 @@ class Extractor:
                 )
             if ext.status == "STATED":
                 ext.authority = "TYPICAL" if c.ctq_id in self.typical_ids else authority
-            out.append(ext)
+            out.append(self._lot_guard(ext))
         return out
+
+    def _lot_guard(self, ext: Extraction) -> Extraction:
+        """A result is evidence only for a known delivered lot (multi-lot certificates)."""
+        lots = self.lots
+        if lots is None or ext.status not in ("STATED", "CONFLICT"):
+            return ext
+        if lots.mismatch:
+            why = f"LOT_MISMATCH: delivered lot {self.query.lot} not on the certificate"
+        elif lots.multi and lots.selected is None:
+            why = f"MULTI_LOT: {len(lots.ids)} lots, no delivered-lot marker"
+        else:
+            if lots.multi:
+                ext.context = "; ".join(
+                    x for x in (ext.context, f"lot {lots.selected} ({lots.how.lower()})") if x
+                )
+            return ext
+        return Extraction(
+            ext.ctq_id,
+            "NEEDS_REVIEW",
+            citation=ext.citation,
+            chain=ext.chain,
+            reason=why,
+        )
 
     # -- candidates ---------------------------------------------------------------------------
 
@@ -500,7 +550,7 @@ class Extractor:
                 cand = None
                 if tail and not _is_label_tail(tail):
                     cand = self._candidate(row, tail, c, None)
-                columns = _value_columns(row, i, self.query, fams[c.family], self.option)
+                columns = _value_columns(row, i, self.query, fams[c.family], self.option, self.lots)
                 ticked = [j for j, x in enumerate(row.cells) if x.startswith("■")]
                 if ticked and any(x.startswith("□") for x in row.cells):
                     columns = ticked  # checkbox options in separate cells: the ticked one
@@ -554,14 +604,26 @@ class Extractor:
             return out
         text = row.cells[0] if row.cells else ""
         body = re.sub(r"^Note\s+\d+:\s*", "", _strip_number(text))
+        clauses = _clauses(body)
+        for clause in clauses:
+            got = self._prose_candidate(row, clause, matcher)
+            if got is not None and all(got[0] is not c for c, _ in out):
+                out.append(got)
+            if got is not None and len(clauses) == 1:
+                break
+        return out
+
+    def _prose_candidate(
+        self, row: Row, body: str, matcher: _Matcher
+    ) -> tuple[CtqSpec, Candidate] | None:
         hit = matcher.find(body)
         if hit is not None and hit[0].kind != "NUMERIC":
             hit = matcher.find(body, prefix_only=True)
         if hit is None:
-            return out
+            return None
         c, end = hit
         if not self._in_scope(row, c):
-            return out
+            return None
         raw_tail = _strip_aliases(body[_raw_end(body, end) :], c)
         tail = re.sub(r"^[\s.·…:]+", "", raw_tail)
         tail = re.sub(
@@ -575,16 +637,20 @@ class Extractor:
         # an explicit separator (colon, dot leader or "shall be").
         sep = bool(re.match(r"^\s*(?:[:.·…]|shall be|is\b|of delivered|[^:\d]{0,15}:)", raw_tail))
         if c.kind != "NUMERIC" and not sep:
-            return out
+            return None
         if c.kind == "NUMERIC" and not re.match(
-            r"^.{0,40}?(?:\d|[≥≤<>≧≦±]|not (?:less|more)|min|max|see |TBD|_{3})", tail, re.I
+            r"^.{0,40}?(?:\d|[≥≤<>≧≦±]|not (?:less|more)|min|max|see |TBD|_{3}"
+            r"|at (?:least|most)|no (?:less|more)|(?:less|more|greater|lower|higher) than"
+            r"|below|above|exceed)",
+            tail,
+            re.I,
         ):
-            return out
+            return None
         cand = self._candidate(row, tail, c, None)
         if cand is not None and cand.kind != "UNREADABLE":  # prose: never escalate to review
             cand.context = paren or _context(row, None)
-            out.append((c, cand))
-        return out
+            return c, cand
+        return None
 
     def _ocr_column_check(
         self, row: Row, columns: list[int], j: int, c: CtqSpec, cand: Candidate
@@ -672,6 +738,9 @@ class Extractor:
             return None  # a test-method reference, not a delegated value
         dm = DELEGATION.search(raw)
         if dm and not re.search(r"\d", raw.replace(dm.group("target"), "")):
+            inner = self._resolve_annex(row, raw, dm.group("target"), c)
+            if inner is not None:
+                return inner
             return Candidate(row, raw, "DELEGATED", target=dm.group("target"))
         clean_raw = STANDARD_ID.sub(" ", raw) if c.kind == "NUMERIC" else raw
         parsed, why = parse_value(
@@ -738,6 +807,44 @@ class Extractor:
             return Candidate(row, raw, "DELEGATED", target=missing.group(0), chain=[pointer])
         return Candidate(row, raw, "UNREADABLE", target="POINTER_UNRESOLVED", chain=[pointer])
 
+    def _resolve_annex(self, row: Row, raw: str, target: str, c: CtqSpec) -> Candidate | None:
+        """A reference to an annex, attachment or appendix printed in this same document is
+        followed into it (0.2.0); only a part that is not in the document is a delegation."""
+        m = re.match(r"(annex|attachment|appendix)\s+([A-Z0-9]+)$", target.strip(), re.I)
+        if m is None or self.resolving:
+            return None
+        key = skeleton(f"{m.group(1)} {m.group(2)}")
+
+        def opens(text: str) -> bool:
+            t = skeleton(text)
+            return t == key or t.startswith(key + " ")
+
+        part = [
+            r
+            for r in self.doc.rows
+            if r.index != row.index
+            and not r.is_header
+            and r.kind != "heading"
+            and any(opens(h) for h in r.section)
+        ]
+        if not part:
+            return None
+        pointer = _cite("POINTER", row, raw)
+        matcher = _Matcher([c])
+        self.resolving = True
+        try:
+            for r in part:
+                if self.excluded[r.index]:
+                    continue
+                sub = self._row_candidates(r, matcher, {c.family: self.register[c.family]})
+                if sub:
+                    cand = sub[0][1]
+                    cand.chain.insert(0, pointer)
+                    return cand
+        finally:
+            self.resolving = False
+        return Candidate(row, raw, "UNREADABLE", target="ANNEX_WITHOUT_VALUE", chain=[pointer])
+
     def _find_label(self, label: str, c: CtqSpec) -> list[Row]:
         lab = label.strip()
         if lab.lower().startswith("table"):
@@ -801,6 +908,11 @@ class Extractor:
                 (r for r in body if r.cells and skeleton(r.cells[0]) in ("unit", "units")), None
             )
             data = keyed[0] if keyed else body[0]
+            if self.lots is not None and row.table in self.lots.lot_tables:
+                mine = [r for r in body if not self.excluded[r.index]]
+                if not mine:
+                    continue
+                data = mine[0]
             for i, c in cols:
                 if i >= len(data.cells) or cands.get(c.ctq_id) is None:
                     continue
@@ -826,6 +938,17 @@ class Extractor:
             return Extraction(c.ctq_id, "NOT_STATED")
         overrides = [x for x in cands if x.override and x.kind == "VALUE"]
         values = [x for x in cands if x.kind == "VALUE"]
+        unreadable = [x for x in cands if x.kind == "UNREADABLE"]
+        if (
+            self.doc.ocr_layer
+            and values
+            and not overrides
+            and all(len(x.row.cells) == 1 for x in values)
+            and any(len(x.row.cells) > 1 for x in unreadable)
+        ):
+            # OCR (0.2.0): a prose sentence (often a marketing claim) must not stand in for a
+            # table or label value that could not be read.
+            values = []
         if overrides:
             win = overrides[-1]
             sup = [_cite("SUPERSEDED", x.row, x.raw) for x in values if x is not win]
@@ -907,6 +1030,17 @@ class Extractor:
             citation=_cite("VALUE", x.row, x.raw if x.row.kind == "text" else x.row.text),
             chain=chain,
         )
+
+
+def _clauses(text: str) -> list[str]:
+    """Split prose into clauses that can each state one requirement (0.2.0): sentences,
+    semicolons and ", and the / and a" joins. Decimal points and "No. 3" do not split."""
+    parts = re.split(
+        r"(?<!\bNo)(?<!\bapprox)(?<![\d.…])\.\s+(?=[A-Z])|;\s+|,?\s+and\s+(?=(?:a|an|the|its)\s)"
+        r"|,\s+(?=(?:a|an|the|its)\s)",
+        text,
+    )
+    return [p.strip() for p in parts if p and p.strip()]
 
 
 def _value_key(p: Parsed) -> str:
