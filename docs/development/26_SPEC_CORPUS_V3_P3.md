@@ -39,6 +39,10 @@
 | Locator hooks (v3.2) | `spec_v3/render_pdf.py`, `spec_v3/render_xlsx.py`, `spec_v3/ir.py` | renderers record pages / cells per block and table row in `Doc.block_locs`; `Block.refs` / `row_refs` tag pointing text. Rendered output unchanged |
 | Verifier (v3.2) | `scripts/verify_spec_corpus_v3_locators.py` | adds structure checks (sections, anchors, captions, reference text) and chain resolution |
 | Tests (v3.2) | `packages/synthetic-data/tests/test_spec_v3_anchors.py` | 7 tests |
+| Pinned splits v2.0.0 | `docs/data/spec_v3_2_benchmark_splits.json` | pins the 3.2.0 corpora and holdout scan; same document selection as v1.0.0 (kept unchanged) |
+| Extraction baseline (D) | `modules/spec_compliance/src/spec_compliance/v3/` | `reader.py`, `values.py`, `register.py`, `extract.py`, `score.py`, `benchmark.py`; version `spec-v3-extract-0.1.0`; module-local output (no contract change) |
+| CLI (D) | `msa-spec v3-benchmark` | `--corpus [--register] [--splits --set --corpus-key] --report [--json] [--workers]` |
+| Tests (D) | `modules/spec_compliance/tests/test_v3_extract.py` | 24 tests; generate a 4-genre corpus at test time |
 
 Each CTQ carries: id (`GL.TRANSMITTANCE`), English and Chinese aliases (the names real documents use), criticality (CRITICAL / MAJOR / MINOR), kind and comparator (MIN, MAX, RANGE, NOMINAL_TOL, CATEGORICAL, ATTESTATION), canonical unit, the synthetic buyer requirement, per-variant overrides or `null` = not applicable (AR durability does not apply to rear glass), a plausible supplier range for generating values, required context (band, condition, state, method), expected evidence type (COA, IQC, TYPE_TEST, CERT, MILL_CERT, DRAWING) and a public anchor pointing to ledger ids.
 
@@ -96,6 +100,15 @@ Each CTQ carries: id (`GL.TRANSMITTANCE`), English and Chinese aliases (the name
 - **Roles.** POINTER (with `points_to`, so chains can be followed hop by hop), SUPERSEDED (annex override), CONTEXT (split method table), AMENDS (cross-document; no page). Truth pages still follow the value, not the pointer.
 - **Fail visible.** A fact without a location gets anchor kind `drawing` or `unplaced`; the verifier and tests count `unplaced` (zero in every 3.2.0 corpus).
 - **Generator fix.** CAT-MATRIX and DS-COLUMNS wrote alternative-unit values under the canonical unit cell; the value cell now carries its own unit when they differ (RNG unchanged; 2 small-dev documents changed).
+
+### Phase D design (CA-060)
+
+- **Deterministic first (AGENTS.md §5).** A rule-based baseline sets the floor that any RAG / LLM extractor (gated, V8) must beat on the same pinned splits, and it can never be the source of an unexplained number.
+- **Register by path.** The extractor reads the CTQ register file, never generator code. Register values are used only to break ties between CTQs sharing a label and to flag a unit-less value whose scale is off.
+- **Refuse rather than guess.** NEEDS_REVIEW for no text layer, bare numbers where a limit is expected, unit missing with an off-scale magnitude, ambiguous OCR columns, garbled OCR categories, and unresolved internal pointers. Wrong values are the safety metric.
+- **Citations as evidence, scored apart from values.** Each STATED value carries page / cells, section path, anchor and quote; chains carry POINTER / SUPERSEDED locations so a reviewer can follow "see clause".
+- **OCR text layer detected by layout** (text over a page-sized image). Bilingual OCR table records are merged into one row so the English label can be matched.
+- **Discipline.** Tuned on small dev, challenge dev and the regression set only. The extractor source hash was recorded, and the holdout sets were scored once (`docs/validation/SPEC_CORPUS_V3_PHASE_D_SYNTHETIC.md`).
 
 ## 4. How to run and verify
 
@@ -159,6 +172,13 @@ for x in small small-holdout standard standard-holdout challenge-dev challenge-h
 done
 ```
 
+Phase D (CA-060), from `modules/spec_compliance`: the full command list is in `docs/validation/SPEC_CORPUS_V3_PHASE_D_SYNTHETIC.md` §6. Scan corpora have no register copy; pass `--register <source corpus>/truth/ctq_register.json`.
+
+```bash
+uv run pytest -q tests/test_v3_extract.py
+uv run --no-sync msa-spec v3-benchmark --corpus ../../data/synthetic/spec-corpus-v3-small-3.2.0 --report /tmp/dev.md
+```
+
 Rebuilding the local benchmark copy: download each ledger URL into an isolated directory, verify the sha256 against the ledger, and copy it to `data/public/spec_documents/<document_id>.pdf`.
 
 ## 5. Results and evidence
@@ -173,6 +193,7 @@ Rebuilding the local benchmark copy: download each ledger URL into an isolated d
 - Scan variants (CA-055, 3.0.0, superseded): 50 sources → 100 scanned documents, 290 pages per variant; mean OCR page similarity heavy 0.838 / light 0.915; CTQ values intact after OCR 86.6 % (heavy) / 86.8 % (light). Report: `docs/validation/SPEC_CORPUS_V3_SCAN_SYNTHETIC.md` (SYNTHETIC).
 - Scan variants of 3.1.0 (CA-056, current): 60 sources → 120 scanned documents, 764 pages per variant; mean OCR page similarity heavy 0.874 / light 0.912; CTQ values intact 89.3 % heavy (646) / 80.0 % light (80). Weakest: amendment revised tables and COA tables. Same report, §2.
 - v3.2 (CA-059): six 3.2.0 corpora, 0 missing locators and structure checks (small dev 1,988 / 5,003; standard dev 8,555 / 21,536), all POINTER chains resolved (small dev 131, standard dev 578, small holdout 67, standard holdout 354, challenge dev 14). Report: `docs/validation/SPEC_CORPUS_V3_1_SYNTHETIC.md` §3b.
+- Phase D baseline (CA-060): dev small 3.2.0 status 99.4 %, value 99.2 %, 3 wrong values, chain recall 94.1 %; fixed holdout (seen) value 97.7 %, (unseen) 69.5 % with 44 wrong values, 42 of them from COA-MULTILOT (delivered lot not identified); holdout challenge 80.9 %; holdout OCR text layer value 25.2 % (precision 84.6 %), image-only 100 % NEEDS_REVIEW. Report: `docs/validation/SPEC_CORPUS_V3_PHASE_D_SYNTHETIC.md`.
 - Coverage audit and expansion (CA-058): challenge dev 30 / holdout 30 documents (placeholders 30 / 49, missing attachments 41 / 50, missing units 32 / 30); holdout scan twins 120 (OCR values intact 83.6 % heavy, 84.5 % light); pinned splits: regression 39, fixed holdout 158, holdout challenge 30, holdout OCR 110, 11 dev-identical documents excluded. All six corpora 0 missing locators. Report: `docs/validation/SPEC_CORPUS_V3_1_SYNTHETIC.md` §3a.
 
 ## 6. Limitations and open items
@@ -183,7 +204,7 @@ Rebuilding the local benchmark copy: download each ledger URL into an isolated d
 - Phase B: digital text layer only; some nuisances are rare in `small` (chart beside table, two-column prose, ordering code); `standard` reaches 46 pages, below the approved 60-page ceiling; padding text is generic.
 - Phase C: simulated degradation only (no stamps, handwriting, photographs); one OCR engine; byte identity needs the recorded tool versions; `check_all.sh` (like CI) does not run the scan tests, which must be run after `uv sync --extra scan`.
 - v3.1: layout families are hand-written templates; the holdout tests unseen templates, not unseen real documents. DELEGATED facts are dominated by BOM blanket delegation, so per-status scores need a per-genre breakdown. XLSX documents fell to 5. Filler comes from about 45 templates. Drawings repeat by nature (83 % near-duplicates in `standard`).
-- Phase D (extraction baseline) not yet built.
+- Phase D: rule-based baseline only; it generalises poorly to unseen layouts (69.5 % against 97.7 %), misreads multi-lot certificates, and recovers a quarter of OCR-layer values. The 3.2.0 dev scan was not rebuilt (OCR development used the 3.1.0 dev scan).
 
 - Coverage gaps left open (ADR-033): Traditional-Chinese-only documents, full-revision supersession chains, blur in scans, OCR unit-corruption scoring. Challenge batches are deliberately dense and transform only table cells and dot-leader lines.
 
@@ -199,7 +220,8 @@ Rebuilding the local benchmark copy: download each ledger URL into an isolated d
 - Phase C needs the Owner to approve an exact package and licence list before anything is installed.
 - **v3.2 is done; Phase D next (ADR-032).** Citation truth is in `locations` / `references`; a new pointing nuisance must tag its block or row (`refs` / `row_refs`) or the verifier cannot see it. Phase D reads digital and OCR-text-layer inputs only (no OCR engine in the extractor; image-only twins report "no text layer") and scores citations separately from values. An `EvidenceRef` section field needs Owner contract review first.
 - **Pinned splits (ADR-033).** Use `docs/data/spec_v3_benchmark_splits.json`: develop on dev and the regression set; score the fixed holdout, holdout challenge and holdout OCR once. Check each source `manifest_sha256` before use. A corpus change (for example v3.2) needs new challenge batches and a new splits version; never edit v1.0.0. Key documents by corpus, doc id and SHA-256: doc ids repeat across splits.
-- **Holdout rule (ADR-031).** Develop and tune Phase D only on the dev split (`spec-corpus-v3-small-3.1.0`). Do not open the holdout files or tune against them. Score the holdout once, report it separately, and break the result down into seen and unseen layout families.
+- **Phase D next steps.** Multi-lot COA guard (NEEDS_REVIEW unless a delivered-lot marker selects one lot), unseen-layout robustness, OCR inclusivity. Any change is a new extractor version, and its holdout score needs a new splits version: the v2.0.0 holdout has been used once.
+- **Holdout rule (ADR-031).** Develop and tune only on the dev split (now `spec-corpus-v3-small-3.2.0`). Do not open the holdout files or tune against them. Score the holdout once, report it separately, and break the result down into seen and unseen layout families.
 - Add a layout family by writing a builder with the `Builder` signature, registering it in `LAYOUTS` (and in `HOLDOUT_LAYOUTS` only when it is meant to be unseen), then checking page bands, the locator script and `test_registry_covers_every_genre_with_several_families`.
 - Long sections are budgeted per section (`pages_for` caps). A new section must fit the 60-page limit with every other section at its maximum, or `validate_doc` refuses the corpus.
 
@@ -210,4 +232,5 @@ Rebuilding the local benchmark copy: download each ledger URL into an isolated d
 - CA-055 (Phase C): `6268f03`.
 - CA-056 (v3.1): `cbfd009`.
 - CA-058 (coverage audit, challenge batches, pinned splits): `11f45c7`.
-- CA-059 (v3.2 citation truth): this commit.
+- CA-059 (v3.2 citation truth): `bb22334`.
+- CA-060 (Phase D baseline, splits v2.0.0): this commit.

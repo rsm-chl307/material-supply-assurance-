@@ -115,7 +115,8 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
-| CA-059 | 2026-12-20 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3.2：章節路徑、錨點與轉指鏈真值（ADR-032 (2)–(3)） | Completed with limitations | 本次 commit |
+| CA-060 | 2026-12-21 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3 Phase D：CTQ 規則式抽取基線、splits v2.0.0、holdout 一次評分 | Completed with limitations | 本次 commit |
+| CA-059 | 2026-12-20 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3.2：章節路徑、錨點與轉指鏈真值（ADR-032 (2)–(3)） | Completed with limitations | `bb22334` |
 | CA-058 | 2026-12-20 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3.1 覆蓋率稽核、挑戰批次與固定測試集（ADR-033） | Completed with limitations | `11f45c7` |
 | CA-057 | 2026-12-20 | Claude Code（主 agent，Opus 5.5） | CA-029 收集器修正（停止原因、錯過輪次紀錄） | Completed | `27acff2` |
 | CA-056 | 2026-12-20 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3.1（版面家族、模組 BOM、CTQ 分散、holdout）＋ ADR-032 | Completed with limitations | `cbfd009` |
@@ -206,6 +207,19 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-060 — SPEC 語料 v3 Phase D：CTQ 規則式抽取基線
+
+- 日期：2026-12-20～21；執行者：Claude Code（主 agent，Opus 5.5）；依據：Owner「開始v3.2以及phase d」、ADR-031／032／033；未委派子代理；未使用 LLM、未呼叫 OCR 引擎；費用零
+- 實作：`modules/spec_compliance/src/spec_compliance/v3/`（`reader.py` 版面讀取、章節與表號、OCR 文字層偵測與雙語列合併；`values.py` 比較符號與限值解析；`register.py` 依路徑讀 CTQ 登錄；`extract.py` 狀態／數值／引用／轉指鏈、拒答規則；`score.py`、`benchmark.py` 評分與分項）；CLI `msa-spec v3-benchmark`；測試 `tests/test_v3_extract.py` 24 個；splits v2.0.0 `docs/data/spec_v3_2_benchmark_splits.json`（文件選取與 v1.0.0 相同，v1.0.0 未改）；holdout 掃描 3.2.0（120 份，數值完整 heavy 83.6%／light 84.5%）
+- 開發（僅 dev、挑戰 dev、回歸集）：small dev 狀態 99.4%、數值 99.2%、錯誤數值 3、轉指鏈召回 94.1%、頁碼 100%、章節 100%、錨點 96.2%；standard dev 99.2%／98.6%／19；回歸集 small 99.7%／100%／1、challenge 98.2%／98.0%／0；dev 掃描 3.1.0 OCR 文字層數值 27.8%（精確度 85.2%），純影像 100% NEEDS_REVIEW
+- Holdout（抽取器原始碼雜湊 `941bc026…` 凍結後各評一次）：固定 holdout small 部分 狀態 91.3%、數值 83.3%、錯誤數值 45（見過版面 97.7%／1；未見版面 69.5%／44，其中 COA-MULTILOT 42：未辨識交貨批號）；standard 部分 98.5%／2；holdout 挑戰 80.9%／4（未見 76.1%）；holdout OCR 文字層 數值 25.2%、精確度 84.6%、錯誤 24，純影像 100% NEEDS_REVIEW。OCR 集第一次執行因掃描語料無登錄檔副本、在評分前失敗，以 `--register` 重跑一次（抽取器未改）；CLI 改為明確報錯
+- 測試：`MSA_LLM_KILL_SWITCH=1 scripts/check_all.sh` 1,032 passed、19 skip（18 個選用本機 DB＋1 個掃描模組）、0 failed（11 components）
+- 限制：全部 SYNTHETIC；規則式對未見版面泛化差；多批號 COA 會讀錯批號（最主要安全缺口）；OCR 文字層只能取回約四分之一數值；3.2.0 dev 掃描版未重建；holdout 錯誤未逐文件診斷，任何修正須以新版抽取器配新 splits 版本評分
+- Owner 方向（2026-12-21，尚未施工）：SPEC 判讀將成為 Owner 既有 GCP 網站的一項功能；上傳 PDF／Word／Excel／CSV，系統偵測原物料、使用者確認或改選；部署與雲端資源仍受授權閘門
+- 待 Owner 決策：下一版範圍（多批號防護、未見版面、RAG 比較）；Commit：本次 `dev/foundation` commit；最終狀態：Completed with limitations
+
+---
 
 ### CA-059 — SPEC 語料 v3.2：章節路徑、錨點與轉指鏈真值
 
@@ -1078,7 +1092,9 @@
 
 ---
 
-## D. 下一個預定任務：SPEC 語料 v3 Phase D（CTQ 抽取基線，CA-060）
+## D. 下一個預定任務：SPEC 判讀下一版範圍（待 Owner 審查）
+
+> CA-060 完成 Phase D 規則式基線與一次性 holdout 評分。候選：多批號 COA 防護、未見版面強化、DOCX／CSV 讀取與原物料偵測＋使用者確認（Owner 2026-12-21 方向）、RAG／LLM 抽取比較（V8 付費閘門）。每項須 Owner 確認範圍；新版抽取器的 holdout 須新 splits 版本。
 
 > CA-059 完成 v3.2 引用真值（章節路徑、錨點、轉指鏈；六個 3.2.0 語料 0 缺漏）。下一步：完成 holdout 掃描 3.2.0 後寫 splits v2.0.0；Phase D 抽取器只在 dev 與回歸集開發，固定 holdout、holdout 挑戰與 holdout OCR 各評一次並分見過／未見版面。
 

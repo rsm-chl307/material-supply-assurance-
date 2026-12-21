@@ -153,6 +153,24 @@ uv run --no-sync msa-spec benchmark-v2 --dataset ../../data/synthetic/spec-v2-co
 
 SYNTHETIC results and limits: `docs/validation/SPEC_V2_COA_BENCHMARK_SYNTHETIC.md`.
 
+## SPEC corpus v3 CTQ extraction baseline (`v3/`, Phase D, CA-060)
+
+Deterministic, rule-based extraction of the buyer CTQ register (passed by path, never imported from the generator) from digital PDF / XLSX and OCR text layers. No OCR engine and no LLM are called: a PDF without a text layer returns `NEEDS_REVIEW` (`NO_TEXT_LAYER`) for every CTQ. Outputs stay module-local (an `EvidenceRef` section field needs Owner contract review).
+
+- `reader.py`: rows from ruled tables (`find_tables`), gap-split text lines, rotated drawing text, headings (bold size, or numbering patterns on an OCR layer), section path and table caption per row; OCR layers detected as text over a page-sized image; bilingual OCR records merged.
+- `values.py`: comparator / limit parser (`≥`, `不小于`, `max.`, `±`, `between … and …`, ranges, scientific notation, decimal comma, alternative units to the canonical unit).
+- `extract.py`: per-CTQ status STATED / NOT_STATED / DELEGATED / PLACEHOLDER / CONFLICT / NEEDS_REVIEW, value, context and citation (page or cells, section path, anchor, quote) plus a reference chain (POINTER / SUPERSEDED). Follows "see clause", "see Note n" and "Table A.n of Annex A" pointers; scopes multi-product and multi-material documents; refuses to guess (bare number where a limit is expected, unit missing with an off-scale magnitude, ambiguous OCR columns, garbled OCR categories → NEEDS_REVIEW).
+- `score.py` / `benchmark.py`: scores status, value (Decimal equality, inclusivity), wrong values (safety metric), citations (only for correct values) and chain recall against `truth/documents.jsonl`; breakdowns by genre, layout, seen / unseen layout, tier, format, input kind, scan profile, truth status and nuisance. Pinned split sets are selected by corpus key, doc id and SHA-256.
+
+```bash
+uv run --no-sync msa-spec v3-benchmark --corpus ../../data/synthetic/spec-corpus-v3-small-3.2.0 \
+  --report /tmp/v3.md --json /tmp/v3.json
+uv run --no-sync msa-spec v3-benchmark --corpus <corpus> --splits ../../docs/data/spec_v3_2_benchmark_splits.json \
+  --set regression --corpus-key small_dev --report /tmp/reg.md
+```
+
+SYNTHETIC results and limits: `docs/validation/SPEC_CORPUS_V3_PHASE_D_SYNTHETIC.md`.
+
 ## A8 gates covered here (SYNTHETIC test cases)
 
 | Gate | Result |

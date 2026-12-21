@@ -49,6 +49,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     b2.add_argument("--dataset", required=True, help="directory written by msa-synthetic coa-v2")
     b2.add_argument("--report", required=True, help="Markdown report path")
     b2.add_argument("--json", default=None, help="optional JSON metrics path")
+    b3 = sub.add_parser(
+        "v3-benchmark", help="SYNTHETIC SPEC corpus v3 CTQ extraction baseline (Phase D)"
+    )
+    b3.add_argument("--corpus", required=True, help="directory written by msa-synthetic corpus-v3")
+    b3.add_argument(
+        "--register",
+        default=None,
+        help="CTQ register JSON (default: <corpus>/truth/ctq_register.json)",
+    )
+    b3.add_argument("--splits", default=None, help="pinned splits JSON (ADR-033)")
+    b3.add_argument("--set", dest="set_name", default=None, help="split set, e.g. regression")
+    b3.add_argument("--corpus-key", default=None, help="source key of this corpus in --splits")
+    b3.add_argument("--report", required=True, help="Markdown report path")
+    b3.add_argument("--json", default=None, help="optional JSON report path")
+    b3.add_argument("--workers", type=int, default=None)
     r = sub.add_parser(
         "retrieval-eval", help="SYNTHETIC retrieval baseline: BM25 / dense / hybrid (P3-WP3)"
     )
@@ -73,6 +88,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _benchmark_v2(args, argv)
     if args.command == "benchmark":
         return _benchmark(args, argv)
+    if args.command == "v3-benchmark":
+        return _v3_benchmark(args, argv)
     if args.command == "retrieval-eval":
         return _retrieval_eval(args, argv)
     if args.command == "retrieval-tune":
@@ -163,6 +180,49 @@ def _benchmark_v2(args: argparse.Namespace, argv: Sequence[str] | None) -> int:
     false_pass = false_pass_total(metrics)
     print(f"wrote {args.report}; false PASS total: {false_pass}")
     return 0 if false_pass == 0 and not metrics["read_errors"] else 1
+
+
+def _v3_benchmark(args: argparse.Namespace, argv: Sequence[str] | None) -> int:
+    import shlex
+
+    from spec_compliance.v3.benchmark import BenchmarkError, run, select, to_markdown
+
+    corpus = Path(args.corpus)
+    only = None
+    selection = None
+    if args.splits or args.set_name or args.corpus_key:
+        if not (args.splits and args.set_name and args.corpus_key):
+            print("error: --splits, --set and --corpus-key go together", file=sys.stderr)
+            return 2
+        try:
+            only = select(corpus, Path(args.splits), args.set_name, args.corpus_key)
+        except BenchmarkError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 3
+        selection = f"{args.set_name} of {Path(args.splits).name} ({args.corpus_key})"
+    try:
+        register = Path(args.register) if args.register else corpus / "truth/ctq_register.json"
+        if not register.is_file():
+            # Scan corpora carry no register copy: pass the source corpus's register.
+            print(f"error: register not found: {register}; pass --register", file=sys.stderr)
+            return 2
+        report = run(corpus, register, only=only, workers=args.workers)
+    except BenchmarkError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 3
+    raw = list(argv) if argv is not None else sys.argv[1:]
+    command = "msa-spec " + " ".join(shlex.quote(a) for a in raw)
+    if selection:
+        report["selection"] = selection
+    Path(args.report).write_text(to_markdown(report, command, selection), "utf-8")
+    if args.json:
+        Path(args.json).write_text(json.dumps(report, indent=1, sort_keys=True) + "\n", "utf-8")
+    o = report["results"]["overall"]["all"]
+    print(
+        f"wrote {args.report}; facts {o['facts']}, status {o['status_accuracy']}, "
+        f"value {o['value_accuracy']}, wrong values {o['wrong_value']}"
+    )
+    return 0
 
 
 def _retrieval_eval(args: argparse.Namespace, argv: Sequence[str] | None) -> int:

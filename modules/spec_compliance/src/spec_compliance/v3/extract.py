@@ -1,0 +1,1030 @@
+"""CTQ-targeted extraction over the rows of one document (Phase D baseline, ADR-032).
+
+For each applicable CTQ the extractor collects *candidates* (rows whose label cell matches a
+CTQ alias), reads the value cell, follows pointers ("see clause 1.4.2", "see Note 2",
+"shall comply with Table A.3 of Annex A"), applies supersession (annex override, amendment)
+and then decides one status:
+
+* ``STATED`` with the parsed value and citations;
+* ``NOT_STATED`` when no candidate exists;
+* ``DELEGATED`` when the value is sent to another document (or to an attachment that is not in
+  this document), or a blanket "all other requirements … as per X" sentence covers the CTQ;
+* ``CONFLICT`` when in-scope candidates disagree and nothing supersedes either;
+* ``PLACEHOLDER`` for an unfilled template token;
+* ``NEEDS_REVIEW`` when the document has no text layer or the value cannot be read.
+
+Rules only; no model, no network. Query inputs are what a buyer knows about the document it
+checks: the material families and variants, the target product and the document type.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from decimal import Decimal
+from typing import Any
+
+from spec_compliance.v3.reader import Document, Row
+from spec_compliance.v3.register import CtqSpec, FamilySpec, skeleton
+from spec_compliance.v3.values import Parsed, parse_value
+
+PLACEHOLDER = re.compile(
+    r"^\s*(?:TBD|TBA|TBC|_{3,}|\?{2,}|\[?to be (?:advised|confirmed)\]?|待定|xx\.x|x{2,})"
+    r"\s*\.?\s*$",
+    re.I,
+)
+POINTER = re.compile(
+    r"see clause\s+(?P<clause>[A-Z]?\d+(?:\.\d+)+)|see (?P<note>Note\s+\d+)"
+    r"|(?P<table>Table\s+[A-Z0-9][A-Z0-9.]*?)\s+of\s+(?P<annex>Annex\s+[A-Z])",
+    re.I,
+)
+DELEGATION = re.compile(
+    r"(?:see|per|as per|according to|refer to|in accordance with)\s+"
+    r"(?:the\s+)?(?:(?:buyer|supplier)\s+)?(?:drawing|specification|spec|document|attachment)?\s*"
+    r"(?P<target>(?:Annex|Attachment|Appendix)\s+[A-Z0-9]+"
+    r"|(?:IEC|EN|ISO|UL|SEMI|ASTM|GB/T|GB|JIS|DIN)\s+[A-Z]{0,3}[- ]?\d[\d.-]*"
+    r"|[A-Z][A-Z0-9]*(?:[-/][A-Z0-9]+){1,})",
+    re.I,
+)
+BLANKET = re.compile(
+    r"All other requirements for the (?P<family>[\w ]+?):\s*as per\s+(?P<target>[A-Z0-9][\w./-]+)",
+    re.I,
+)
+OVERRIDE = re.compile(r"is replaced by|substitute|supersed|takes precedence", re.I)
+OPTION_DEFAULT = re.compile(
+    r"(?:unless|where|if)\b(?:[^.]|\.(?=\d))*?\b(class|grade|type|category)\s+([A-Z0-9]{1,3})"
+    r"\s+(?:applies|shall apply)"
+    r"|(?:purchaser|buyer|order)\s+(?:has\s+)?(?:selected|selects|specifies|specified|orders)\s+"
+    r"(class|grade|type|category)\s+([A-Z0-9]{1,3})\b",
+    re.I,
+)
+OPTION_ROW = re.compile(r"^(class|grade|type|category)\s+([A-Z0-9]{1,3})\s*:\s*(.+)$", re.I)
+FORM_KEY = re.compile(
+    r"^(requirement|specification|spec\.?|limit|acceptance criteria|criteria|value|target)"
+    r"\s*:?\s*(.*)$",
+    re.I,
+)
+PRODUCT_CODE = re.compile(r"^[A-Z]{1,5}-?[A-Z0-9]*\d[A-Z0-9-]*$")
+STANDARD_ID = re.compile(
+    r"\b(?:ISO|IEC|GB/T|GB|JC/T|EN|ASTM|UL|DIN|JIS|SEMI|IEC/TS)\s*(?:[A-Z]{1,3}[- ]?)?\d[\d.]*"
+    r"(?:[-:]\d+)*(?:\.\d+)?"
+)
+VALUE_HEADERS = (
+    "is",
+    "new",
+    "revised",
+    "requirement",
+    "specification",
+    "spec",
+    "value",
+    "limit",
+    "guaranteed",
+    "result",
+    "acceptance",
+    "criteria",
+    "buyer requirement",
+    "target",
+)
+RESULT_HEADERS = ("result", "results", "measured", "actual", "test result", "检测结果", "结果")
+SKIP_HEADERS = (
+    "was",
+    "old",
+    "reference standard",
+    "standard",
+    "typical",
+    "typ",
+    "test",
+    "method",
+    "condition",
+    "class",
+    "frequency",
+    "sample",
+    "unit",
+    "remark",
+    "clause",
+    "item",
+    "no",
+    "bidder",
+    "offer",
+    "judgement",
+)
+AUTHORITY = {
+    "BUYER_PURCHASE_SPEC": "REQUIREMENT",
+    "BUYER_MODULE_SPEC": "REQUIREMENT",
+    "BUYER_IQC_STANDARD": "REQUIREMENT",
+    "DRAWING_SHEET": "REQUIREMENT",
+    "AMENDMENT_NOTICE": "AMENDED_REQUIREMENT",
+    "SUPPLIER_DATASHEET": "GUARANTEED",
+    "SUPPLIER_CATALOGUE": "GUARANTEED",
+    "SUPPLIER_QUALITY_SPEC": "GUARANTEED",
+    "STANDARD_REFERENCE": "REFERENCE",
+    "COA_OR_CERT": "MEASURED",
+}
+
+
+@dataclass(slots=True)
+class Query:
+    families: dict[str, str | None]  # family code -> target variant (None: any)
+    target_product: str | None = None
+    genre: str | None = None
+
+
+@dataclass(slots=True)
+class Citation:
+    role: str  # VALUE | POINTER | SUPERSEDED
+    where: dict[str, Any]
+    section: list[str]
+    anchor: str | None
+    quote: str
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "role": self.role,
+            **self.where,
+            "section": self.section,
+            "anchor": self.anchor,
+            "quote": self.quote,
+        }
+
+
+@dataclass(slots=True)
+class Candidate:
+    row: Row
+    raw: str
+    kind: str  # VALUE | PLACEHOLDER | DELEGATED | UNREADABLE
+    parsed: Parsed | None = None
+    target: str | None = None
+    override: bool = False
+    chain: list[Citation] = field(default_factory=list)
+    context: str = ""
+    distance: int = 0  # 0 = the CTQ's own section / column; larger = weaker scope
+    typical: bool = False
+
+
+@dataclass(slots=True)
+class Extraction:
+    ctq_id: str
+    status: str
+    authority: str | None = None
+    value: dict[str, Any] | None = None
+    delegated_to: str | None = None
+    conflict_values: list[dict[str, Any]] = field(default_factory=list)
+    context: str = ""
+    citation: Citation | None = None
+    chain: list[Citation] = field(default_factory=list)
+    reason: str = ""
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "ctq_id": self.ctq_id,
+            "status": self.status,
+            "authority": self.authority,
+            "value": self.value,
+            "delegated_to": self.delegated_to,
+            "conflict_values": self.conflict_values,
+            "context": self.context,
+            "citation": self.citation.as_dict() if self.citation else None,
+            "chain": [c.as_dict() for c in self.chain],
+            "reason": self.reason,
+        }
+
+
+def _dec(v: Decimal | None) -> str | None:
+    return None if v is None else format(v.normalize(), "f") if abs(v) < Decimal("1e6") else str(v)
+
+
+def value_dict(p: Parsed) -> dict[str, Any]:
+    out: dict[str, Any] = {"comparator": p.comparator}
+    for k in ("lower", "upper", "nominal", "tol_plus", "tol_minus", "value"):
+        v = getattr(p, k)
+        if v is not None:
+            out[k] = _dec(v)
+    if p.comparator == "MIN":
+        out["lower_inclusive"] = p.lower_inclusive
+    if p.comparator == "MAX":
+        out["upper_inclusive"] = p.upper_inclusive
+    if p.allowed:
+        out["allowed"] = list(p.allowed)
+    if p.text:
+        out["text"] = p.text
+    if p.unit_written:
+        out["unit_written"] = p.unit_written
+    if p.notes:
+        out["notes"] = p.notes
+    return out
+
+
+def _anchor(row: Row) -> str | None:
+    text = row.cells[0] if row.cells else ""
+    if m := re.match(r"^(Note\s+\d+)", text):
+        return m.group(1)
+    if m := re.match(r"^(?:Clause\s+)?([A-Z]?\d+(?:\.\d+)+|[A-Z]\.\d+)\b", text):
+        return m.group(1)
+    if row.kind == "table":
+        return row.caption
+    return None
+
+
+def _cite(role: str, row: Row, quote: str) -> Citation:
+    return Citation(role, row.where(), list(row.section), _anchor(row), quote[:160])
+
+
+class _Matcher:
+    """Alias lookup on label skeletons, longest alias first."""
+
+    def __init__(self, ctqs: list[CtqSpec]) -> None:
+        pairs = []
+        for c in ctqs:
+            for a in c.aliases:
+                sk = skeleton(a)
+                if sk:
+                    pairs.append((sk, c))
+        self.pairs = sorted(pairs, key=lambda p: -len(p[0]))
+
+    def ties(self, text: str) -> list[CtqSpec]:
+        """All CTQs whose alias of the best length occurs in ``text`` (shared labels)."""
+        best = self.find(text)
+        if best is None:
+            return []
+        sk = skeleton(text)
+        length = max(
+            len(a)
+            for a, c in self.pairs
+            if c is best[0] and re.search(rf"(?:^|\s){re.escape(a)}(?=$|\s)", sk)
+        )
+        out = []
+        for alias, c in self.pairs:
+            if (
+                len(alias) == length
+                and c not in out
+                and re.search(rf"(?:^|\s){re.escape(alias)}(?=$|\s)", sk)
+            ):
+                out.append(c)
+        return out
+
+    def find(self, text: str, *, prefix_only: bool = False) -> tuple[CtqSpec, int] | None:
+        """The CTQ whose alias occurs in ``text`` (at a word boundary) and where it ends."""
+        sk = skeleton(text)
+        best: tuple[int, int, CtqSpec, int] | None = None  # (start, -length, ctq, end)
+        for alias, c in self.pairs:
+            m = re.search(rf"(?:^|\s){re.escape(alias)}(?=$|\s)", sk)
+            if m is None:
+                continue
+            start = m.start() + (1 if m.group(0).startswith(" ") else 0)
+            if prefix_only and start > 0:
+                continue
+            key = (start, -len(alias))
+            if best is None or key < best[:2]:
+                best = (start, -len(alias), c, m.end())
+        if best is None:
+            return None
+        return best[2], best[3]
+
+
+def _decimal_comma(doc: Document) -> bool:
+    for row in doc.rows:
+        for cell in row.cells:
+            if re.search(r"\d,\d{1,2}(?!\d)|\d,\d{4,}", cell):
+                return True
+    return False
+
+
+def _family_scope(doc: Document, fams: dict[str, FamilySpec]) -> list[str | None]:
+    """Per row: the family a heading above it names (multi-material documents), else None."""
+    names = {code: [skeleton(f.label), skeleton(f.label_zh)] for code, f in fams.items()}
+    scope: list[str | None] = []
+    current: str | None = None
+    for row in doc.rows:
+        if row.kind == "heading":
+            sk = skeleton(row.text)
+            hit = next((c for c, ns in names.items() if any(n and n in sk for n in ns)), None)
+            if hit or row.level <= 2:
+                current = hit
+        scope.append(current)
+    return scope
+
+
+def _value_columns(
+    row: Row, label_col: int, query: Query, fam: FamilySpec, option: tuple[str, str] | None = None
+) -> list[int]:
+    """Columns that may hold the CTQ value for this query, best first."""
+    header = [skeleton(h) for h in row.header] if row.header else []
+    n = len(row.cells)
+    order: list[int] = []
+    if header and len(header) == n:
+        target_names = []
+        if query.target_product:
+            target_names.append(skeleton(query.target_product))
+        variant = query.families.get(fam.code)
+        if variant:
+            target_names += [skeleton(variant), skeleton(fam.variants[variant].split(",")[0])]
+        if option:
+            target_names.append(skeleton(f"{option[0]} {option[1]}"))
+        targeted = [
+            i
+            for i, h in enumerate(header)
+            if i != label_col
+            and h
+            and any(t and (t == h or f" {t} " in f" {h} ") for t in target_names)
+        ]
+        if targeted:
+            return targeted
+        products = [h for h in (row.header or []) if PRODUCT_CODE.match(h.strip())]
+        if len(products) >= 2 and query.target_product:
+            return []  # product columns, none of them the ordered product
+        wanted = [
+            skeleton(v) for v in (RESULT_HEADERS if query.genre == "COA_OR_CERT" else VALUE_HEADERS)
+        ]
+        for v in wanted:
+            for i, h in enumerate(header):
+                if i == label_col or i in order:
+                    continue
+                if h == v or h.startswith(v + " ") or h.endswith(" " + v) or f" {v} " in f" {h} ":
+                    order.append(i)
+        skip = [skeleton(x) for x in SKIP_HEADERS]
+        rest = [
+            i
+            for i in range(label_col + 1, n)
+            if i not in order
+            and not any(
+                header[i] == x or header[i].startswith(x + " ") or header[i].endswith(" " + x)
+                for x in skip
+            )
+        ]
+        return order + rest
+    return list(range(label_col + 1, n))
+
+
+def _unit_hint(row: Row) -> str | None:
+    if not row.header or len(row.header) != len(row.cells):
+        return None
+    for h, c in zip(row.header, row.cells, strict=True):
+        if skeleton(h) in ("unit", "units", "单位", "单位 unit", "unit 单位"):
+            return c
+    return None
+
+
+def _context(row: Row, value_col: int | None) -> str:
+    if row.header and len(row.header) == len(row.cells):
+        parts = [
+            c
+            for h, c in zip(row.header, row.cells, strict=True)
+            if any(k in skeleton(h) for k in ("condition", "method", "test", "remark"))
+        ]
+        if parts:
+            return "; ".join(parts)
+    text = row.text
+    m = re.search(r"\[(.+?)\]|\((?:method|condition|band|state)[^)]*\)", text)
+    return m.group(0).strip("[]()") if m else ""
+
+
+class Extractor:
+    def __init__(self, register: dict[str, FamilySpec]) -> None:
+        self.register = register
+
+    def extract(self, doc: Document, query: Query) -> list[Extraction]:
+        fams = {code: self.register[code] for code in query.families}
+        ctqs = [c for code, f in fams.items() for c in f.ctqs if c.applies_to(query.families[code])]
+        authority = AUTHORITY.get(query.genre or "")
+        if not doc.text_layer:
+            return [
+                Extraction(
+                    c.ctq_id, "NEEDS_REVIEW", reason="NO_TEXT_LAYER: needs human review or OCR"
+                )
+                for c in ctqs
+            ]
+        self.doc = doc
+        self.alias_skeletons = {
+            skeleton(a) for fam in self.register.values() for x in fam.ctqs for a in x.aliases
+        }
+        self.query = query
+        self.decimal_comma = _decimal_comma(doc)
+        self.scope = _family_scope(doc, fams) if len(fams) > 1 else [None] * len(doc.rows)
+        self.option = _selected_option(doc)
+        self.excluded = [_excluded(r, query.target_product, self.option) for r in doc.rows]
+        self.labels = {
+            code: [skeleton(lab) for lab in (f.label, f.label_zh) if lab]
+            for code, f in fams.items()
+        }
+        matcher = _Matcher(ctqs)
+        self.typical_ids: set[str] = set()
+        self.multi = len(fams) > 1
+        self.resolving = False
+        self.family_matchers = {
+            code: _Matcher([c for c in ctqs if c.family == code]) for code in fams
+        }
+        cands: dict[str, list[Candidate]] = {c.ctq_id: [] for c in ctqs}
+        blanket: dict[str, tuple[str, Row]] = {}
+        pending: tuple[CtqSpec, int] | None = None
+        for row in doc.rows:
+            if self.excluded[row.index]:
+                continue
+            fam_scope = self.scope[row.index]
+            if self.multi and fam_scope is None:
+                continue  # multi-material document: only the component sections state values
+            row_matcher = self.family_matchers[fam_scope] if fam_scope else matcher
+            if row.kind == "heading":
+                pending = None
+                hit = row_matcher.find(_strip_number(row.text), prefix_only=True)
+                if hit is not None and self._in_scope(row, hit[0]):
+                    pending = (hit[0], row.index)
+                continue
+            if row.is_header:
+                continue
+            if pending is not None and row.index - pending[1] > 12:
+                pending = None
+            if pending is not None:
+                cand = self._pending_candidate(row, pending[0])
+                if cand is not None:
+                    cands[pending[0].ctq_id].append(cand)
+                    continue
+            m = BLANKET.search(row.text)
+            if m:
+                fam_sk = skeleton(m.group("family"))
+                for code, labels in self.labels.items():
+                    if any(lab and (lab in fam_sk or fam_sk in lab) for lab in labels):
+                        blanket[code] = (m.group("target").rstrip(".,"), row)
+                continue
+            found = self._row_candidates(row, row_matcher, fams)
+            for cand_ctq, cand in found:
+                cands[cand_ctq.ctq_id].append(cand)
+            if not found and row.kind == "text" and len(row.cells) == 1:
+                hit = row_matcher.find(_strip_number(row.text), prefix_only=True)
+                if hit is not None and self._in_scope(row, hit[0]):
+                    tail = _strip_number(row.text)[_raw_end(_strip_number(row.text), hit[1]) :]
+                    if not re.search(r"\d", tail):
+                        pending = (hit[0], row.index)
+        self._transposed(matcher, fams, cands)
+        out = []
+        for c in ctqs:
+            ext = self._decide(c, cands[c.ctq_id], fams[c.family])
+            if ext.status == "NOT_STATED" and c.family in blanket:
+                target, row = blanket[c.family]
+                ext = Extraction(
+                    c.ctq_id,
+                    "DELEGATED",
+                    delegated_to=target,
+                    citation=_cite("VALUE", row, row.text),
+                    reason="BLANKET_DELEGATION",
+                )
+            if ext.status == "STATED":
+                ext.authority = "TYPICAL" if c.ctq_id in self.typical_ids else authority
+            out.append(ext)
+        return out
+
+    # -- candidates ---------------------------------------------------------------------------
+
+    def _in_scope(self, row: Row, c: CtqSpec) -> bool:
+        s = self.scope[row.index]
+        if s is None:
+            return not self.multi or self.resolving  # pointers may lead outside the sections
+        return s == c.family
+
+    def _row_candidates(
+        self, row: Row, matcher: _Matcher, fams: dict[str, FamilySpec]
+    ) -> list[tuple[CtqSpec, Candidate]]:
+        out: list[tuple[CtqSpec, Candidate]] = []
+        if row.kind == "table" or len(row.cells) > 1:
+            for i, cell in enumerate(row.cells[:3]):
+                # A label starts its cell; an ECN cell may lead with "DOC cl. 4.2.3 (".
+                cell = re.sub(r"^.*?\bcl(?:ause)?\.?\s*[A-Z]?[\d.]+\s*\(", "", cell)
+                hit = matcher.find(cell, prefix_only=True)
+                if hit is None:
+                    continue
+                c, end = hit
+                if not self._in_scope(row, c):
+                    break
+                tail = _strip_aliases(cell[_raw_end(cell, end) :].strip(" :."), c)
+                tail, label_context = _split_parens(tail)
+                tail = tail.strip(" :.")
+                cand = None
+                if tail and not _is_label_tail(tail):
+                    cand = self._candidate(row, tail, c, None)
+                columns = _value_columns(row, i, self.query, fams[c.family], self.option)
+                ticked = [j for j, x in enumerate(row.cells) if x.startswith("■")]
+                if ticked and any(x.startswith("□") for x in row.cells):
+                    columns = ticked  # checkbox options in separate cells: the ticked one
+                if cand is None:
+                    for j in columns:
+                        if j >= len(row.cells) or not row.cells[j] or row.cells[j] in ("-", "—"):
+                            continue
+                        typ = bool(
+                            row.header
+                            and j < len(row.header)
+                            and re.search(r"\btyp", row.header[j], re.I)
+                        )
+                        cand = self._candidate(row, row.cells[j], c, _unit_hint(row), typical=typ)
+                        if (
+                            cand is not None
+                            and cand.parsed is not None
+                            and j + 1 < len(row.cells)
+                            and cand.parsed.comparator in ("POINT", "TOL_ONLY")
+                            and c.kind == "NUMERIC"
+                        ):
+                            # A value split over cells by OCR gaps ("between 42 and" | "118").
+                            joined = self._candidate(
+                                row, " ".join(row.cells[j : j + 3]), c, _unit_hint(row)
+                            )
+                            if (
+                                joined is not None
+                                and joined.parsed is not None
+                                and joined.parsed.comparator not in ("POINT", "TOL_ONLY")
+                            ):
+                                cand = joined
+                        if (
+                            cand is not None
+                            and self.query.genre == "COA_OR_CERT"
+                            and cand.parsed is not None
+                            and cand.parsed.comparator != "POINT"
+                            and c.kind == "NUMERIC"
+                        ):
+                            cand = None  # a certificate's limit column, not its result
+                            continue
+                        if cand is not None:
+                            cand.context = "; ".join(
+                                x for x in (_context(row, j), label_context) if x
+                            )
+                            if self.doc.ocr_layer and cand.parsed is not None:
+                                cand = self._ocr_column_check(row, columns, j, c, cand)
+                            break
+                if cand is not None:
+                    c = self._disambiguate(matcher, cell, c, cand)
+                    out.append((c, cand))
+                break
+            return out
+        text = row.cells[0] if row.cells else ""
+        body = re.sub(r"^Note\s+\d+:\s*", "", _strip_number(text))
+        hit = matcher.find(body)
+        if hit is not None and hit[0].kind != "NUMERIC":
+            hit = matcher.find(body, prefix_only=True)
+        if hit is None:
+            return out
+        c, end = hit
+        if not self._in_scope(row, c):
+            return out
+        raw_tail = _strip_aliases(body[_raw_end(body, end) :], c)
+        tail = re.sub(r"^[\s.·…:]+", "", raw_tail)
+        tail = re.sub(
+            r"^(?:of delivered material\s+)?(?:shall be|shall not exceed|is|for [^:]+:)\s*",
+            "",
+            tail,
+        )
+        tail, paren = _split_parens(tail) if tail.startswith("(") else (tail, "")
+        tail = re.split(r";\s|\s+test per\s", tail)[0]
+        # Prose guard: a value must follow the label closely; a categorical or text value needs
+        # an explicit separator (colon, dot leader or "shall be").
+        sep = bool(re.match(r"^\s*(?:[:.·…]|shall be|is\b|of delivered|[^:\d]{0,15}:)", raw_tail))
+        if c.kind != "NUMERIC" and not sep:
+            return out
+        if c.kind == "NUMERIC" and not re.match(
+            r"^.{0,40}?(?:\d|[≥≤<>≧≦±]|not (?:less|more)|min|max|see |TBD|_{3})", tail, re.I
+        ):
+            return out
+        cand = self._candidate(row, tail, c, None)
+        if cand is not None and cand.kind != "UNREADABLE":  # prose: never escalate to review
+            cand.context = paren or _context(row, None)
+            out.append((c, cand))
+        return out
+
+    def _ocr_column_check(
+        self, row: Row, columns: list[int], j: int, c: CtqSpec, cand: Candidate
+    ) -> Candidate:
+        """An OCR text layer has no ruling lines: cells are split at word gaps, so a column
+        cannot be tied to its header. If another cell of the row holds a different value for
+        the same characteristic (product columns, spec vs result), refuse to choose."""
+        assert cand.parsed is not None
+        mine = _value_key(cand.parsed)
+        for k in columns:
+            if k == j or k >= len(row.cells):
+                continue
+            other = self._candidate(row, row.cells[k], c, _unit_hint(row))
+            if other is not None and other.parsed is not None and _value_key(other.parsed) != mine:
+                return Candidate(row, cand.raw, "UNREADABLE", target="OCR_COLUMN_AMBIGUOUS")
+        return cand
+
+    def _disambiguate(self, matcher: _Matcher, label: str, c: CtqSpec, cand: Candidate) -> CtqSpec:
+        """A label shared by several CTQs ("Dimension"): take the one whose register value is
+        closest to the value read (register values are buyer configuration, not truth)."""
+        ties = [t for t in matcher.ties(label) if t.reference is not None]
+        p = cand.parsed
+        if len(ties) < 2 or p is None:
+            return c
+        v = p.nominal if p.nominal is not None else p.lower if p.lower is not None else p.upper
+        if v is None:
+            v = p.value
+        if v is None:
+            return c
+        found = v
+
+        def distance(t: CtqSpec) -> Decimal:
+            assert t.reference is not None
+            return abs((found - t.reference) / (abs(t.reference) or 1))
+
+        return min(ties, key=distance)
+
+    def _pending_candidate(self, row: Row, c: CtqSpec) -> Candidate | None:
+        """A value row under a heading or clause that names the CTQ (forms, class clauses)."""
+        first = _strip_number(row.cells[0]) if row.cells else ""
+        rest = " ".join(row.cells[1:])
+        m = OPTION_ROW.match(first)
+        if m:
+            if self.option is None or m.group(2).upper() != self.option[1].upper():
+                return None
+            raw = m.group(3)
+        else:
+            k = FORM_KEY.match(first)
+            if k is None:
+                return None
+            raw = (k.group(2) + " " + rest).strip()
+        cand = self._candidate(row, raw, c, None)
+        if cand is not None and len(row.cells) > 1:
+            cand.context = _context(row, None)
+        return cand
+
+    def _candidate(
+        self, row: Row, raw: str, c: CtqSpec, unit_hint: str | None, typical: bool = False
+    ) -> Candidate | None:
+        raw = raw.strip()
+        typical = typical or bool(re.search(r"\btyp(?:ical)?\b\.?", raw, re.I))
+        if not raw:
+            return None
+        if PLACEHOLDER.match(raw) or PLACEHOLDER.match(raw.split(" ")[0]):
+            return Candidate(row, raw, "PLACEHOLDER")
+        if "■" in raw and "□" in raw:  # checkbox options: the ticked one
+            m = re.search(r"■\s*(?:[a-z0-9]{1,2}[:.)]\s*)?([^□■]+)", raw)
+            if m:
+                raw = m.group(1).strip()
+        override = bool(OVERRIDE.search(row.text))
+        if override:
+            m = re.search(r'substitute\s*"([^"]+)"', row.text) or re.search(
+                r"replaced by:?\s*(.+?)\.(?:\s|$)", row.text
+            )
+            if m:
+                raw = m.group(1)
+        if re.fullmatch(r"see\s+(?:clause\s+|section\s+)?\d+(?:\.\d+)?\.?", raw.strip(), re.I):
+            return Candidate(row, raw, "BACKREF")  # points back to the requirement section
+        pm = POINTER.search(raw)
+        if pm:
+            return self._follow(row, raw, pm, c, unit_hint)
+        if re.search(
+            r"\b(?:determined?|tested|test|measured?|method:?)\s+(?:per|according to)\b", raw, re.I
+        ):
+            return None  # a test-method reference, not a delegated value
+        dm = DELEGATION.search(raw)
+        if dm and not re.search(r"\d", raw.replace(dm.group("target"), "")):
+            return Candidate(row, raw, "DELEGATED", target=dm.group("target"))
+        clean_raw = STANDARD_ID.sub(" ", raw) if c.kind == "NUMERIC" else raw
+        parsed, why = parse_value(
+            clean_raw, c.unit, c.comparator, decimal_comma=self.decimal_comma, unit_hint=unit_hint
+        )
+        if parsed is None:
+            if c.kind == "NUMERIC" and re.search(r"\d", raw):
+                return Candidate(row, raw, "UNREADABLE", target=why)
+            return None
+        if c.kind == "NUMERIC" and parsed.comparator in ("CATEGORICAL", "TEXT"):
+            return None
+        if (
+            self.doc.ocr_layer
+            and parsed.comparator == "CATEGORICAL"
+            and not _ocr_categorical_ok(raw, c, self.alias_skeletons)
+        ):
+            return Candidate(row, raw, "UNREADABLE", target="OCR_CATEGORY_SHAPE")
+        if (
+            parsed.comparator == "POINT"
+            and c.comparator in ("MIN", "MAX", "RANGE", "NOMINAL_TOL")
+            and self.query.genre not in ("COA_OR_CERT",)
+            and not typical
+        ):
+            # A bare number where a limit is expected: the comparator is missing or unreadable.
+            return Candidate(row, raw, "UNREADABLE", target="LIMIT_FORM_MISSING")
+        if "UNIT_NOT_WRITTEN" in parsed.notes and _off_scale(parsed, c):
+            # No unit and a magnitude far from the register: possibly another unit. Never guess.
+            return Candidate(row, raw, "UNREADABLE", target="UNIT_MISSING_SCALE_AMBIGUOUS")
+        return Candidate(
+            row,
+            raw,
+            "VALUE",
+            parsed=parsed,
+            override=override,
+            typical=typical and parsed.comparator == "POINT",
+        )
+
+    def _follow(
+        self,
+        row: Row,
+        raw: str,
+        pm: re.Match[str],
+        c: CtqSpec,
+        unit_hint: str | None,
+        depth: int = 0,
+    ) -> Candidate | None:
+        """Resolve a pointer inside this document; the pointing row joins the chain."""
+        pointer = _cite("POINTER", row, raw)
+        label = pm.group("clause") or pm.group("note") or pm.group("table")
+        target_rows = self._find_label(label, c)
+        for t in target_rows:
+            if t.index == row.index:
+                continue
+            cand = self._resolve_in(t, c, depth)
+            if cand is not None:
+                cand.chain.insert(0, pointer)
+                return cand
+        # Pointer to something that is not in this document: treat as delegation.
+        missing = re.search(r"(Annex|Attachment|Appendix)\s+[A-Z0-9]+", raw)
+        present = missing is not None and any(
+            r.text.startswith(missing.group(0)) for r in self.doc.rows if r.index != row.index
+        )
+        if missing and not target_rows and not present:
+            return Candidate(row, raw, "DELEGATED", target=missing.group(0), chain=[pointer])
+        return Candidate(row, raw, "UNREADABLE", target="POINTER_UNRESOLVED", chain=[pointer])
+
+    def _find_label(self, label: str, c: CtqSpec) -> list[Row]:
+        lab = label.strip()
+        if lab.lower().startswith("table"):
+            rows = [
+                r
+                for r in self.doc.rows
+                if r.kind in ("table", "text") and r.caption == lab and not r.text.startswith(lab)
+            ]
+            return rows
+        out = []
+        for r in self.doc.rows:
+            first = r.cells[0] if r.cells else ""
+            if re.match(rf"^(?:Clause\s+)?{re.escape(lab)}(?=\s|:|$)", first):
+                out.append(r)
+        return out
+
+    def _resolve_in(self, t: Row, c: CtqSpec, depth: int) -> Candidate | None:
+        self.resolving = True
+        try:
+            return self._resolve_in_inner(t, c, depth)
+        finally:
+            self.resolving = False
+
+    def _resolve_in_inner(self, t: Row, c: CtqSpec, depth: int) -> Candidate | None:
+        matcher = _Matcher([c])
+        if t.kind == "table":
+            if t.is_header:
+                return None
+            hit = matcher.find(" ".join(t.cells[:3]))
+            if hit is None:
+                return None
+        sub = self._row_candidates(t, matcher, {c.family: self.register[c.family]})
+        if sub:
+            return sub[0][1]
+        # A note or clause that states the value without repeating the label.
+        text = re.sub(r"^(?:Clause\s+)?[A-Z]?\d+(?:\.\d+)+\s+|^Note\s+\d+:\s*", "", t.text)
+        text = text.split(":", 1)[1] if ":" in text else text
+        return self._candidate(t, text, c, None) if depth < 2 else None
+
+    def _transposed(
+        self, matcher: _Matcher, fams: dict[str, FamilySpec], cands: dict[str, list[Candidate]]
+    ) -> None:
+        """Header rows that name two or more CTQs: values sit in the rows below (COA, matrix)."""
+        rows = self.doc.rows
+        for k, row in enumerate(rows):
+            if row.kind != "table" or not row.is_header:
+                continue
+            hits = [(i, matcher.find(cell)) for i, cell in enumerate(row.cells)]
+            cols = [(i, h[0]) for i, h in hits if h is not None and i > 0]
+            if not cols:
+                continue
+            body = [r for r in rows[k + 1 : k + 30] if r.table == row.table and not r.is_header]
+            if not body:
+                continue
+            wanted = [
+                skeleton(v)
+                for v in (RESULT_HEADERS if self.query.genre == "COA_OR_CERT" else VALUE_HEADERS)
+            ]
+            keyed = [r for r in body if r.cells and skeleton(r.cells[0]) in wanted]
+            units = next(
+                (r for r in body if r.cells and skeleton(r.cells[0]) in ("unit", "units")), None
+            )
+            data = keyed[0] if keyed else body[0]
+            for i, c in cols:
+                if i >= len(data.cells) or cands.get(c.ctq_id) is None:
+                    continue
+                if any(x.row.table == row.table for x in cands[c.ctq_id]):
+                    continue
+                raw = data.cells[i]
+                unit = re.search(r"\(([^)]+)\)\s*$", row.cells[i])
+                hint = (
+                    unit.group(1)
+                    if unit
+                    else (units.cells[i] if units and i < len(units.cells) else None)
+                )
+                cand = self._candidate(data, raw, c, hint)
+                if cand is not None:
+                    cand.chain.append(_cite("POINTER", row, row.cells[i]))
+                    cands[c.ctq_id].append(cand)
+
+    # -- decision -----------------------------------------------------------------------------
+
+    def _decide(self, c: CtqSpec, cands: list[Candidate], fam: FamilySpec) -> Extraction:
+        cands = [x for x in cands if x.kind != "BACKREF"]
+        if not cands:
+            return Extraction(c.ctq_id, "NOT_STATED")
+        overrides = [x for x in cands if x.override and x.kind == "VALUE"]
+        values = [x for x in cands if x.kind == "VALUE"]
+        if overrides:
+            win = overrides[-1]
+            sup = [_cite("SUPERSEDED", x.row, x.raw) for x in values if x is not win]
+            pointers = [p for x in cands for p in x.chain if p.role == "POINTER"]
+            return self._stated(c, win, extra=pointers + sup)
+        if values:
+            distinct: dict[str, Candidate] = {}
+            merged: dict[str, list[Citation]] = {}
+            for x in values:
+                assert x.parsed is not None
+                key = repr(sorted(value_dict(x.parsed).items(), key=str))
+                key = re.sub(r"'unit_written': '[^']*'|'notes': \[[^\]]*\]", "", key)
+                distinct.setdefault(key, x)
+                merged.setdefault(key, []).extend(x.chain)
+            for key, x in distinct.items():
+                x.chain = merged[key]
+            noms = [
+                x.parsed
+                for x in distinct.values()
+                if x.parsed and x.parsed.comparator == "NOMINAL_TOL"
+            ]
+            for k in [
+                k for k, x in distinct.items() if x.parsed and x.parsed.comparator == "TOL_ONLY"
+            ]:
+                pk = distinct[k].parsed
+                tol = pk.tol_plus if pk is not None else None
+                # A general tolerance note conflicts only with a different stated tolerance.
+                if not noms or all(p.tol_plus == tol for p in noms if p):
+                    del distinct[k]
+            if not distinct:
+                return Extraction(c.ctq_id, "NOT_STATED", reason="TOLERANCE_ONLY")
+            limits = [x for x in distinct.values() if x.parsed and x.parsed.comparator != "POINT"]
+            if len(distinct) > 1 and limits and len(limits) < len(distinct):
+                distinct = {k: v for k, v in distinct.items() if v in limits}
+            if len(distinct) == 1:
+                return self._stated(c, next(iter(distinct.values())))
+            first = next(iter(distinct.values()))
+            ext = self._stated(c, first)
+            ext.status = "CONFLICT"
+            ext.conflict_values = [value_dict(x.parsed) for x in distinct.values() if x.parsed]
+            ext.chain += [_cite("CONFLICT", x.row, x.raw) for x in list(distinct.values())[1:]]
+            return ext
+        for kind in ("PLACEHOLDER", "DELEGATED"):
+            hit = next((x for x in cands if x.kind == kind), None)
+            if hit is not None:
+                return Extraction(
+                    c.ctq_id,
+                    kind,
+                    delegated_to=hit.target,
+                    citation=_cite("VALUE", hit.row, hit.raw),
+                    chain=hit.chain,
+                )
+        bad = cands[0]
+        return Extraction(
+            c.ctq_id,
+            "NEEDS_REVIEW",
+            citation=_cite("VALUE", bad.row, bad.raw),
+            chain=bad.chain,
+            reason=f"VALUE_UNREADABLE: {bad.target}",
+        )
+
+    def _stated(self, c: CtqSpec, x: Candidate, extra: list[Citation] | None = None) -> Extraction:
+        assert x.parsed is not None
+        self.typical_ids.discard(c.ctq_id)
+        if x.typical:
+            self.typical_ids.add(c.ctq_id)
+        chain: list[Citation] = []
+        seen: set[tuple[str, str, str]] = set()
+        for cit in x.chain + (extra or []):
+            key = (cit.role, repr(cit.where), cit.quote)
+            if key not in seen:
+                seen.add(key)
+                chain.append(cit)
+        return Extraction(
+            c.ctq_id,
+            "STATED",
+            value=value_dict(x.parsed),
+            context=x.context,
+            citation=_cite("VALUE", x.row, x.raw if x.row.kind == "text" else x.row.text),
+            chain=chain,
+        )
+
+
+def _value_key(p: Parsed) -> str:
+    key = repr(sorted(value_dict(p).items(), key=str))
+    return re.sub(r"'unit_written': '[^']*'|'notes': \[[^\]]*\]", "", key)
+
+
+def _ocr_categorical_ok(value: str, c: CtqSpec, matcher_aliases: set[str]) -> bool:
+    """Shape check for a categorical value read from an OCR text layer."""
+    for tok in re.split(r"\s*/\s*|,\s*", value):
+        if not re.fullmatch(r"[A-Z0-9][A-Za-z0-9.+-]*(?: [A-Za-z0-9.+-]+)?", tok):
+            return False
+        if not re.search(r"[A-Za-z]", tok) or STANDARD_ID.fullmatch(tok):
+            return False
+        if skeleton(tok) in matcher_aliases:
+            return False
+    return True
+
+
+def _off_scale(p: Parsed, c: CtqSpec) -> bool:
+    ref = c.reference
+    v = next((x for x in (p.nominal, p.lower, p.upper, p.value) if x is not None), None)
+    if ref is None or v is None or ref == 0 or v == 0:
+        return False
+    ratio = abs(v / ref)
+    return ratio > 20 or ratio < Decimal("0.05")
+
+
+def _strip_aliases(text: str, c: CtqSpec) -> str:
+    """Drop further labels of the same CTQ ("栅线 Grid design: 16BB", "断后伸长率 A50")."""
+    for _ in range(3):
+        sk = skeleton(text)
+        for alias in sorted(c.aliases, key=len, reverse=True):
+            a = skeleton(alias)
+            if a and (sk == a or sk.startswith(a + " ")):
+                text = text[_raw_end(text, len(a)) :]
+                break
+        else:
+            return text
+    return text
+
+
+def _split_parens(text: str) -> tuple[str, str]:
+    """Remove balanced parenthesised groups; return (rest, removed text) for context."""
+    out: list[str] = []
+    removed: list[str] = []
+    buf: list[str] = []
+    depth = 0
+    for ch in text:
+        if ch == "(":
+            depth += 1
+            if depth == 1:
+                buf = []
+                continue
+        elif ch == ")" and depth:
+            depth -= 1
+            if depth == 0:
+                removed.append("".join(buf))
+                continue
+        (buf if depth else out).append(ch)
+    return "".join(out).strip(), "; ".join(removed)
+
+
+def _strip_number(text: str) -> str:
+    return re.sub(r"^(?:Clause\s+)?[A-Z]?\d+(?:\.\d+)*\.?\s+", "", text).strip()
+
+
+def _selected_option(doc: Document) -> tuple[str, str] | None:
+    """The class / grade / type that applies: a purchaser choice, else the stated default."""
+    found: tuple[str, str] | None = None
+    for row in doc.rows:
+        for m in OPTION_DEFAULT.finditer(row.text):
+            kind, value = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
+            found = (kind.lower(), value.upper())
+            if m.group(3):
+                return found
+        for cell in row.cells:
+            tick = re.match(r"^■\s*(class|grade|type)\s+([A-Z0-9]{1,3})\b", cell, re.I)
+            if tick:
+                return (tick.group(1).lower(), tick.group(2).upper())
+    return found
+
+
+def _excluded(row: Row, product: str | None, option: tuple[str, str] | None) -> bool:
+    """Rows under a heading for another product, or a table for another class / grade."""
+    labels = [*row.section, row.caption or ""]
+    for h in labels:
+        first = h.split(" ")[0] if h else ""
+        if product and first and PRODUCT_CODE.match(first) and product not in h and len(h) < 60:
+            return True
+        if option:
+            for m in re.finditer(r"\b(class|grade|type|category)\s+([A-Z0-9]{1,3})\b", h, re.I):
+                if m.group(1).lower() == option[0] and m.group(2).upper() != option[1]:
+                    return True
+    return False
+
+
+def _raw_end(text: str, sk_end: int) -> int:
+    """Map an end offset in the skeleton back to ``text`` (skeleton folds runs of separators)."""
+    sk = 0
+    i = 0
+    prev_sep = False
+    lower = text
+    while i < len(lower) and sk < sk_end:
+        ch = lower[i]
+        sep = bool(re.match(r"[\s\-_.:;,()/\[\]]", ch))
+        if sep:
+            if not prev_sep:
+                sk += 1
+            prev_sep = True
+        else:
+            if lower[i : i + 2].lower() == "rn":
+                i += 1
+            sk += 1
+            prev_sep = False
+        i += 1
+    return i
+
+
+def _is_label_tail(tail: str) -> bool:
+    return not re.search(r"\d|TBD|TBA|待定|_{3,}|see\s|per\s", tail, re.I)

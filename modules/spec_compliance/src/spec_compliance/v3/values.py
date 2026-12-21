@@ -1,0 +1,262 @@
+"""Parse a written requirement or value into canonical numbers for one CTQ.
+
+Handles the forms seen in the dev corpus and in public documents: ``≥ / ≤ / > / <``,
+``min. / max.``, ``not less than / not more than``, ``不小于 / 不大于``, ranges with en dash,
+tilde, ``to`` or ``between … and``, ``nominal ± tol`` in four spellings, full-width signs,
+decimal comma (only when the document uses it), scientific notation (``E``, ``x10^``,
+``*10^``) and alternative units (µm for mm, % for ppm, Ω for mΩ, kV for V, N/mm² for MPa).
+
+A text that cannot be read unambiguously returns ``None`` with a reason; the caller reports it
+and never guesses.
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
+
+# Display forms of each register unit; the first entry of ALT gives the factor applied to the
+# written number to reach the canonical unit.
+UNIT_FORMS: dict[str, tuple[str, ...]] = {
+    "mm": ("mm",),
+    "um": ("µm", "μm", "um"),
+    "%": ("%",),
+    "ppm": ("ppm",),
+    "MPa": ("MPa",),
+    "N/cm": ("N/cm",),
+    "ohm*cm": ("Ω·cm", "Ω.cm", "Ω cm", "ohm·cm", "ohm*cm", "Ωcm"),
+    "1": (),
+    "month": ("months", "month"),
+    "degC": ("°C",),
+    "deg": ("°",),
+    "mm2": ("mm²", "mm2"),
+    "mohm": ("mΩ",),
+    "Mohm": ("MΩ",),
+    "V": ("V",),
+    "A": ("A",),
+    "W": ("W",),
+    "%/degC": ("%/°C", "%/K"),
+}
+ALT: dict[str, tuple[tuple[str, ...], Decimal]] = {
+    "mm": (("µm", "μm", "um"), Decimal("0.001")),
+    "um": (("mm",), Decimal(1000)),
+    "ppm": (("%",), Decimal(10000)),
+    "MPa": (("N/mm²", "N/mm2"), Decimal(1)),
+    "mohm": (("Ω",), Decimal(1000)),
+    "V": (("kV",), Decimal(1000)),
+}
+_NUM = r"(?<![A-Za-z\d.])[-−]?\d+(?:\.\d+)?(?:E[-+]?\d+)?"  # not inside "MC4" or "A50"  # noqa: RUF001
+_SIGNS = str.maketrans({"≧": "≥", "≦": "≤", "−": "-", "～": "~", "〜": "~", "—": "–"})  # noqa: RUF001
+
+
+@dataclass(slots=True)
+class Parsed:
+    comparator: str  # MIN | MAX | RANGE | NOMINAL_TOL | POINT | CATEGORICAL | TEXT
+    lower: Decimal | None = None
+    upper: Decimal | None = None
+    nominal: Decimal | None = None
+    tol_plus: Decimal | None = None
+    tol_minus: Decimal | None = None
+    lower_inclusive: bool = True
+    upper_inclusive: bool = True
+    value: Decimal | None = None
+    allowed: tuple[str, ...] = ()
+    text: str | None = None
+    unit_written: str | None = None
+    notes: list[str] = field(default_factory=list)
+
+
+def normalise(text: str, decimal_comma: bool) -> str:
+    t = unicodedata.normalize("NFKC", text).translate(_SIGNS)
+    t = re.sub(r"\b(mm|cm|m)2\b", r"\1²", t)  # NFKC folds ² into 2; keep area units apart
+    t = re.sub(r"([µμ])\s+m\b", r"\1m", t)
+    t = re.sub(r"不小于|不低于|≥\s*", "≥ ", t)
+    t = re.sub(r"不大于|不高于|≤\s*", "≤ ", t)
+    # Scientific notation variants -> E.
+    t = re.sub(r"(\d(?:[.,]\d+)?)\s*[x×*]\s*10\s*\^\s*([-+]?\d+)", r"\1E\2", t)  # noqa: RUF001
+    t = re.sub(r"(\d(?:[.,]\d+)?)\s*[eE]\s*([-+]?\d+)\b", r"\1E\2", t)
+    if decimal_comma:
+        t = re.sub(r"(\d),(\d)", r"\1.\2", t)
+    else:
+        t = re.sub(r"(\d),(\d{3})\b", r"\1\2", t)
+        t = re.sub(r"(\d),(\d{1,2})(?!\d)", r"\1.\2", t)  # never a thousands separator
+    return " ".join(t.split())
+
+
+def _d(s: str) -> Decimal:
+    return Decimal(s.replace("−", "-"))  # noqa: RUF001
+
+
+def _unit_factor(rest: str, unit: str, hint: str | None) -> tuple[Decimal | None, str | None]:
+    """Factor from the unit written after the number (or in a unit column) to ``unit``."""
+    candidates = [rest.strip()]
+    if hint:
+        candidates.append(hint.strip())
+    for cand in candidates:
+        if not cand:
+            continue
+        alt = ALT.get(unit)
+        # Longest forms first so "mm²" is not read as "mm" and "mΩ" not as "Ω".
+        forms = [(f, Decimal(1)) for f in UNIT_FORMS.get(unit, ())]
+        if alt:
+            forms += [(f, alt[1]) for f in alt[0]]
+        for form, factor in sorted(forms, key=lambda x: -len(x[0])):
+            if cand.startswith(form) or re.match(rf"^[^\d]{{0,12}}{re.escape(form)}", cand):
+                if form in ("A", "V", "W") and re.match(rf"^{form}[a-zA-Z]", cand):
+                    continue
+                return factor, form
+    return None, None
+
+
+def parse_value(
+    text: str,
+    unit: str,
+    comparator: str,
+    *,
+    decimal_comma: bool = False,
+    unit_hint: str | None = None,
+) -> tuple[Parsed | None, str]:
+    """Parse ``text`` for a CTQ with canonical ``unit`` and register ``comparator``.
+
+    Returns ``(parsed, "")`` or ``(None, reason)``.
+    """
+    if comparator == "CATEGORICAL":
+        t = re.sub(r"\[[^\]]*\]|\([^)]*\)", " ", unicodedata.normalize("NFKC", text))
+        t = re.split(r";\s", t)[0].strip(" .:")
+        if not t:
+            return None, "EMPTY"
+        parts = tuple(p.strip() for p in re.split(r"\s*/\s*|\s+or\s+|,\s*", t) if p.strip())
+        return Parsed("CATEGORICAL", allowed=parts), ""
+    if comparator == "ATTESTATION":
+        t = " ".join(unicodedata.normalize("NFKC", text).split())
+        return (Parsed("TEXT", text=t), "") if t else (None, "EMPTY")
+    t = normalise(text, decimal_comma)
+    p = _shape(t)
+    if p is None:
+        return None, "UNPARSEABLE"
+    parsed, rest = p
+    factor, written = _unit_factor(rest, unit, unit_hint)
+    if factor is None:
+        if UNIT_FORMS.get(unit) and not (unit_hint or "").strip():
+            parsed.notes.append("UNIT_NOT_WRITTEN")
+        factor = Decimal(1)
+    parsed.unit_written = written
+    if factor != 1:
+        for name in ("lower", "upper", "nominal", "tol_plus", "tol_minus", "value"):
+            v = getattr(parsed, name)
+            if v is not None:
+                setattr(parsed, name, (v * factor).normalize())
+    return parsed, ""
+
+
+def _after(t: str, end: int) -> str:
+    return t[end:]
+
+
+def _shape(t: str) -> tuple[Parsed, str] | None:
+    """The value form that starts earliest in ``t`` (ties: the order of ``_FORMS``)."""
+    best: tuple[int, int, tuple[Parsed, str]] | None = None
+    try:
+        for rank, form in enumerate(_FORMS):
+            got = form(t)
+            if got is not None:
+                start, result = got
+                if best is None or (start, rank) < best[:2]:
+                    best = (start, rank, result)
+        if best is not None:
+            return best[2]
+        nums = list(re.finditer(_NUM, t))
+        if len(nums) == 1:
+            m = nums[0]
+            return Parsed("POINT", value=_d(m[0])), _after(t, m.end())
+    except InvalidOperation:
+        return None
+    return None
+
+
+def _between(t: str) -> tuple[int, tuple[Parsed, str]] | None:
+    m = re.search(rf"between\s+({_NUM})\s+and\s+({_NUM})", t)
+    return (
+        (m.start(), (Parsed("RANGE", lower=_d(m[1]), upper=_d(m[2])), _after(t, m.end())))
+        if m
+        else None
+    )
+
+
+def _plus_minus(t: str) -> tuple[int, tuple[Parsed, str]] | None:
+    m = re.search(rf"({_NUM})\s*\(\s*\+\s*({_NUM})\s*/\s*-\s*({_NUM})\s*\)", t)
+    if not m:
+        return None
+    p = Parsed("NOMINAL_TOL", nominal=_d(m[1]), tol_plus=_d(m[2]), tol_minus=_d(m[3]))
+    return m.start(), (p, _after(t, m.end()))
+
+
+def _nominal_tol(t: str) -> tuple[int, tuple[Parsed, str]] | None:
+    m = re.search(rf"({_NUM})\s*([^\d±,]{{0,8}}?)\s*,?\s*(?:tolerance\s*)?±\s*({_NUM})", t)
+    if not m:
+        return None
+    rest = m[2].strip() or _after(t, m.end())
+    tol = _d(m[3])
+    return m.start(), (Parsed("NOMINAL_TOL", nominal=_d(m[1]), tol_plus=tol, tol_minus=tol), rest)
+
+
+def _tol_only(t: str) -> tuple[int, tuple[Parsed, str]] | None:
+    m = re.match(rf"^\s*(?:tolerance\s*)?±\s*({_NUM})", t)
+    if not m:
+        return None
+    tol = _d(m[1])
+    return m.start(), (Parsed("TOL_ONLY", tol_plus=tol, tol_minus=tol), _after(t, m.end()))
+
+
+def _range(t: str) -> tuple[int, tuple[Parsed, str]] | None:
+    m = re.search(rf"({_NUM})\s*(?:–|~|\bto\b)\s*({_NUM})", t)  # noqa: RUF001
+    return (
+        (m.start(), (Parsed("RANGE", lower=_d(m[1]), upper=_d(m[2])), _after(t, m.end())))
+        if m
+        else None
+    )
+
+
+def _prefix_min(t: str) -> tuple[int, tuple[Parsed, str]] | None:
+    m = re.search(rf"(≥|>|\bmin\.?|\bnot less than)\s*({_NUM})", t, re.I)
+    if not m:
+        return None
+    return m.start(), (
+        Parsed("MIN", lower=_d(m[2]), lower_inclusive=m[1] != ">"),
+        _after(t, m.end()),
+    )
+
+
+def _prefix_max(t: str) -> tuple[int, tuple[Parsed, str]] | None:
+    m = re.search(rf"(≤|<|\bmax\.?|\bnot more than)\s*({_NUM})", t, re.I)
+    if not m:
+        return None
+    return m.start(), (
+        Parsed("MAX", upper=_d(m[2]), upper_inclusive=m[1] != "<"),
+        _after(t, m.end()),
+    )
+
+
+def _postfix_min(t: str) -> tuple[int, tuple[Parsed, str]] | None:
+    m = re.search(rf"({_NUM})\s*([^\d;]{{0,12}}?)\s*\bmin\b\.?", t, re.I)
+    return (m.start(), (Parsed("MIN", lower=_d(m[1])), m[2])) if m else None
+
+
+def _postfix_max(t: str) -> tuple[int, tuple[Parsed, str]] | None:
+    m = re.search(rf"({_NUM})\s*([^\d;]{{0,12}}?)\s*\bmax\b\.?", t, re.I)
+    return (m.start(), (Parsed("MAX", upper=_d(m[1])), m[2])) if m else None
+
+
+_FORMS = (
+    _between,
+    _plus_minus,
+    _nominal_tol,
+    _tol_only,
+    _prefix_min,
+    _prefix_max,
+    _postfix_min,
+    _postfix_max,
+    _range,
+)
