@@ -82,7 +82,7 @@
 
 ### Stage 3B — Material Spec Compliance
 - [x] 建立材料與文件測試集（CA-009：歷史 v1 合成 SPEC／COA benchmark 與正確答案；CA-048：七組英文 v2 SPEC 草案；CA-051：v2 SPEC parser 與連結 COA benchmark；CA-053～CA-059：SPEC 語料 v3 與引用真值，僅 SYNTHETIC）
-- [x] 實作 PDF／Excel Parsing（CA-010）
+- [x] 實作 PDF／Excel Parsing（CA-010；CA-061 增加 DOCX／CSV 讀取與原物料偵測確認）
 - [x] 評估 chunking 與 Hybrid Retrieval（CA-017，僅 SYNTHETIC；V9 付費模型比較仍屬授權閘門）
 - [x] 實作規格欄位擷取與單位正規化（CA-008A 單位正規化；CA-010 從文件擷取欄位）
 - [x] 實作 Deterministic Rule Engine（CA-008A）
@@ -115,7 +115,8 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
-| CA-060 | 2026-12-21 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3 Phase D：CTQ 規則式抽取基線、splits v2.0.0、holdout 一次評分 | Completed with limitations | 本次 commit |
+| CA-061 | 2026-12-21 | Claude Code（主 agent，Opus 5.5） | SPEC MVP 步驟 1–2：DOCX／CSV 格式雙胞胎與讀取器、原物料偵測與使用者確認；ADR-034 MVP 定義 | Completed with limitations | 本次 commit |
+| CA-060 | 2026-12-21 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3 Phase D：CTQ 規則式抽取基線、splits v2.0.0、holdout 一次評分 | Completed with limitations | `b830837` |
 | CA-059 | 2026-12-20 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3.2：章節路徑、錨點與轉指鏈真值（ADR-032 (2)–(3)） | Completed with limitations | `bb22334` |
 | CA-058 | 2026-12-20 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3.1 覆蓋率稽核、挑戰批次與固定測試集（ADR-033） | Completed with limitations | `11f45c7` |
 | CA-057 | 2026-12-20 | Claude Code（主 agent，Opus 5.5） | CA-029 收集器修正（停止原因、錯過輪次紀錄） | Completed | `27acff2` |
@@ -207,6 +208,20 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-061 — SPEC MVP 步驟 1–2：DOCX／CSV 與原物料偵測
+
+- 日期：2026-12-21；執行者：Claude Code（主 agent，Opus 5.5）；依據：Owner「做1 2 3, 授權新增」（授權新增 python-docx）、「核准目前MVP的定義」（記為 ADR-034，PROJECT_SCOPE §5.4）；未委派子代理；未使用 LLM、OCR 引擎或付費 API；費用零
+- 實作：`spec_v3/formats.py`（DOCX／CSV 格式雙胞胎：由來源 manifest 種子重建 IR，先比對來源 SHA-256 才輸出；CSV 依難度用 cp950／UTF-8 BOM／UTF-8）與 CLI `corpus-v3-formats`；`anchors.py` 非 PDF 引用改用 cells；驗證腳本支援 DOCX／CSV；`spec_compliance/v3/reader.py` 新增 `read_docx`、`read_csv`（☒／☐ 轉為 ■／□）；`score.py` 支援 `P12`／`T3.R5`／`R7` 定位；`v3/material.py` 原物料偵測（別名共用權重、標題中材料名稱、多材料判定）與 `MaterialSelection`（PROPOSED→CONFIRMED／OVERRIDDEN，具名使用者、時間順序、只能選已登錄材料）；CLI `msa-spec v3-material`；兩個 components 新增 `python-docx>=1.1,<2`（MIT，連帶 lxml）
+- 發現並修正：安裝 lxml 後 openpyxl 會改用 lxml 寫 XML，造成 XLSX 位元組改變（重建比對有 5 份不符）；`synthetic_data/__init__.py` 預設 `OPENPYXL_LXML=False`，既有 XLSX 恢復位元組一致
+- 產出（git-ignored）：`spec-corpus-v3-small-formats-3.2.0`、`spec-corpus-v3-small-holdout-formats-3.2.0`（各 190 份：DOCX 130、CSV 60；cp950 2、UTF-8 BOM 38、UTF-8 20）；定位驗證 dev 2,423／5,769／131 鏈、holdout 2,356／5,477／67 鏈，0 缺漏
+- 結果（SYNTHETIC）：dev 雙胞胎抽取 DOCX 數值 99.4%、CSV 96.8%、精確度 99.6%（CSV 讀取器在 dev 上調整）；PDF／XLSX 結果不變。原物料偵測只在 dev 調整，凍結後各 holdout 評一次：所有數位文件（small、formats、standard、challenge holdout）全部正確；holdout OCR 文字層 60 份中 50 正確、8 錯、2 未提出；純影像一律請使用者選擇。holdout 雙胞胎未做抽取評分（留給 0.2.0＋splits v3.0.0）
+- 測試：`tests/test_spec_v3_formats.py` 8 passed；`tests/test_v3_formats_material.py` 11 passed（其中 1 個第一次因測試讀錯報表欄位失敗，修正測試後通過）；`MSA_LLM_KILL_SWITCH=1 scripts/check_all.sh` 結果見下行
+- 全回歸：`MSA_LLM_KILL_SWITCH=1 scripts/check_all.sh` 1,051 passed、19 skip（18 個選用本機 DB＋1 個掃描模組）、0 failed（11 components）；第一次執行因依賴 synthetic-data 的 5 個 components lock 檔未更新而在 eta_prediction 失敗，`uv lock` 後重跑通過
+- 限制：python-docx 產生的 Word 比真實文件簡單；CSV 標題判斷為啟發式；OCR 文字層的多材料 BOM 常漏一種材料；全部 SYNTHETIC
+- 待 Owner 決策：無（步驟 5、9–13 開始前另行詢問）；Commit：本次 `dev/foundation` commit；最終狀態：Completed with limitations
+
+---
 
 ### CA-060 — SPEC 語料 v3 Phase D：CTQ 規則式抽取基線
 
@@ -1092,61 +1107,9 @@
 
 ---
 
-## D. 下一個預定任務：SPEC 判讀下一版範圍（待 Owner 審查）
+## D. 下一個預定任務：SPEC MVP 步驟 3–4（stage 27）
 
-> CA-060 完成 Phase D 規則式基線與一次性 holdout 評分。候選：多批號 COA 防護、未見版面強化、DOCX／CSV 讀取與原物料偵測＋使用者確認（Owner 2026-12-21 方向）、RAG／LLM 抽取比較（V8 付費閘門）。每項須 Owner 確認範圍；新版抽取器的 holdout 須新 splits 版本。
-
-> CA-059 完成 v3.2 引用真值（章節路徑、錨點、轉指鏈；六個 3.2.0 語料 0 缺漏）。下一步：完成 holdout 掃描 3.2.0 後寫 splits v2.0.0；Phase D 抽取器只在 dev 與回歸集開發，固定 holdout、holdout 挑戰與 holdout OCR 各評一次並分見過／未見版面。
-
-> CA-058 完成覆蓋率稽核與擴充：挑戰批次、holdout 掃描版、釘住的回歸集與固定 holdout（`docs/data/spec_v3_benchmark_splits.json`）。v3.2 加章節與轉指鏈真值時須同時更新挑戰批次（新版本）並重新產生 splits 新版本；Phase D 只能在 dev 與回歸集上開發，固定 holdout、holdout 挑戰與 holdout OCR 最後各評一次。
-
-> CA-057 完成 CA-029 收集器兩項修正（停止原因、ROUND_MISSED）。下一步依 ADR-032 做 v3.2，再做 Phase D。CA-029 原始資料保留審查日 2027-01-18。
-
-> CA-056 完成 v3.1（30 個版面家族、模組 BOM、CTQ 分散、holdout）。Owner 2026-12-20 指示：先修 CA-029 收集器兩項缺陷（正常到期寫入 `stopped_reason`；錯過輪次記錄 `ROUND_MISSED`，僅離線、不連網）。之後依 ADR-032 做 v3.2：真值加入每個事實的章節路徑、條款／表／附註／附件標籤與轉指鏈；再做 Phase D：只讀數位與 OCR 文字層（抽取器不跑 OCR），引用與數值分開評分；僅在 dev split 開發，holdout 最後評一次。
-
-> CA-055 完成 Phase C（掃描化雙版本、OCR 數值完整率約 87%）。下一步 Phase D（離線，已在核准計畫內）：於 `modules/spec_compliance` 建立 CTQ 目標抽取基線，依 `truth/documents.jsonl` 評分，含數位、純影像、OCR 層三種輸入。
-
-> CA-054 完成 Phase B（`small` 135 份文件、真值定位 0 缺漏）。下一步 Phase D 已在核准計畫內（離線）；Phase C 須先由 Owner 核准確切套件與授權。
-
-> CA-053 完成 Phase A（CTQ 登錄 58 項）與 Phase E（公開文件基準 22 份 ledger）。下一步 Phase B 已獲 Owner 授權（2a）；Phase C 安裝前須列出確切套件與授權待 Owner 確認。見 `docs/development/26_SPEC_CORPUS_V3_P3.md`。
-
-> CA-052 完成擬真 SPEC 語料研究；建議下一步為 SPEC 語料 v3（CTQ 登錄＋世界模型＋多文件類型＋干擾庫），須 Owner 回覆 `docs/research/REALISTIC_SPEC_CORPUS_RESEARCH.md` §7 後才實作。
-
-> CA-051 已完成 v2 SPEC parser 與連結 COA benchmark（SYNTHETIC，三模式 false PASS 0）。後續候選：v2 結構升為共享契約、經後端權限服務正式核准／持久化 v2 需求、replay `document_check` 連結 COA；皆需 Owner 範圍審查。C11 等閘門不變。
-
-> CA-050 已完成 P9-WP1 replay 2.0.0（每幀 ETA、決策點缺料／建議、收料品質面板，SYNTHETIC）。下一個候選為 v2 SPEC parser／COA benchmark：須先提出契約與驗收範圍供 Owner 審查，再實作；其他候選與閘門見 `HANDOFF.md` §5、`docs/development/23_READY_WORK_AUDIT.md`。
-
-> CA-047 已完成 CA-029 截止後稽核；CA-048 已依 Owner 指示完成五類材料英文合成 SPEC v2，舊版僅作歷史 benchmark。P9-WP1 replay 延伸仍可依既有授權執行。v2 parser／COA benchmark 需先界定契約與驗收，不能沿用 v1 的已通過結果。
-
-> CA-040～043 四項授權離線單元已完成；CA-047 已在原截止後完成 CA-029 稽核。Claude Code 的首個可執行工作為 `HANDOFF.md` §5 的 P9-WP1 replay 延伸；不需重啟 CA-029 蒐集。
-
-> CA-046 的公開來源研究已成為 CA-048 的欄位設計依據；公開來源數值未轉為正式採購限值。CA-029 已完成限量觀察，擴大請求仍需 Owner 另行授權。
-
-### Owner 已回覆
-1. 核准離線 T5、T6；兩者已完成（CA-021、CA-022）。
-2. V9 主要指標：單份文件內 `Recall@5`、跨文件 `Precision@5`（ADR-027）。V9 付費呼叫未獲授權。
-3. 核准 P5-WP1 本機契約與測試（ADR-028）；已完成（CA-025），Stage 2 完成。
-4. 2026-12-17 選擇 Stage 3A 方案 C（ADR-029）：依序完成 P5-WP4 離線候選匯入、合成資料持久化／freshness，及高雄 TWPort 最多 48 小時／24 次請求的限量觀察；本機測試所需 logistics schema／role 亦獲核准。三項限量工作已完成（CA-027／028／047）；觀察有取樣缺口，擴大蒐集未獲授權。
-5. 2026-12-17 核准 P7-WP1 僅合成資料的離線評分與 C11 決策材料；CA-030 已完成。C11 外部來源選擇尚未決定。
-6. 2026-12-17 核准 CA-029 完成前先做 C11 唯讀查核、P8-WP2 後端權限邊界、P5-WP4 正式匯入及 P7-WP2 合成資料匹配評估；任何新增閘門須列出原因。四項授權切片已由 CA-033～036 完成，真實來源／production 整合仍受各自閘門限制。
-7. 2026-12-17 核准精簡 `HANDOFF.md` 與 AI 必讀範圍；CA-037 已執行，權威登錄與歷史紀錄未刪除。
-8. 2026-12-17 要求先實作 P8-WP3；CA-038 已完成離線風險／行動 Graph 切片，CA-043 已完成本機 PostgreSQL durable saver；production 身分／thread 所有權與保留策略未完成。
-9. 2026-12-18 授權 P9-WP1、P9-WP2、P8-WP4 與 P8-WP3 的離線／設計工作，CA-040～043 已完成對應切片；P9-WP1 更完整的合成 replay 可依同一授權延伸，正式身分、公開 MCP、付費 API 與部署仍未授權。
-10. 2026-12-19 核准 v2 SPEC parser／COA benchmark 範圍 1A／2A／3A／4A（模組內結構、證明列規則、168 份 COA、PDF＋XLSX 端到端三模式）；CA-051 已完成。
-
-### 下一步（HANDOFF.md §5 任務卡）
-- **Stage 3A：** CA-047 已完成高雄限量觀察的原始檔與取樣節奏稽核：18/24 次全成功，但有延遲與末輪漏取；詳 `docs/validation/TWPORT_BOUNDED_OBSERVATION_CA029.md`。P5-WP4 正式資料表與預設關閉的 HTTP 入口已完成，production 身分／索引整合待 P9。
-- **Stage 4：** P7-WP1 合成資料離線評分（CA-030）與 P7-WP2 合成匹配／評估切片（CA-036）完成。真實來源接入、LLM 擷取仍待 C11 決策；P7-WP3 尚未授權。
-- **Stage 6：** P8-WP3 離線 risk/action specialist、Supervisor 與本機 PostgreSQL checkpoint（CA-038／043）、P9-WP1 合成貨件 replay（CA-041；CA-050 擴充為 2.0.0 多面板）、P9-WP2 邀請／額度離線政策與設計（CA-040）、P8-WP4 內部工具契約（CA-042）已完成各自切片。production 身分／HTTP 綁定、產品 dashboard 仍待後續。
-- **C11：** CA-031 查核後，航船布告建議定位為補充海事風險候選；港口管制狀態較直接，但條款／歷史仍待查。C11 來源與使用條件尚待 Owner 決定。
-- **已授權的下一單元：** P9-WP1 replay 延伸仍已授權；v2 SPEC 與舊版邊界見 `docs/development/24_ENTERPRISE_SYNTHETIC_SPECS_P3.md`。其他候選與閘門見 `docs/development/23_READY_WORK_AUDIT.md`；C11 真實來源仍待 Owner 決定使用條件。
-- **平行工作：** Owner 同意互不影響的後續任務可以平行，但具體分工仍須先依 AGENTS.md §8.1 說明範圍、驗收與互動風險並取得同意；本次沒有委派 subagent。
-
-### 範圍限制
-- 不呼叫付費 LLM／Embedding API（V7～V9 每次都需要授權）。
-- Owner 已核准本機合成資料測試所需的 logistics schema／role；`msa_dev` 仍只放合成資料。公開資料不可寫入其中。
-- 共用檔案與 `packages/` 契約只由主 agent 修改。
-- 每個階段結束都要更新本紀錄（§A～§D）、`docs/development/`、`HANDOFF.md` 與 `tmp/LEARNING_NOTES.md`（AGENTS.md §13.3）。
+> CA-061 完成 MVP 步驟 1–2（ADR-034）。接著：步驟 3 抽取器 0.2.0（多批號 COA 防護、未見版面強化；只用 dev 與手作範例開發，新 holdout 種子＋splits v3.0.0 含格式雙胞胎，一次評分）；步驟 4 RAG 檢索評估（結構化 chunk；BM25、BGE-M3、hybrid；以 v3.2 真值位置計 Recall@k／MRR，不用 LLM）。步驟 5、9–13 受閘門限制，開始前須 Owner 核准。
 
 ## E. 每次 Agent 結束時的標準回報
 1. 實際完成與未完成項目。

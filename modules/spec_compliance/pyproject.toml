@@ -12,6 +12,7 @@ dependencies = [
     "numpy>=2.0,<3",
     "psycopg[binary]>=3.2,<4",  # retrieval store (P3-WP3, ADR-026)
     "msa-llm-gateway",  # paid embeddings only through the gateway (V9, gated)
+    "python-docx>=1.1,<2",
 ]
 
 [project.optional-dependencies]

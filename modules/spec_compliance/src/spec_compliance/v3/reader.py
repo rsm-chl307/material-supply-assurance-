@@ -64,8 +64,11 @@ class Document:
     errors: list[str] = field(default_factory=list)
 
 
+_TICKS = str.maketrans({"☒": "■", "☑": "■", "☐": "□"})  # Word checkbox glyphs
+
+
 def clean(text: object) -> str:
-    return " ".join(unicodedata.normalize("NFKC", str(text or "")).split())
+    return " ".join(unicodedata.normalize("NFKC", str(text or "")).translate(_TICKS).split())
 
 
 def _level_for(size: float) -> int:
@@ -340,11 +343,140 @@ def read_xlsx(path: Path) -> Document:
     return doc
 
 
+def read_docx(path: Path) -> Document:
+    """Word body in order: headings from built-in heading styles (``Heading n``, ``Title``),
+    paragraphs as text rows (``P<n>``), tables row by row (``T<t>.R<r>``; merged cells read
+    once). Header rows: every run bold."""
+    import docx
+    from docx.table import Table
+    from docx.text.paragraph import Paragraph
+
+    doc = Document(str(path), "docx")
+    d = docx.Document(str(path))
+    p_no = t_no = 0
+    for child in d.element.body.iterchildren():
+        tag = child.tag.rsplit("}", 1)[-1]
+        if tag == "p":
+            p_no += 1
+            para = Paragraph(child, d)
+            text = clean(para.text)
+            if not text:
+                continue
+            style = para.style.name if para.style is not None else ""
+            m = re.match(r"Heading (\d)", style)
+            level = int(m.group(1)) if m else (1 if style == "Title" else 0)
+            ref = f"P{p_no}"
+            if level:
+                doc.rows.append(Row(0, [text], "heading", ref=ref, level=min(level, 3)))
+            else:
+                doc.rows.append(Row(0, [text], "text", ref=ref))
+        elif tag == "tbl":
+            t_no += 1
+            table = Table(child, d)
+            for r_no, row in enumerate(table.rows, start=1):
+                seen: set[int] = set()
+                cells: list[str] = []
+                bold = True
+                for c in row.cells:
+                    if id(c._tc) in seen:
+                        continue
+                    seen.add(id(c._tc))
+                    cells.append(clean(c.text))
+                    runs = [run for p in c.paragraphs for run in p.runs if run.text.strip()]
+                    bold = bold and all(run.bold for run in runs)
+                while cells and not cells[-1]:
+                    cells.pop()
+                if not any(cells):
+                    continue
+                doc.rows.append(
+                    Row(0, cells, "table", ref=f"T{t_no}.R{r_no}", table=t_no, is_header=bold)
+                )
+    for i, row in enumerate(doc.rows):
+        row.index = i
+    _assign_sections(doc)
+    return doc
+
+
+_VALUE_CELL = re.compile(r"[≥≤<>±]|\d")
+_CODE_CELL = re.compile(r"[A-Z][A-Za-z0-9]*(?:[-/][A-Za-z0-9]+)*")  # product codes: SG-111AR
+
+
+def _value_like(cell: str) -> bool:
+    return bool(_VALUE_CELL.search(cell)) and not _CODE_CELL.fullmatch(cell)
+
+
+CSV_ENCODINGS = ("utf-8-sig", "cp950")
+
+
+def read_csv(path: Path) -> Document:
+    """CSV: tried as UTF-8 (with or without BOM), then cp950 / Big5 (Taiwanese Excel exports).
+    Single-cell records are text (headings by numbering pattern, as on an OCR layer);
+    multi-cell records are table rows, an empty record ends a table; the first row of a table
+    is its header unless a cell looks like a value. Locator ``R<n>`` = n-th record."""
+    import csv
+    import io
+
+    raw = path.read_bytes()
+    text = None
+    for enc in CSV_ENCODINGS:
+        try:
+            text = raw.decode(enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    doc = Document(str(path), "csv")
+    if text is None:
+        doc.text_layer = False
+        doc.errors.append("undecodable CSV (tried UTF-8 and cp950)")
+        return doc
+    table_no = 0
+    first = True
+    for n, rec in enumerate(csv.reader(io.StringIO(text)), start=1):
+        cells = [clean(c) for c in rec]
+        while cells and not cells[-1]:
+            cells.pop()
+        if not any(cells):
+            first = True
+            continue
+        ref = f"R{n}"
+        if len(cells) == 1:
+            level = _pattern_level(cells[0]) or _short_title(cells[0])
+            doc.rows.append(Row(0, cells, "heading" if level else "text", ref=ref, level=level))
+            first = True
+            continue
+        if first:
+            table_no += 1
+        header = first and not any(_value_like(c) for c in cells[1:] if c)
+        doc.rows.append(Row(0, cells, "table", ref=ref, table=table_no, is_header=header))
+        first = False
+    for i, row in enumerate(doc.rows):
+        row.index = i
+    _assign_sections(doc)
+    return doc
+
+
+def _short_title(text: str) -> int:
+    """CSV has no styling: a short single-cell line that starts with a capital letter and is
+    not a sentence reads as a heading (product code, section name)."""
+    if (
+        len(text) <= 60
+        and text[0].isalpha()
+        and text[0].isupper()
+        and not text.endswith((".", ":"))
+    ):
+        return 2
+    return 0
+
+
 def read_document(path: Path | str) -> Document:
     p = Path(path)
     try:
         if p.suffix.lower() == ".xlsx":
             return read_xlsx(p)
+        if p.suffix.lower() == ".docx":
+            return read_docx(p)
+        if p.suffix.lower() == ".csv":
+            return read_csv(p)
         if p.suffix.lower() == ".pdf":
             return read_pdf(p)
     except Exception as exc:  # unreadable file: report, never raise into the benchmark

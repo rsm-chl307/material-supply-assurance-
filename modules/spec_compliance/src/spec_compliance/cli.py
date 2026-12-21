@@ -64,6 +64,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     b3.add_argument("--report", required=True, help="Markdown report path")
     b3.add_argument("--json", default=None, help="optional JSON report path")
     b3.add_argument("--workers", type=int, default=None)
+    m3 = sub.add_parser(
+        "v3-material", help="SYNTHETIC material family detection on a SPEC corpus v3 (CA-061)"
+    )
+    m3.add_argument("--corpus", required=True)
+    m3.add_argument("--register", default=None, help="default: <corpus>/truth/ctq_register.json")
+    m3.add_argument("--json", default=None, help="optional JSON report path")
+    m3.add_argument("--workers", type=int, default=None)
     r = sub.add_parser(
         "retrieval-eval", help="SYNTHETIC retrieval baseline: BM25 / dense / hybrid (P3-WP3)"
     )
@@ -90,6 +97,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _benchmark(args, argv)
     if args.command == "v3-benchmark":
         return _v3_benchmark(args, argv)
+    if args.command == "v3-material":
+        return _v3_material(args)
     if args.command == "retrieval-eval":
         return _retrieval_eval(args, argv)
     if args.command == "retrieval-tune":
@@ -180,6 +189,27 @@ def _benchmark_v2(args: argparse.Namespace, argv: Sequence[str] | None) -> int:
     false_pass = false_pass_total(metrics)
     print(f"wrote {args.report}; false PASS total: {false_pass}")
     return 0 if false_pass == 0 and not metrics["read_errors"] else 1
+
+
+def _v3_material(args: argparse.Namespace) -> int:
+    import json
+
+    from spec_compliance.v3.material import evaluate
+
+    corpus = Path(args.corpus)
+    register = Path(args.register) if args.register else corpus / "truth/ctq_register.json"
+    if not register.is_file():
+        print(f"error: register not found: {register}; pass --register", file=sys.stderr)
+        return 2
+    result = evaluate(corpus, register, workers=args.workers)
+    for key, t in result["groups"].items():
+        print(
+            f"{key:18} n={t['n']:4} exact={t['exact']:4} top1={t['top1']:4} "
+            f"none={t['none']:4} wrong={t['wrong']:4}"
+        )
+    if args.json:
+        Path(args.json).write_text(json.dumps(result, indent=2) + "\n", "utf-8")
+    return 0
 
 
 def _v3_benchmark(args: argparse.Namespace, argv: Sequence[str] | None) -> int:

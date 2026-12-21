@@ -3,7 +3,9 @@
 For each fact that is not NOT_STATED, the value tokens (canonical value, the
 alternative-unit value when the document used one, the mantissa and exponent of scientific
 notation, the allowed category, the delegation target or the attestation text) must appear in
-the text pdfplumber extracts from the listed pages, or in the listed XLSX cells. Rotated
+the text pdfplumber extracts from the listed pages, or in the listed XLSX cells, DOCX
+paragraphs / table rows (``P12``, ``T3.R5``, read with python-docx) or CSV records (``R7``,
+decoded with the record's ``encoding``). Rotated
 drawing dimensions extract reversed, as in real drawings, and are accepted reversed.
 
 v3.2 truth (ADR-032) is checked too, when present: every heading of a fact's section path
@@ -20,7 +22,8 @@ Usage (pdfplumber and openpyxl come from the spec_compliance environment)::
 import json, sys, re
 from decimal import Decimal
 from pathlib import Path
-import pdfplumber, openpyxl
+import csv, io
+import docx, pdfplumber, openpyxl
 
 root = Path(sys.argv[1])
 FW = str.maketrans("０１２３４５６７８９．，＞＜～", "0123456789.,><~")
@@ -49,7 +52,31 @@ def tokens(f):
 
 bad = checked = sec_checked = sec_bad = chains = chain_bad = 0
 
+def ref_texts(d, path):
+    """Locator -> text for DOCX (P<n>, T<t>.R<r>) and CSV (R<n>) twins."""
+    out = {}
+    if d["format"] == "csv":
+        text = path.read_bytes().decode(d.get("encoding", "utf-8"))
+        for i, rec in enumerate(csv.reader(io.StringIO(text)), start=1):
+            out[f"R{i}"] = " ".join(rec)
+        return out
+    document = docx.Document(str(path))
+    for i, p in enumerate(document.paragraphs, start=1):
+        out[f"P{i}"] = p.text
+    for t, table in enumerate(document.tables, start=1):
+        for r, row in enumerate(table.rows, start=1):
+            seen, cells = set(), []
+            for c in row.cells:
+                if id(c._tc) not in seen:
+                    seen.add(id(c._tc)); cells.append(c.text)
+            out[f"T{t}.R{r}"] = " ".join(cells)
+    return out
+
 def cell_text(ws, refs):
+    if isinstance(ws, dict):  # DOCX / CSV twin
+        if refs and refs[0].startswith("x!"):
+            return "".join(norm(v) for v in ws.values())
+        return "".join(norm(ws.get(r, "")) for r in refs)
     out = ""
     for ref in refs:
         rng = ref.split("!")[1]
@@ -71,7 +98,7 @@ def check_structure(d, f, texts, ws):
     last = max(f.get("pages") or [1])
     upto = "".join(texts[p] for p in texts if p <= last) if pdf else None
     here = "".join(texts[p] for p in f.get("pages", [])) if pdf else cell_text(ws, f.get("cells", []))
-    allxl = cell_text(ws, [f"x!A1:H{ws.max_row}"]) if not pdf else None
+    allxl = cell_text(ws, [f"x!A1:H{getattr(ws, 'max_row', 0)}"]) if not pdf else None
     for loc in f["locations"]:
         a = loc["anchor"]
         if a["kind"] in ("drawing",): continue
@@ -112,6 +139,9 @@ for d in docs:
     if d["format"] == "pdf":
         with pdfplumber.open(path) as pdf:
             texts = {i + 1: norm(p.extract_text() or "") for i, p in enumerate(pdf.pages)}
+    elif d["format"] in ("docx", "csv"):
+        ws = ref_texts(d, path)
+        texts = None
     else:
         ws = openpyxl.load_workbook(path).active
         texts = None
@@ -121,6 +151,8 @@ for d in docs:
             check_structure(d, f, texts, ws if d["format"] != "pdf" else None)
         if d["format"] == "pdf":
             hay = "".join(texts[p] for p in f["pages"])
+        elif isinstance(ws, dict):
+            hay = cell_text(ws, f.get("cells", []))
         else:
             hay = ""
             for ref in f.get("cells", []):

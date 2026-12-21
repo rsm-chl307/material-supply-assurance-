@@ -117,6 +117,13 @@ def main(argv: list[str] | None = None) -> int:
     v3s.add_argument("--source", type=Path, required=True)
     v3s.add_argument("--seed", type=int, default=1)
     v3s.add_argument("--out", type=Path, required=True)
+    v3f = sub.add_parser(
+        "corpus-v3-formats",
+        help="write Word (DOCX) and CSV twins of a corpus v3 into a new directory "
+        "(rebuilt from the source seed; the source is verified and not touched)",
+    )
+    v3f.add_argument("--source", type=Path, required=True)
+    v3f.add_argument("--out", type=Path, required=True)
     v3c = sub.add_parser(
         "corpus-v3-challenge",
         help="generate a targeted challenge batch (placeholders, missing attachments, "
@@ -169,6 +176,19 @@ def main(argv: list[str] | None = None) -> int:
         print(f"wrote {args.out}: " + ", ".join(f"{k} {v}" for k, v in sp["counts"].items()))
         return 0
 
+    if args.command == "corpus-v3-formats":
+        from synthetic_data.spec_v3.formats import FormatsError, build_format_twins
+
+        try:
+            fm = build_format_twins(args.source, args.out)
+        except FormatsError as exc:
+            print(f"refused: {exc}", file=sys.stderr)
+            return 2
+        print(
+            f"wrote {fm['documents']} twins {fm['by_format']} from {fm['source_documents']} "
+            f"sources to {args.out}; CSV encodings {fm['csv_encodings']}"
+        )
+        return 0
     if args.command == "corpus-v3-scan":
         from synthetic_data.spec_v3.scan import ScanError, build_scan_corpus
 

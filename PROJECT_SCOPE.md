@@ -192,6 +192,10 @@ For V9, the Owner selected `Recall@5` as the primary `document` retrieval metric
 
 Critical metrics cannot be averaged away by stronger scores elsewhere. Missing critical evidence must result in `UNKNOWN` / `NEEDS_REVIEW`, not Pass. QA retains final compliance authority. Human edits require reason and audit trail. Synthetic and public-document benchmark results must be reported separately.
 
+### 5.4 SPEC MVP milestone (ADR-034, 2026-12-21)
+
+SPEC reading will be one feature of the Owner's GCP-hosted website. Users upload PDF, Word DOCX, Excel XLSX or CSV; the system proposes the material family and a named user confirms it or picks registered materials before extraction. The MVP is reached when the 13 steps of ADR-034 hold: multi-format parsing, material confirmation, rule-based extraction 0.2.0, RAG retrieval evaluation, gated LLM fallback, rule-engine wiring, human review flow, backend API, website front end, authentication, GCP deployment, real-document acceptance and security / cost acceptance. Steps that involve paid APIs, identity, deployment, billable cloud resources or real documents remain gated and need separate Owner approval.
+
 ## 6. Inbound ETA Intelligence
 
 ### 6.1 Prediction targets and lifecycle

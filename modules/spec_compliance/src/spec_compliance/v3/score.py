@@ -81,9 +81,13 @@ def value_ok(fact: dict[str, Any], pred: dict[str, Any] | None) -> bool:
     )
 
 
-def _rows_of(cells: list[str]) -> set[int]:
-    out = set()
+def _rows_of(cells: list[str]) -> set[object]:
+    """XLSX ranges -> row numbers; DOCX (P12, T3.R5) and CSV (R7) locators -> themselves."""
+    out: set[object] = set()
     for ref in cells:
+        if re.fullmatch(r"P\d+|T\d+\.R\d+|R\d+", ref):
+            out.add(ref)
+            continue
         for m in re.finditer(r"[A-Z]+(\d+)", ref.split("!")[-1]):
             out.add(int(m.group(1)))
     return out

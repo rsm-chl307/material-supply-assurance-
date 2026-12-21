@@ -9,6 +9,7 @@ dependencies = [
     "msa-domain-contracts",
     "reportlab>=4.2,<5",
     "openpyxl>=3.1,<4",
+    "python-docx>=1.1,<2",
 ]
 
 [tool.uv.sources]

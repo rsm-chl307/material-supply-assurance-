@@ -1,0 +1,74 @@
+# Stage 27 — SPEC MVP (ADR-034)
+
+## 1. Status and scope
+
+- **Plan:** P3 Spec Compliance; Owner request "做1 2 3, 授權新增" (2026-12-21; python-docx authorized) and the SPEC MVP definition approved the same day (ADR-034, `PROJECT_SCOPE.md` §5.4).
+- **Done:** CA-061, MVP steps 1–2: Word / CSV format twins of corpus v3.2, DOCX and CSV readers, material family detection with a confirmation state machine.
+- **Next in this stage:** step 3, extractor 0.2.0 (multi-lot COA guard, unseen-layout robustness, new holdout and splits v3.0.0); step 4, RAG retrieval evaluation (BM25 / BGE-M3 / hybrid, no LLM). Steps 5 and 9–13 are gated (ADR-034).
+- Builds on stage 26 (corpus v3, Phase D baseline). Everything is SYNTHETIC.
+
+## 2. What was built
+
+| Component | Files | Purpose |
+|---|---|---|
+| Format twins | `packages/synthetic-data/src/synthetic_data/spec_v3/formats.py`; CLI `msa-synthetic corpus-v3-formats --source --out` | DOCX and CSV versions of an existing corpus with recomputed truth |
+| Locators | `spec_v3/anchors.py` (references use cells for non-PDF) | DOCX `P12` / `T3.R5`, CSV `R7` |
+| Verifier | `scripts/verify_spec_corpus_v3_locators.py` | reads DOCX (python-docx) and CSV (truth `encoding`) |
+| Readers | `modules/spec_compliance/src/spec_compliance/v3/reader.py` `read_docx`, `read_csv` | Word heading styles / tables; CSV UTF-8, UTF-8 BOM, cp950 |
+| Material detection | `spec_compliance/v3/material.py`; CLI `msa-spec v3-material` | ranked families, multi-material, confidence, reason; `MaterialSelection` audit trail |
+| Tests | `packages/synthetic-data/tests/test_spec_v3_formats.py` (8), `modules/spec_compliance/tests/test_v3_formats_material.py` (11) | |
+
+Dependency: `python-docx>=1.1,<2` (MIT; brings lxml) in both components.
+
+## 3. Methods and design decisions
+
+- **Twins, not a new corpus.** The same IR rendered in another format makes format effects measurable against identical truth. Each source document is rebuilt from the manifest seed and must match its source SHA-256 first; the build renders every document in build order because rendering is not stateless across documents. A failed build removes its output directory.
+- **Eligibility.** DOCX: every PDF except drawing sheets (a drawing is not a Word document). CSV: COA, datasheet, catalogue and IQC genres plus every XLSX (genres that plausibly travel as spreadsheet exports).
+- **CSV encodings by tier.** Hard → cp950 (Big5, as Taiwanese Excel exports) when encodable, realistic → UTF-8 BOM, clean → UTF-8. The reader tries UTF-8 (BOM-aware) first, then cp950; cp950 accepts most byte strings, so the order matters.
+- **openpyxl pinned to its standard-library writer.** python-docx installs lxml, and openpyxl switches its XML writer to lxml whenever lxml is importable, which changed XLSX bytes (5 documents failed the rebuild check). `synthetic_data/__init__.py` sets `OPENPYXL_LXML=False` by default, so every existing XLSX stays byte-identical.
+- **CSV structure has no styling.** Single-cell records are text; numbering patterns or short capitalised lines are headings. Multi-cell records are table rows; the first row of a block is a header unless a cell looks like a value (digits or comparators, but not a product code such as `SG-111AR`).
+- **Detection is explainable, not learned.** Score per family = distinct CTQs found through register aliases; an alias shared by n families counts 1/n and a short alias half. The family name in the title area or a heading adds 3, a distinctive word of it ("glass", "frame") adds 2. A second family with ≥ 30 % of the top score and a CTQ score ≥ 2.5 makes the document multi-material. The result lists matched CTQs so the user interface can say why.
+- **Confirmation is a rule, not a UI.** `MaterialSelection` enforces named actors, time-zone-aware ordered events and registered families; persistence and authentication belong to the backend (MVP steps 7, 8, 10).
+
+## 4. How to run and verify
+
+```bash
+cd packages/synthetic-data
+uv run msa-synthetic corpus-v3-formats --source ../../data/synthetic/spec-corpus-v3-small-3.2.0 \
+  --out ../../data/synthetic/spec-corpus-v3-small-formats-3.2.0
+uv run msa-synthetic corpus-v3-formats --source ../../data/synthetic/spec-corpus-v3-small-holdout-3.2.0 \
+  --out ../../data/synthetic/spec-corpus-v3-small-holdout-formats-3.2.0
+cd ../../modules/spec_compliance
+.venv/bin/python -I ../../scripts/verify_spec_corpus_v3_locators.py ../../data/synthetic/spec-corpus-v3-small-formats-3.2.0
+uv run msa-spec v3-benchmark --corpus ../../data/synthetic/spec-corpus-v3-small-formats-3.2.0 --report /tmp/f.md
+uv run msa-spec v3-material --corpus ../../data/synthetic/spec-corpus-v3-small-formats-3.2.0
+# scan corpora carry no register: --register ../../data/synthetic/spec-corpus-v3-small-holdout-3.2.0/truth/ctq_register.json
+```
+
+Builds are deterministic: the same source gives the same file hashes (tested).
+
+## 5. Results and evidence
+
+SYNTHETIC; details in `docs/validation/SPEC_V3_FORMATS_MATERIAL_SYNTHETIC.md`.
+
+- Twins: 190 per small corpus (130 DOCX, 60 CSV); locator verification 0 missing, all chains resolved.
+- Extraction (dev twins): DOCX value accuracy 99.4 %, CSV 96.8 %, precision 99.6 %. Holdout twins not scored for extraction yet.
+- Material detection: every digital document exact on dev and on every holdout set (scored once after freezing); OCR text layer 50 of 60 holdout exact; image-only documents always ask the user.
+
+## 6. Limitations and open items
+
+- python-docx output is simpler than real Word files (no text boxes, tracked changes, floating tables).
+- CSV heuristics were tuned on dev; section-path accuracy on CSV is 93 %.
+- OCR text: multi-material BOMs often miss a family; the user confirms or overrides.
+- Holdout twins must enter splits v3.0.0 with extractor 0.2.0.
+
+## 7. Handover notes
+
+- Do not remove `OPENPYXL_LXML=False` from `synthetic_data/__init__.py`: XLSX bytes, and every pinned SHA, depend on it.
+- A twin's truth is recomputed by `annotate`; never copy pages or cells from the source.
+- Twin doc ids end in `-DOCX` / `-CSV` and carry `twin_of` and `source_sha256`.
+- `MaterialSelection` must stay the only way to obtain families for extraction once the backend wires uploads.
+
+## 8. Commits
+
+- CA-061: this stage's first commit on `dev/foundation` (check `git log`).

@@ -84,7 +84,7 @@ def annotate(doc: Doc) -> None:
             "anchor": _anchor(b, row, caption),
             "text": _snippet(b, row),
         }
-        ref["cells" if doc.fmt == "xlsx" else "pages"] = where
+        ref["pages" if doc.fmt == "pdf" else "cells"] = where
         if role == "POINTER":
             ref["points_to"] = points_to(ref["text"])
         f.references.append(ref)

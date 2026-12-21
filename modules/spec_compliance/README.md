@@ -171,6 +171,10 @@ uv run --no-sync msa-spec v3-benchmark --corpus <corpus> --splits ../../docs/dat
 
 SYNTHETIC results and limits: `docs/validation/SPEC_CORPUS_V3_PHASE_D_SYNTHETIC.md`.
 
+## Word / CSV input and material detection (`v3/`, CA-061, ADR-034)
+
+`read_document` also reads `.docx` (Word heading styles, tables; locators `P<n>`, `T<t>.R<r>`) and `.csv` (UTF-8, UTF-8 BOM or cp950; locator `R<n>`). `v3/material.py` proposes the material family (or several, for a module BOM) from register aliases and family names, and `MaterialSelection` records the user's confirmation or override (named actor, registered families only, audit events). Extraction must take families only from a confirmed selection. Evaluate with `uv run --no-sync msa-spec v3-material --corpus <corpus> [--register <file>] [--json out.json]`. SYNTHETIC results: `docs/validation/SPEC_V3_FORMATS_MATERIAL_SYNTHETIC.md`; stage 27.
+
 ## A8 gates covered here (SYNTHETIC test cases)
 
 | Gate | Result |

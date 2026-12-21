@@ -123,6 +123,10 @@ uv run msa-synthetic corpus-v3-challenge --split dev --out ../../data/synthetic/
 uv run msa-synthetic corpus-v3-challenge --split holdout --out ../../data/synthetic/spec-corpus-v3-challenge-holdout-3.1.0  # seed 3001
 ```
 
+### Word / CSV format twins (`corpus-v3-formats`, CA-061)
+
+`uv run msa-synthetic corpus-v3-formats --source <corpus-v3 dir> --out <new dir>` rebuilds every document from the source seed, checks it against the source SHA-256, and writes DOCX twins (every PDF except drawings) and CSV twins (COA, datasheet, catalogue, IQC and every XLSX; cp950 / UTF-8 BOM / UTF-8 by tier) with recomputed truth (`twin_of`, `source_sha256`, `encoding`). The package sets `OPENPYXL_LXML=False` so that lxml (pulled in by python-docx) does not change XLSX bytes.
+
 ## Historical synthetic SPEC / COA benchmark (`documents` subcommand)
 
 ADR-006 / DEVELOPMENT_PLAN P4-WP2: digital PDF and XLSX specification sheets and Certificates of Analysis with **injected, known defects** and ground truth, for parser and rule-engine tests (P3-WP2). The interface is `docs/data/SYNTHETIC_SPEC_DOCUMENTS.md` (v1); code is in `src/synthetic_data/documents/`.
