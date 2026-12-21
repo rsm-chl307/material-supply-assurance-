@@ -10,7 +10,8 @@ Selects, deterministically and without regenerating anything:
   the world seed), topped up from the standard holdout to restore 15 documents per genre where
   unique documents exist, plus standard-holdout documents with CONFLICT facts (rare stratum)
   and the whole holdout challenge batch;
-* the **holdout OCR set**: scan twins whose source is in the fixed holdout.
+* the **holdout OCR set**: scan twins whose source is in the fixed holdout;
+* the **holdout format set**: Word / CSV twins whose source is in the fixed holdout.
 
 Documents are identified by corpus, doc id and SHA-256 (doc ids repeat across splits). The
 output pins every source manifest hash, so a changed corpus is detected instead of silently
@@ -30,7 +31,9 @@ from synthetic_data.rng import rng_for
 from synthetic_data.spec_v3 import CORPUS_VERSION, STATUS
 from synthetic_data.spec_v3.layouts import HOLDOUT_LAYOUTS
 
-SPLITS_VERSION = "2.0.0"  # 1.0.0 pinned corpus 3.1.0 (CA-058); 2.0.0 pins 3.2.0
+# 1.0.0 pinned corpus 3.1.0 (CA-058); 2.0.0 pins 3.2.0 (CA-060); 3.0.0 pins a new holdout built
+# with new seeds after the 2.0.0 holdout was used once, plus its Word / CSV format twins (CA-062).
+SPLITS_VERSION = "3.0.0"
 SELECTION_SEED = 7
 PER_GENRE = 15
 RARE_CAP = 10
@@ -156,6 +159,7 @@ def write_splits(
     challenge_dev: Path,
     challenge_holdout: Path,
     holdout_scan: Path | None = None,
+    holdout_formats: Path | None = None,
 ) -> dict[str, Any]:
     if out.exists():
         raise SplitError(f"{out} already exists; splits are immutable, write a new version")
@@ -226,6 +230,25 @@ def write_splits(
             "split": "holdout",
             "batch_id": None,
         }
+    formats: list[dict[str, Any]] = []
+    if holdout_formats is not None:
+        fdocs, fmanifest, fsha = _load(holdout_formats)
+        src = fmanifest.get("source_corpus", {}).get("manifest_sha256")
+        if src != loaded["small_holdout"][2]:
+            raise SplitError("holdout format twins were not built from the small holdout corpus")
+        keep = {e["doc_id"] for e in fixed if e["corpus"] == "small_holdout"}
+        formats = [
+            dict(_entry("small_holdout_formats", r, r["format"]), source_doc_id=r["twin_of"])
+            for r in fdocs
+            if r["twin_of"] in keep
+        ]
+        sources["small_holdout_formats"] = {
+            "directory": holdout_formats.name,
+            "manifest_sha256": fsha,
+            "seed": fmanifest["source_corpus"]["seed"],
+            "split": "holdout",
+            "batch_id": None,
+        }
     result: dict[str, Any] = {
         "dataset_type": "spec_corpus_v3_benchmark_splits",
         "splits_version": SPLITS_VERSION,
@@ -238,6 +261,8 @@ def write_splits(
             "fixed_holdout": "score once at the end; no tuning or prompt changes; report seen and "
             "unseen layouts separately; never edit, re-select only as a new splits version",
             "holdout_ocr": "scan twins of fixed-holdout documents; same rules as fixed_holdout",
+            "holdout_formats": "Word / CSV twins of fixed-holdout documents; same rules as "
+            "fixed_holdout",
             "public_benchmark": "separate (docs/data/public_spec_document_ledger.json)",
             "location": "source directories live under data/synthetic/ (git-ignored); rebuild them "
             "with the recorded seeds and check manifest_sha256 before use",
@@ -248,12 +273,14 @@ def write_splits(
             "fixed_holdout": len(fixed),
             "holdout_challenge": len(challenge),
             "holdout_ocr": len(ocr),
+            "holdout_formats": len(formats),
             "excluded_dev_identical": len(excluded),
         },
         "regression": regression,
         "fixed_holdout": fixed,
         "holdout_challenge": challenge,
         "holdout_ocr": ocr,
+        "holdout_formats": formats,
         "excluded_dev_identical": excluded,
     }
     out.parent.mkdir(parents=True, exist_ok=True)

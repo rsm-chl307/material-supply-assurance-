@@ -139,6 +139,7 @@ def main(argv: list[str] | None = None) -> int:
     for name in ("dev", "std-dev", "holdout", "std-holdout", "challenge-dev", "challenge-holdout"):
         v3p.add_argument(f"--{name}", type=Path, required=True)
     v3p.add_argument("--holdout-scan", type=Path, default=None)
+    v3p.add_argument("--holdout-formats", type=Path, default=None)
     v3p.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
 
@@ -169,6 +170,7 @@ def main(argv: list[str] | None = None) -> int:
                 challenge_dev=args.challenge_dev,
                 challenge_holdout=args.challenge_holdout,
                 holdout_scan=args.holdout_scan,
+                holdout_formats=args.holdout_formats,
             )
         except SplitError as exc:
             print(f"refused: {exc}", file=sys.stderr)

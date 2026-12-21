@@ -3,8 +3,8 @@
 ## 1. Status and scope
 
 - **Plan:** P3 Spec Compliance; Owner request "做1 2 3, 授權新增" (2026-12-21; python-docx authorized) and the SPEC MVP definition approved the same day (ADR-034, `PROJECT_SCOPE.md` §5.4).
-- **Done:** CA-061, MVP steps 1–2: Word / CSV format twins of corpus v3.2, DOCX and CSV readers, material family detection with a confirmation state machine.
-- **Next in this stage:** step 3, extractor 0.2.0 (multi-lot COA guard, unseen-layout robustness, new holdout and splits v3.0.0); step 4, RAG retrieval evaluation (BM25 / BGE-M3 / hybrid, no LLM). Steps 5 and 9–13 are gated (ADR-034).
+- **Done:** CA-061, MVP steps 1–2: Word / CSV format twins of corpus v3.2, DOCX and CSV readers, material family detection with a confirmation state machine. CA-062, MVP step 3: extractor 0.2.0 (multi-lot guard, annex, product cards / grids, prose), a new holdout with new seeds, splits v3.0.0, and both extractor versions scored once on it.
+- **Next in this stage:** step 4, RAG retrieval evaluation (chunking A / B / C × BM25 / BGE-M3 / RRF hybrid; Recall@k, MRR; no LLM; every combination's scores recorded). Steps 5 and 9–13 are gated (ADR-034).
 - Builds on stage 26 (corpus v3, Phase D baseline). Everything is SYNTHETIC.
 
 ## 2. What was built
@@ -17,6 +17,9 @@
 | Readers | `modules/spec_compliance/src/spec_compliance/v3/reader.py` `read_docx`, `read_csv` | Word heading styles / tables; CSV UTF-8, UTF-8 BOM, cp950 |
 | Material detection | `spec_compliance/v3/material.py`; CLI `msa-spec v3-material` | ranked families, multi-material, confidence, reason; `MaterialSelection` audit trail |
 | Tests | `packages/synthetic-data/tests/test_spec_v3_formats.py` (8), `modules/spec_compliance/tests/test_v3_formats_material.py` (11) | |
+| Extractor 0.2.0 (CA-062) | `spec_compliance/v3/lots.py`, `v3/layouts.py`; changes in `extract.py`, `values.py`, `reader.py` | multi-lot guard (`Query.lot`, delivered-lot markers), annex resolution, product cards / grids, prose comparators, OCR prose veto |
+| Hand-made fixtures | `modules/spec_compliance/tests/test_v3_handmade.py` (12) | layouts written for the tests; development never opened holdout documents |
+| Splits v3.0.0 | `spec_v3/splits.py` (`--holdout-formats`), `docs/data/spec_v3_2_benchmark_splits_v3.json` | new holdout seeds 4001 / 5001; sets regression 39, fixed holdout 159, challenge 30, OCR 114, formats 190 |
 
 Dependency: `python-docx>=1.1,<2` (MIT; brings lxml) in both components.
 
@@ -28,6 +31,10 @@ Dependency: `python-docx>=1.1,<2` (MIT; brings lxml) in both components.
 - **openpyxl pinned to its standard-library writer.** python-docx installs lxml, and openpyxl switches its XML writer to lxml whenever lxml is importable, which changed XLSX bytes (5 documents failed the rebuild check). `synthetic_data/__init__.py` sets `OPENPYXL_LXML=False` by default, so every existing XLSX stays byte-identical.
 - **CSV structure has no styling.** Single-cell records are text; numbering patterns or short capitalised lines are headings. Multi-cell records are table rows; the first row of a block is a header unless a cell looks like a value (digits or comparators, but not a product code such as `SG-111AR`).
 - **Detection is explainable, not learned.** Score per family = distinct CTQs found through register aliases; an alias shared by n families counts 1/n and a short alias half. The family name in the title area or a heading adds 3, a distinctive word of it ("glass", "frame") adds 2. A second family with ≥ 30 % of the top score and a CTQ score ≥ 2.5 makes the document multi-material. The result lists matched CTQs so the user interface can say why.
+- **0.2.0: refuse instead of guessing on multi-lot certificates.** A wrong value is worse than a refusal: it can let a non-conforming lot pass. Results are evidence only for a known delivered lot (the buyer's lot number or a marker in the document). The web upload flow can ask for the lot number from the delivery note.
+- **0.2.0: rules from hand-made fixtures, not from holdout templates.** The holdout must stay unseen, so the annex, card / grid and prose rules were written against fixtures modelled on generic document forms. The extractor was frozen and committed (`6fed82a`, source hash in the validation report) before the new holdout was generated.
+- **0.2.0 on OCR layers.** Cell splits follow word gaps, so product rows are flagged, not narrowed. A prose sentence cannot replace an unreadable table value.
+- **Comparison on the same sets.** 0.1.0 (`6e5967c`) and 0.2.0 were both scored on splits v3.0.0 and on every dev set; all 24 runs are kept in `docs/validation/SPEC_EXTRACTOR_0_2_0_RESULTS.json` for later citation.
 - **Confirmation is a rule, not a UI.** `MaterialSelection` enforces named actors, time-zone-aware ordered events and registered families; persistence and authentication belong to the backend (MVP steps 7, 8, 10).
 
 ## 4. How to run and verify
@@ -47,6 +54,8 @@ uv run msa-spec v3-material --corpus ../../data/synthetic/spec-corpus-v3-small-f
 
 Builds are deterministic: the same source gives the same file hashes (tested).
 
+Extractor 0.2.0 and splits v3.0.0 (CA-062): the commands that generate the new holdout corpora, build the scan twins, write the splits and score them are in `docs/validation/SPEC_EXTRACTOR_0_2_0_SYNTHETIC.md` §5. Hand-made fixtures: `uv run pytest -q tests/test_v3_handmade.py`.
+
 ## 5. Results and evidence
 
 SYNTHETIC; details in `docs/validation/SPEC_V3_FORMATS_MATERIAL_SYNTHETIC.md`.
@@ -54,13 +63,26 @@ SYNTHETIC; details in `docs/validation/SPEC_V3_FORMATS_MATERIAL_SYNTHETIC.md`.
 - Twins: 190 per small corpus (130 DOCX, 60 CSV); locator verification 0 missing, all chains resolved.
 - Extraction (dev twins): DOCX value accuracy 99.4 %, CSV 96.8 %, precision 99.6 %. Holdout twins not scored for extraction yet.
 - Material detection: every digital document exact on dev and on every holdout set (scored once after freezing); OCR text layer 50 of 60 holdout exact; image-only documents always ask the user.
+- Extractor 0.2.0 against 0.1.0 on the new holdout (`docs/validation/SPEC_EXTRACTOR_0_2_0_SYNTHETIC.md`):
+
+| Set | Wrong values 0.1.0 → 0.2.0 | Other effects |
+|---|---|---|
+| Small holdout | 33 → 4 | value precision 97.2 % → 99.6 % |
+| Standard part | 4 → 0 | |
+| Challenge | 5 → 2 | |
+| Format twins | 67 → 2 | DOCX / CSV DS-PROSE value 36.1 % → 92.8 % |
+| OCR text layer | 30 → 28 | |
+
+  - COA-MULTILOT is now always refused (value 48.3 % → 0 %): the holdout marks the delivered lot in a form the rules do not recognise.
+  - BOM-ANNEX and CAT-CARDS are unchanged; unseen-layout value accuracy on PDF is 71.3 % → 67.8 %.
+  - Seen layouts and every dev set are equal or better.
 
 ## 6. Limitations and open items
 
 - python-docx output is simpler than real Word files (no text boxes, tracked changes, floating tables).
 - CSV heuristics were tuned on dev; section-path accuracy on CSV is 93 %.
 - OCR text: multi-material BOMs often miss a family; the user confirms or overrides.
-- Holdout twins must enter splits v3.0.0 with extractor 0.2.0.
+- Extractor 0.2.0: the generic annex and card rules did not transfer to the BOM-ANNEX and CAT-CARDS templates. The holdout's unseen family names and aggregate 0.1.0 weaknesses were known before development, so "unseen" is not fully blind. `Query.lot` is not exercised by the benchmark (no delivered-lot field in the truth).
 
 ## 7. Handover notes
 
@@ -68,7 +90,10 @@ SYNTHETIC; details in `docs/validation/SPEC_V3_FORMATS_MATERIAL_SYNTHETIC.md`.
 - A twin's truth is recomputed by `annotate`; never copy pages or cells from the source.
 - Twin doc ids end in `-DOCX` / `-CSV` and carry `twin_of` and `source_sha256`.
 - `MaterialSelection` must stay the only way to obtain families for extraction once the backend wires uploads.
+- Splits v3.0.0 holdout has now been used once (0.1.0 and 0.2.0). A new extractor version needs a new splits version with new seeds or new layouts. Keep scoring the previous version on the same sets for a fair comparison.
+- To develop a rule for a holdout family, look at its generator template only after the Owner agrees that the family becomes a dev (seen) layout; a later holdout then needs new families.
 
 ## 8. Commits
 
-- CA-061: this stage's first commit on `dev/foundation` (check `git log`).
+- CA-061: `6e5967c`.
+- CA-062: `6fed82a` (frozen extractor 0.2.0), then the completion commit with splits v3.0.0, results and docs (check `git log`).

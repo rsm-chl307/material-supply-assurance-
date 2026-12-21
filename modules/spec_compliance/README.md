@@ -175,6 +175,18 @@ SYNTHETIC results and limits: `docs/validation/SPEC_CORPUS_V3_PHASE_D_SYNTHETIC.
 
 `read_document` also reads `.docx` (Word heading styles, tables; locators `P<n>`, `T<t>.R<r>`) and `.csv` (UTF-8, UTF-8 BOM or cp950; locator `R<n>`). `v3/material.py` proposes the material family (or several, for a module BOM) from register aliases and family names, and `MaterialSelection` records the user's confirmation or override (named actor, registered families only, audit events). Extraction must take families only from a confirmed selection. Evaluate with `uv run --no-sync msa-spec v3-material --corpus <corpus> [--register <file>] [--json out.json]`. SYNTHETIC results: `docs/validation/SPEC_V3_FORMATS_MATERIAL_SYNTHETIC.md`; stage 27.
 
+## Extractor 0.2.0 (`v3/lots.py`, `v3/layouts.py`, CA-062)
+
+`spec-v3-extract-0.2.0` adds:
+
+- **Multi-lot certificate guard** (`lots.py`). A certificate that lists two or more lots returns `NEEDS_REVIEW` (`MULTI_LOT`) for every result unless the delivered lot is selected. The selection comes from `Query.lot` (the buyer's delivered lot number) or from a delivered-lot marker in the document. A buyer lot that is not on the certificate gives `LOT_MISMATCH`.
+- **Annex references inside the same document**, followed into the annex.
+- **Product cards and side-by-side product grids** (`layouts.py`; on OCR layers rows are only flagged for review).
+- **Prose comparator words and sentences with several requirements.**
+- **OCR prose veto.**
+
+Hand-made fixtures: `tests/test_v3_handmade.py`. Holdout splits: `docs/data/spec_v3_2_benchmark_splits_v3.json` (v3.0.0; also has `holdout_formats`). SYNTHETIC results for both versions: `docs/validation/SPEC_EXTRACTOR_0_2_0_SYNTHETIC.md`.
+
 ## A8 gates covered here (SYNTHETIC test cases)
 
 | Gate | Result |

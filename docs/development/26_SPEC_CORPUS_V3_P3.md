@@ -40,7 +40,7 @@
 | Verifier (v3.2) | `scripts/verify_spec_corpus_v3_locators.py` | adds structure checks (sections, anchors, captions, reference text) and chain resolution |
 | Tests (v3.2) | `packages/synthetic-data/tests/test_spec_v3_anchors.py` | 7 tests |
 | Pinned splits v2.0.0 | `docs/data/spec_v3_2_benchmark_splits.json` | pins the 3.2.0 corpora and holdout scan; same document selection as v1.0.0 (kept unchanged) |
-| Extraction baseline (D) | `modules/spec_compliance/src/spec_compliance/v3/` | `reader.py`, `values.py`, `register.py`, `extract.py`, `score.py`, `benchmark.py`; version `spec-v3-extract-0.1.0`; module-local output (no contract change) |
+| Extraction baseline (D) | `modules/spec_compliance/src/spec_compliance/v3/` | `reader.py`, `values.py`, `register.py`, `extract.py`, `score.py`, `benchmark.py`; version `spec-v3-extract-0.1.0` (0.2.0 in stage 27, CA-062); module-local output (no contract change) |
 | CLI (D) | `msa-spec v3-benchmark` | `--corpus [--register] [--splits --set --corpus-key] --report [--json] [--workers]` |
 | Tests (D) | `modules/spec_compliance/tests/test_v3_extract.py` | 24 tests; generate a 4-genre corpus at test time |
 

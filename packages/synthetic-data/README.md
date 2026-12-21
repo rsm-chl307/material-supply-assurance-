@@ -123,6 +123,8 @@ uv run msa-synthetic corpus-v3-challenge --split dev --out ../../data/synthetic/
 uv run msa-synthetic corpus-v3-challenge --split holdout --out ../../data/synthetic/spec-corpus-v3-challenge-holdout-3.1.0  # seed 3001
 ```
 
+Splits v3.0.0 (CA-062) pin a new holdout built with new seeds (4001, challenge 5001), because the v2.0.0 holdout had already been used once. They add `--holdout-formats <format twins of the small holdout>` (set `holdout_formats`); see `docs/validation/SPEC_EXTRACTOR_0_2_0_SYNTHETIC.md` §5 for the commands.
+
 ### Word / CSV format twins (`corpus-v3-formats`, CA-061)
 
 `uv run msa-synthetic corpus-v3-formats --source <corpus-v3 dir> --out <new dir>` rebuilds every document from the source seed, checks it against the source SHA-256, and writes DOCX twins (every PDF except drawings) and CSV twins (COA, datasheet, catalogue, IQC and every XLSX; cp950 / UTF-8 BOM / UTF-8 by tier) with recomputed truth (`twin_of`, `source_sha256`, `encoding`). The package sets `OPENPYXL_LXML=False` so that lxml (pulled in by python-docx) does not change XLSX bytes.

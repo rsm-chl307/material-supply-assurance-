@@ -84,7 +84,7 @@
 - [x] 建立材料與文件測試集（CA-009：歷史 v1 合成 SPEC／COA benchmark 與正確答案；CA-048：七組英文 v2 SPEC 草案；CA-051：v2 SPEC parser 與連結 COA benchmark；CA-053～CA-059：SPEC 語料 v3 與引用真值，僅 SYNTHETIC）
 - [x] 實作 PDF／Excel Parsing（CA-010；CA-061 增加 DOCX／CSV 讀取與原物料偵測確認）
 - [x] 評估 chunking 與 Hybrid Retrieval（CA-017，僅 SYNTHETIC；V9 付費模型比較仍屬授權閘門）
-- [x] 實作規格欄位擷取與單位正規化（CA-008A 單位正規化；CA-010 從文件擷取欄位）
+- [x] 實作規格欄位擷取與單位正規化（CA-008A 單位正規化；CA-010 從文件擷取欄位；CA-060／CA-062 SPEC v3 CTQ 抽取器 0.1.0／0.2.0，僅 SYNTHETIC）
 - [x] 實作 Deterministic Rule Engine（CA-008A）
 - [x] 建立人工覆核、評估與 Audit Trail（CA-008A 審核流程；CA-012 合成資料端到端評估；CA-015 資料庫雜湊鏈稽核表）
 
@@ -115,7 +115,8 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
-| CA-061 | 2026-12-21 | Claude Code（主 agent，Opus 5.5） | SPEC MVP 步驟 1–2：DOCX／CSV 格式雙胞胎與讀取器、原物料偵測與使用者確認；ADR-034 MVP 定義 | Completed with limitations | 本次 commit |
+| CA-062 | 2026-12-21 | Claude Code（主 agent，Opus 5.5） | SPEC MVP 步驟 3：抽取器 0.2.0（多批號防護、附錄、產品卡片、散文）、新種子 holdout、splits v3.0.0、0.1.0／0.2.0 同集比較 | Completed with limitations | `6fed82a`＋本次 commit |
+| CA-061 | 2026-12-21 | Claude Code（主 agent，Opus 5.5） | SPEC MVP 步驟 1–2：DOCX／CSV 格式雙胞胎與讀取器、原物料偵測與使用者確認；ADR-034 MVP 定義 | Completed with limitations | `6e5967c` |
 | CA-060 | 2026-12-21 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3 Phase D：CTQ 規則式抽取基線、splits v2.0.0、holdout 一次評分 | Completed with limitations | `b830837` |
 | CA-059 | 2026-12-20 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3.2：章節路徑、錨點與轉指鏈真值（ADR-032 (2)–(3)） | Completed with limitations | `bb22334` |
 | CA-058 | 2026-12-20 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3.1 覆蓋率稽核、挑戰批次與固定測試集（ADR-033） | Completed with limitations | `11f45c7` |
@@ -208,6 +209,20 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-062 — SPEC MVP 步驟 3：抽取器 0.2.0 與新 holdout
+
+- 日期：2026-12-21；執行者：Claude Code（主 agent，Opus 5.5）；依據：Owner「做1 2 3」（項目 2）、「開始做，直到需要我授權的步驟」、「記錄每一種方法組合的分數」；ADR-034 步驟 3；未委派子代理；未使用 LLM 或付費 API；費用零
+- 實作：`v3/lots.py`（多批號證明書：找出批號（表頭欄位、批號欄、批號列、批號區塊），沒有交貨批號 → 全部 NEEDS_REVIEW `MULTI_LOT`；`Query.lot` 或文件內交貨標記（delivered／shipped／交货，或符號＋圖例）可選定批號；買方批號不在證明書 → `LOT_MISMATCH`）；`v3/layouts.py`（產品卡片、並排產品表；OCR 層只標記待審）；`extract.py`（引用本文件附錄時進入附錄找值、散文分句、OCR 散文否決）；`values.py`（at least／does not exceed／or more 等比較詞）；`reader.py`（CSV「Lot …」表頭）；版本 `spec-v3-extract-0.2.0`
+- 開發紀律：只用 dev、regression、dev OCR（3.1.0）與 12 個手作範例（`tests/test_v3_handmade.py`）；未開啟 holdout 文件。原始碼雜湊 `4388a994…` 凍結並先 commit（`6fed82a`），之後才產生新 holdout。限制：舊 holdout 的家族名稱與彙總弱點事先已知；建立 splits 程式時曾印出一筆已用過的舊 holdout 雙胞胎的 metadata（版面與干擾標籤）
+- 新資料（git-ignored）：small holdout s4001（150 份）、standard holdout s4001（650）、challenge holdout s5001（30）、格式雙胞胎（190）、掃描雙胞胎（120；OCR 數值完整 light 90.6%、heavy 84.0%）；定位驗證全部 0 缺漏、鏈 0 未解。`splits.py` 增加 `holdout_formats`，寫出 `docs/data/spec_v3_2_benchmark_splits_v3.json` v3.0.0（regression 39 與 v2.0.0 相同、fixed holdout 159、challenge 30、OCR 114、formats 190）
+- 結果（SYNTHETIC，0.1.0 → 0.2.0，同一份新 holdout，各評一次）：錯誤數值 small holdout 33→4、standard 部分 4→0、challenge 5→2、格式雙胞胎 67→2、OCR 文字層 30→28；value precision 97.2%→99.6%。COA-MULTILOT 全部改為拒答（value 48.3%→0%，holdout 的交貨批號標示方式不在規則內）；DS-PROSE 雙胞胎 36.1%→92.8%、PDF 62.6%→65.1%（錯誤 2→4）；BOM-ANNEX、CAT-CARDS 不變；PDF 未見版面 value 71.3%→67.8%。已見版面與所有 dev 集持平或改善（dev OCR 錯誤 24→17）。24 組結果存於 `docs/validation/SPEC_EXTRACTOR_0_2_0_RESULTS.json`，報告 `docs/validation/SPEC_EXTRACTOR_0_2_0_SYNTHETIC.md`
+- 測試：`uv run pytest -q tests/test_v3_handmade.py` 12 passed（開發中曾因預期值寫成 "92.0"（正規化後為 "92"）及附錄鍵未經 skeleton 而失敗，已修正）；spec_compliance 386 passed、2 skipped
+- 全回歸：`MSA_LLM_KILL_SWITCH=1 scripts/check_all.sh` 1,063 passed、19 skip（18 個選用本機 DB＋1 個掃描模組）、0 failed（11 components）
+- 限制：PDF 未見版面的強化目標大致未達成（只有安全性目標達成）；`Query.lot` 未在 benchmark 中被使用（真值沒有交貨批號欄位）；全部 SYNTHETIC
+- 待 Owner 決策：是否讓 holdout 版面家族轉為開發用（可看產生器範本）並另建新家族當下一個 holdout；網站上傳流程是否請使用者輸入交貨批號。Commit：`6fed82a`＋本次 `dev/foundation` commit；最終狀態：Completed with limitations
+
+---
 
 ### CA-061 — SPEC MVP 步驟 1–2：DOCX／CSV 與原物料偵測
 
@@ -1107,9 +1122,9 @@
 
 ---
 
-## D. 下一個預定任務：SPEC MVP 步驟 3–4（stage 27）
+## D. 下一個預定任務：SPEC MVP 步驟 4（stage 27）
 
-> CA-061 完成 MVP 步驟 1–2（ADR-034）。接著：步驟 3 抽取器 0.2.0（多批號 COA 防護、未見版面強化；只用 dev 與手作範例開發，新 holdout 種子＋splits v3.0.0 含格式雙胞胎，一次評分）；步驟 4 RAG 檢索評估（結構化 chunk；BM25、BGE-M3、hybrid；以 v3.2 真值位置計 Recall@k／MRR，不用 LLM）。步驟 5、9–13 受閘門限制，開始前須 Owner 核准。
+> CA-061 完成 MVP 步驟 1–2、CA-062 完成步驟 3（ADR-034）。接著：步驟 4 RAG 檢索評估（chunking A 逐列結構化／B 章節／C 固定長度 × BM25、BGE-M3、RRF hybrid；以 v3.2 真值位置計 Recall@k／MRR，不用 LLM；每一種組合的分數都要記錄在驗證報告與 JSON，供日後引用）。步驟 5、9–13 受閘門限制，開始前須 Owner 核准。
 
 ## E. 每次 Agent 結束時的標準回報
 1. 實際完成與未完成項目。
