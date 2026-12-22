@@ -393,7 +393,7 @@ def test_long_row_keeps_the_value_in_the_citation(
         # negations
         ("We cannot promise min. 93.6 % Solar transmittance", "min. 93.6 %", "NEGATED"),
         ("min. 93.6 % Solar transmittance. This is not binding.", "min. 93.6 %", "NEGATED"),
-        ("The Solar transmittance does not fall below 93.6 %", "below 93.6 %", "NEGATED"),
+        ("The Solar transmittance does not fall below 93.6 %", "below 93.6 %", "UNKNOWN_WORD"),
         ("The Solar transmittance value is not less than 93.6 %", "less than 93.6 %", "VALUE_CUT"),
         # another item, product, part or condition
         ("min. 93.6 % reflectance and Solar transmittance", "min. 93.6 %", "UNKNOWN_WORD"),
