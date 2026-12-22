@@ -115,6 +115,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-067 | 2026-12-22 | Claude Code（主 agent，Opus 5.6） | 網站專案盤點（唯讀）；擷取器 0.3.0；第二代保留集版面；評分讀取暫存 | Completed with limitations | `dac94b2`、`13ed7f8`、`f01e86a`、`76fc291`＋本次 commit |
 | CA-066 | 2026-12-22 | Claude Code（主 agent，Opus 5.6） | SPEC MVP 步驟 7–8（本機版）：人工覆核、檔案儲存 API、頁面接通；單位 month 與 %/degC（契約 0.7.0） | Completed with limitations | `a9a833f`、`9e08cf0`、`1e63e29`＋本次 commit |
 | CA-065 | 2026-12-22 | Claude Code（主 agent，Opus 5.6） | SPEC MVP 步驟 6：抽取結果接上規則引擎、合理範圍檢查、`EvidenceRef.section`（契約 0.6.0）、本地頁面設計 | Completed with limitations | `cb285cd`、`b787a51`＋本次 commit |
 | CA-064 | 2026-12-22 | Claude Code（主 agent，Opus 5.6） | SPEC MVP 步驟 4：standard dense／hybrid 補完，54 組全部評分 | Completed with limitations | 本次 commit |
@@ -213,6 +214,22 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-067 — 網站盤點與擷取器 0.3.0
+
+- 日期：2026-12-22；執行者：Claude Code（主 agent，Opus 5.6）；依據：ADR-037（Owner「照順序進行…先確保可以解決原有的問題後再產生新的版面跟新種子測試」）；未委派子代理；未使用 LLM、付費 API 或雲端資源；費用零
+- 網站盤點：`docs/planning/WEBSITE_INTEGRATION_INVENTORY.md`；網站 repo 未改動
+- 擷取器 0.3.0：只讀目標產品卡、辨認實際交貨子批號、接回換行句子、雙語清單、換算單位；掃描件列出多個產品時一律轉人工
+- 關卡（現有文件，SYNTHETIC）：數位文件誤判合格 0、誤判不合格 0；例：s6301 判定正確 1534→1978／1978。掃描件原有 4 筆誤判合格已消除，仍有 1 筆誤判不合格（OCR 誤讀）
+- holdout 5（種子 8001／8002，0.3.0 凍結後產生、只評一次；520 份、5,888 項）：
+  - 判定正確 70.2 %→79.8 %；舊版面 1797／1797；四個新版面 62.6 %（CAT-TYPEBLOCKS、COA-LOTSHEETS 全對；DS-NARRATIVE 51.7 %；QS-STACKED 9.5 %）
+  - **誤判合格 2**（0.2.0 也有同樣 2 筆）：查明為標準答案標錯，產生器已修正，原分數不改；未達「誤判合格 0」的原定標準
+  - 誤判不合格 2：句子把數值寫在名稱前面時，取到下一個特性的數值。同一機制可能造成誤判合格，須先加防護
+- 評分讀取暫存 `MSA_SPEC_READ_CACHE`：兩套標準語料 137 秒→28 秒，結果相同；單次保留集評分不使用
+- 測試：11 個元件分組平行執行（內容同 `scripts/check_all.sh`），1,207 passed、19 skipped、0 failed；ruff、format、mypy 無誤
+- 待 Owner 決策：是否做 0.3.1（防護與新版面）；網站本地草稿的處理。最終狀態：Completed with limitations
+
+---
 
 ### CA-066 — SPEC MVP 步驟 7–8（本機版）：人工覆核與後端 API
 
@@ -1185,9 +1202,9 @@
 
 ---
 
-## D. 下一個預定任務：擷取器 0.3.0（待 Owner 同意，stage 27）
+## D. 下一個預定任務：擷取器 0.3.1 防護（待 Owner 同意，stage 27）
 
-> CA-061～CA-066 完成 MVP 步驟 1–4 與 6–8（7–8 為本機版）。建議下一步：擷取器 0.3.0，修正已知誤讀與漏讀，並用新種子評分。步驟 5、9–13 受閘門限制，開始前須 Owner 核准。
+> CA-061～CA-067 完成 MVP 步驟 1–4 與 6–8（7–8 為本機版）與擷取器 0.3.0。建議下一步：0.3.1，先防止「數值在名稱前」取錯值，再支援名稱與要求分行的寫法。步驟 5、9–13 受閘門限制，開始前須 Owner 核准。
 
 ## E. 每次 Agent 結束時的標準回報
 1. 實際完成與未完成項目。

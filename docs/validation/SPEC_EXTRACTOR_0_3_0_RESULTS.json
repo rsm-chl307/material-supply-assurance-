@@ -1,0 +1,537 @@
+{
+ "evidence_class": "SYNTHETIC",
+ "status": "DRAFT_SYNTHETIC_NOT_APPROVED",
+ "existing_documents": {
+  "challenge-dev": {
+   "0.3.0": {
+    "checks": 171,
+    "false_pass": 0,
+    "false_fail": 0,
+    "truth_fail": 1,
+    "fail_detected": 1,
+    "decided_correctly": 51,
+    "decidable": 51
+   }
+  },
+  "challenge-holdout-s7201": {
+   "0.3.0": {
+    "checks": 229,
+    "false_pass": 0,
+    "false_fail": 0,
+    "truth_fail": 4,
+    "fail_detected": 4,
+    "decided_correctly": 102,
+    "decidable": 102
+   }
+  },
+  "challenge-holdout-s7301": {
+   "0.3.0": {
+    "checks": 229,
+    "false_pass": 0,
+    "false_fail": 0,
+    "truth_fail": 4,
+    "fail_detected": 4,
+    "decided_correctly": 99,
+    "decidable": 99
+   }
+  },
+  "challenge-holdout-s7302": {
+   "0.3.0": {
+    "checks": 229,
+    "false_pass": 0,
+    "false_fail": 0,
+    "truth_fail": 1,
+    "fail_detected": 1,
+    "decided_correctly": 99,
+    "decidable": 99
+   }
+  },
+  "small-formats": {
+   "0.3.0": {
+    "checks": 1176,
+    "false_pass": 0,
+    "false_fail": 0,
+    "truth_fail": 25,
+    "fail_detected": 25,
+    "decided_correctly": 801,
+    "decidable": 803
+   }
+  },
+  "small-holdout-s4001-formats": {
+   "0.3.0": {
+    "checks": 1176,
+    "false_pass": 0,
+    "false_fail": 0,
+    "truth_fail": 27,
+    "fail_detected": 27,
+    "decided_correctly": 796,
+    "decidable": 796
+   },
+   "0.2.0": {
+    "checks": 1176,
+    "false_pass": 0,
+    "false_fail": 0,
+    "truth_fail": 27,
+    "fail_detected": 18,
+    "decided_correctly": 559,
+    "decidable": 796
+   }
+  },
+  "small-holdout-s6101-formats": {
+   "0.3.0": {
+    "checks": 1176,
+    "false_pass": 0,
+    "false_fail": 0,
+    "truth_fail": 11,
+    "fail_detected": 11,
+    "decided_correctly": 779,
+    "decidable": 779
+   },
+   "0.2.0": {
+    "checks": 1176,
+    "false_pass": 0,
+    "false_fail": 1,
+    "truth_fail": 11,
+    "fail_detected": 7,
+    "decided_correctly": 551,
+    "decidable": 779
+   }
+  },
+  "small": {
+   "0.3.0": {
+    "checks": 684,
+    "false_pass": 0,
+    "false_fail": 0,
+    "truth_fail": 15,
+    "fail_detected": 15,
+    "decided_correctly": 480,
+    "decidable": 481
+   }
+  },
+  "standard-holdout-s6101": {
+   "0.3.0": {
+    "checks": 2944,
+    "false_pass": 0,
+    "false_fail": 0,
+    "truth_fail": 37,
+    "fail_detected": 37,
+    "decided_correctly": 2001,
+    "decidable": 2005
+   },
+   "0.2.0": {
+    "checks": 2944,
+    "false_pass": 0,
+    "false_fail": 2,
+    "truth_fail": 37,
+    "fail_detected": 25,
+    "decided_correctly": 1544,
+    "decidable": 2005
+   }
+  },
+  "standard-holdout-s6201": {
+   "0.3.0": {
+    "checks": 2944,
+    "false_pass": 0,
+    "false_fail": 0,
+    "truth_fail": 55,
+    "fail_detected": 55,
+    "decided_correctly": 1966,
+    "decidable": 1968
+   },
+   "0.2.0": {
+    "checks": 2944,
+    "false_pass": 0,
+    "false_fail": 1,
+    "truth_fail": 55,
+    "fail_detected": 32,
+    "decided_correctly": 1511,
+    "decidable": 1968
+   }
+  },
+  "standard-holdout-s6301": {
+   "0.3.0": {
+    "checks": 2944,
+    "false_pass": 0,
+    "false_fail": 0,
+    "truth_fail": 48,
+    "fail_detected": 48,
+    "decided_correctly": 1978,
+    "decidable": 1978
+   },
+   "0.2.0": {
+    "checks": 2944,
+    "false_pass": 0,
+    "false_fail": 0,
+    "truth_fail": 48,
+    "fail_detected": 27,
+    "decided_correctly": 1534,
+    "decidable": 1978
+   }
+  },
+  "standard-holdout-s6302": {
+   "0.3.0": {
+    "checks": 2944,
+    "false_pass": 0,
+    "false_fail": 0,
+    "truth_fail": 64,
+    "fail_detected": 64,
+    "decided_correctly": 1961,
+    "decidable": 1961
+   },
+   "0.2.0": {
+    "checks": 2944,
+    "false_pass": 0,
+    "false_fail": 0,
+    "truth_fail": 64,
+    "fail_detected": 41,
+    "decided_correctly": 1540,
+    "decidable": 1961
+   }
+  },
+  "standard": {
+   "0.3.0": {
+    "checks": 2944,
+    "false_pass": 0,
+    "false_fail": 0,
+    "truth_fail": 52,
+    "fail_detected": 52,
+    "decided_correctly": 2032,
+    "decidable": 2036
+   }
+  },
+  "small-holdout-scan": {
+   "0.3.0": {
+    "checks": 482,
+    "false_pass": 0,
+    "false_fail": 1,
+    "truth_fail": 4,
+    "fail_detected": 0,
+    "decided_correctly": 40,
+    "decidable": 306
+   }
+  },
+  "small-holdout-s4001-scan": {
+   "0.3.0": {
+    "checks": 546,
+    "false_pass": 0,
+    "false_fail": 0,
+    "truth_fail": 10,
+    "fail_detected": 2,
+    "decided_correctly": 36,
+    "decidable": 374
+   }
+  }
+ },
+ "holdout_5": {
+  "0.2.0": {
+   "corpora": {
+    "standard-holdout2-s8001": {
+     "checks": 2944,
+     "false_pass": 2,
+     "false_fail": 2,
+     "truth_fail": 49,
+     "fail_detected": 29,
+     "decided_correctly": 1394,
+     "decidable": 1982,
+     "documents": 260,
+     "manifest_sha256": "9b0fa562e6b1b451aa75c29468ecba477dc1e13daf80c64afcbecaf95546ddb7"
+    },
+    "standard-holdout2-s8002": {
+     "checks": 2944,
+     "false_pass": 0,
+     "false_fail": 3,
+     "truth_fail": 25,
+     "fail_detected": 14,
+     "decided_correctly": 1344,
+     "decidable": 1919,
+     "documents": 260,
+     "manifest_sha256": "e7f8f618ed41fa22c8e25c81621711eaee451f26866c0d03485aa88e311ee384"
+    }
+   },
+   "total": {
+    "checks": 5888,
+    "false_pass": 2,
+    "false_fail": 5,
+    "truth_fail": 74,
+    "fail_detected": 43,
+    "decided_correctly": 2738,
+    "decidable": 3901
+   },
+   "wrong_decisions": [
+    {
+     "corpus": "standard-holdout2-s8001",
+     "layout": "DS-NARRATIVE",
+     "doc_id": "V3-AF-DS-09-S03",
+     "ctq_id": "AF.PROFILE_HEIGHT",
+     "want": "NOT_DECIDED",
+     "got": "FAIL"
+    },
+    {
+     "corpus": "standard-holdout2-s8001",
+     "layout": "CAT-CARDS",
+     "doc_id": "V3-CE-CAT-12-S06",
+     "ctq_id": "CE.LENGTH",
+     "want": "NOT_DECIDED",
+     "got": "FAIL"
+    },
+    {
+     "corpus": "standard-holdout2-s8001",
+     "layout": "DS-TABLE",
+     "doc_id": "V3-JB-DS-04-S04",
+     "ctq_id": "JB.RATED_CURRENT",
+     "want": "NOT_DECIDED",
+     "got": "PASS"
+    },
+    {
+     "corpus": "standard-holdout2-s8001",
+     "layout": "DS-TABLE",
+     "doc_id": "V3-JB-DS-04-S04",
+     "ctq_id": "JB.RATED_VOLTAGE",
+     "want": "NOT_DECIDED",
+     "got": "PASS"
+    },
+    {
+     "corpus": "standard-holdout2-s8002",
+     "layout": "DS-NARRATIVE",
+     "doc_id": "V3-GL-DS-07-S01",
+     "ctq_id": "GL.FRAGMENTATION",
+     "want": "PASS",
+     "got": "FAIL"
+    },
+    {
+     "corpus": "standard-holdout2-s8002",
+     "layout": "DS-NARRATIVE",
+     "doc_id": "V3-CE-DS-01-S01",
+     "ctq_id": "CE.LENGTH",
+     "want": "NOT_DECIDED",
+     "got": "FAIL"
+    },
+    {
+     "corpus": "standard-holdout2-s8002",
+     "layout": "CAT-CARDS",
+     "doc_id": "V3-CE-CAT-06-S06",
+     "ctq_id": "CE.LENGTH",
+     "want": "NOT_DECIDED",
+     "got": "FAIL"
+    }
+   ],
+   "by_layout": {
+    "CAT-CARDS": {
+     "decidable": 167,
+     "decided_correctly": 61
+    },
+    "CAT-MATRIX": {
+     "decidable": 157,
+     "decided_correctly": 157
+    },
+    "CAT-PAGES": {
+     "decidable": 181,
+     "decided_correctly": 173
+    },
+    "CAT-TYPEBLOCKS": {
+     "decidable": 582,
+     "decided_correctly": 582
+    },
+    "COA-LOTSHEETS": {
+     "decidable": 406,
+     "decided_correctly": 406
+    },
+    "COA-MULTILOT": {
+     "decidable": 112,
+     "decided_correctly": 0
+    },
+    "COA-TABLE": {
+     "decidable": 112,
+     "decided_correctly": 112
+    },
+    "COA-TRANSPOSED": {
+     "decidable": 112,
+     "decided_correctly": 112
+    },
+    "DS-COLUMNS": {
+     "decidable": 90,
+     "decided_correctly": 90
+    },
+    "DS-GROUPED": {
+     "decidable": 92,
+     "decided_correctly": 92
+    },
+    "DS-KV": {
+     "decidable": 87,
+     "decided_correctly": 85
+    },
+    "DS-NARRATIVE": {
+     "decidable": 528,
+     "decided_correctly": 198
+    },
+    "DS-PROSE": {
+     "decidable": 81,
+     "decided_correctly": 46
+    },
+    "DS-TABLE": {
+     "decidable": 71,
+     "decided_correctly": 71
+    },
+    "QS-CLAUSES": {
+     "decidable": 170,
+     "decided_correctly": 166
+    },
+    "QS-SPLIT": {
+     "decidable": 174,
+     "decided_correctly": 174
+    },
+    "QS-STACKED": {
+     "decidable": 588,
+     "decided_correctly": 23
+    },
+    "QS-TABLE": {
+     "decidable": 191,
+     "decided_correctly": 190
+    }
+   }
+  },
+  "0.3.0": {
+   "corpora": {
+    "standard-holdout2-s8001": {
+     "checks": 2944,
+     "false_pass": 2,
+     "false_fail": 1,
+     "truth_fail": 49,
+     "fail_detected": 35,
+     "decided_correctly": 1584,
+     "decidable": 1982,
+     "documents": 260,
+     "manifest_sha256": "9b0fa562e6b1b451aa75c29468ecba477dc1e13daf80c64afcbecaf95546ddb7"
+    },
+    "standard-holdout2-s8002": {
+     "checks": 2944,
+     "false_pass": 0,
+     "false_fail": 1,
+     "truth_fail": 25,
+     "fail_detected": 19,
+     "decided_correctly": 1530,
+     "decidable": 1919,
+     "documents": 260,
+     "manifest_sha256": "e7f8f618ed41fa22c8e25c81621711eaee451f26866c0d03485aa88e311ee384"
+    }
+   },
+   "total": {
+    "checks": 5888,
+    "false_pass": 2,
+    "false_fail": 2,
+    "truth_fail": 74,
+    "fail_detected": 54,
+    "decided_correctly": 3114,
+    "decidable": 3901
+   },
+   "wrong_decisions": [
+    {
+     "corpus": "standard-holdout2-s8001",
+     "layout": "DS-NARRATIVE",
+     "doc_id": "V3-AF-DS-09-S03",
+     "ctq_id": "AF.PROFILE_HEIGHT",
+     "want": "NOT_DECIDED",
+     "got": "FAIL"
+    },
+    {
+     "corpus": "standard-holdout2-s8001",
+     "layout": "DS-TABLE",
+     "doc_id": "V3-JB-DS-04-S04",
+     "ctq_id": "JB.RATED_CURRENT",
+     "want": "NOT_DECIDED",
+     "got": "PASS"
+    },
+    {
+     "corpus": "standard-holdout2-s8001",
+     "layout": "DS-TABLE",
+     "doc_id": "V3-JB-DS-04-S04",
+     "ctq_id": "JB.RATED_VOLTAGE",
+     "want": "NOT_DECIDED",
+     "got": "PASS"
+    },
+    {
+     "corpus": "standard-holdout2-s8002",
+     "layout": "DS-NARRATIVE",
+     "doc_id": "V3-GL-DS-07-S01",
+     "ctq_id": "GL.FRAGMENTATION",
+     "want": "PASS",
+     "got": "FAIL"
+    }
+   ],
+   "by_layout": {
+    "CAT-CARDS": {
+     "decidable": 167,
+     "decided_correctly": 167
+    },
+    "CAT-MATRIX": {
+     "decidable": 157,
+     "decided_correctly": 157
+    },
+    "CAT-PAGES": {
+     "decidable": 181,
+     "decided_correctly": 181
+    },
+    "CAT-TYPEBLOCKS": {
+     "decidable": 582,
+     "decided_correctly": 582
+    },
+    "COA-LOTSHEETS": {
+     "decidable": 406,
+     "decided_correctly": 406
+    },
+    "COA-MULTILOT": {
+     "decidable": 112,
+     "decided_correctly": 112
+    },
+    "COA-TABLE": {
+     "decidable": 112,
+     "decided_correctly": 112
+    },
+    "COA-TRANSPOSED": {
+     "decidable": 112,
+     "decided_correctly": 112
+    },
+    "DS-COLUMNS": {
+     "decidable": 90,
+     "decided_correctly": 90
+    },
+    "DS-GROUPED": {
+     "decidable": 92,
+     "decided_correctly": 92
+    },
+    "DS-KV": {
+     "decidable": 87,
+     "decided_correctly": 87
+    },
+    "DS-NARRATIVE": {
+     "decidable": 528,
+     "decided_correctly": 273
+    },
+    "DS-PROSE": {
+     "decidable": 81,
+     "decided_correctly": 81
+    },
+    "DS-TABLE": {
+     "decidable": 71,
+     "decided_correctly": 71
+    },
+    "QS-CLAUSES": {
+     "decidable": 170,
+     "decided_correctly": 170
+    },
+    "QS-SPLIT": {
+     "decidable": 174,
+     "decided_correctly": 174
+    },
+    "QS-STACKED": {
+     "decidable": 588,
+     "decided_correctly": 56
+    },
+    "QS-TABLE": {
+     "decidable": 191,
+     "decided_correctly": 191
+    }
+   }
+  }
+ }
+}

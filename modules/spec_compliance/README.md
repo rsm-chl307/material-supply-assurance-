@@ -187,6 +187,17 @@ SYNTHETIC results and limits: `docs/validation/SPEC_CORPUS_V3_PHASE_D_SYNTHETIC.
 
 Hand-made fixtures: `tests/test_v3_handmade.py`. Holdout splits: `docs/data/spec_v3_2_benchmark_splits_v3.json` (v3.0.0; also has `holdout_formats`). SYNTHETIC results for both versions: `docs/validation/SPEC_EXTRACTOR_0_2_0_SYNTHETIC.md`.
 
+## Extractor 0.3.0 (CA-067, ADR-037)
+
+- Reads only the target's product card ("Card: X" headings), and selects a delivered sub-lot by its whole number.
+- Joins sentences wrapped by narrow columns; reads bilingual dot-leader lines, several statements per sentence and converted units.
+- Refuses text values on scans that name several products.
+- Known gap: a sentence with the value before the name can yield the next characteristic's value.
+
+Tests: `tests/test_v3_extract_030.py`. Results: `docs/validation/SPEC_EXTRACTOR_0_3_0_SYNTHETIC.md`.
+
+Repeated benchmark runs can keep parsed documents with `MSA_SPEC_READ_CACHE=<local dir>` (`v3/read_cache.py`); leave it unset for a once-only holdout.
+
 ## SPEC v3 retrieval evaluation (`retrieval/spec_v3_eval.py`, CA-063)
 
 `msa-spec v3-retrieval` scores row, section and window chunks with BM25, dense and RRF hybrid retrieval against the v3.2 truth locations, within the same document. `--embedder precomputed --vectors <dir>` reads vectors computed from a `v3-retrieval-export` directory; `--embedder hashing` is a test stub, and only its BM25 rows are meaningful. SYNTHETIC results and limits: `docs/validation/SPEC_RETRIEVAL_V3_SYNTHETIC.md`.
