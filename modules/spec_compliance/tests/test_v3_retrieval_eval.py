@@ -175,3 +175,14 @@ def test_export_and_precomputed_vectors_round_trip(corpus: Path, tmp_path: Path)
         pre.embed(["a text that was never exported"])
     with pytest.raises(FileExistsError):
         export_texts([(corpus, reg)], out)
+
+
+def test_value_tokens_match_on_number_boundaries() -> None:
+    from spec_compliance.retrieval.spec_v3_eval import _value_in
+
+    assert _value_in("2", "Shelf life 2 months")
+    assert not _value_in("2", "Material - GB/T 29848 EPE")
+    assert not _value_in("valid IEC 62", "valid IEC 62790 and UL certificate")
+    assert _value_in("0,50", "thickness 0.50 mm")
+    assert _value_in("SYN-PS-AF-001", "as per SYN-PS-AF-001, latest revision")
+    assert not _value_in("", "anything")

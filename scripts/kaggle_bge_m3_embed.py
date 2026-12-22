@@ -7,7 +7,10 @@ L2-normalised 1024-d row per text, same order as ``texts.jsonl``) and ``vectors_
 Download both and put them next to ``texts.jsonl``; ``msa-spec v3-retrieval --embedder
 precomputed --vectors <dir>`` checks the texts hash before use.
 
-The model revision is pinned to the one used locally (docs/data/README.md).
+The model revision is pinned to the one used locally (docs/data/README.md). To keep the GPU
+idle time short, a first cell may download that revision to ``/kaggle/working/bge-m3``
+(``huggingface_hub.snapshot_download``, ONNX files skipped); this script then loads it from
+there.
 """
 
 from __future__ import annotations
@@ -22,8 +25,10 @@ from pathlib import Path
 
 MODEL = "BAAI/bge-m3"
 REVISION = "5617a9f61b028005a4858fdac845db406aefb181"
+LOCAL_DIR = Path("/kaggle/working/bge-m3")  # filled by the optional download cell
 MAX_SEQ_LENGTH = 512
 BATCH = 64
+FLOAT16_ABOVE = 100_000  # store float16 for large exports to halve the download (recorded)
 
 
 def main() -> None:
@@ -47,7 +52,11 @@ def main() -> None:
     device = "cuda" if torch.cuda.is_available() else "cpu"
     if device != "cuda":
         print("WARNING: no GPU; set Accelerator = GPU in the notebook settings")
-    model = SentenceTransformer(MODEL, revision=REVISION, device=device)
+    if (LOCAL_DIR / "config.json").is_file():
+        print(f"loading the pre-downloaded model from {LOCAL_DIR}")
+        model = SentenceTransformer(str(LOCAL_DIR), device=device)
+    else:
+        model = SentenceTransformer(MODEL, revision=REVISION, device=device)
     model.max_seq_length = MAX_SEQ_LENGTH
     if device == "cuda":
         model.half()
@@ -64,14 +73,15 @@ def main() -> None:
     out[np.array(order)] = vecs
     seconds = round(time.time() - t0, 1)
     work = Path("/kaggle/working")
-    np.save(work / "vectors.npy", out)
+    stored = "float16" if len(texts) > FLOAT16_ABOVE else "float32"
+    np.save(work / "vectors.npy", out.astype(stored))
     meta = {
         "model": MODEL,
         "revision": REVISION,
         "dimensions": int(out.shape[1]),
         "max_seq_length": MAX_SEQ_LENGTH,
         "device": torch.cuda.get_device_name(0) if device == "cuda" else "cpu",
-        "dtype": "float16 compute, float32 stored" if device == "cuda" else "float32",
+        "dtype": f"{'float16' if device == 'cuda' else 'float32'} compute, {stored} stored",
         "normalized": True,
         "texts": len(texts),
         "texts_sha256": hashlib.sha256(data).hexdigest(),

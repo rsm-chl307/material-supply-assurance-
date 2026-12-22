@@ -187,6 +187,10 @@ SYNTHETIC results and limits: `docs/validation/SPEC_CORPUS_V3_PHASE_D_SYNTHETIC.
 
 Hand-made fixtures: `tests/test_v3_handmade.py`. Holdout splits: `docs/data/spec_v3_2_benchmark_splits_v3.json` (v3.0.0; also has `holdout_formats`). SYNTHETIC results for both versions: `docs/validation/SPEC_EXTRACTOR_0_2_0_SYNTHETIC.md`.
 
+## SPEC v3 retrieval evaluation (`retrieval/spec_v3_eval.py`, CA-063)
+
+`msa-spec v3-retrieval` scores row, section and window chunks with BM25, dense and RRF hybrid retrieval against the v3.2 truth locations, within the same document. `--embedder precomputed --vectors <dir>` reads vectors computed from a `v3-retrieval-export` directory; `--embedder hashing` is a test stub, and only its BM25 rows are meaningful. SYNTHETIC results and limits: `docs/validation/SPEC_RETRIEVAL_V3_SYNTHETIC.md`.
+
 ## A8 gates covered here (SYNTHETIC test cases)
 
 | Gate | Result |

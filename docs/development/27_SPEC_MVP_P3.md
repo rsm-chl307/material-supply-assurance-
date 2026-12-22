@@ -4,7 +4,7 @@
 
 - **Plan:** P3 Spec Compliance; Owner request "做1 2 3, 授權新增" (2026-12-21; python-docx authorized) and the SPEC MVP definition approved the same day (ADR-034, `PROJECT_SCOPE.md` §5.4).
 - **Done:** CA-061, MVP steps 1–2: Word / CSV format twins of corpus v3.2, DOCX and CSV readers, material family detection with a confirmation state machine. CA-062, MVP step 3: extractor 0.2.0 (multi-lot guard, annex, product cards / grids, prose), a new holdout with new seeds, splits v3.0.0, and both extractor versions scored once on it.
-- **Next in this stage:** step 4, RAG retrieval evaluation (chunking A / B / C × BM25 / BGE-M3 / RRF hybrid; Recall@k, MRR; no LLM; every combination's scores recorded). Steps 5 and 9–13 are gated (ADR-034).
+- **In progress:** CA-063, MVP step 4, retrieval evaluation (chunking A / B / C × BM25 / BGE-M3 / RRF hybrid; no LLM; every combination's scores recorded). `small` dev and format twins complete; `standard` dev has BM25 only and waits for BGE-M3 vectors computed on Kaggle. Steps 5 and 9–13 are gated (ADR-034).
 - Builds on stage 26 (corpus v3, Phase D baseline). Everything is SYNTHETIC.
 
 ## 2. What was built
@@ -20,6 +20,7 @@
 | Extractor 0.2.0 (CA-062) | `spec_compliance/v3/lots.py`, `v3/layouts.py`; changes in `extract.py`, `values.py`, `reader.py` | multi-lot guard (`Query.lot`, delivered-lot markers), annex resolution, product cards / grids, prose comparators, OCR prose veto |
 | Hand-made fixtures | `modules/spec_compliance/tests/test_v3_handmade.py` (12) | layouts written for the tests; development never opened holdout documents |
 | Splits v3.0.0 | `spec_v3/splits.py` (`--holdout-formats`), `docs/data/spec_v3_2_benchmark_splits_v3.json` | new holdout seeds 4001 / 5001; sets regression 39, fixed holdout 159, challenge 30, OCR 114, formats 190 |
+| Retrieval evaluation (CA-063) | `spec_compliance/retrieval/spec_v3_eval.py`; CLI `msa-spec v3-retrieval`, `v3-retrieval-export`; `scripts/kaggle_bge_m3_embed.py`; `tests/test_v3_retrieval_eval.py` | 3 chunkings × 3 retrievers × 2 query styles against v3.2 truth locations; embeddings can be computed elsewhere |
 
 Dependency: `python-docx>=1.1,<2` (MIT; brings lxml) in both components.
 
@@ -35,6 +36,8 @@ Dependency: `python-docx>=1.1,<2` (MIT; brings lxml) in both components.
 - **0.2.0: rules from hand-made fixtures, not from holdout templates.** The holdout must stay unseen, so the annex, card / grid and prose rules were written against fixtures modelled on generic document forms. The extractor was frozen and committed (`6fed82a`, source hash in the validation report) before the new holdout was generated.
 - **0.2.0 on OCR layers.** Cell splits follow word gaps, so product rows are flagged, not narrowed. A prose sentence cannot replace an unreadable table value.
 - **Comparison on the same sets.** 0.1.0 (`6e5967c`) and 0.2.0 were both scored on splits v3.0.0 and on every dev set; all 24 runs are kept in `docs/validation/SPEC_EXTRACTOR_0_2_0_RESULTS.json` for later citation.
+- **Retrieval is scored within one document, with a reading budget.** After upload the document is known, so the question is which passage to read. hit@k favours large chunks; hit within 512 / 1,024 / 2,048 tokens compares chunk sizes fairly.
+- **Embeddings computed elsewhere, checked here.** BGE-M3 on the CPU host stalled on 60k texts, so SYNTHETIC texts are exported, embedded on a free GPU with the same pinned revision, and accepted only if text hash, shape and norms match.
 - **Confirmation is a rule, not a UI.** `MaterialSelection` enforces named actors, time-zone-aware ordered events and registered families; persistence and authentication belong to the backend (MVP steps 7, 8, 10).
 
 ## 4. How to run and verify
@@ -76,8 +79,14 @@ SYNTHETIC; details in `docs/validation/SPEC_V3_FORMATS_MATERIAL_SYNTHETIC.md`.
   - COA-MULTILOT is now always refused (value 48.3 % → 0 %): the holdout marks the delivered lot in a form the rules do not recognise.
   - BOM-ANNEX and CAT-CARDS are unchanged; unseen-layout value accuracy on PDF is 71.3 % → 67.8 %.
   - Seen layouts and every dev set are equal or better.
+- Retrieval (CA-063, partial; `docs/validation/SPEC_RETRIEVAL_V3_SYNTHETIC.md`):
+  - Stated values: section chunks + BM25 reach the right passage within 1,024 tokens for 99.2 % (`small`) and 98.5 % (`standard`).
+  - Delegated requirements: at most 58 % for any combination; the clause often does not name the CTQ.
+  - Overall recall@5 passes the 85 % critical gate only for window chunks + BM25 + alias queries (87.6 % / 88.1 %).
 
 ## 6. Limitations and open items
+
+- Retrieval: `standard` dense / hybrid not scored; English queries only; dev corpora only; 130 twin facts could not be labelled.
 
 - python-docx output is simpler than real Word files (no text boxes, tracked changes, floating tables).
 - CSV heuristics were tuned on dev; section-path accuracy on CSV is 93 %.
@@ -92,8 +101,11 @@ SYNTHETIC; details in `docs/validation/SPEC_V3_FORMATS_MATERIAL_SYNTHETIC.md`.
 - `MaterialSelection` must stay the only way to obtain families for extraction once the backend wires uploads.
 - Splits v3.0.0 holdout has now been used once (0.1.0 and 0.2.0). A new extractor version needs a new splits version with new seeds or new layouts. Keep scoring the previous version on the same sets for a fair comparison.
 - To develop a rule for a holdout family, look at its generator template only after the Owner agrees that the family becomes a dev (seen) layout; a later holdout then needs new families.
+- To finish CA-063 follow `docs/validation/SPEC_RETRIEVAL_V3_SYNTHETIC.md` §5. Run JSON files and `build_report.py` are in git-ignored `data/processed/spec-retrieval-runs-20261222/`. Exported texts stay valid only while chunking and query text are unchanged.
+- `check_all.sh` removes the optional embedding extra; `--embedder precomputed` does not need it.
 
 ## 8. Commits
 
 - CA-061: `6e5967c`.
-- CA-062: `6fed82a` (frozen extractor 0.2.0), then the completion commit with splits v3.0.0, results and docs (check `git log`).
+- CA-062: `6fed82a` (frozen extractor 0.2.0), then the completion commit with splits v3.0.0, results and docs (`5111057`).
+- CA-063: `9a0249e` (tooling), then the partial-results commit (check `git log`).

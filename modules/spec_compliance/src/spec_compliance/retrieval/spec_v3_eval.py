@@ -42,7 +42,10 @@ from spec_compliance.v3.reader import Document, Row, read_document
 from spec_compliance.v3.register import FamilySpec, load_register, skeleton
 from spec_compliance.v3.score import _rows_of, _tokens
 
-RAG_EVAL_VERSION = "spec-v3-retrieval-eval-0.1.0"
+# 0.1.1: value tokens in gold labelling must match on number boundaries ("2" no longer matches
+# "29848"); adds the gold-basis and page-count slices. Chunking and queries are unchanged, so
+# texts exported by 0.1.0 (and their vectors) stay valid.
+RAG_EVAL_VERSION = "spec-v3-retrieval-eval-0.1.1"
 STRATEGIES = ("A_ROW", "B_SECTION", "C_WINDOW")
 METHODS = ("bm25", "dense", "hybrid")
 STYLES = ("name", "register")
@@ -152,35 +155,69 @@ def _on_location(row: Row, fact: dict[str, Any]) -> bool:
     return False
 
 
-def _norm(text: str) -> str:
-    return re.sub(r"\s+", "", text.replace(",", ".")).lower()
+def _value_in(token: str, text: str) -> bool:
+    """Value token in row text, on number boundaries: whitespace collapsed, decimal comma
+    folded; a token never matches inside a longer number ("2" in "29848", "62" in "62790")."""
+    tok = re.sub(r"\s+", " ", token.replace(",", ".")).strip().lower()
+    if not tok:
+        return False
+    txt = re.sub(r"\s+", " ", text.replace(",", ".")).lower()
+    return re.search(rf"(?<![\w.]){re.escape(tok)}(?![\d])", txt) is not None
 
 
 def gold_rows(doc: Document, fact: dict[str, Any], aliases: Sequence[str]) -> frozenset[int]:
+    return gold_with_basis(doc, fact, aliases)[0]
+
+
+def gold_with_basis(
+    doc: Document, fact: dict[str, Any], aliases: Sequence[str]
+) -> tuple[frozenset[int], str]:
+    """Gold rows of a fact and how its first location was labelled: ``label`` (anchor label
+    or row label), ``value`` (value / delegation target text) or ``alias`` (CTQ alias in the
+    truth section; weakest)."""
     rows = [r for r in _body(doc.rows) if _on_location(r, fact)]
     gold: set[int] = set()
+    basis = "none"
     for loc in fact.get("locations", []):
         sec = skeleton(loc["section"][-1]) if loc.get("section") else None
         cand = [r for r in rows if sec is None or (r.section and skeleton(r.section[-1]) == sec)]
         anchor = loc.get("anchor", {})
         label = anchor.get("row") if anchor.get("kind") == "table_row" else anchor.get("label")
         hit: list[Row] = []
+        how = "label"
         if label:
             lab = skeleton(label)
             hit = [r for r in cand if lab and lab in skeleton(r.text)]
         if not hit:
-            toks = [_norm(t) for t in _tokens(fact) if t]
+            how = "value"
+            toks = [t for t in _tokens(fact) if t]
             if fact.get("delegated_to"):
-                toks.append(_norm(str(fact["delegated_to"])))
-            hit = [r for r in cand if any(t and t in _norm(r.text) for t in toks)]
+                toks.append(str(fact["delegated_to"]))
+            hit = [r for r in cand if any(_value_in(t, r.text) for t in toks)]
         if not hit:
+            how = "alias"
             al = [skeleton(a) for a in aliases if len(skeleton(a)) > 2]
             hit = [r for r in cand if any(a in skeleton(r.text) for a in al)]
+        if basis == "none" and hit:
+            basis = how
         gold.update(r.index for r in hit)
-    return frozenset(gold)
+    return frozenset(gold), basis
 
 
 # --- per-document preparation (parallel) ---------------------------------------------------
+
+
+def _page_bucket(pages: int) -> str:
+    """Document length slice; per-document ranking gets harder as chunks per document grow."""
+    if pages <= 0:
+        return "unknown"  # DOCX / CSV twins record no page count
+    if pages >= 20:
+        return "20+"
+    if pages >= 10:
+        return "10-19"
+    if pages >= 3:
+        return "3-9"
+    return "1-2"
 
 
 def _prepare(args: tuple[str, str, dict[str, Any]]) -> dict[str, Any]:
@@ -195,14 +232,22 @@ def _prepare(args: tuple[str, str, dict[str, Any]]) -> dict[str, Any]:
         if fact["status"] not in LOCATED or not fact.get("locations"):
             continue
         c = ctqs.get(fact["ctq_id"])
-        gold = gold_rows(doc, fact, c.aliases if c else ()) if doc.text_layer else frozenset()
+        gold, basis = (
+            gold_with_basis(doc, fact, c.aliases if c else ())
+            if doc.text_layer
+            else (frozenset(), "none")
+        )
         groups = {
             "format": rec["format"],
             "genre": rec["genre"],
             "layout_seen": "unseen" if rec.get("layout_holdout") else "seen",
             "anchor": fact["locations"][0]["anchor"]["kind"],
+            "pages": _page_bucket(int(rec.get("pages") or 0)),
+            "gold": basis,
             "truth_status": fact["status"],
         }
+        if fact["status"] == "STATED":  # length effect without the delegation confound
+            groups["pages_stated"] = groups["pages"]
         if gold:
             cases.append(Case(rec["doc_id"], fact["fact_id"], fact["ctq_id"], gold, groups))
         else:

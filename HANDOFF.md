@@ -4,11 +4,11 @@ Read after `AGENTS.md`. This file holds only current state, active gates and nex
 
 | Field | Current state |
 |---|---|
-| Branch / last verified code | `dev/foundation`; CA-062 completion commit (check `git log`; frozen extractor `6fed82a`). |
-| Last full regression | `scripts/check_all.sh`: **1,063 passed, 19 skips (18 optional local DB, 1 scan module without the extra), 0 failed** across 11 components (CA-062). |
+| Branch / last verified code | `dev/foundation`; CA-063 partial-results commit (check `git log`; frozen extractor `6fed82a`). |
+| Last full regression | `scripts/check_all.sh`: **1,070 passed, 19 skips (18 optional local DB, 1 scan module without the extra), 0 failed** across 11 components (CA-063). |
 | Synthetic SPEC | v2: seven draft profiles, 168 linked COAs, three-mode benchmark (CA-051); v1 is historical only; v3.1 corpus is current (stage 26). All limits are assumptions. Domain contracts 0.5.0. |
 | Current work | SPEC corpus v3 (stage 26). Owner answered CA-052 §7 with 1a–4a and 5 (2026-12-19). CA-053 finished Phase A (58 CTQs) and E (22-document public ledger; PDFs in git-ignored `data/public/spec_documents/`). CA-054 finished Phase B (`msa-synthetic corpus-v3`; `small` = 135 documents). CA-055 finished Phase C (`corpus-v3-scan`; ADR-030). CA-056 finished v3.1 (30 layout families, module BOM genre, CTQ dispersion, page mix, diversity metrics, holdout split; ADR-031). CA-058: coverage audit, challenge batches, pinned splits (ADR-033). CA-059: v3.2 citation truth (`locations`, `references`; corpus 3.2.0). CA-060: Phase D rule-based extraction baseline (`spec_compliance/v3/`, `msa-spec v3-benchmark`), splits v2.0.0, holdout scored once. **ADR-034 (2026-12-21): SPEC MVP = 13 steps** (`PROJECT_SCOPE.md` §5.4; stage 27); SPEC reading becomes a feature of the Owner's GCP website. CA-061 did steps 1–2: DOCX / CSV format twins (`corpus-v3-formats`) and readers, material detection + `MaterialSelection` confirmation (`msa-spec v3-material`). CA-062 did step 3: extractor 0.2.0 (multi-lot guard, `Query.lot`), new holdout seeds 4001 / 5001, splits v3.0.0 (`docs/data/spec_v3_2_benchmark_splits_v3.json`, used once). |
-| Working tree | Clean after the CA-056 commit; recheck after checkout. Preserve any new work. |
+| Working tree | Clean after the CA-063 commit; recheck after checkout. Preserve any new work. |
 
 ## 3. Completed observation and local artifacts
 
@@ -23,6 +23,7 @@ Local git-ignored artifacts (regenerate from the recorded seeds; check manifest 
   - CA-062 v3.0.0 holdout (used once): `-small-holdout-s4001`, `-standard-holdout-s4001`, `-challenge-holdout-s5001`, `-small-holdout-s4001-formats`, `-small-holdout-s4001-scan`; commands in `docs/validation/SPEC_EXTRACTOR_0_2_0_SYNTHETIC.md` §5.
   - Pinned splits: `docs/data/spec_v3_benchmark_splits.json` (v1, 3.1.0), `spec_v3_2_benchmark_splits.json` (v2.0.0), `spec_v3_2_benchmark_splits_v3.json` (v3.0.0).
   - Scan builds need `uv sync --extra scan` and system `tesseract-ocr` (installed); `check_all.sh` removes the extra.
+- **CA-063 retrieval:** vectors / exports in `data/processed/spec-retrieval-kaggle*-20261222/`; run JSON files and `build_report.py` in `data/processed/spec-retrieval-runs-20261222/`.
 - **v2 fixtures:** `data/synthetic/specs-v2-2.0.0/` and `spec-v2-coa-2.0.0/` (`msa-synthetic coa-v2 --seed 1`; `docs/data/ENTERPRISE_SYNTHETIC_SPEC_V2.md`). V1 documents are historical benchmark input only.
 
 ## 4. Active gates
@@ -46,11 +47,10 @@ Details and pitfalls: `docs/development/25_SPEC_V2_COA_BENCHMARK_P3.md` §§3, 7
 
 ### Next candidates (need Owner scope review)
 
-- **SPEC MVP step 4 (approved, next):** retrieval evaluation on v3.2 truth locations.
-  - Chunking strategies: row-level structure-aware, section-level, fixed-size window baseline.
-  - Retrieval: BM25, BGE-M3 (local, `uv sync --extra local-embeddings`), RRF hybrid.
-  - Metrics: Recall@k and MRR; no LLM.
-  - **Record every combination's scores** (Owner, 2026-12-21) in a `docs/validation/` report plus a JSON results file, as for `SPEC_EXTRACTOR_0_2_0_RESULTS.json`.
+- **SPEC MVP step 4 (approved, partial; CA-063):** finish the `standard` dense / hybrid scores.
+  - Done: `small` and format twins (18 combinations each), `standard` BM25 (6).
+  - Blocked on: `vectors.npy` (420,767,872 bytes) and `vectors_meta.json` in `data/processed/spec-retrieval-kaggle-standard-20261222/`; the Owner computes them on Kaggle. Do not embed 205k texts on this host.
+  - Then: `docs/validation/SPEC_RETRIEVAL_V3_SYNTHETIC.md` §5; update the report, JSON, stage 27, log and this file. Record every combination.
   - Allowed paths: `modules/spec_compliance/`, `docs/`.
 - **Step 3 follow-ups (Owner decision):**
   - Whether holdout layout families may become dev layouts (generator templates inspected) with new families for the next holdout: 0.2.0 did not improve BOM-ANNEX / CAT-CARDS and refuses every COA-MULTILOT.

@@ -115,6 +115,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-063 | 2026-12-22 | Claude Code（主 agent，Opus 5.5／5.6） | SPEC MVP 步驟 4：檢索評估（切塊 × 檢索法 × 查詢）；standard dense／hybrid 待向量 | Partially Completed | `9a0249e`＋本次 commit |
 | CA-062 | 2026-12-21 | Claude Code（主 agent，Opus 5.5） | SPEC MVP 步驟 3：抽取器 0.2.0（多批號防護、附錄、產品卡片、散文）、新種子 holdout、splits v3.0.0、0.1.0／0.2.0 同集比較 | Completed with limitations | `6fed82a`＋本次 commit |
 | CA-061 | 2026-12-21 | Claude Code（主 agent，Opus 5.5） | SPEC MVP 步驟 1–2：DOCX／CSV 格式雙胞胎與讀取器、原物料偵測與使用者確認；ADR-034 MVP 定義 | Completed with limitations | `6e5967c` |
 | CA-060 | 2026-12-21 | Claude Code（主 agent，Opus 5.5） | SPEC 語料 v3 Phase D：CTQ 規則式抽取基線、splits v2.0.0、holdout 一次評分 | Completed with limitations | `b830837` |
@@ -209,6 +210,19 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-063 — SPEC MVP 步驟 4：檢索評估（部分完成）
+
+- 日期：2026-12-21～22；執行者：Claude Code（主 agent；前段 Opus 5.5，2026-12-22 08:36 UTC 後由 Opus 5.6 接續）；依據：ADR-034 步驟 4、Owner「記錄每一種方法組合的分數」；未委派子代理；未使用 LLM 或付費 API；費用零（BGE-M3 向量由 Owner 在 Kaggle 免費 GPU 計算）
+- 實作：`retrieval/spec_v3_eval.py`（切塊 A 列／B 章節／C 固定視窗 × BM25／BGE-M3／RRF × name／register 查詢；hit@k、recall@k、MRR、512／1,024／2,048 token 閱讀量內命中）；CLI `v3-retrieval`、`v3-retrieval-export`；`scripts/kaggle_bge_m3_embed.py`；評估工具 0.1.1 修正短數值誤配長數字（整體 hit／recall／MRR 變動最多 0.0014）
+- 結果（SYNTHETIC，dev）：small（150 份、1,906 事實）與 DOCX／CSV 雙胞胎（190 份、2,183 事實）各 18 組完成；standard（650 份、8,196 事實）只有 BM25 6 組。明寫數值的事實以章節切塊＋BM25 在 1,024 token 內命中 99.2 %（small）／98.5 %（standard）；轉指事實任何組合最高約 58 %。整體 recall@5 只有固定視窗＋BM25＋register 過 85 % critical 門檻（87.6 %／88.1 %）。報告 `docs/validation/SPEC_RETRIEVAL_V3_SYNTHETIC.md`、完整分數 `SPEC_RETRIEVAL_V3_RESULTS.json`
+- standard 的 BM25 以 hashing stub 執行；已驗證 small 上 stub 與 BGE-M3 的 BM25 六組在所有細分完全相同；stub 的 dense／hybrid 已捨棄、不列入報告
+- 中斷紀錄：2026-12-22 08:34 UTC 前一個 session 中止。VS Code 紀錄顯示視窗端主動要求關閉，extension host 以 code 0 結束，容器未重開機，Git 無損壞、無檔案遺失。Owner 當時表示已上傳 standard 的兩個向量檔，但容器內找不到；視窗關閉的觸發原因未能確定
+- 測試：11 個元件以 `scripts/check_all.sh <component>` 並行執行（spec_compliance 以相同指令分組執行）：1,070 passed、19 skip（18 個選用本機 DB＋1 個掃描模組）、0 failed
+- 未完成：standard 的 dense／hybrid 12 組，缺 `vectors.npy`（420,767,872 bytes）與 `vectors_meta.json`。限制：只有英文查詢、只有 dev、130 筆雙胞胎事實無法標註
+- Commit：`9a0249e`（工具）＋本次 `dev/foundation` commit；最終狀態：Partially Completed
+
+---
 
 ### CA-062 — SPEC MVP 步驟 3：抽取器 0.2.0 與新 holdout
 
@@ -1124,7 +1138,7 @@
 
 ## D. 下一個預定任務：SPEC MVP 步驟 4（stage 27）
 
-> CA-061 完成 MVP 步驟 1–2、CA-062 完成步驟 3（ADR-034）。接著：步驟 4 RAG 檢索評估（chunking A 逐列結構化／B 章節／C 固定長度 × BM25、BGE-M3、RRF hybrid；以 v3.2 真值位置計 Recall@k／MRR，不用 LLM；每一種組合的分數都要記錄在驗證報告與 JSON，供日後引用）。步驟 5、9–13 受閘門限制，開始前須 Owner 核准。
+> CA-061 完成 MVP 步驟 1–2、CA-062 完成步驟 3（ADR-034）。CA-063 步驟 4 部分完成：small 與格式雙胞胎 18 組、standard BM25 6 組已評分；下一步是取得 standard 的 BGE-M3 向量，補完 dense／hybrid 12 組（做法見 `docs/validation/SPEC_RETRIEVAL_V3_SYNTHETIC.md` §5）。步驟 4 範圍：RAG 檢索評估（chunking A 逐列結構化／B 章節／C 固定長度 × BM25、BGE-M3、RRF hybrid；以 v3.2 真值位置計 Recall@k／MRR，不用 LLM；每一種組合的分數都要記錄在驗證報告與 JSON，供日後引用）。步驟 5、9–13 受閘門限制，開始前須 Owner 核准。
 
 ## E. 每次 Agent 結束時的標準回報
 1. 實際完成與未完成項目。
