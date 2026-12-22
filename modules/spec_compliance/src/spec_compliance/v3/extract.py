@@ -1211,7 +1211,7 @@ class Extractor:
             units = next(
                 (r for r in body if r.cells and skeleton(r.cells[0]) in ("unit", "units")), None
             )
-            data = keyed[0] if keyed else body[0]
+            pool = self._value_rows(body, keyed)
             grades = [r for r in body if r.cells and PRODUCT_CODE.match(r.cells[0].strip())]
             if grades and self.query.target_product and self.query.genre != "COA_OR_CERT":
                 # One row per grade: only the ordered product's own row, and only if it is unique.
@@ -1219,17 +1219,29 @@ class Extractor:
                 own = [r for r in grades if skeleton(r.cells[0]) == want]
                 if len(own) != 1:
                     continue
-                data = own[0]
+                pool = own
             if self.lots is not None and row.table in self.lots.lot_tables:
                 mine = [r for r in body if not self.excluded[r.index]]
-                if not mine:
-                    continue
-                data = mine[0]
+                pool = self._value_rows(mine, [r for r in keyed if r in mine])
+            if not pool:
+                continue
+            data = pool[0]
             before = {q for q, xs in cands.items() if any(x.row.table == table for x in xs)}
             for i, c in cols:
                 if i >= len(data.cells) or cands.get(c.ctq_id) is None or c.ctq_id in before:
                     continue  # two columns for one characteristic become a conflict
                 raw = data.cells[i]
+                others = {_plain(r.cells[i]) for r in pool if i < len(r.cells)} - {
+                    "",
+                    "-",
+                    "–",  # noqa: RUF001
+                    "—",
+                }
+                if len(others) > 1:
+                    cands[c.ctq_id].append(
+                        Candidate(data, data.text, "UNREADABLE", target="SEVERAL_ROWS")
+                    )
+                    continue
                 hint = _head_role(row.cells[i])[1] or (
                     units.cells[i] if units and i < len(units.cells) else None
                 )
@@ -1248,6 +1260,25 @@ class Extractor:
                     cand.chain.append(_cite("POINTER", row, row.cells[i]))
                     c = self._disambiguate(matcher, row.cells[i], c, cand)
                     cands[c.ctq_id].append(cand)
+
+    def _value_rows(self, body: list[Row], keyed: list[Row]) -> list[Row]:
+        """The rows of a transposed table that can hold the wanted value.
+
+        A row called "Specification" or "Limit" is never a result, and an internal limit is never
+        a promise. If several rows are left, the caller compares them."""
+        if keyed:
+            return keyed
+        out = []
+        for r in body:
+            label = r.cells[0].strip() if r.cells else ""
+            if skeleton(label) in ("unit", "units") or _NOT_BINDING.search(label):
+                continue
+            if self.query.genre == "COA_OR_CERT" and (
+                _LIMIT_WORD.search(label) or re.search(_HEAD_LIMIT, label, re.I)
+            ):
+                continue
+            out.append(r)
+        return out
 
     # -- decision -----------------------------------------------------------------------------
 

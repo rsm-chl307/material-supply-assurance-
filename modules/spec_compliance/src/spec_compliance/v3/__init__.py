@@ -11,4 +11,4 @@ shared ``EvidenceRef`` needs Owner contract review, ADR-032). Everything evaluat
 code is SYNTHETIC and ``DRAFT_SYNTHETIC_NOT_APPROVED``; QA keeps final authority.
 """
 
-V3_EXTRACTOR_VERSION = "spec-v3-extract-0.3.4"
+V3_EXTRACTOR_VERSION = "spec-v3-extract-0.3.5"

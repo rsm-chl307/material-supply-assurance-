@@ -72,8 +72,8 @@ def normalise(text: str, decimal_comma: bool) -> str:
     t = unicodedata.normalize("NFKC", text).translate(_SIGNS)
     t = re.sub(r"\b(mm|cm|m)2\b", r"\1²", t)  # NFKC folds ² into 2; keep area units apart
     t = re.sub(r"([µμ])\s+m\b", r"\1m", t)
-    t = re.sub(r"不小于|不低于|≥\s*", "≥ ", t)
-    t = re.sub(r"不大于|不高于|≤\s*", "≤ ", t)
+    t = re.sub(r"不[得应應可能]?(?:小|低|少)[于於]|≥\s*", "≥ ", t)
+    t = re.sub(r"不[得应應可能]?(?:[大高多][于於]|超[过過])|≤\s*", "≤ ", t)
     t = _prose_comparators(t)
     # Scientific notation variants -> E.
     t = re.sub(r"(\d(?:[.,]\d+)?)\s*[x×*]\s*10\s*\^\s*([-+]?\d+)", r"\1E\2", t)  # noqa: RUF001
@@ -106,7 +106,44 @@ _PROSE = (
 )
 
 
+# "does not fall below", "never above": the negation turns the comparison round (0.3.5).
+_NEGATION = r"(?:\b(?:not|never|cannot|without|no|nor|neither)\b|n[\'’]t\b)"  # noqa: RUF001
+_LINK = (
+    r"(?:\s+(?:be|been|being|is|are|ever|to|at|any|time|point|fall(?:s|ing)?|drop(?:s|ping)?"
+    r"|dip(?:s|ping)?|sink(?:s|ing)?|go(?:es|ing)?|get(?:s|ting)?|ris(?:e|es|ing)|climb(?:s|ing)?"
+    r"|lie(?:s)?|allowed|permitted))*"
+)
+_LOW = r"(?:(?:less|lower|smaller) than|below|under|<)"
+_HIGH = r"(?:(?:more|greater|higher|larger) than|above|over|beyond|exceed(?:s|ed|ing)?|>)"
+_NEGATED = tuple(
+    (re.compile(rf"{_NEGATION}{_LINK}\s+{side}\s*:?\s*(?=[-−]?\d)", re.I), sign)  # noqa: RUF001
+    for side, sign in ((_LOW, "≥ "), (_HIGH, "≤ "))
+)
+# A comparison in words whose sense is not a plain promise: another negation before it, a
+# possibility, or a rejection after it.
+_COMPARISON = re.compile(rf"\b(?:{_LOW}|{_HIGH})\s*:?\s*[-−]?\d", re.I)  # noqa: RUF001
+_HEDGE = re.compile(
+    rf"{_NEGATION}|\b(?:may|might|could|can|sometimes|occasionally|rare(?:ly)?|unless|except"
+    r"|reject(?:ed|ion)?|scrapped|unacceptable|refused|fails?)\b",
+    re.I,
+)
+
+
+def unclear_comparison(text: str) -> bool:
+    """A comparison in words that is negated or hedged in a way this module does not know."""
+    t = " ".join(unicodedata.normalize("NFKC", text).split())
+    for form, sign in _NEGATED:
+        t = form.sub(sign, t)
+    for sentence in re.split(r"(?<=[.;])\s+(?=[A-Z])|;", t):
+        m = _COMPARISON.search(sentence)
+        if m and _HEDGE.search(sentence):
+            return True
+    return False
+
+
 def _prose_comparators(t: str) -> str:
+    for form, sign in _NEGATED:
+        t = form.sub(sign, t)
     for words, sign in _PROSE:
         t = re.sub(rf"{words}\s*:?\s*(?=[-−]?\d)", f"{sign} ", t, flags=re.I)  # noqa: RUF001
     t = re.sub(
@@ -185,6 +222,8 @@ def parse_value(
     if comparator == "ATTESTATION":
         t = " ".join(unicodedata.normalize("NFKC", text).split())
         return (Parsed("TEXT", text=t), "") if t else (None, "EMPTY")
+    if unclear_comparison(text):
+        return None, "COMPARISON_UNCLEAR"
     t = normalise(text, decimal_comma)
     p = _shape(t)
     if p is None:
