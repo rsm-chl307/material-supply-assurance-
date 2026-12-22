@@ -121,6 +121,7 @@ SYNTHETIC; details in `docs/validation/SPEC_V3_FORMATS_MATERIAL_SYNTHETIC.md`.
 ## 6. Limitations and open items
 
 - Not read by 0.3.2: lettered sub-items (QS-SUBITEMS); partly read: two pairs per table row (CAT-TWOUP) and results as text lines (COA-LINES). Scans stay at about 10 %.
+- **Safety gap in 0.3.2:** in a certificate line "found X, specified Y" the limit Y is read as the result. It can cause a false PASS; the 0 false PASS on holdout 7 does not cover it. Fix first.
 - The 0.3.2 guard is proved on new values, not yet on new layouts.
 - The local review has no authentication, no deletion or retention rule and no supplier message; asking the supplier is only recorded.
 

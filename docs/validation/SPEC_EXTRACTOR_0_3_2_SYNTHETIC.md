@@ -7,6 +7,8 @@
 
 **Result in one line:** DS-NARRATIVE and QS-STACKED are now read completely, but 0.3.1 still gave 8 false PASS on a new value-first layout; 0.3.2 closes that and has 0 wrong decisions on new seeds, while three of the four newest layouts still mostly or partly go to a person.
 
+**Correction (same day, after the first version of this report): the 0 false PASS does not cover COA-LINES.** In "Tensile strength: found 100 MPa, specified min. 200 MPa" 0.3.2 reads the specified limit, not the measured result. On holdout 6 (checked with 0.3.2), 301 of the 315 COA-LINES checks counted as correct used the limit and agreed with the oracle only because the synthetic results conform; none of the 18 non-conforming items was found. A hand-written line with a failing result returns the limit as the value and can therefore become a false PASS. **This is an open safety gap; do not use 0.3.2 on certificates written as text lines.** 0.3.0 and 0.3.1 were not checked for it.
+
 ## 1. Gate: existing documents
 
 These documents were used during development, so this table shows that errors were fixed, not how well the rules generalise. Cells: decided correctly; false PASS / false FAIL.
@@ -71,7 +73,7 @@ All but one of the decidable checks that 0.3.2 leaves open on holdout 7 are in t
 
 - QS-SUBITEMS: "3.1 Name", then "a) Acceptance value: ..." (nothing read);
 - CAT-TWOUP: two name / value pairs in one table row (only the first pair read);
-- COA-LINES: result and specification in one line of text (partly read).
+- COA-LINES: result and specification in one line of text (the limit is read instead of the result; see the correction above).
 
 Scans remain at about 10 %.
 

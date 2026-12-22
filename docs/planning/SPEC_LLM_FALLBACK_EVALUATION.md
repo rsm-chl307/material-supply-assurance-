@@ -6,7 +6,7 @@
 ## 1. Recommendation
 
 1. **Yes, as a fallback only.** The LLM sees only items that the rules did not find or could not read. The rule engine still decides PASS / FAIL.
-2. **Fix the three known layouts with rules first.** On holdout 6, all 983 answerable open items are in QS-SUBITEMS (615), CAT-TWOUP (277) and COA-LINES (91). Rules can read these at no running cost. Measure the LLM on scans and on layouts the rules have not seen, where it can add something.
+2. **Fix the three known layouts with rules first.** On holdout 6, all 983 answerable open items are in QS-SUBITEMS (615), CAT-TWOUP (277) and COA-LINES (91). Rules can read these at no running cost. For COA-LINES the count understates the problem: decided items used the limit instead of the result (see the correction in the 0.3.2 report). Measure the LLM on scans and on layouts the rules have not seen, where it can add something.
 3. **Model: `gpt-6-luna`.** Already the CONFIRMED choice (ADR-002), the gateway and price table exist, and it is one of the two cheapest candidates. Quality on our documents is unknown until a pilot.
 4. **Start with a 60-document pilot** (about US$0.07, proposed cap US$0.25), then decide on a full round.
 
