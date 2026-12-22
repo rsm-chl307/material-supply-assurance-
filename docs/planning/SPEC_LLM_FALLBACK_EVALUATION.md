@@ -85,6 +85,8 @@ Local state (checked for SET / UNSET only): `OPENAI_API_KEY` is set, `OPENAI_PRO
 
 **Update (CA-073 / CA-074):** the offline part is built (`llm_fallback/`), without a provider adapter. The condition for stage C is still not met: 0.3.5 gave 9 false PASS and 66 wrong bases on holdout 9. Expected benefit differs by document: in a sample of known corpora 0 of 16 open items could be filled (text lost in OCR), while the new digital layouts leave 1,111 answerable items open. Before any live use the Owner must decide whether a checked LLM value may lead to an automatic PASS / FAIL; the shared contract calls LLM proposals "never authoritative without review".
 
+**Update (CA-075 / CA-076):** 0.4.0 made no wrong decision on holdout 10, so the safety condition for stage C is now met (`docs/validation/SPEC_EXTRACTOR_0_4_0_SYNTHETIC.md`). Far more items stay open than before (94.6 % of the decidable items on new layouts), so volumes and costs above are too low and must be estimated again. The other conditions are unchanged: provider adapter, V7 / V8, a cap, and Owner approval of the run.
+
 ## 9. Sources
 
 - OpenAI pricing: https://developers.openai.com/api/docs/pricing (accessed 2026-12-22). Regional processing may add 10 %.

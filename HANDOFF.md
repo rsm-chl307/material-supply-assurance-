@@ -4,11 +4,11 @@ Read after `AGENTS.md`. This file holds only current state, active gates and nex
 
 | Field | Current state |
 |---|---|
-| Branch / last verified code | `dev/foundation`; CA-074 (check `git log`; extractor 0.3.5 `78f8155`, assessment 0.2.2). |
-| Last full regression | **1,557 passed, 19 skips, 0 failed** across 11 components (CA-074; components run in parallel, `packages/synthetic-data` alone takes about 5 minutes). |
+| Branch / last verified code | `dev/foundation`; CA-076 (check `git log`; extractor 0.4.0 and assessment 0.3.0 frozen at `37df2fc`). |
+| Last full regression | **1,624 passed, 19 skips, 0 failed** across 11 components at `37df2fc`; the new layout tests (40) were added afterwards and pass. Run components in parallel; `check_all.sh` in sequence takes over 9 minutes. |
 | Synthetic SPEC | v2: seven draft profiles, 168 linked COAs, three-mode benchmark (CA-051); v1 is historical only; v3.1 corpus is current (stage 26). All limits are assumptions. Domain contracts 0.7.0. |
-| Current work | SPEC MVP = 13 steps (ADR-034; `PROJECT_SCOPE.md` §5.4; stage 27); it becomes a feature of the Owner's GCP website. Steps 1–4 and 6 done, 7–8 done as a local version (`scripts/run_spec_review.sh`). **Extractor 0.3.5 did NOT pass holdout 9** (CA-074; 9 false PASS, 66 wrong bases, all in new layouts; `docs/validation/SPEC_EXTRACTOR_0_3_5_HOLDOUT9_SYNTHETIC.md`). LLM fallback, offline part: built in `llm_fallback/` (CA-073), no provider adapter, no call made, not wired in. Corpus v3: stage 26. |
-| Working tree | Clean after the CA-074 commit; recheck after checkout. |
+| Current work | SPEC MVP = 13 steps (ADR-034; stage 27); it becomes a feature of the Owner's GCP website. Steps 1–4 and 6 done, 7–8 done as a local version (`scripts/run_spec_review.sh`). **Extractor 0.4.0 is frozen (ADR-039):** holdout 10 has no wrong decision, but on unseen layouts only 5.4 % of the items are decided and the rest go to a person (`docs/validation/SPEC_EXTRACTOR_0_4_0_SYNTHETIC.md`). LLM fallback, offline part: built in `llm_fallback/` (CA-073), no provider adapter, no call made, not wired in. |
+| Working tree | Clean after the CA-076 commit; recheck after checkout. |
 
 ## 3. Completed observation and local artifacts
 
@@ -28,7 +28,7 @@ Local git-ignored artifacts (regenerate from the recorded seeds; check manifest 
 - **CA-067 holdout 5 (used once):** `-standard-holdout2-s8001` / `s8002` (`--split holdout2`, generator at `f01e86a`).
 - **CA-068 holdouts 6 and 7 (used once):** `-standard-holdout3-s8101` to `s8104` (`--split holdout3`). Read cache and baselines: `data/processed/spec-dev/`.
 - **CA-070 holdout 8 (used once):** `-standard-holdout4-s8201` / `s8202` (`--split holdout4`).
-- **CA-074 holdout 9 (used once):** `-standard-holdout5-s8301` / `s8302` (`--split holdout5`).
+- **CA-074 holdout 9 (used once):** `-standard-holdout5-s8301` / `s8302` (`--split holdout5`). **CA-076 holdout 10 (used once):** `-standard-holdout6-s8401` / `s8402` (`--split holdout6`).
 - **CA-063 retrieval:** vectors / exports in `data/processed/spec-retrieval-kaggle*-20261222/`; run JSON files and `build_report.py` in `data/processed/spec-retrieval-runs-20261222/`.
 - **v2 fixtures:** `data/synthetic/specs-v2-2.0.0/` and `spec-v2-coa-2.0.0/` (`msa-synthetic coa-v2 --seed 1`; `docs/data/ENTERPRISE_SYNTHETIC_SPEC_V2.md`). V1 documents are historical benchmark input only.
 
@@ -53,9 +53,9 @@ Details and pitfalls: `docs/development/25_SPEC_V2_COA_BENCHMARK_P3.md` §§3, 7
 
 ### Next candidates (need Owner scope review)
 
-- **Extractor 0.3.6 (recommended, needs Owner agreement):** connect a table row with an empty name cell to the item above; treat "old value", "replaced", "no longer valid" as withdrawn; if a document lists exceptions by type and the target's entry cannot be read, send the item to a person. Prove on known documents (now including `standard-holdout5-*`) and hand-written traps, then new layouts and seeds, scored once.
-- **Owner decisions open:** a certificate whose mean passes but one specimen fails (recommend: person); whether a checked LLM value may decide PASS / FAIL.
-- **LLM pilot (gated, step 5):** `gpt-6-luna`, 60 synthetic documents, estimate US$0.07, proposed cap US$0.25; first V7 and V8, a provider adapter, and a clean run on unseen layouts (0.3.5 failed it). Needs explicit Owner approval.
+- **Do not tune the extractor.** Rules change only for an error found in a real document or a new Owner-approved scope (ADR-039). `v3/vocabulary.py` is a safety list: adding a word weakens the check.
+- **Owner decisions open:** which direction comes next (LLM pilot, website, real-document trial); whether a checked LLM value may decide PASS / FAIL (recommend: a person first). In a real-document trial a person confirms every PASS.
+- **LLM pilot (gated, step 5):** the safety condition is met since holdout 10. Still needed: a provider adapter, V7 and V8, a new volume and cost estimate (more items are open than before; the old US$0.07 / cap US$0.25 are out of date), and explicit Owner approval.
 - **Page:** the Owner's site front end is a React / MUI app served by Cloudflare Pages; the API is FastAPI on Cloud Run. Facts and merge issues: `docs/planning/WEBSITE_INTEGRATION_INVENTORY.md`. That repository is read-only for us; connect only after the Owner confirms the local version.
 - **Gated MVP steps** (ADR-034): 5 LLM fallback (V8, per-run approval), 9 front end (needs site details), 10 auth, 11 GCP deployment, 12 real documents, 13 security / cost acceptance.
 - **v2 follow-ups** (stage 25 §6): shared v2 contract, backend approval/persistence of v2 requirements (P8-WP2), linked COA in replay `document_check`. Each needs its own scope and gate review; limits stay `SYNTHETIC` / `DRAFT_SYNTHETIC_NOT_APPROVED`.

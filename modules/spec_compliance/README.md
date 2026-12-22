@@ -200,6 +200,12 @@ Tests: `tests/test_v3_extract_030.py`. Results: `docs/validation/SPEC_EXTRACTOR_
 
 `llm_fallback/` selects items the rules leave open, builds the request and checks every answer against the document; replies are stored by request key. There is no provider adapter and no call has been made. A value it fills is marked `LLM_FALLBACK` in `reason`. It is not wired into the review flow.
 
+## Extractor 0.4.0 (CA-075, ADR-039)
+
+- A value counts only if everything in and beside its row is understood (`v3/explained.py`, `v3/vocabulary.py`); otherwise the item is `NEEDS_REVIEW` with `UNEXPLAINED: ...`. Adding a word to the vocabulary weakens this check: only add words that can never mark a value as void, requested or belonging to something else.
+- A passing mean with one specimen outside the limit goes to a person.
+- **Frozen.** Holdout 10: 0 wrong decisions, but only 5.4 % of the items on unseen layouts were decided: `docs/validation/SPEC_EXTRACTOR_0_4_0_SYNTHETIC.md`. Rules change only for an error in a real document or a new Owner-approved scope.
+
 ## Extractor 0.3.5 (CA-072)
 
 - Negated comparisons keep their direction; unclear ones go to a person. No "first row" default in tables with the item as a column.

@@ -9,7 +9,8 @@
 - **Done:** CA-066, MVP steps 7–8 as a local version (ADR-036): review rules, file-backed API and connected page; units month and %/degC.
 - **Done:** CA-067, extractor 0.3.0 (ADR-037) and a read-only inventory of the website (`docs/planning/WEBSITE_INTEGRATION_INVENTORY.md`).
 - **Done:** CA-068, extractor 0.3.1 / 0.3.2 (ADR-038), one-command development scoring, and an evaluation of the LLM fallback (`docs/planning/SPEC_LLM_FALLBACK_EVALUATION.md`, proposal only).
-- **Next in this stage:** the gaps in §6 (needs Owner agreement). Steps 5 and 9–13 are gated (ADR-034).
+- **Done:** CA-069 to CA-076, extractors 0.3.3 to 0.4.0. **0.4.0 is the last planned rule version (ADR-039) and is frozen.**
+- **Next in this stage:** Owner chooses between the LLM pilot, the website and a real-document trial (`HANDOFF.md` §5). Steps 5 and 9–13 are gated (ADR-034).
 - Builds on stage 26 (corpus v3, Phase D baseline). Everything is SYNTHETIC.
 
 ## 2. What was built
@@ -40,6 +41,9 @@
 | Development scorer (CA-068) | `scripts/score_spec_dev.py` | 17 corpora in seconds, comparison with a saved baseline |
 | Extractor 0.3.3 (CA-069) | `v3/extract.py` (`_result_part`, `_result_columns`, `_repeated_columns`, `_SUB_ITEM`); `tests/test_v3_extract_033.py` | a limit is never a result; sub-items; two items per table row |
 | Wrong-basis metric (CA-069) | `assessment/benchmark.py`, `scripts/score_spec_dev.py` | counts decisions made on a wrongly read value even when the outcome is right |
+| Extractor 0.4.0 (CA-075) | `v3/explained.py`, `v3/vocabulary.py`, `v3/names.py`; `tests/test_v3_extract_040.py` | a value counts only if everything around it is understood |
+| Specimen rule (CA-075) | `Extraction.singles`, `assessment/bridge.py` | a passing mean with one failing specimen goes to a person |
+| Layouts 6 (CA-076) | `spec_v3/layouts_holdout6.py`; CLI `--split holdout6` | eight further families, six with a competing number |
 | Layouts 5 (CA-074) | `spec_v3/layouts_holdout5.py`; CLI `--split holdout5` | eight further families, seven with a competing number |
 | Layouts 4 (CA-070) | `spec_v3/layouts_holdout4.py`; CLI `--split holdout4` | six further families, non-conforming certificates |
 | Layouts 3 (CA-068) | `spec_v3/layouts_holdout3.py`; CLI `--split holdout3` | four further families |
@@ -68,6 +72,9 @@ Dependency: `python-docx>=1.1,<2` (MIT; brings lxml) in both components.
 - **Retrieval is scored within one document, with a reading budget.** After upload the document is known, so the question is which passage to read. hit@k favours large chunks; hit within 512 / 1,024 / 2,048 tokens compares chunk sizes fairly.
 - **Embeddings computed elsewhere, checked here.** BGE-M3 on the CPU host stalled on 60k texts, so SYNTHETIC texts are exported, embedded on a free GPU with the same pinned revision, and accepted only if text hash, shape and norms match.
 - **Confirmation is a rule, not a UI.** `MaterialSelection` enforces named actors, time-zone-aware ordered events and registered families; persistence and authentication belong to the backend (MVP steps 7, 8, 10).
+
+- **Explain or hand over (0.4.0).** Up to 0.3.5 every blind round found a new way to mark a value as not valid, so listing the dangerous words could not end. 0.4.0 turns this around: the words that are known to be harmless are listed, anything else goes to a person. The price is more manual work on unknown layouts.
+- **Whitelist in the row, blocklist around it.** Section titles and neighbouring lines contain free text; a whitelist there would send nearly everything to a person. They are checked for status words, notes about "the values" and limits without an item. This is the weaker part of the check.
 
 ## 4. How to run and verify
 
@@ -122,7 +129,11 @@ SYNTHETIC; details in `docs/validation/SPEC_V3_FORMATS_MATERIAL_SYNTHETIC.md`.
 - Extractor 0.3.0 (CA-067; `docs/validation/SPEC_EXTRACTOR_0_3_0_SYNTHETIC.md`): decided correctly 2738 / 3901 (70.2 %) → 3114 / 3901 (79.8 %) on holdout 5. Earlier layouts 100 %; of four new layouts two are complete, DS-NARRATIVE and QS-STACKED mostly go to a person. 2 false PASS as scored (answer-key error), 2 false FAIL (real).
 - Extractor 0.3.2 (CA-068; `docs/validation/SPEC_EXTRACTOR_0_3_2_SYNTHETIC.md`): holdout 6 (new layouts) showed 8 false PASS and 18 false FAIL for 0.3.1, all in value-first bullets. After the general guard, holdout 7 (same layouts, new seeds) has 0 / 0 and 3032 / 4011 (75.6 %) decided correctly.
 
+- **Extractor 0.4.0 (CA-075 / CA-076; `docs/validation/SPEC_EXTRACTOR_0_4_0_SYNTHETIC.md`):** holdout 10 has 0 false PASS, 0 false FAIL and 0 wrong bases. Decided correctly: layout generations 1 to 4 1328 / 1399, generation 5 53 / 266, new layouts 118 / 2183.
+
 ## 6. Limitations and open items
+
+- 0.4.0 decides almost nothing on unknown layouts; zero errors there mean abstention, not reading ability. No real document has been read.
 
 - Not read by 0.3.2: lettered sub-items (QS-SUBITEMS); partly read: two pairs per table row (CAT-TWOUP) and results as text lines (COA-LINES). Scans stay at about 10 %.
 - **0.3.5 did not pass holdout 9 (CA-074; `docs/validation/SPEC_EXTRACTOR_0_3_5_HOLDOUT9_SYNTHETIC.md`):** 9 false PASS and 66 wrong bases, mostly a withdrawn value whose replacement stands in the next row without a name. Earlier layouts with new values: 1768 / 1821, no wrong decision.
@@ -142,6 +153,9 @@ SYNTHETIC; details in `docs/validation/SPEC_V3_FORMATS_MATERIAL_SYNTHETIC.md`.
 - Extractor 0.2.0: the generic annex and card rules did not transfer to the BOM-ANNEX and CAT-CARDS templates. The holdout's unseen family names and aggregate 0.1.0 weaknesses were known before development, so "unseen" is not fully blind. `Query.lot` is not exercised by the benchmark (no delivered-lot field in the truth).
 
 ## 7. Handover notes
+
+- `v3/vocabulary.py` is a safety list. Do not add a word to win coverage without checking what else it can mean (`requested`, `typical`, `average`, `former` are left out on purpose).
+- Holdout seeds 8201, 8202, 8301, 8302, 8401 and 8402 and the `holdout4` to `holdout6` layouts are used.
 
 - Holdout seeds 6001–6302, 7001–7302, 8001–8002 and 8101–8104, and the `holdout2` and `holdout3` layouts, are used.
 - Corpora alone miss traps: before freezing a rule, attack it with hand-written sentences (other separators, negation, two names). That found more leaks than the 2,354 documents. Score a change on new seeds.
@@ -167,5 +181,6 @@ SYNTHETIC; details in `docs/validation/SPEC_V3_FORMATS_MATERIAL_SYNTHETIC.md`.
 - CA-068: `c7bac11` (frozen 0.3.1, scorer), `cc8ef67` (new layouts), `cef9fd0` (frozen 0.3.2), then the documentation commit.
 - CA-069: one commit with extractor 0.3.3, the metric and the documents.
 - CA-071: `de3f83b` (0.3.4), `988d535` (report). CA-072: `78f8155` (0.3.5). CA-073: `f5a70e8` (LLM fallback). CA-074: `5d1eccb` (layouts), then the holdout 9 report.
+- CA-075: `37df2fc` (frozen 0.4.0). CA-076: `7de61ed` (layouts), then the holdout 10 report.
 - CA-070: `dc191c9` (layouts by a blind author), then the holdout 8 report.
 - CA-063: `9a0249e` (tooling), `bf700f5` (partial results). CA-064: completion commit (check `git log`).
