@@ -611,13 +611,16 @@ class Extractor:
         clauses = [
             c for item in _items(body) for part in _leader_items(item) for c in _clauses(part)
         ]
-        for clause in clauses:
+        for k, clause in enumerate(clauses):
+            if k and _CUT_OFF.match(clause):
+                continue  # "200 MPa min. | - Tensile strength, 170 ...": its value was cut off
             if _NOT_A_PROMISE.search(clause):
                 continue  # "we do not guarantee ...", "on request ...": never a stated limit
             rest = clause
             open_name: CtqSpec | None = None  # a name that has no value yet
+            claimed = False  # the text at the start of ``rest`` is the value of the last name
             for _ in range(8):  # one sentence may state several characteristics
-                got = self._prose_candidate(row, rest, matcher)
+                got = self._prose_candidate(row, rest, matcher, claimed)
                 at = matcher.locate(rest)
                 if at is not None:
                     gap = rest[: _raw_end(rest, at[1])]
@@ -625,6 +628,7 @@ class Extractor:
                     if listed:
                         got = None  # "for A and B we guarantee X and Y": which is whose?
                     open_name = at[0] if got is None else None
+                claimed = got is not None
                 if got is not None and all(got[0] is not c for c, _ in out):
                     out.append(got)
                 hit = matcher.find(rest)
@@ -634,7 +638,7 @@ class Extractor:
         return out
 
     def _prose_candidate(
-        self, row: Row, body: str, matcher: _Matcher
+        self, row: Row, body: str, matcher: _Matcher, claimed: bool = False
     ) -> tuple[CtqSpec, Candidate] | None:
         # Conditions such as "(nominal thickness: 2.0 mm)" may stand between value and name.
         plain = _CONDITION_PARENS.sub("", body)
@@ -643,12 +647,18 @@ class Extractor:
             c, start, end = named
             before = plain[: _raw_end(plain, start)]
             stated = _VALUE_FIRST.match(before)
+            if stated is None and not claimed and _VALUE_BEFORE.search(before):
+                # "0.9% max. - Damp heat": what follows the name is the next item's value.
+                stated = _VALUE_DASH.match(before)
+                rest = _strip_aliases(plain[_raw_end(plain, end) :], c)
+                if stated is None or re.search(r"\w", _split_parens(rest)[0]):
+                    return None
             if stated is not None:  # "We guarantee 30 mm for Profile height"
                 after = _strip_aliases(plain[_raw_end(plain, end) :], c)
                 also = _LISTS_ON.match(after) and matcher.find(after)
                 if re.search(r"\d", after) or also or not self._in_scope(row, c):
                     return None  # a second value or name follows: which belongs to which?
-                cand = self._candidate(row, stated[1] or stated[2], c, None)
+                cand = self._candidate(row, next(g for g in stated.groups() if g), c, None)
                 if cand is None or cand.kind == "UNREADABLE":
                     return None
                 notes = [m[0].strip(" ()") for m in _CONDITION_PARENS.finditer(body)]
@@ -1168,6 +1178,17 @@ _VALUE_FIRST = re.compile(
     r"|.*?\b(?:value|limit)\s+of\s+(.+?)\s+is\s+(?:guaranteed|specified))\s+for(?:\s+the)?\s*$",
     re.I,
 )
+# A value right before a name, and the unambiguous form "<value> - <name>".
+_VALUE_BEFORE = re.compile(
+    r"(?:\d[\d.,]*\)?\s*(?:[%°℃Ωµμ][^\s\d]*|[A-Za-z][\w/·²³]{0,7})?"
+    r"(?:\s*[±(][^–—]{0,24})?(?:\s+(?:max|min)\.?)?|\S)\s+[–—-]\s+$"  # noqa: RUF001
+    r"|\d\)?\s*(?:%|°C?|mm2?|[µμ]m|N?/?mm2|MPa|N/\w+|ppm|V|A|W|mΩ|months?)(?:\s+(?:max|min)\.?)?"
+    r"\s*(?:[^\w\s(),;.]{1,2}|of|in|as)?\s*$",  # any other link: "200 MPa: name", "= name"
+    re.I,
+)
+_VALUE_DASH = re.compile(r"^\s*(\S.{0,60}?)\s+[–—-]\s+$")  # noqa: RUF001
+_CUT_OFF = re.compile(r"^[–—:=→-]\s")  # noqa: RUF001
+_BULLET = re.compile(r"\s*[•●▪◦‣]\s*")
 _NOT_A_PROMISE = re.compile(
     r"\b(?:cannot|can't|don't|(?:do|does|can|could|is|are|will|shall)\s+not|no\s+longer|never|not)\s+"
     r"(?:be\s+)?(?:guarantee|warrant|specif|ensure|promise|held\b)"
@@ -1193,7 +1214,7 @@ _SENTENCE = re.compile(r"^(?:while|whereas|but|and|for|the)\s", re.I)
 
 def _items(text: str, *, keys: bool = False) -> list[str]:
     """Split "(3) A ... (4) B ..." items that a PDF text run glued together."""
-    parts = _ITEM_SPLIT.split(text)
+    parts = [q for p in _BULLET.split(text) for q in _ITEM_SPLIT.split(p)]
     if keys:
         parts = [k for p in parts for k in _KEY_SPLIT.split(p)]
     return [p.strip() for p in parts if p.strip()]
@@ -1354,7 +1375,9 @@ def _split_parens(text: str) -> tuple[str, str]:
 
 
 def _strip_number(text: str) -> str:
-    return re.sub(r"^(?:Clause\s+)?[A-Z]?\d+(?:\.\d+)*\.?\s+", "", text).strip()
+    # "200 MPa min. - Tensile strength" starts with a value, not with a clause number.
+    unit = r"(?:%|°|mm|[µμ]m\b|MPa|N/|ppm|mΩ|months?\b|[VAW]\b)"
+    return re.sub(rf"^(?:Clause\s+)?[A-Z]?\d+(?:\.\d+)*\.?\s+(?!{unit})", "", text).strip()
 
 
 def _selected_option(doc: Document) -> tuple[str, str] | None:
