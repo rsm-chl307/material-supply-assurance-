@@ -1,0 +1,410 @@
+{
+ "evidence_class": "SYNTHETIC",
+ "status": "DRAFT_SYNTHETIC_NOT_APPROVED",
+ "existing_documents": {
+  "0.3.0": {
+   "standard-holdout2-s8001": {
+    "checks": 2944,
+    "decidable": 1982,
+    "right": 1584,
+    "fp": 2,
+    "ff": 1
+   },
+   "standard-holdout2-s8002": {
+    "checks": 2944,
+    "decidable": 1919,
+    "right": 1530,
+    "fp": 0,
+    "ff": 1
+   },
+   "standard": {
+    "checks": 2944,
+    "decidable": 2036,
+    "right": 2032,
+    "fp": 0,
+    "ff": 0
+   },
+   "small": {
+    "checks": 684,
+    "decidable": 481,
+    "right": 480,
+    "fp": 0,
+    "ff": 0
+   },
+   "small-formats": {
+    "checks": 1176,
+    "decidable": 803,
+    "right": 801,
+    "fp": 0,
+    "ff": 0
+   },
+   "challenge-dev": {
+    "checks": 171,
+    "decidable": 51,
+    "right": 51,
+    "fp": 0,
+    "ff": 0
+   },
+   "standard-holdout-s6301": {
+    "checks": 2944,
+    "decidable": 1978,
+    "right": 1978,
+    "fp": 0,
+    "ff": 0
+   },
+   "standard-holdout-s6302": {
+    "checks": 2944,
+    "decidable": 1961,
+    "right": 1961,
+    "fp": 0,
+    "ff": 0
+   },
+   "standard-holdout-s6201": {
+    "checks": 2944,
+    "decidable": 1968,
+    "right": 1966,
+    "fp": 0,
+    "ff": 0
+   },
+   "standard-holdout-s6101": {
+    "checks": 2944,
+    "decidable": 2005,
+    "right": 2001,
+    "fp": 0,
+    "ff": 0
+   },
+   "challenge-holdout-s7201": {
+    "checks": 229,
+    "decidable": 102,
+    "right": 102,
+    "fp": 0,
+    "ff": 0
+   },
+   "challenge-holdout-s7301": {
+    "checks": 229,
+    "decidable": 99,
+    "right": 99,
+    "fp": 0,
+    "ff": 0
+   },
+   "challenge-holdout-s7302": {
+    "checks": 229,
+    "decidable": 99,
+    "right": 99,
+    "fp": 0,
+    "ff": 0
+   },
+   "small-holdout-s6101-formats": {
+    "checks": 1176,
+    "decidable": 779,
+    "right": 779,
+    "fp": 0,
+    "ff": 0
+   },
+   "small-holdout-s4001-formats": {
+    "checks": 1176,
+    "decidable": 796,
+    "right": 796,
+    "fp": 0,
+    "ff": 0
+   },
+   "small-holdout-s4001-scan": {
+    "checks": 546,
+    "decidable": 374,
+    "right": 36,
+    "fp": 0,
+    "ff": 0
+   },
+   "small-holdout-scan": {
+    "checks": 482,
+    "decidable": 306,
+    "right": 40,
+    "fp": 0,
+    "ff": 1
+   }
+  },
+  "0.3.2": {
+   "standard-holdout2-s8001": {
+    "checks": 2944,
+    "decidable": 1982,
+    "right": 1982,
+    "fp": 2,
+    "ff": 0
+   },
+   "standard-holdout2-s8002": {
+    "checks": 2944,
+    "decidable": 1919,
+    "right": 1919,
+    "fp": 0,
+    "ff": 0
+   },
+   "standard": {
+    "checks": 2944,
+    "decidable": 2036,
+    "right": 2032,
+    "fp": 0,
+    "ff": 0
+   },
+   "small": {
+    "checks": 684,
+    "decidable": 481,
+    "right": 480,
+    "fp": 0,
+    "ff": 0
+   },
+   "small-formats": {
+    "checks": 1176,
+    "decidable": 803,
+    "right": 801,
+    "fp": 0,
+    "ff": 0
+   },
+   "challenge-dev": {
+    "checks": 171,
+    "decidable": 51,
+    "right": 51,
+    "fp": 0,
+    "ff": 0
+   },
+   "standard-holdout-s6301": {
+    "checks": 2944,
+    "decidable": 1978,
+    "right": 1978,
+    "fp": 0,
+    "ff": 0
+   },
+   "standard-holdout-s6302": {
+    "checks": 2944,
+    "decidable": 1961,
+    "right": 1961,
+    "fp": 0,
+    "ff": 0
+   },
+   "standard-holdout-s6201": {
+    "checks": 2944,
+    "decidable": 1968,
+    "right": 1966,
+    "fp": 0,
+    "ff": 0
+   },
+   "standard-holdout-s6101": {
+    "checks": 2944,
+    "decidable": 2005,
+    "right": 2002,
+    "fp": 0,
+    "ff": 0
+   },
+   "challenge-holdout-s7201": {
+    "checks": 229,
+    "decidable": 102,
+    "right": 102,
+    "fp": 0,
+    "ff": 0
+   },
+   "challenge-holdout-s7301": {
+    "checks": 229,
+    "decidable": 99,
+    "right": 99,
+    "fp": 0,
+    "ff": 0
+   },
+   "challenge-holdout-s7302": {
+    "checks": 229,
+    "decidable": 99,
+    "right": 99,
+    "fp": 0,
+    "ff": 0
+   },
+   "small-holdout-s6101-formats": {
+    "checks": 1176,
+    "decidable": 779,
+    "right": 779,
+    "fp": 0,
+    "ff": 0
+   },
+   "small-holdout-s4001-formats": {
+    "checks": 1176,
+    "decidable": 796,
+    "right": 796,
+    "fp": 0,
+    "ff": 0
+   },
+   "small-holdout-s4001-scan": {
+    "checks": 546,
+    "decidable": 374,
+    "right": 35,
+    "fp": 0,
+    "ff": 0
+   },
+   "small-holdout-scan": {
+    "checks": 482,
+    "decidable": 306,
+    "right": 40,
+    "fp": 0,
+    "ff": 1
+   }
+  }
+ },
+ "holdout_6": {
+  "0.3.0": {
+   "total": {
+    "checks": 5888,
+    "decided_correctly": 2273,
+    "decidable": 3934,
+    "false_pass": 8,
+    "false_fail": 18,
+    "truth_fail": 85,
+    "fail_detected": 29
+   },
+   "disagreements_by_layout": {
+    "DS-VALUEFIRST": {
+     "missed": 525,
+     "fp": 8,
+     "ff": 18
+    },
+    "DS-NARRATIVE": {
+     "missed": 35,
+     "fp": 0,
+     "ff": 0
+    },
+    "CAT-TWOUP": {
+     "missed": 277,
+     "fp": 0,
+     "ff": 0
+    },
+    "QS-SUBITEMS": {
+     "missed": 615,
+     "fp": 0,
+     "ff": 0
+    },
+    "QS-STACKED": {
+     "missed": 102,
+     "fp": 0,
+     "ff": 0
+    },
+    "COA-LINES": {
+     "missed": 91,
+     "fp": 0,
+     "ff": 0
+    }
+   }
+  },
+  "0.3.1": {
+   "total": {
+    "checks": 5888,
+    "decided_correctly": 2410,
+    "decidable": 3934,
+    "false_pass": 8,
+    "false_fail": 18,
+    "truth_fail": 85,
+    "fail_detected": 30
+   },
+   "disagreements_by_layout": {
+    "DS-VALUEFIRST": {
+     "missed": 525,
+     "fp": 8,
+     "ff": 18
+    },
+    "CAT-TWOUP": {
+     "missed": 277,
+     "fp": 0,
+     "ff": 0
+    },
+    "QS-SUBITEMS": {
+     "missed": 615,
+     "fp": 0,
+     "ff": 0
+    },
+    "COA-LINES": {
+     "missed": 91,
+     "fp": 0,
+     "ff": 0
+    }
+   }
+  }
+ },
+ "holdout_7": {
+  "0.3.1": {
+   "total": {
+    "checks": 5888,
+    "decided_correctly": 2502,
+    "decidable": 4011,
+    "false_pass": 3,
+    "false_fail": 14,
+    "truth_fail": 95,
+    "fail_detected": 52
+   },
+   "disagreements_by_layout": {
+    "DS-VALUEFIRST": {
+     "missed": 516,
+     "fp": 3,
+     "ff": 14
+    },
+    "CAT-TWOUP": {
+     "missed": 274,
+     "fp": 0,
+     "ff": 0
+    },
+    "QS-SUBITEMS": {
+     "missed": 606,
+     "fp": 0,
+     "ff": 0
+    },
+    "COA-LINES": {
+     "missed": 98,
+     "fp": 0,
+     "ff": 0
+    },
+    "COA-TRANSPOSED": {
+     "missed": 1,
+     "fp": 0,
+     "ff": 0
+    },
+    "CAT-PAGES": {
+     "missed": 1,
+     "fp": 0,
+     "ff": 0
+    }
+   }
+  },
+  "0.3.2": {
+   "total": {
+    "checks": 5888,
+    "decided_correctly": 3032,
+    "decidable": 4011,
+    "false_pass": 0,
+    "false_fail": 0,
+    "truth_fail": 95,
+    "fail_detected": 64
+   },
+   "disagreements_by_layout": {
+    "CAT-TWOUP": {
+     "missed": 274,
+     "fp": 0,
+     "ff": 0
+    },
+    "QS-SUBITEMS": {
+     "missed": 606,
+     "fp": 0,
+     "ff": 0
+    },
+    "COA-LINES": {
+     "missed": 98,
+     "fp": 0,
+     "ff": 0
+    },
+    "COA-TRANSPOSED": {
+     "missed": 1,
+     "fp": 0,
+     "ff": 0
+    }
+   }
+  }
+ },
+ "corpus_manifest_sha256": {
+  "8101": "d86dcc9c192d7220fb4e907076efe00f83266d75b41445135988961820f5d5ff",
+  "8102": "030fc667f4acd37aab99caf672fe741798949f69705b818d91731d0df5cfdba0",
+  "8103": "a57a5e999b00eecd1972200f991dd703e53e86d77ab6b69ddb7af81bb283dacd",
+  "8104": "1ec88bfef8cfd3abc43b022e75dff33d1085ad7d0d21c7f875d528b6750c3eeb"
+ }
+}

@@ -125,7 +125,7 @@ uv run msa-synthetic corpus-v3-challenge --split holdout --out ../../data/synthe
 
 Splits v3.0.0 (CA-062) pin a new holdout built with new seeds (4001, challenge 5001), because the v2.0.0 holdout had already been used once. They add `--holdout-formats <format twins of the small holdout>` (set `holdout_formats`); see `docs/validation/SPEC_EXTRACTOR_0_2_0_SYNTHETIC.md` §5 for the commands.
 
-`--split holdout2` (CA-067) builds the four supplier genres with four further families (`spec_v3/layouts_holdout2.py`); `dev` and `holdout` output is unchanged. Seeds 8001 and 8002 are used.
+`--split holdout2` (CA-067) builds the four supplier genres with four further families (`spec_v3/layouts_holdout2.py`); `dev` and `holdout` output is unchanged. Seeds 8001 and 8002 are used. `--split holdout3` (CA-068, `spec_v3/layouts_holdout3.py`) adds four more; seeds 8101 to 8104 are used.
 
 ### Word / CSV format twins (`corpus-v3-formats`, CA-061)
 

@@ -115,6 +115,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-068 | 2026-12-22 | Claude Code（主 agent，Opus 5.6） | 擷取器 0.3.1／0.3.2；第三代保留集版面；一鍵快速評分；LLM 備援評估（未呼叫 API） | Completed with limitations | `c7bac11`、`cc8ef67`、`cef9fd0`＋本次 commit |
 | CA-067 | 2026-12-22 | Claude Code（主 agent，Opus 5.6） | 網站專案盤點（唯讀）；擷取器 0.3.0；第二代保留集版面；評分讀取暫存 | Completed with limitations | `dac94b2`、`13ed7f8`、`f01e86a`、`76fc291`＋本次 commit |
 | CA-066 | 2026-12-22 | Claude Code（主 agent，Opus 5.6） | SPEC MVP 步驟 7–8（本機版）：人工覆核、檔案儲存 API、頁面接通；單位 month 與 %/degC（契約 0.7.0） | Completed with limitations | `a9a833f`、`9e08cf0`、`1e63e29`＋本次 commit |
 | CA-065 | 2026-12-22 | Claude Code（主 agent，Opus 5.6） | SPEC MVP 步驟 6：抽取結果接上規則引擎、合理範圍檢查、`EvidenceRef.section`（契約 0.6.0）、本地頁面設計 | Completed with limitations | `cb285cd`、`b787a51`＋本次 commit |
@@ -214,6 +215,21 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-068 — 擷取器 0.3.1／0.3.2 與 LLM 備援評估
+
+- 日期：2026-12-22；執行者：Claude Code（主 agent，Opus 5.6）；依據：ADR-038（Owner 指示三項工作，並要求評估 LLM）；未委派子代理；未呼叫 LLM 或付費 API；費用零
+- 評分加速：`scripts/score_spec_dev.py`；520 份由 8.4 秒→2～3 秒（使用暫存），首次讀檔 33 秒；現有 2,354 份約 10～23 秒
+- 關卡（現有文件，SYNTHETIC）：0.3.0→0.3.2 多對 789 項；1 項掃描件由合格退為人工；holdout 5 為 3114→3901／3901。仍列 2 筆誤判合格（已知標準答案錯誤）與 1 筆誤判不合格（OCR 誤讀）
+- holdout 6（新版面，種子 8101／8102，0.3.1 只評一次；520 份、5,888 項）：**誤判合格 8、誤判不合格 18**，全在「數值 – 名稱」條列；0.3.0 相同。0.3.1 的防護只涵蓋句子，未達標準
+- 修正（0.3.2）：名稱前有未認領的數值時，不取後面的數值；另以手寫反例補上否定句、他廠數值、兩名稱兩數值等漏洞
+- holdout 7（同版面、新種子 8103／8104，只評一次）：誤判合格 0、誤判不合格 0；判定正確 62.4 %（0.3.1）→75.6 %（0.3.2）。只證明新數值，未證明新版面
+- 未解決：QS-SUBITEMS 未讀到；CAT-TWOUP、COA-LINES 只讀到部分；掃描件約 10 %
+- LLM 評估：`docs/planning/SPEC_LLM_FALLBACK_EVALUATION.md`；建議 gpt-6-luna 作備援，520 份一輪估 US$0.62（0.44～1.13），60 份試驗約 US$0.07；皆為估算
+- 測試：11 個元件分組平行執行（內容同 `scripts/check_all.sh`），1,252 passed、19 skipped、0 failed；ruff、format、mypy 無誤
+- 待 Owner 決策：是否先做 0.3.3；是否核准 LLM 小型試驗。最終狀態：Completed with limitations
+
+---
 
 ### CA-067 — 網站盤點與擷取器 0.3.0
 
@@ -1202,9 +1218,9 @@
 
 ---
 
-## D. 下一個預定任務：擷取器 0.3.1 防護（待 Owner 同意，stage 27）
+## D. 下一個預定任務：擷取器 0.3.3 或 LLM 小型試驗（待 Owner 同意，stage 27）
 
-> CA-061～CA-067 完成 MVP 步驟 1–4 與 6–8（7–8 為本機版）與擷取器 0.3.0。建議下一步：0.3.1，先防止「數值在名稱前」取錯值，再支援名稱與要求分行的寫法。步驟 5、9–13 受閘門限制，開始前須 Owner 核准。
+> CA-061～CA-068 完成 MVP 步驟 1–4 與 6–8（7–8 為本機版）與擷取器 0.3.2。建議先以規則支援三種新版面（免費），再以 60 份文件試驗 LLM（步驟 5，須核准模型、估價與上限）。步驟 5、9–13 受閘門限制，開始前須 Owner 核准。
 
 ## E. 每次 Agent 結束時的標準回報
 1. 實際完成與未完成項目。

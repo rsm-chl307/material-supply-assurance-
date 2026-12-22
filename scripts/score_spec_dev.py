@@ -30,7 +30,7 @@ DEFAULT = [
     *(f"standard-holdout2-s{n}" for n in (8001, 8002)),
     *("standard", "small", "small-formats", "challenge-dev"),
     *(f"standard-holdout-s{n}" for n in (6301, 6302, 6201, 6101)),
-    *(f"challenge-holdout-s{n}" for n in (7301, 7302)),
+    *(f"challenge-holdout-s{n}" for n in (7201, 7301, 7302)),
     *(f"small-holdout-{x}" for x in ("s6101-formats", "s4001-formats", "s4001-scan", "scan")),
 ]
 # Every 3.2.0 corpus has the same register; the scan and challenge sets carry no copy.

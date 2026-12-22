@@ -8,6 +8,7 @@
 - **Done:** CA-065, MVP step 6 (ADR-035): extraction wired to the rule engine, plausibility check, `EvidenceRef.section`; plus a local design of the page (part of step 9, not connected to anything).
 - **Done:** CA-066, MVP steps 7–8 as a local version (ADR-036): review rules, file-backed API and connected page; units month and %/degC.
 - **Done:** CA-067, extractor 0.3.0 (ADR-037) and a read-only inventory of the website (`docs/planning/WEBSITE_INTEGRATION_INVENTORY.md`).
+- **Done:** CA-068, extractor 0.3.1 / 0.3.2 (ADR-038), one-command development scoring, and an evaluation of the LLM fallback (`docs/planning/SPEC_LLM_FALLBACK_EVALUATION.md`, proposal only).
 - **Next in this stage:** the gaps in §6 (needs Owner agreement). Steps 5 and 9–13 are gated (ADR-034).
 - Builds on stage 26 (corpus v3, Phase D baseline). Everything is SYNTHETIC.
 
@@ -35,6 +36,9 @@
 | Extractor 0.3.0 (CA-067) | `v3/extract.py`, `layouts.py`, `lots.py`, `values.py`, `reader.py`; `tests/test_v3_extract_030.py` | product cards, delivered sub-lots, wrapped prose, bilingual labels, converted units; scans naming several products are refused |
 | Read cache (CA-067) | `v3/read_cache.py` | optional, benchmarks only (`MSA_SPEC_READ_CACHE`) |
 | Layouts 2 (CA-067) | `spec_v3/layouts_holdout2.py`; CLI `--split holdout2` | four new families, kept apart so that earlier corpora keep their bytes |
+| Extractor 0.3.1 / 0.3.2 (CA-068) | `v3/extract.py` (`_stacked`, `_crosses`, `_VALUE_FIRST`, `_VALUE_BEFORE`, `_NOT_A_PROMISE`); `tests/test_v3_extract_031.py` | names and requirements on separate lines, values before names, guards for unclear owners |
+| Development scorer (CA-068) | `scripts/score_spec_dev.py` | 17 corpora in seconds, comparison with a saved baseline |
+| Layouts 3 (CA-068) | `spec_v3/layouts_holdout3.py`; CLI `--split holdout3` | four further families |
 
 Dependency: `python-docx>=1.1,<2` (MIT; brings lxml) in both components.
 
@@ -112,11 +116,12 @@ SYNTHETIC; details in `docs/validation/SPEC_V3_FORMATS_MATERIAL_SYNTHETIC.md`.
   - Holdout 2 (new seeds): 0 false PASS and 4 false FAIL in 5,262 checks; 72.1 % of decidable checks decided. Dev: 1 false PASS (known extractor gap), 95.4 % decided.
 - Steps 7–8 (CA-066; `docs/validation/SPEC_REVIEW_STEP7_8_SYNTHETIC.md`): holdout 3 found 7 false PASS from a sibling product column, fixed in 0.2.1; holdout 4 (new seeds) has 0 false PASS and 0 false FAIL in 6,346 checks, 77.3 % of decidable checks decided.
 - Extractor 0.3.0 (CA-067; `docs/validation/SPEC_EXTRACTOR_0_3_0_SYNTHETIC.md`): decided correctly 2738 / 3901 (70.2 %) → 3114 / 3901 (79.8 %) on holdout 5. Earlier layouts 100 %; of four new layouts two are complete, DS-NARRATIVE and QS-STACKED mostly go to a person. 2 false PASS as scored (answer-key error), 2 false FAIL (real).
+- Extractor 0.3.2 (CA-068; `docs/validation/SPEC_EXTRACTOR_0_3_2_SYNTHETIC.md`): holdout 6 (new layouts) showed 8 false PASS and 18 false FAIL for 0.3.1, all in value-first bullets. After the general guard, holdout 7 (same layouts, new seeds) has 0 / 0 and 3032 / 4011 (75.6 %) decided correctly.
 
 ## 6. Limitations and open items
 
-- **Safety gap in 0.3.0:** when a sentence puts the value before the name, the value of the next characteristic can be taken. It caused 2 false FAIL and could cause a false PASS. Add a guard first.
-- Not read by 0.3.0: a requirement on the line below its name (QS-STACKED).
+- Not read by 0.3.2: lettered sub-items (QS-SUBITEMS); partly read: two pairs per table row (CAT-TWOUP) and results as text lines (COA-LINES). Scans stay at about 10 %.
+- The 0.3.2 guard is proved on new values, not yet on new layouts.
 - The local review has no authentication, no deletion or retention rule and no supplier message; asking the supplier is only recorded.
 
 - Retrieval is evaluated but not wired into the extractor, which reads the whole document. English queries only; dev corpora only; 130 twin facts could not be labelled.
@@ -128,7 +133,8 @@ SYNTHETIC; details in `docs/validation/SPEC_V3_FORMATS_MATERIAL_SYNTHETIC.md`.
 
 ## 7. Handover notes
 
-- Holdout seeds 6001–6302, 7001–7302 and 8001–8002, and the four `holdout2` layouts, are used. Score a change on new seeds.
+- Holdout seeds 6001–6302, 7001–7302, 8001–8002 and 8101–8104, and the `holdout2` and `holdout3` layouts, are used.
+- Corpora alone miss traps: before freezing a rule, attack it with hand-written sentences (other separators, negation, two names). That found more leaks than the 2,354 documents. Score a change on new seeds.
 - `assess(...)` needs `target_product` for the product-section check; the upload flow must ask for it.
 - Findings keep their own reasons (for example `OTHER_PRODUCT_SECTION`); they are not in the shared `ReasonCode`. Decide on that when the API contract is defined.
 
@@ -148,4 +154,5 @@ SYNTHETIC; details in `docs/validation/SPEC_V3_FORMATS_MATERIAL_SYNTHETIC.md`.
 - CA-065: `cb285cd` (step 6, assessment 0.1.0), `b787a51` (0.1.1), then the completion commit with results, page and docs.
 - CA-066: `a9a833f` (units), `9e08cf0` (review rules, 0.2.1), `1e63e29` (API and page), then the documentation commit.
 - CA-067: `dac94b2` (inventory), `13ed7f8` (frozen extractor 0.3.0), `f01e86a` (new layouts), `76fc291` (answer-key fix), then the documentation commit.
+- CA-068: `c7bac11` (frozen 0.3.1, scorer), `cc8ef67` (new layouts), `cef9fd0` (frozen 0.3.2), then the documentation commit.
 - CA-063: `9a0249e` (tooling), `bf700f5` (partial results). CA-064: completion commit (check `git log`).

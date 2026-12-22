@@ -192,9 +192,17 @@ Hand-made fixtures: `tests/test_v3_handmade.py`. Holdout splits: `docs/data/spec
 - Reads only the target's product card ("Card: X" headings), and selects a delivered sub-lot by its whole number.
 - Joins sentences wrapped by narrow columns; reads bilingual dot-leader lines, several statements per sentence and converted units.
 - Refuses text values on scans that name several products.
-- Known gap: a sentence with the value before the name can yield the next characteristic's value.
+- Its value-before-name gap is closed in 0.3.2.
 
 Tests: `tests/test_v3_extract_030.py`. Results: `docs/validation/SPEC_EXTRACTOR_0_3_0_SYNTHETIC.md`.
+
+## Extractor 0.3.2 (CA-068, ADR-038)
+
+- Reads "(n) Name" / "Requirement: value" / "Condition: ..." on separate lines, sentences with the value first, and "value - name" bullets.
+- Takes nothing when the owner is unclear: an unclaimed value before the name, another name in between, two names with two values, a negation or a promise by someone else.
+- Does not read lettered sub-items; reads two-pair table rows and result lines only partly.
+
+Tests: `tests/test_v3_extract_031.py`. Results: `docs/validation/SPEC_EXTRACTOR_0_3_2_SYNTHETIC.md`. Development scoring: `scripts/score_spec_dev.py`.
 
 Repeated benchmark runs can keep parsed documents with `MSA_SPEC_READ_CACHE=<local dir>` (`v3/read_cache.py`); leave it unset for a once-only holdout.
 

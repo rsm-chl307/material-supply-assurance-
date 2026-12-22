@@ -4,11 +4,11 @@ Read after `AGENTS.md`. This file holds only current state, active gates and nex
 
 | Field | Current state |
 |---|---|
-| Branch / last verified code | `dev/foundation`; CA-067 completion commit (check `git log`; frozen extractor 0.3.0 `13ed7f8`, assessment 0.2.1 `9e08cf0`). |
-| Last full regression | `scripts/check_all.sh`: **1,207 passed, 19 skips (18 optional local DB, 1 scan module without the extra), 0 failed** across 11 components (CA-067, at `76fc291`; parts run in parallel). |
+| Branch / last verified code | `dev/foundation`; CA-068 completion commit (check `git log`; frozen extractor 0.3.2 `cef9fd0`, assessment 0.2.1 `9e08cf0`). |
+| Last full regression | `scripts/check_all.sh`: **1,252 passed, 19 skips (18 optional local DB, 1 scan module without the extra), 0 failed** across 11 components (CA-068; parts run in parallel). |
 | Synthetic SPEC | v2: seven draft profiles, 168 linked COAs, three-mode benchmark (CA-051); v1 is historical only; v3.1 corpus is current (stage 26). All limits are assumptions. Domain contracts 0.7.0. |
-| Current work | SPEC corpus v3 (stage 26, CA-053 to CA-060: corpora, OCR twins, holdouts, citation truth, rule-based extraction; ADR-030 to ADR-033) and the SPEC MVP (stage 27). **ADR-034 (2026-12-21): SPEC MVP = 13 steps** (`PROJECT_SCOPE.md` §5.4; stage 27); SPEC reading becomes a feature of the Owner's GCP website. Steps 1–4 and 6 are done (CA-061 to CA-065; details, results and reports in stage 27). **CA-066 did steps 7–8 as a local version** (ADR-036): `assessment/review.py`, backend `/spec` routes with file storage, connected page (`scripts/run_spec_review.sh`); 0 false PASS on holdout 4 (`docs/validation/SPEC_REVIEW_STEP7_8_SYNTHETIC.md`). **CA-067: extractor 0.3.0** (ADR-037; `docs/validation/SPEC_EXTRACTOR_0_3_0_SYNTHETIC.md`) and website inventory (`docs/planning/WEBSITE_INTEGRATION_INVENTORY.md`). |
-| Working tree | Clean after the CA-067 commit; recheck after checkout. Preserve any new work. |
+| Current work | SPEC corpus v3 (stage 26, CA-053 to CA-060: corpora, OCR twins, holdouts, citation truth, rule-based extraction; ADR-030 to ADR-033) and the SPEC MVP (stage 27). **ADR-034 (2026-12-21): SPEC MVP = 13 steps** (`PROJECT_SCOPE.md` §5.4; stage 27); SPEC reading becomes a feature of the Owner's GCP website. Steps 1–4 and 6 are done (CA-061 to CA-065; details, results and reports in stage 27). **CA-066 did steps 7–8 as a local version** (ADR-036): `assessment/review.py`, backend `/spec` routes with file storage, connected page (`scripts/run_spec_review.sh`); 0 false PASS on holdout 4 (`docs/validation/SPEC_REVIEW_STEP7_8_SYNTHETIC.md`). CA-067: website inventory (`docs/planning/WEBSITE_INTEGRATION_INVENTORY.md`). **CA-068: extractor 0.3.2** (ADR-038; `docs/validation/SPEC_EXTRACTOR_0_3_2_SYNTHETIC.md`), 0 wrong decisions on holdout 7, and an LLM fallback evaluation (`docs/planning/SPEC_LLM_FALLBACK_EVALUATION.md`, proposal only). |
+| Working tree | Clean after the CA-068 commit; recheck after checkout. Preserve any new work. |
 
 ## 3. Completed observation and local artifacts
 
@@ -26,6 +26,7 @@ Local git-ignored artifacts (regenerate from the recorded seeds; check manifest 
 - **CA-065 step 6 holdouts (used once):** `-small-holdout-`, `-standard-holdout-s6001` / `s6101`, `-challenge-holdout-s7001` / `s7101` / `s7102`, `-small-holdout-s6101-formats`; hashes in the results JSON.
 - **CA-066 holdouts (used once):** `-standard-holdout-s6201` / `s6301` / `s6302`, `-challenge-holdout-s7201` / `s7301` / `s7302`. Local reviews: `data/processed/spec-review/`.
 - **CA-067 holdout 5 (used once):** `-standard-holdout2-s8001` / `s8002` (`--split holdout2`, generator at `f01e86a`).
+- **CA-068 holdouts 6 and 7 (used once):** `-standard-holdout3-s8101` to `s8104` (`--split holdout3`). Read cache and baselines: `data/processed/spec-dev/`.
 - **CA-063 retrieval:** vectors / exports in `data/processed/spec-retrieval-kaggle*-20261222/`; run JSON files and `build_report.py` in `data/processed/spec-retrieval-runs-20261222/`.
 - **v2 fixtures:** `data/synthetic/specs-v2-2.0.0/` and `spec-v2-coa-2.0.0/` (`msa-synthetic coa-v2 --seed 1`; `docs/data/ENTERPRISE_SYNTHETIC_SPEC_V2.md`). V1 documents are historical benchmark input only.
 
@@ -50,7 +51,8 @@ Details and pitfalls: `docs/development/25_SPEC_V2_COA_BENCHMARK_P3.md` §§3, 7
 
 ### Next candidates (need Owner scope review)
 
-- **Extractor 0.3.1 (recommended):** first a guard, so that a value written before its name never takes the next characteristic's value (safety gap, report §3); then QS-STACKED and DS-NARRATIVE. Prove it on holdout 5, then use new layouts and seeds.
+- **Extractor 0.3.3 (recommended):** lettered sub-items (QS-SUBITEMS), two pairs per table row (CAT-TWOUP), result lines (COA-LINES). Prove on `s8101`–`s8104` with `scripts/score_spec_dev.py`, attack with hand-written sentences, then new layouts and seeds.
+- **LLM pilot (gated, step 5):** `gpt-6-luna`, 60 synthetic documents, estimate US$0.07, proposed cap US$0.25; first V7 and V8. Needs explicit Owner approval.
 - **Page:** the Owner's site front end is a React / MUI app served by Cloudflare Pages; the API is FastAPI on Cloud Run. Facts and merge issues: `docs/planning/WEBSITE_INTEGRATION_INVENTORY.md`. That repository is read-only for us; connect only after the Owner confirms the local version.
 - **Gated MVP steps** (ADR-034): 5 LLM fallback (V8, per-run approval), 9 front end (needs site details), 10 auth, 11 GCP deployment, 12 real documents, 13 security / cost acceptance.
 - **v2 follow-ups** (stage 25 §6): shared v2 contract, backend approval/persistence of v2 requirements (P8-WP2), linked COA in replay `document_check`. Each needs its own scope and gate review; limits stay `SYNTHETIC` / `DRAFT_SYNTHETIC_NOT_APPROVED`.
