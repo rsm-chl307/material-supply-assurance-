@@ -79,6 +79,8 @@ Continue only if, with checks on: 0 false PASS, and at least 50 % of answerable 
 
 The reason for the order: the pilot must run on items the rules truly cannot read. The three layouts that produced all 983 open items are now read by rules, so the pilot set must be drawn again from scans and unseen layouts, and the volume and cost in sections 3 and 4 will be lower. Re-estimate before asking for approval.
 
+**Update (CA-070): the condition for stage C is not met.** 0.3.3 gave 15 false PASS and 323 wrong bases on unseen layouts. An LLM fallback would not have helped: it only sees items the rules leave open, and these were decided by the rules.
+
 Local state (checked for SET / UNSET only): `OPENAI_API_KEY` is set, `OPENAI_PROJECT` is unset, the kill switch is on. Whether the key works, and whether it belongs to a dedicated project with a budget limit, has not been checked.
 
 ## 9. Sources
