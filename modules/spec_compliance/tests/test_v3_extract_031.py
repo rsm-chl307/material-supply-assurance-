@@ -1,4 +1,4 @@
-"""Extractor 0.3.1 and 0.3.2: a value written before its name, items on separate lines, and their traps.
+"""Extractor 0.3.1 and 0.3.2: values written before names, items on separate lines, and traps.
 
 The traps matter more than the forms: whenever it is unclear which value belongs to which
 name, or whether it is promised at all, nothing may be read (a person decides)."""
