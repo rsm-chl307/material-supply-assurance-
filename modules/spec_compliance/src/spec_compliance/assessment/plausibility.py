@@ -14,12 +14,23 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from importlib import resources
 from pathlib import Path
 from typing import Any
+
+from spec_compliance.v3.layouts import other_product
+
+__all__ = [
+    "PlausibleRange",
+    "from_condition",
+    "implausible",
+    "load_category_forms",
+    "load_ranges",
+    "other_product",
+]
 
 _VALUE_KEYS = ("value", "nominal", "lower", "upper")
 
@@ -63,6 +74,7 @@ def implausible(value: Mapping[str, Any], rng: PlausibleRange) -> str | None:
     return None
 
 
+_UNIT_FACTORS = tuple(Decimal(f) for f in ("0.0001", "0.001", "1000", "10000"))
 _NUMBER = re.compile(r"\d+(?:\.\d+)?")
 
 
@@ -85,32 +97,11 @@ def from_condition(value: Mapping[str, Any], quote: str, context: str) -> str | 
     inside, outside = _numbers(" ".join(parts)), _numbers(rest)
     for key in _VALUE_KEYS:
         raw = value.get(key)
-        if raw is not None and abs(Decimal(str(raw))) in inside - outside:
+        if raw is None:
+            continue
+        v = abs(Decimal(str(raw)))
+        # "2000 ± 130 um" read as 2.0 mm: the value is outside the condition, in another unit.
+        converted = any(v * f in outside for f in _UNIT_FACTORS)
+        if v in inside - outside and not converted:
             return f"{key} {raw} occurs only in the test condition"
-    return None
-
-
-_CODE = re.compile(r"\b([A-Z]{1,5})-?\d[A-Z0-9]*(?:[-/][A-Z0-9]+)*")
-
-
-def other_product(section: Sequence[str], target: str | None) -> str | None:
-    """A sibling product code named by the heading path instead of the target product.
-
-    Siblings share the letter prefix of the target ("SG-211AR" for "SG-221AR"). The innermost
-    heading that names a sibling or the target decides, so a series title above the target's
-    own card does no harm. Standards such as "IEC 62790" have another prefix and are ignored.
-    """
-    if not target:
-        return None
-    want = unicodedata.normalize("NFKC", target).upper()
-    prefix = _CODE.match(want)
-    if prefix is None:
-        return None
-    for heading in reversed(section):
-        text = unicodedata.normalize("NFKC", heading).upper()
-        if want in text:
-            return None
-        for m in _CODE.finditer(text):
-            if m.group(1) == prefix.group(1):
-                return m.group(0)
     return None

@@ -21,12 +21,14 @@ Headings that start with a product code are already handled by section scoping i
 from __future__ import annotations
 
 import re
+import unicodedata
+from collections.abc import Sequence
 from dataclasses import replace
 
 from spec_compliance.v3.reader import Document, Row
 
 PRODUCT = re.compile(
-    r"^(?:Model|Type|Product|Art\.?|Item)?\s*:?\s*([A-Z]{1,5}-?[A-Z0-9]*\d[A-Z0-9-]*)$"
+    r"^(?:Model|Type|Product|Art\.?|Item|Card|Grade)?\s*:?\s*([A-Z]{1,5}-?[A-Z0-9]*\d[A-Z0-9-]*)$"
 )
 
 
@@ -93,6 +95,49 @@ def product_view(doc: Document, product: str | None) -> tuple[Document, set[int]
         rows.append(row)
     if doc.ocr_layer:
         narrowed = {r.index for r, o in zip(rows, doc.rows, strict=True) if r is not o}
-        return doc, set(), ambiguous | excluded | narrowed
+        flagged = ambiguous | excluded | narrowed
+        if any(_names_siblings(r, product) for r in doc.rows):
+            # A misread card title or table column no longer says whose value a line holds.
+            # With other products in the document, no text line of a scan is certain.
+            flagged |= {r.index for r in doc.rows if r.kind == "text"}
+        return doc, set(), flagged
     view = replace(doc, rows=rows)
     return view, excluded, ambiguous
+
+
+def _names_siblings(row: Row, product: str) -> bool:
+    """The title of another product's card, or a line listing several products (a header)."""
+    code = _card_code(row)
+    if code is not None:
+        return other_product([code], product) is not None
+    prefix = _CODE.match(product.upper())
+    if prefix is None:
+        return False
+    found = {m[0] for m in _CODE.finditer(row.text.upper()) if m[1] == prefix[1]}
+    return len(found) > 1
+
+
+_CODE = re.compile(r"\b([A-Z]{1,5})-?\d[A-Z0-9]*(?:[-/][A-Z0-9]+)*")
+
+
+def other_product(section: Sequence[str], target: str | None) -> str | None:
+    """A sibling product code named by the heading path instead of the target product.
+
+    Siblings share the letter prefix of the target ("SG-211AR" for "SG-221AR"). The innermost
+    heading that names a sibling or the target decides, so a series title above the target's
+    own card does no harm. Standards such as "IEC 62790" have another prefix and are ignored.
+    """
+    if not target:
+        return None
+    want = unicodedata.normalize("NFKC", target).upper()
+    prefix = _CODE.match(want)
+    if prefix is None:
+        return None
+    for heading in reversed(section):
+        text = unicodedata.normalize("NFKC", heading).upper()
+        if want in text:
+            return None
+        for m in _CODE.finditer(text):
+            if m.group(1) == prefix.group(1):
+                return m.group(0)
+    return None

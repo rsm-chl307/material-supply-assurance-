@@ -34,7 +34,7 @@ from spec_compliance.assessment.requirements import (
 from spec_compliance.rules import Context
 from spec_compliance.v3 import V3_EXTRACTOR_VERSION
 from spec_compliance.v3.benchmark import _query
-from spec_compliance.v3.reader import read_document
+from spec_compliance.v3.read_cache import read_for_benchmark
 
 AT = datetime(2026, 1, 1, tzinfo=UTC)
 OPEN = "NOT_DECIDED"
@@ -96,7 +96,7 @@ def _one(job: tuple[str, str, dict[str, Any]]) -> dict[str, Any]:
         raise ValueError(f"{rec['doc_id']}: a supplier document needs one family and variant")
     spec = register_spec(Path(register), family, variant, AT)
     approved = approve(spec)
-    doc = read_document(Path(corpus) / rec["file"])
+    doc = read_for_benchmark(Path(corpus) / rec["file"])
     exts = extract_own(doc, Path(register), query)
     result = assess(
         rec["doc_id"],

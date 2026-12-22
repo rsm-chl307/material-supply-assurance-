@@ -453,7 +453,9 @@ def read_csv(path: Path) -> Document:
             continue
         if first:
             table_no += 1
-        header = first and not any(_value_like(c) for c in cells[1:] if c)
+        # "Item | Tensile strength | Rp0.2": the corner cell says that this row holds labels.
+        corner = cells[0].lower() in ("item", "items", "property", "characteristic", "parameter")
+        header = first and (corner or not any(_value_like(c) for c in cells[1:] if c))
         doc.rows.append(Row(0, cells, "table", ref=ref, table=table_no, is_header=header))
         first = False
     for i, row in enumerate(doc.rows):
@@ -467,6 +469,7 @@ def _short_title(text: str) -> int:
     not a sentence reads as a heading (product code, section name)."""
     if (
         len(text) <= 60
+        and not re.search(r"\.{4,}", text)  # "Label ........ value" is content
         and text[0].isalpha()
         and text[0].isupper()
         and not text.endswith((".", ":"))

@@ -130,6 +130,13 @@ def scan_lots(doc: Document, buyer_lot: str | None = None) -> LotScan:
     return scan
 
 
+def _named(scan: LotScan, text: str) -> list[str]:
+    """Known lots named in ``text``. Whole numbers first: "L2601" is not named by "L2601-B"."""
+    whole = {_norm(x) for x in _ids(text)}
+    exact = [lot for lot in scan.ids if _norm(lot) in whole]
+    return exact or [lot for lot in scan.ids if _norm(lot) in _norm(text)]
+
+
 def _select(scan: LotScan, rows: list[Row], buyer_lot: str | None) -> None:
     if buyer_lot:
         want = _norm(buyer_lot)
@@ -148,14 +155,14 @@ def _select(scan: LotScan, rows: list[Row], buyer_lot: str | None) -> None:
     )
     for r in rows:
         for c in r.cells or [r.text]:
-            lots = [lot for lot in scan.ids if _norm(lot) in _norm(c)]
+            lots = _named(scan, c)
             if len(lots) != 1:
                 continue
             if DELIVERED.search(c) or (
                 legend and re.search(rf"{re.escape(lots[0])}\s*{MARK.pattern}", c)
             ):
                 marked.add(lots[0])
-        lots = [lot for lot in scan.ids if _norm(lot) in _norm(r.text)]
+        lots = _named(scan, r.text)
         if len(lots) == 1 and DELIVERED.search(r.text) and len(r.cells) <= 3:
             marked.add(lots[0])
     if len(marked) == 1:

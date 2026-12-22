@@ -20,11 +20,11 @@ checks: the material families and variants, the target product and the document 
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from typing import Any
 
-from spec_compliance.v3.layouts import product_view
+from spec_compliance.v3.layouts import other_product, product_view
 from spec_compliance.v3.lots import LotScan, lot_columns, other_lot, scan_lots
 from spec_compliance.v3.reader import Document, Row
 from spec_compliance.v3.register import CtqSpec, FamilySpec, skeleton
@@ -406,6 +406,7 @@ class Extractor:
                 for c in ctqs
             ]
         doc, card_excluded, self.ambiguous = product_view(doc, query.target_product)
+        doc = replace(doc, rows=_paragraphs(doc))
         self.doc = doc
         self.alias_skeletons = {
             skeleton(a) for fam in self.register.values() for x in fam.ctqs for a in x.aliases
@@ -603,14 +604,18 @@ class Extractor:
                 break
             return out
         text = row.cells[0] if row.cells else ""
-        body = re.sub(r"^Note\s+\d+:\s*", "", _strip_number(text))
-        clauses = _clauses(body)
+        body = re.sub(r"^(?:Note\s+\d+|注\s*\d*)\s*[:：]\s*", "", _strip_number(text))  # noqa: RUF001
+        clauses = [c for part in _leader_items(body) for c in _clauses(part)]
         for clause in clauses:
-            got = self._prose_candidate(row, clause, matcher)
-            if got is not None and all(got[0] is not c for c, _ in out):
-                out.append(got)
-            if got is not None and len(clauses) == 1:
-                break
+            rest = clause
+            for _ in range(8):  # one sentence may state several characteristics
+                got = self._prose_candidate(row, rest, matcher)
+                if got is not None and all(got[0] is not c for c, _ in out):
+                    out.append(got)
+                hit = matcher.find(rest)
+                if hit is None:
+                    break
+                rest = rest[max(1, _raw_end(rest, hit[1])) :]
         return out
 
     def _prose_candidate(
@@ -625,7 +630,9 @@ class Extractor:
         if not self._in_scope(row, c):
             return None
         raw_tail = _strip_aliases(body[_raw_end(body, end) :], c)
-        tail = re.sub(r"^[\s.·…:]+", "", raw_tail)
+        tail = re.sub(r"^[\s.·…:]+", "", raw_tail.lstrip(")] "))
+        if c.unit == "month" and (m := re.match(r"[^\d(]{0,20}\d+\s*(?:months?|个月)", tail)):
+            tail = m[0]  # the storage condition follows without punctuation
         tail = re.sub(
             r"^(?:of delivered material\s+)?(?:shall be|shall not exceed|is|for [^:]+:)\s*",
             "",
@@ -649,7 +656,7 @@ class Extractor:
         cand = self._candidate(row, tail, c, None)
         if cand is not None and cand.kind != "UNREADABLE":  # prose: never escalate to review
             cand.context = paren or _context(row, None)
-            return c, cand
+            return self._disambiguate(matcher, body[: _raw_end(body, end)], c, cand), cand
         return None
 
     def _ocr_column_check(
@@ -758,6 +765,16 @@ class Extractor:
             and not _ocr_categorical_ok(raw, c, self.alias_skeletons)
         ):
             return Candidate(row, raw, "UNREADABLE", target="OCR_CATEGORY_SHAPE")
+        if (
+            parsed.comparator == "POINT"
+            and c.unit == "month"
+            and c.comparator == "MIN"
+            and len(row.cells) == 1
+            and not re.search(r"\btyp|典型", row.text, re.I)
+        ):
+            # A note "Shelf life 4 months" promises at least four months; a bare number in a
+            # table ("Typical value | 4") promises nothing.
+            parsed = Parsed("MIN", lower=parsed.value, unit_written=parsed.unit_written)
         if (
             parsed.comparator == "POINT"
             and c.comparator in ("MIN", "MAX", "RANGE", "NOMINAL_TOL")
@@ -965,6 +982,7 @@ class Extractor:
                 merged.setdefault(key, []).extend(x.chain)
             for key, x in distinct.items():
                 x.chain = merged[key]
+            _merge_strict(distinct)
             noms = [
                 x.parsed
                 for x in distinct.values()
@@ -1035,12 +1053,101 @@ class Extractor:
 def _clauses(text: str) -> list[str]:
     """Split prose into clauses that can each state one requirement (0.2.0): sentences,
     semicolons and ", and the / and a" joins. Decimal points and "No. 3" do not split."""
-    parts = re.split(
-        r"(?<!\bNo)(?<!\bapprox)(?<![\d.…])\.\s+(?=[A-Z])|;\s+|,?\s+and\s+(?=(?:a|an|the|its)\s)"
-        r"|,\s+(?=(?:a|an|the|its)\s)",
-        text,
-    )
-    return [p.strip() for p in parts if p and p.strip()]
+    out = []
+    start = depth = 0
+    for i, ch in enumerate(text):
+        if ch in "([":
+            depth += 1
+        elif ch in ")]":
+            depth = max(0, depth - 1)
+        elif depth == 0 and i >= start and (m := _CLAUSE_END.match(text, i)):
+            out.append(text[start:i])
+            start = m.end()
+    out.append(text[start:])
+    return [p.strip() for p in out if p.strip()]
+
+
+def _leader_items(text: str) -> list[str]:
+    """Split "A .... 1 [x] B .... 2", two dot-leader lines the PDF text run glued together."""
+    return re.split(r"(?<=\])\s+(?=[^\[\]]*\.{3,})", text)
+
+
+_CLAUSE_END = re.compile(
+    r"(?<!\bNo)(?<!\bapprox)(?<![\d.…])\.\s+(?=[A-Z])"
+    r"|(?<![.…])\.\s+(?=[A-Z][^.:;\[\]]{1,50}:\s)"  # after a number: "117. Wear loss: ..."
+    r"|;\s+|,?\s+and\s+(?=(?:a|an|the|its)\s)|,\s+(?=(?:a|an|the|its)\s)"
+)
+_OPEN_END = re.compile(  # a limit whose number, or a number whose unit, is on the next line
+    r"(?:\b(?:max|min|typ|approx)\.|\b(?:than|above|below|least|most|between|and|to|of)|:"
+    r"|:\s*[≥≤<>±]?\s*\d[\d.,]*)$",
+    re.I,
+)
+_ITEM_START = re.compile(r"^(?:[A-Z]?\d+(?:\.\d+)*[.)]?\s+[A-Z\u4e00-\u9fff]|[a-z][.)]\s|[-•*]\s)")
+
+
+def _continues(before: str, line: str) -> bool:
+    """``line`` is the wrapped rest of the sentence that ``before`` leaves open."""
+    if before.count("(") > before.count(")"):
+        return True
+    if _OPEN_END.search(before):
+        return True
+    if _ITEM_START.match(line) or re.search(r"\.{4,}|…", line):
+        return False
+    if re.search(r"[:,;/±≥≤<>]$", before):
+        return True
+    if re.search(r"\.\s+[A-Z][A-Za-z ]{2,40}$", before):  # "... 65 N/cm. Heat shrinkage" | "MD:"
+        return True
+    return not re.search(r"[.!?。]$", before) and bool(re.match(r"[a-z\d(±≥≤<>%°µμΩ]", line))
+
+
+def _paragraphs(doc: Document) -> list[Row]:
+    """Join lines of running text that a narrow column wrapped (0.3.0).
+
+    The joined row keeps the index and position of its first line; the other lines become
+    empty, so row numbers stay valid. An OCR layer is left alone: its line order is not safe.
+    """
+    if doc.ocr_layer:
+        return doc.rows
+    rows = [
+        # A "label ..... value" line is content even where the reader took it for a heading.
+        replace(r, kind="text") if r.kind == "heading" and re.search(r"\.{4,}", r.text) else r
+        for r in doc.rows
+    ]
+    head: int | None = None
+    for i, row in enumerate(rows):
+        if row.kind != "text" or len(row.cells) != 1:
+            head = None
+            continue
+        if head is not None:
+            first = rows[head]
+            same = first.page == row.page and first.section == row.section
+            if same and _continues(first.cells[0], row.cells[0]):
+                rows[head] = replace(first, cells=[f"{first.cells[0]} {row.cells[0]}"])
+                rows[i] = replace(row, cells=[])
+                continue
+        head = i
+    return rows
+
+
+def _merge_strict(distinct: dict[str, Candidate]) -> None:
+    """ "> 31 A" and "not less than 31 A" do not contradict; keep the weaker, inclusive one."""
+    by_limit: dict[tuple[str, Decimal | None, Decimal | None], str] = {}
+    for key, x in list(distinct.items()):
+        p = x.parsed
+        if p is None or p.comparator not in ("MIN", "MAX"):
+            continue
+        limit = (p.comparator, p.lower, p.upper)
+        if limit not in by_limit:
+            by_limit[limit] = key
+            continue
+        kept = distinct[by_limit[limit]].parsed
+        assert kept is not None
+        weaker = kept.lower_inclusive and kept.upper_inclusive
+        drop = key if weaker else by_limit[limit]
+        keep = by_limit[limit] if weaker else key
+        distinct[keep].chain += distinct[drop].chain
+        by_limit[limit] = keep
+        del distinct[drop]
 
 
 def _value_key(p: Parsed) -> str:
@@ -1072,11 +1179,15 @@ def _off_scale(p: Parsed, c: CtqSpec) -> bool:
 def _strip_aliases(text: str, c: CtqSpec) -> str:
     """Drop further labels of the same CTQ ("栅线 Grid design: 16BB", "断后伸长率 A50")."""
     for _ in range(3):
-        sk = skeleton(text)
+        lead = re.match(r"[\s\-_.:;,/]*", text)  # never into a parenthesis
+        body = text[lead.end() :] if lead else text
+        if body.startswith("("):  # a condition such as "(nominal thickness: 2.0 mm)"
+            return text
+        sk = skeleton(body)
         for alias in sorted(c.aliases, key=len, reverse=True):
             a = skeleton(alias)
             if a and (sk == a or sk.startswith(a + " ")):
-                text = text[_raw_end(text, len(a)) :]
+                text = body[_raw_end(body, len(a)) :]
                 break
         else:
             return text
@@ -1126,6 +1237,8 @@ def _selected_option(doc: Document) -> tuple[str, str] | None:
 
 def _excluded(row: Row, product: str | None, option: tuple[str, str] | None) -> bool:
     """Rows under a heading for another product, or a table for another class / grade."""
+    if other_product(row.section, product):
+        return True
     labels = [*row.section, row.caption or ""]
     for h in labels:
         first = h.split(" ")[0] if h else ""
@@ -1142,7 +1255,7 @@ def _raw_end(text: str, sk_end: int) -> int:
     """Map an end offset in the skeleton back to ``text`` (skeleton folds runs of separators)."""
     sk = 0
     i = 0
-    prev_sep = False
+    prev_sep = True  # the skeleton is stripped: leading separators do not count
     lower = text
     while i < len(lower) and sk < sk_end:
         ch = lower[i]

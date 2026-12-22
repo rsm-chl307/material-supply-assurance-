@@ -28,7 +28,7 @@ UNIT_FORMS: dict[str, tuple[str, ...]] = {
     "N/cm": ("N/cm",),
     "ohm*cm": ("Ω·cm", "Ω.cm", "Ω cm", "ohm·cm", "ohm*cm", "Ωcm"),
     "1": (),
-    "month": ("months", "month"),
+    "month": ("months", "month", "个月"),
     "degC": ("°C",),
     "deg": ("°",),
     "mm2": ("mm²", "mm2"),
@@ -78,6 +78,7 @@ def normalise(text: str, decimal_comma: bool) -> str:
     # Scientific notation variants -> E.
     t = re.sub(r"(\d(?:[.,]\d+)?)\s*[x×*]\s*10\s*\^\s*([-+]?\d+)", r"\1E\2", t)  # noqa: RUF001
     t = re.sub(r"(\d(?:[.,]\d+)?)\s*[eE]\s*([-+]?\d+)\b", r"\1E\2", t)
+    t = re.sub(r"(?<![\d.,])0,(\d)", r"0.\1", t)  # "0,005" is never a thousands separator
     if decimal_comma:
         t = re.sub(r"(\d),(\d)", r"\1.\2", t)
     else:
@@ -161,7 +162,7 @@ def parse_value(
     """
     if comparator == "CATEGORICAL":
         t = re.sub(r"\[[^\]]*\]|\([^)]*\)", " ", unicodedata.normalize("NFKC", text))
-        t = re.split(r";\s", t)[0].strip(" .:")
+        t = re.split(r";\s|,\s*(?=(?:certified|tested|according|as per|per)\b)", t)[0].strip(" .:")
         if not t:
             return None, "EMPTY"
         parts = tuple(p.strip() for p in re.split(r"\s*/\s*|\s+or\s+|,\s*", t) if p.strip())
@@ -277,13 +278,23 @@ def _prefix_max(t: str) -> tuple[int, tuple[Parsed, str]] | None:
 
 
 def _postfix_min(t: str) -> tuple[int, tuple[Parsed, str]] | None:
-    m = re.search(rf"({_NUM})\s*([^\d;]{{0,12}}?)\s*\bmin\b\.?", t, re.I)
-    return (m.start(), (Parsed("MIN", lower=_d(m[1])), m[2])) if m else None
+    m = re.search(rf"({_NUM})\s*([^\d;]{{0,12}}?)\s*(?<!/)\bmin\b\.?", t, re.I)
+    if m is not None and re.search(r"°C\s*,?\s*$", t[: m.start()]):
+        return None  # "120 °C, 3 min" is a test time
+    return (
+        (m.start(), (Parsed("MIN", lower=_d(m[1])), m[2].strip() or _after(t, m.end())))
+        if m
+        else None
+    )
 
 
 def _postfix_max(t: str) -> tuple[int, tuple[Parsed, str]] | None:
     m = re.search(rf"({_NUM})\s*([^\d;]{{0,12}}?)\s*\bmax\b\.?", t, re.I)
-    return (m.start(), (Parsed("MAX", upper=_d(m[1])), m[2])) if m else None
+    return (
+        (m.start(), (Parsed("MAX", upper=_d(m[1])), m[2].strip() or _after(t, m.end())))
+        if m
+        else None
+    )
 
 
 _FORMS = (

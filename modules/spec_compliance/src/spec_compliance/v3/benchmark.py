@@ -18,7 +18,7 @@ from typing import Any
 
 from spec_compliance.v3 import V3_EXTRACTOR_VERSION
 from spec_compliance.v3.extract import Extractor, Query
-from spec_compliance.v3.reader import read_document
+from spec_compliance.v3.read_cache import read_for_benchmark
 from spec_compliance.v3.register import load_register
 from spec_compliance.v3.score import Tally, expected_status
 
@@ -54,7 +54,7 @@ def _query(rec: dict[str, Any]) -> Query:
 
 def _one(args: tuple[str, str, dict[str, Any]]) -> tuple[str, list[dict[str, Any]], dict[str, Any]]:
     corpus, register, rec = args
-    doc = read_document(Path(corpus) / rec["file"])
+    doc = read_for_benchmark(Path(corpus) / rec["file"])
     exts = Extractor(load_register(register)).extract(doc, _query(rec))
     info = {
         "text_layer": doc.text_layer,
