@@ -71,6 +71,28 @@ def main(argv: Sequence[str] | None = None) -> int:
     m3.add_argument("--register", default=None, help="default: <corpus>/truth/ctq_register.json")
     m3.add_argument("--json", default=None, help="optional JSON report path")
     m3.add_argument("--workers", type=int, default=None)
+    rv = sub.add_parser(
+        "v3-retrieval",
+        help="SYNTHETIC SPEC v3 retrieval evaluation: chunking x retriever x query (MVP step 4)",
+    )
+    rv.add_argument("--corpus", required=True)
+    rv.add_argument("--register", default=None, help="default: <corpus>/truth/ctq_register.json")
+    rv.add_argument("--splits", default=None, help="pinned splits JSON (ADR-033)")
+    rv.add_argument("--set", dest="set_name", default=None)
+    rv.add_argument("--corpus-key", default=None)
+    rv.add_argument("--embedder", choices=["hashing", "bge-m3", "precomputed"], default="bge-m3")
+    rv.add_argument("--vectors", default=None, help="directory with texts.jsonl + vectors.npy")
+    rv.add_argument("--model-dir", default="../../data/models/bge-m3", help="local BGE-M3 files")
+    rv.add_argument("--report", required=True, help="Markdown report path")
+    rv.add_argument("--json", default=None, help="optional JSON report path")
+    rv.add_argument("--workers", type=int, default=None)
+    rx = sub.add_parser(
+        "v3-retrieval-export",
+        help="export SYNTHETIC chunk and query texts for embedding elsewhere (free GPU notebook)",
+    )
+    rx.add_argument("--corpus", action="append", required=True, help="repeatable")
+    rx.add_argument("--out", required=True)
+    rx.add_argument("--workers", type=int, default=None)
     r = sub.add_parser(
         "retrieval-eval", help="SYNTHETIC retrieval baseline: BM25 / dense / hybrid (P3-WP3)"
     )
@@ -99,6 +121,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _v3_benchmark(args, argv)
     if args.command == "v3-material":
         return _v3_material(args)
+    if args.command == "v3-retrieval-export":
+        from spec_compliance.retrieval.spec_v3_eval import export_texts
+
+        pairs = [(Path(c), Path(c) / "truth/ctq_register.json") for c in args.corpus]
+        try:
+            meta = export_texts(pairs, Path(args.out), workers=args.workers)
+        except (FileExistsError, ValueError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        print(f"wrote {meta['texts']} texts to {args.out} (sha256 {meta['texts_sha256'][:16]}…)")
+        return 0
+    if args.command == "v3-retrieval":
+        return _v3_retrieval(args, argv)
     if args.command == "retrieval-eval":
         return _retrieval_eval(args, argv)
     if args.command == "retrieval-tune":
@@ -209,6 +244,65 @@ def _v3_material(args: argparse.Namespace) -> int:
         )
     if args.json:
         Path(args.json).write_text(json.dumps(result, indent=2) + "\n", "utf-8")
+    return 0
+
+
+def _v3_retrieval(args: argparse.Namespace, argv: Sequence[str] | None) -> int:
+    import json
+    import shlex
+
+    from spec_compliance.retrieval.embedding import BgeM3Embedder, HashingEmbedder
+    from spec_compliance.retrieval.spec_v3_eval import evaluate, to_markdown
+    from spec_compliance.v3.benchmark import BenchmarkError, select
+
+    corpus = Path(args.corpus)
+    register = Path(args.register) if args.register else corpus / "truth/ctq_register.json"
+    if not register.is_file():
+        print(f"error: register not found: {register}; pass --register", file=sys.stderr)
+        return 2
+    only = None
+    if args.splits or args.set_name or args.corpus_key:
+        if not (args.splits and args.set_name and args.corpus_key):
+            print("error: --splits, --set and --corpus-key go together", file=sys.stderr)
+            return 2
+        try:
+            only = select(corpus, Path(args.splits), args.set_name, args.corpus_key)
+        except BenchmarkError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+    if args.embedder == "precomputed":
+        from spec_compliance.retrieval.spec_v3_eval import PrecomputedEmbedder
+
+        if not args.vectors:
+            print("error: --embedder precomputed needs --vectors", file=sys.stderr)
+            return 2
+        pre = PrecomputedEmbedder(Path(args.vectors))
+        embed, model_key = pre.embed, pre.model_key
+    else:
+        embedder = (
+            HashingEmbedder(256)
+            if args.embedder == "hashing"
+            else BgeM3Embedder(Path(args.model_dir))
+        )
+        embed, model_key = embedder.embed, embedder.info.model_key
+    report = evaluate(
+        corpus,
+        register,
+        embed,
+        model=model_key,
+        only=only,
+        workers=args.workers,
+    )
+    command = "msa-spec " + shlex.join(list(argv) if argv is not None else sys.argv[1:])
+    Path(args.report).write_text(to_markdown(report, command), "utf-8")
+    if args.json:
+        Path(args.json).write_text(json.dumps(report, indent=1) + "\n", "utf-8")
+    best = max(report["results"], key=lambda r: r["groups"]["overall=all"]["mrr"])
+    print(
+        f"wrote {args.report}; labelled {report['labelled_facts']} of "
+        f"{report['located_facts']} facts; best MRR {best['groups']['overall=all']['mrr']} "
+        f"({best['strategy']} / {best['method']} / {best['query']})"
+    )
     return 0
 
 
