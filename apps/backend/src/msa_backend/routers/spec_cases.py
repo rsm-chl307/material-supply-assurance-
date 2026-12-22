@@ -1,0 +1,351 @@
+"""Local SPEC review API (MVP steps 7-8): upload, confirm material, review, sign off.
+
+There is no authentication yet, so the routes work only when explicitly configured and only for
+requests from this computer. They write local review records, never the authoritative tables.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import os
+from collections.abc import Callable
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Annotated, Any, Literal
+from urllib.parse import urlsplit
+
+import pdfplumber
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from spec_compliance.assessment import ASSESSMENT_VERSION
+from spec_compliance.assessment.bridge import SUPPLIER_GENRES, Assessment
+from spec_compliance.assessment.review import (
+    Action,
+    CaseState,
+    Choice,
+    ReviewError,
+    allowed_actions,
+    assess_case,
+    cached_document,
+    check_choice,
+    fold,
+    open_items,
+    review_data,
+    sign_off_data,
+    with_review,
+)
+from spec_compliance.assessment.view import add_page_boxes, finding_views, save_page_image
+from spec_compliance.v3.material import detect_material
+from spec_compliance.v3.register import load_register
+
+from domain_contracts.provenance import DataOrigin
+from msa_backend.dependencies import SettingsDep
+from msa_backend.errors import ApiError
+from msa_backend.spec_cases import (
+    MAX_PAGES,
+    MAX_UPLOAD_BYTES,
+    CaseStore,
+    StoreError,
+    check_archive,
+    check_upload,
+)
+
+LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "[::1]"})
+LOCAL_CLIENTS = frozenset({"127.0.0.1", "::1"})
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
+
+
+def local_only(request: Request) -> None:
+    """Refuse other computers, foreign host names (DNS rebinding) and other web origins."""
+    host = request.headers.get("host", "")
+    client = request.client.host if request.client else ""
+    origin = request.headers.get("origin")
+    if client not in LOCAL_CLIENTS or urlsplit(f"//{host}").hostname not in {
+        h.strip("[]") for h in LOCAL_HOSTS
+    }:
+        raise ApiError(403, "local_only", "This page works only on this computer")
+    if origin is not None and urlsplit(origin).netloc != host:
+        raise ApiError(403, "local_only", "Requests from other websites are refused")
+
+
+class Configured:
+    def __init__(self, settings: SettingsDep) -> None:
+        if settings.spec_data_dir is None or settings.spec_register is None:
+            raise ApiError(503, "spec_review_disabled", "The SPEC review is not configured")
+        self.store = CaseStore(settings.spec_data_dir)
+        self.register: Path = settings.spec_register
+        self.four_eyes = settings.four_eyes
+
+
+Env = Annotated[Configured, Depends()]
+router = APIRouter(prefix="/spec", tags=["spec-review"], dependencies=[Depends(local_only)])
+
+
+class Command(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    actor: Name
+    expected_seq: int = Field(ge=1)  # the state the user was looking at
+
+
+class MaterialIn(Command):
+    family: str = Field(max_length=64)
+    variant: str = Field(max_length=64)
+    genre: str = Field(max_length=64)
+    product: Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)]
+    lot: Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)] | None = None
+    product_missing_ok: bool = False
+
+
+class ReviewIn(Command):
+    ctq_id: str = Field(max_length=64)
+    action: Action
+    reason: str = Field(max_length=500)
+    value: str | None = Field(default=None, max_length=80)
+    meets: bool | None = None
+    page: int | None = None
+    cell: str | None = Field(default=None, max_length=60)
+    implausible_ok: bool = False
+
+
+def _guard[T](call: Callable[[], T]) -> T:
+    try:
+        return call()
+    except StoreError as exc:
+        raise ApiError(exc.status, exc.code, exc.message) from exc
+    except ReviewError as exc:
+        status = 409 if exc.code in ("SIGNED_OFF", "OPEN_ITEMS", "FOUR_EYES") else 422
+        raise ApiError(status, exc.code.lower(), str(exc)) from exc
+
+
+def _summary(case_id: str, events: list[dict[str, Any]], state: CaseState) -> dict[str, Any]:
+    data = events[0]["data"]
+    return {
+        "case_id": case_id,
+        "file": data["filename"],
+        "data_origin": data["data_origin"],
+        "uploaded_at": events[0]["at"],
+        "status": state.status,
+        "seq": state.seq,
+        "choice": state.choice.as_dict() if state.choice else None,
+        "sign_off": state.sign_off,
+    }
+
+
+def _detail(env: Configured, case_id: str, events: list[dict[str, Any]]) -> dict[str, Any]:
+    state = fold(events)
+    data = events[0]["data"]
+    out = _summary(case_id, events, state) | {
+        "pages": data["pages"],
+        "text_layer": data["text_layer"],
+        "material_guess": data["material_guess"],
+        "confirmed_by": state.confirmed_by,
+        "reviews": state.reviews,
+        "outcome": None,
+        "findings": [],
+        "images": {},
+        "open_items": [],
+    }
+    if state.choice is None:
+        return out
+    path = env.store.source(case_id, events)
+    result = _assess(env, case_id, path, events, state)
+    findings = finding_views(result, env.register, state.choice.variant)
+    for f in findings:
+        f["actions"] = [
+            a.value
+            for a in allowed_actions(result, f["ctq_id"], attestation=f["kind"] == "ATTESTATION")
+        ]
+    images = add_page_boxes(path, findings)
+    for number, image in images.items():
+        image["src"] = f"/spec/cases/{case_id}/pages/{number}.png"
+    return out | {
+        "outcome": result.outcome.value,
+        "findings": findings,
+        "images": images,
+        "open_items": open_items(result, state),
+    }
+
+
+def _assess(
+    env: Configured, case_id: str, path: Path, events: list[dict[str, Any]], state: CaseState
+) -> Assessment:
+    origin = DataOrigin(events[0]["data"]["data_origin"])
+    return assess_case(case_id, path, env.register, state, origin)
+
+
+def _current(env: Configured, case_id: str, expected_seq: int) -> list[dict[str, Any]]:
+    events = env.store.events(case_id)
+    if events[-1]["seq"] != expected_seq:
+        raise StoreError(409, "state_changed", "Someone changed this document; reload it")
+    return events
+
+
+@router.get("/config")
+def config(env: Env) -> dict[str, Any]:
+    return {
+        "assessment_version": ASSESSMENT_VERSION,
+        "limits_status": "DRAFT_SYNTHETIC_NOT_APPROVED",
+        "four_eyes": env.four_eyes,
+        "genres": sorted(SUPPLIER_GENRES),
+        "families": {
+            k: {"label": f.label, "label_zh": f.label_zh, "variants": f.variants}
+            for k, f in load_register(env.register).items()
+        },
+    }
+
+
+@router.get("/cases")
+def list_cases(env: Env) -> list[dict[str, Any]]:
+    out = []
+    for case_id in env.store.case_ids():
+        try:
+            events = env.store.events(case_id)
+            out.append(_summary(case_id, events, fold(events)))
+        except (StoreError, ReviewError):  # one damaged document must not hide the others
+            out.append({"case_id": case_id, "file": case_id, "status": "DAMAGED"})
+    return out
+
+
+async def _body(request: Request) -> bytes:
+    """Raw body with a hard limit; a browser must preflight this content type."""
+    if request.headers.get("content-type") != "application/octet-stream":
+        raise ApiError(415, "unsupported_type", "Send the file as application/octet-stream")
+    content = bytearray()
+    async for chunk in request.stream():
+        content += chunk
+        if len(content) > MAX_UPLOAD_BYTES:
+            raise ApiError(413, "file_too_large", "The file is larger than 20 MB")
+    return bytes(content)
+
+
+@router.post("/cases", status_code=201)
+def upload(
+    env: Env,
+    content: Annotated[bytes, Depends(_body)],
+    filename: Annotated[str, Query(min_length=1, max_length=200)],
+    actor: Annotated[Name, Query()],
+    data_origin: Annotated[Literal["SYNTHETIC", "PUBLIC_PROXY"], Query()],
+) -> dict[str, Any]:
+    """Real supplier documents are not accepted until MVP step 12 is approved."""
+
+    def run() -> dict[str, Any]:
+        suffix = check_upload(filename, content)
+        case_id, path = env.store.stage(suffix, content)
+        try:
+            data = _inspect(env, path) | {
+                "filename": Path(filename.replace("\\", "/")).name,
+                "suffix": suffix,
+                "sha256": hashlib.sha256(content).hexdigest(),
+                "data_origin": data_origin,
+            }
+            env.store.create(case_id, actor, data)
+        except BaseException:
+            env.store.discard(case_id)
+            raise
+        return _detail(env, case_id, env.store.events(case_id))
+
+    return _guard(run)
+
+
+def _inspect(env: Configured, path: Path) -> dict[str, Any]:
+    check_archive(path)
+    if path.suffix == ".pdf":
+        try:
+            with pdfplumber.open(path) as pdf:
+                pages = len(pdf.pages)
+        except Exception as exc:  # third-party parser on untrusted input
+            raise StoreError(422, "unreadable_file", "The PDF cannot be opened") from exc
+        if pages > MAX_PAGES:
+            raise StoreError(413, "too_many_pages", f"The PDF has more than {MAX_PAGES} pages")
+    doc = cached_document(path)
+    if doc.errors:
+        raise StoreError(422, "unreadable_file", "The file cannot be read")
+    return {
+        "pages": doc.pages,
+        "text_layer": doc.text_layer,
+        "material_guess": detect_material(doc, load_register(env.register)).as_dict(),
+    }
+
+
+@router.get("/cases/{case_id}")
+def get_case(env: Env, case_id: str) -> dict[str, Any]:
+    return _guard(lambda: _detail(env, case_id, env.store.events(case_id)))
+
+
+@router.get("/cases/{case_id}/events")
+def get_events(env: Env, case_id: str) -> list[dict[str, Any]]:
+    return _guard(lambda: env.store.events(case_id))
+
+
+@router.post("/cases/{case_id}/material")
+def confirm_material(env: Env, case_id: str, body: MaterialIn) -> dict[str, Any]:
+    def run() -> dict[str, Any]:
+        with env.store.locked(case_id):
+            events = _current(env, case_id, body.expected_seq)
+            if fold(events).sign_off is not None:
+                raise ReviewError("SIGNED_OFF", "the document is signed off")
+            choice = Choice(body.family, body.variant, body.genre, body.product, body.lot or None)
+            path = env.store.source(case_id, events)
+            check_choice(path, env.register, choice, product_missing_ok=body.product_missing_ok)
+            events = env.store.append(
+                case_id, events, "MATERIAL_CONFIRMED", body.actor, choice.as_dict()
+            )
+        return _detail(env, case_id, events)
+
+    return _guard(run)
+
+
+@router.post("/cases/{case_id}/reviews")
+def review(env: Env, case_id: str, body: ReviewIn) -> dict[str, Any]:
+    def run() -> dict[str, Any]:
+        with env.store.locked(case_id):
+            events = _current(env, case_id, body.expected_seq)
+            state = fold(events)
+            path = env.store.source(case_id, events)
+            data = review_data(
+                _assess(env, case_id, path, events, state),
+                state,
+                env.register,
+                pages=events[0]["data"]["pages"],
+                **body.model_dump(exclude={"actor", "expected_seq"}),
+            )
+            at = datetime.now(UTC)
+            # The new state must be assessable before it becomes part of the history.
+            _assess(env, case_id, path, events, with_review(state, data, body.actor, at))
+            events = env.store.append(case_id, events, "REVIEWED", body.actor, data, at)
+        return _detail(env, case_id, events)
+
+    return _guard(run)
+
+
+@router.post("/cases/{case_id}/sign-off")
+def sign_off(env: Env, case_id: str, body: Command) -> dict[str, Any]:
+    def run() -> dict[str, Any]:
+        with env.store.locked(case_id):
+            events = _current(env, case_id, body.expected_seq)
+            state = fold(events)
+            path = env.store.source(case_id, events)
+            result = _assess(env, case_id, path, events, state)
+            data = sign_off_data(result, state, body.actor, four_eyes=env.four_eyes)
+            events = env.store.append(case_id, events, "SIGNED_OFF", body.actor, data)
+        return _detail(env, case_id, events)
+
+    return _guard(run)
+
+
+@router.get("/cases/{case_id}/pages/{number}.png")
+def page_image(env: Env, case_id: str, number: int) -> FileResponse:
+    def run() -> Path:
+        events = env.store.events(case_id)
+        if events[0]["data"]["suffix"] != ".pdf" or not 1 <= number <= events[0]["data"]["pages"]:
+            raise StoreError(404, "page_not_found", "No such page image")
+        out = env.store.page_image(case_id, number)
+        if not out.is_file():
+            part = out.with_suffix(f".{os.getpid()}-{id(events)}.part")
+            save_page_image(env.store.source(case_id, events), number, part)
+            part.replace(out)
+        return out
+
+    return FileResponse(_guard(run), media_type="image/png")

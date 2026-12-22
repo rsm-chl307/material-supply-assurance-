@@ -7,6 +7,7 @@ for any human-readable form of the database URL.
 from __future__ import annotations
 
 from enum import StrEnum
+from pathlib import Path
 from typing import Self
 from urllib.parse import urlsplit, urlunsplit
 
@@ -75,6 +76,10 @@ class Settings(BaseSettings):
     four_eyes: bool = True
     db_connect_timeout_s: float = Field(default=2.0, gt=0, le=10)
     log_level: str = "INFO"
+    # Local SPEC review (MVP steps 7-8). Off unless both the data directory and register are set.
+    spec_data_dir: Path | None = None
+    spec_register: Path | None = None
+    spec_page_dir: Path | None = None
 
     @field_validator("database_url", mode="before")
     @classmethod

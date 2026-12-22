@@ -5,13 +5,14 @@ from __future__ import annotations
 import logging
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from msa_backend import __version__
 from msa_backend.errors import install_error_handlers
 from msa_backend.logging_config import configure_logging
 from msa_backend.middleware import RequestIdMiddleware
 from msa_backend.probes import DatabaseProbe, postgres_probe
-from msa_backend.routers import contracts, live_llm, milestones, replay, system
+from msa_backend.routers import contracts, live_llm, milestones, replay, spec_cases, system
 from msa_backend.settings import Settings
 
 logger = logging.getLogger("msa_backend")
@@ -46,6 +47,10 @@ def create_app(
     app.include_router(live_llm.router)
     app.include_router(milestones.router)
     app.include_router(replay.router)
+    app.include_router(spec_cases.router)
+    if settings.spec_page_dir is not None and settings.spec_data_dir is not None:
+        page = StaticFiles(directory=settings.spec_page_dir, html=True)
+        app.mount("/spec-review", page, name="spec-review")
 
     logger.info(
         "app created",

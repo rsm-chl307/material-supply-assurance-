@@ -18,6 +18,7 @@ dependencies = [
     "msa-shortage-risk",
     "msa-action-recommendation",
     "langgraph-checkpoint-postgres==3.3.0",
+    "msa-spec-compliance",  # MVP steps 7-8: local SPEC review
     "msa-eta-prediction",  # P9-WP1 replay builder (offline precompute only)
 ]
 
@@ -27,6 +28,8 @@ msa-logistics-contracts = { path = "../../packages/logistics-contracts", editabl
 msa-shortage-risk = { path = "../../modules/shortage_risk", editable = true }
 msa-action-recommendation = { path = "../../modules/action_recommendation", editable = true }
 msa-eta-prediction = { path = "../../modules/eta_prediction", editable = true }
+msa-spec-compliance = { path = "../../modules/spec_compliance", editable = true }
+msa-llm-gateway = { path = "../../packages/llm-gateway", editable = true }
 msa-synthetic-data = { path = "../../packages/synthetic-data", editable = true }
 
 [dependency-groups]
