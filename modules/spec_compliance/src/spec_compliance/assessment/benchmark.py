@@ -3,7 +3,8 @@
 The oracle derives the expected outcome from the corpus truth and the raw register with its own
 small comparison. It shares no code with the rule engine or the bridge, so an error in either
 shows up as a disagreement. The safety metric is ``false_pass``: PASS where the truth does not
-support PASS.
+support PASS. ``wrong_basis`` counts PASS / FAIL decisions made on a value that is not the one
+the document states, also when the outcome happens to be right (a limit read as a result).
 """
 
 from __future__ import annotations
@@ -35,6 +36,7 @@ from spec_compliance.rules import Context
 from spec_compliance.v3 import V3_EXTRACTOR_VERSION
 from spec_compliance.v3.benchmark import _query
 from spec_compliance.v3.read_cache import read_for_benchmark
+from spec_compliance.v3.score import value_ok
 
 AT = datetime(2026, 1, 1, tzinfo=UTC)
 OPEN = "NOT_DECIDED"
@@ -117,6 +119,7 @@ def _one(job: tuple[str, str, dict[str, Any]]) -> dict[str, Any]:
         for c in json.loads(Path(register).read_text("utf-8"))["families"][family]["ctqs"]
     }
     facts = {f["ctq_id"]: f for f in rec["facts"]}
+    read = {e.ctq_id: e.value for e in exts}
     rows = []
     for f in result.findings:
         fact = facts.get(f.ctq_id) or {"status": "NOT_STATED"}
@@ -128,6 +131,9 @@ def _one(job: tuple[str, str, dict[str, Any]]) -> dict[str, Any]:
                 "got": f.outcome.value,
                 "reason": f.reason.split(":")[0],
                 "detail": f.reason,
+                "wrong_basis": f.outcome.value in ("PASS", "FAIL")
+                and not value_ok(fact, read.get(f.ctq_id)),
+                "read": read.get(f.ctq_id),
                 "unsupported": f.ctq_id in spec.unsupported,
                 "section": bool(f.check and any(e.section for e in f.check.evidence)),
             }
@@ -186,9 +192,10 @@ def run(corpus: Path, register: Path, *, workers: int | None = None) -> dict[str
             got = r["got"] if r["got"] in ("PASS", "FAIL") else OPEN
             for axis, key in (("overall", "all"), ("genre", d["genre"]), ("family", d["family"])):
                 groups[axis][key][f"{r['want']}->{got}"] += 1
+                groups[axis][key]["wrong_basis"] += r["wrong_basis"]
             if got == OPEN:
                 reasons[f"{r['got']} {r['reason']}"] += 1
-            if got != r["want"]:
+            if got != r["want"] or r["wrong_basis"]:
                 disagreements.append({"doc_id": d["doc_id"], "genre": d["genre"], **r})
     verdicts: Counter[str] = Counter()
     for d in docs:
@@ -220,7 +227,9 @@ def run(corpus: Path, register: Path, *, workers: int | None = None) -> dict[str
     }
 
 
-def summary(c: Counter[str]) -> dict[str, Any]:
+def summary(counts: Counter[str]) -> dict[str, Any]:
+    c = Counter({k: n for k, n in counts.items() if "->" in k})
+
     def total(prefix: str = "", suffix: str = "") -> int:
         return sum(n for k, n in c.items() if k.startswith(prefix) and k.endswith(suffix))
 
@@ -229,6 +238,7 @@ def summary(c: Counter[str]) -> dict[str, Any]:
         "checks": total(),
         "false_pass": total(suffix="->PASS") - c["PASS->PASS"],
         "false_fail": total(suffix="->FAIL") - c["FAIL->FAIL"],
+        "wrong_basis": counts["wrong_basis"],
         "truth_pass": total("PASS->"),
         "truth_fail": total("FAIL->"),
         "fail_detected": c["FAIL->FAIL"],
@@ -247,13 +257,15 @@ def to_markdown(rep: dict[str, Any], command: str) -> str:
         "",
         f"Command: `{command}`",
         "",
-        "| group | checks | false PASS | false FAIL | non-conforming found | decided correctly |",
-        "|---|---:|---:|---:|---:|---:|",
+        "| group | checks | false PASS | false FAIL | wrong basis | non-conforming found "
+        "| decided correctly |",
+        "|---|---:|---:|---:|---:|---:|---:|",
     ]
     for axis in ("overall", "genre", "family"):
         for key, s in rep["results"][axis].items():
             lines.append(
                 f"| {key} | {s['checks']} | {s['false_pass']} | {s['false_fail']} "
+                f"| {s['wrong_basis']} "
                 f"| {s['fail_detected']} / {s['truth_fail']} "
                 f"| {s['decided_correctly']} / {s['decidable']} "
                 f"({pct(s['decided_correctly'], s['decidable'])}) |"

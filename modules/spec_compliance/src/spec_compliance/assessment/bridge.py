@@ -187,6 +187,8 @@ def _payloads(
         raise _Withheld(f"VALUE_NOT_EXPRESSIBLE: {value.get('comparator')}")
     if rng is not None and (why := implausible(value, rng)):
         raise _Withheld(f"IMPLAUSIBLE_VALUE: {why}")
+    if ext.authority == "MEASURED" and value.get("comparator") != "POINT":
+        raise _Withheld("LIMIT_IS_NOT_A_RESULT")  # second barrier behind the extractor
     if why := from_condition(value, ext.citation.quote, ext.context):
         raise _Withheld(f"VALUE_FROM_CONDITION: {why}")
     if value["comparator"] == "POINT" and not typical:

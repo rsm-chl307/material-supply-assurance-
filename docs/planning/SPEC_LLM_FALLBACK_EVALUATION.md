@@ -67,7 +67,21 @@ Continue only if, with checks on: 0 false PASS, and at least 50 % of answerable 
 - Owner approval naming model, estimate and cap; the kill switch is off only for that run.
 - Synthetic documents only. Real supplier documents must not be sent until the Owner decides on data handling.
 
-## 8. Sources
+## 8. When to introduce it (added 2026-12-22, CA-069)
+
+| Stage | Condition to start | Paid? |
+|---|---|---|
+| A. Offline part: prompt, answer schema, program checks, reply store, tests with a fake model | Now; it does not depend on the extractor's rules | No |
+| B. V7 and V8 connection tests | A is done; Owner approves the run | Under US$0.03 |
+| C. 60-document pilot | 0.3.3 has 0 false PASS and 0 wrong basis on digital documents with unseen layouts, scored once; B passed | About US$0.07, cap US$0.25 |
+| D. Full round, then use as fallback | The pilot meets the stop rules in section 6 | About US$0.62 per round |
+| E. Real supplier documents | Owner decision on data handling | To be decided |
+
+The reason for the order: the pilot must run on items the rules truly cannot read. The three layouts that produced all 983 open items are now read by rules, so the pilot set must be drawn again from scans and unseen layouts, and the volume and cost in sections 3 and 4 will be lower. Re-estimate before asking for approval.
+
+Local state (checked for SET / UNSET only): `OPENAI_API_KEY` is set, `OPENAI_PROJECT` is unset, the kill switch is on. Whether the key works, and whether it belongs to a dedicated project with a budget limit, has not been checked.
+
+## 9. Sources
 
 - OpenAI pricing: https://developers.openai.com/api/docs/pricing (accessed 2026-12-22). Regional processing may add 10 %.
 - Anthropic pricing: https://platform.claude.com/docs/en/about-claude/pricing (accessed 2026-12-22).

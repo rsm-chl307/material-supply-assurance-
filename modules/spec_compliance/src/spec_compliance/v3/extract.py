@@ -470,7 +470,11 @@ class Extractor:
                     if any(lab and (lab in fam_sk or fam_sk in lab) for lab in labels):
                         blanket[code] = (m.group("target").rstrip(".,"), row)
                 continue
-            found = self._row_candidates(row, row_matcher, fams)
+            found = [
+                hit
+                for part in _repeated_columns(row)
+                for hit in self._row_candidates(part, row_matcher, fams)
+            ]
             if row.index in self.ambiguous:
                 found = [
                     (fc, Candidate(row, cand.raw, "UNREADABLE", target="PRODUCT_GRID_AMBIGUOUS"))
@@ -488,6 +492,11 @@ class Extractor:
         self._stacked(matcher, cands)
         out = []
         for c in ctqs:
+            if self.query.genre == "COA_OR_CERT" and c.kind == "NUMERIC":
+                # A certificate must state a result; a limit or range is its specification.
+                cands[c.ctq_id] = [
+                    x for x in cands[c.ctq_id] if x.parsed is None or x.parsed.comparator == "POINT"
+                ]
             ext = self._decide(c, cands[c.ctq_id], fams[c.family])
             if ext.status == "NOT_STATED" and c.family in blanket:
                 target, row = blanket[c.family]
@@ -556,8 +565,14 @@ class Extractor:
                     cand = self._candidate(row, tail, c, None)
                 columns = _value_columns(row, i, self.query, fams[c.family], self.option, self.lots)
                 ticked = [j for j, x in enumerate(row.cells) if x.startswith("■")]
+                if self.query.genre == "COA_OR_CERT" and c.kind == "NUMERIC":
+                    columns = _result_columns(row, columns)
                 if ticked and any(x.startswith("□") for x in row.cells):
                     columns = ticked  # checkbox options in separate cells: the ticked one
+                elif not (row.header and len(row.header) == len(row.cells)):
+                    # "Name | value | other name | value" without a header: stay on this side.
+                    stop = _next_name(row, i, c, matcher)
+                    columns = [j for j in columns if j < stop]
                 if cand is None:
                     for j in columns:
                         if j >= len(row.cells) or not row.cells[j] or row.cells[j] in ("-", "—"):
@@ -619,7 +634,7 @@ class Extractor:
             rest = clause
             open_name: CtqSpec | None = None  # a name that has no value yet
             claimed = False  # the text at the start of ``rest`` is the value of the last name
-            for _ in range(8):  # one sentence may state several characteristics
+            for _ in range(30):  # one sentence may state several characteristics
                 got = self._prose_candidate(row, rest, matcher, claimed)
                 at = matcher.locate(rest)
                 if at is not None:
@@ -684,6 +699,11 @@ class Extractor:
             "",
             tail,
         )
+        if self.query.genre == "COA_OR_CERT":
+            result = _result_part(tail, c)
+            if result is None:
+                return None  # only a limit, or two values and no word that says which is which
+            tail = result
         if self._crosses(tail, c, matcher):
             return None
         tail, paren = _split_parens(tail) if tail.startswith("(") else (tail, "")
@@ -728,6 +748,9 @@ class Extractor:
         if self.doc.ocr_layer or self.multi:
             return  # line order (scan) or family (module BOM) is not certain
         item: tuple[CtqSpec, Row, str] | None = None
+        coa = self.query.genre == "COA_OR_CERT"
+        wanted, other = (_RESULT_KEY, _REQUIREMENT_KEY) if coa else (_REQUIREMENT_KEY, _RESULT_KEY)
+        letter = ""  # of the last sub-item: "a)" after "b)" without a new name is unclear
         for row in self.doc.rows:
             if not row.cells:
                 continue
@@ -735,7 +758,11 @@ class Extractor:
                 item = None
                 continue
             for line in _items(row.cells[0], keys=True):
-                m = _REQUIREMENT_KEY.match(line)
+                if sub := _SUB_ITEM.match(line):
+                    if sub[1] <= letter:
+                        item = None
+                    letter, line = sub[1], line[sub.end() :]
+                m = wanted.match(line)
                 if m is not None:
                     if item is not None:
                         cand = self._candidate(row, line[m.end() :], item[0], None)
@@ -746,7 +773,8 @@ class Extractor:
                             known = [_value_key(x.parsed) for x in seen if x.parsed]
                             if cand.parsed is None or _value_key(cand.parsed) not in known:
                                 seen.append(cand)  # a second requirement line is a conflict
-                elif not _CONDITION_KEY.match(line):
+                elif not (_CONDITION_KEY.match(line) or other.match(line)):
+                    letter = ""
                     name = re.sub(r"^\(\d+\)\s*", "", _strip_number(line))
                     hit = matcher.find(name, prefix_only=True)
                     rest = _strip_aliases(name[_raw_end(name, hit[1]) :], hit[0]) if hit else ""
@@ -803,6 +831,13 @@ class Extractor:
             if k is None:
                 return None
             raw = (k.group(2) + " " + rest).strip()
+            if self.query.genre == "COA_OR_CERT":
+                if _LIMIT_WORD.match(first):
+                    return None  # "Limit: 200 MPa" under a name is not its result
+                result = _result_part(raw, c)
+                if result is None:
+                    return None
+                raw = result
         cand = self._candidate(row, raw, c, None)
         if cand is not None and len(row.cells) > 1:
             cand.context = _context(row, None)
@@ -1162,16 +1197,41 @@ def _clauses(text: str) -> list[str]:
 
 
 _REQUIREMENT_KEY = re.compile(
-    r"^(?:Requirement|Limit|Specification|(?:Guaranteed|Specified|Required)(?:\s+(?:value|limit))?"
+    r"^(?:Requirement|Limit|Specification|Acceptance\s+(?:value|limit|criteri(?:on|a))"
+    r"|(?:Guaranteed|Specified|Required)(?:\s+(?:value|limit))?"
     r"|要求|规格|指标)\s*[:：]\s*",  # noqa: RUF001
     re.I,
 )
+_RESULT_KEY = re.compile(
+    r"^(?:(?:Test\s+)?Results?|(?:Measured|Actual|Found|Tested)(?:\s+value)?|实测值?|检测结果|结果)"
+    r"\s*[:：]\s*",  # noqa: RUF001
+    re.I,
+)
+_SUB_ITEM = re.compile(r"^([a-h])[.)]\s+")
+# The same roles inside one line: "found 100 MPa, specified min. 200 MPa".
+_RESULT_WORD = re.compile(
+    r"(?:\b(?:found|measured|actual|results?|tested)\b|实测值?|检测结果|结果)(?:\s+value)?\s*[:：=]?\s*",  # noqa: RUF001
+    re.I,
+)
+_LIMIT_WORD = re.compile(
+    r"\b(?:specified|specifications?|spec|required|requirements?|limits?|acceptance|guaranteed"
+    r"|nominal|target)\b|标准|要求|规格|指标",
+    re.I,
+)
+_NO_RESULT = re.compile(r"\bnot\s+(?:yet\s+)?(?:found|measured|tested)\b|\bno\s+results?\b", re.I)
+_BOUND = re.compile(r"[≥≤<>≧≦±~]|\b(?:min|max|than|least|most|between)\b|不[小大]于", re.I)
 _CONDITION_KEY = re.compile(
-    r"^(?:(?:Test\s+)?(?:Condition|Method)s?|Note|Remark|条件|方法|检测方法)\s*[:：]",  # noqa: RUF001
+    r"^(?:Test|(?:Test\s+)?(?:Condition|Method)s?|Note|Remark|条件|方法|检测方法)\s*[:：]",  # noqa: RUF001
     re.I,
 )
 _ITEM_SPLIT = re.compile(r"\s+(?=\(\d{1,2}\)\s+[A-Z\u4e00-\u9fff])")
-_KEY_SPLIT = re.compile(r"\s+(?=(?:Requirement|Condition|Method|Limit)\s*:\s)")
+_KEY_SPLIT = re.compile(
+    r"\s+(?=(?:Requirement|Condition|Method|Limit|Results?)\s*:\s)"
+    r"|\s+(?=[a-h]\)\s+[A-Z][a-z ]{2,20}:\s)"
+    r"|(?<![≥≤<>≧≦:±~])(?<!min\.)(?<!max\.)"
+    r"(?<!than)(?<!least)(?<!most)(?<!and)\s"
+    r"(?=\d{1,2}\.\d{1,2}\s+[A-Z][a-z]{2})"
+)
 # "We guarantee <value> for", "A value of <value> is guaranteed for"
 _VALUE_FIRST = re.compile(
     r"^(?:(?:.*?\s)?(?:we|(?:supplier|manufacturer|seller))\s+(?:guarantee|warrant|specify|ensure)s?\s+(.+?)"
@@ -1210,6 +1270,87 @@ _SAID = re.compile(
 )
 _CONDITION_PARENS = re.compile(r"\s*\((?=[^()]*:)(?:[^()]|\([^()]*\))*\)")
 _SENTENCE = re.compile(r"^(?:while|whereas|but|and|for|the)\s", re.I)
+
+
+def _result_part(tail: str, c: CtqSpec) -> str | None:
+    """The measured result in the text after a name on a certificate; None if it is unclear."""
+    if _NO_RESULT.search(tail):
+        return None
+    words = list(_RESULT_WORD.finditer(tail))
+    if words:
+        if len(words) > 1 and re.search(r"\d", tail[words[0].end() : words[1].start()]):
+            tail = tail[: words[1].start()]  # the next item of a glued line
+        after = tail[words[0].end() :]
+        limit = _LIMIT_WORD.search(after)
+        if limit is not None:
+            after = after[: limit.start()]
+        if c.kind == "NUMERIC":
+            one = re.match(r"\s*\d+(?:[.,]\d+)*(?:\s*E\s*[-+]?\d+)?\s*([^\s\d,;)]*)", after)
+            if one is None:
+                return None  # "found conforming to 200 MPa", "tested at 23 °C, ..."
+            rest, unit = after[one.end() :], re.escape(one[1])
+            more = r"^\s*(?:[,;/&]|and|to|or)\s*\d"
+            if unit:
+                more += rf"|\d\s*{unit}(?!\w)"
+            if re.search(more, rest):
+                return None  # several results: a person decides which one counts
+        return re.split(r"[,;，；)\]](?:\s|$)|\s[/|(]\s*", after.strip())[0].strip()  # noqa: RUF001
+    if _LIMIT_WORD.search(tail):
+        return None
+    if c.kind == "NUMERIC":
+        outside = re.sub(
+            r"\(([^()]*)\)", lambda m: "" if _BOUND.search(m[1]) or ":" in m[1] else m[0], tail
+        )
+        first = re.split(r"\s(?=[A-Z][a-z]{3})", outside)[0]
+        if len(re.findall(r"(?<![\w.,^])\d[\d.,]*(?:E\d+)?", first)) > 1:
+            return None
+    return tail
+
+
+def _repeated_columns(row: Row) -> list[Row]:
+    """ "Property | Value | Property | Value": one row per repetition of the header."""
+    head = [h.strip().lower() for h in row.header or []]
+    n = len(head)
+    if row.kind != "table" or n < 4 or len(row.cells) != n:
+        return [row]
+    for width in range(2, n // 2 + 1):
+        if n % width == 0 and head[0] and head == head[:width] * (n // width):
+            return [
+                replace(
+                    row, cells=row.cells[k : k + width], header=(row.header or [])[k : k + width]
+                )
+                for k in range(0, n, width)
+            ]
+    return [row]
+
+
+def _result_columns(row: Row, columns: list[int]) -> list[int]:
+    """Columns of a certificate row that hold the result; none if that cannot be told."""
+    header = row.header if row.header and len(row.header) == len(row.cells) else None
+    if header:
+        columns = [
+            j
+            for j in columns
+            if not _LIMIT_WORD.search(header[j]) or _RESULT_WORD.search(header[j])
+        ]
+        if any(_RESULT_WORD.search(header[j]) for j in columns):
+            return [j for j in columns if _RESULT_WORD.search(header[j])]
+    single = r"\s*\d[\d.,]*(?:\s*E\s*[-+]?\d+)?\s*[^\d\s]{0,8}\s*"
+    numbers = {row.cells[j].strip() for j in columns if re.fullmatch(single, row.cells[j])}
+    return [] if len(numbers) > 1 else columns
+
+
+def _next_name(row: Row, col: int, c: CtqSpec, matcher: _Matcher) -> int:
+    """Column of the next cell that is the name of another characteristic."""
+    if col + 1 < len(row.cells) and row.cells[col + 1].strip() in ("", "-", "—"):
+        for j in range(col + 2, len(row.cells)):  # own value empty: any word starts a new item
+            if re.match(r"[A-Z][a-z]{3,}[^\d]*$", row.cells[j]):
+                return j
+    for j in range(col + 2, len(row.cells)):
+        hit = matcher.find(row.cells[j], prefix_only=True)
+        if hit is not None and hit[0] is not c:
+            return j
+    return len(row.cells)
 
 
 def _items(text: str, *, keys: bool = False) -> list[str]:

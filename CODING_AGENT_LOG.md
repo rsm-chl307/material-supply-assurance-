@@ -115,6 +115,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-069 | 2026-12-22 | Claude Code（主 agent，Opus 5.6） | 擷取器 0.3.3（檢驗報告只認實測值、子項、一列兩組）；評分加入數值核對；LLM 引入時間點評估 | Completed with limitations | 本次 commit |
 | CA-068 | 2026-12-22 | Claude Code（主 agent，Opus 5.6） | 擷取器 0.3.1／0.3.2；第三代保留集版面；一鍵快速評分；LLM 備援評估（未呼叫 API） | Completed with limitations | `c7bac11`、`cc8ef67`、`cef9fd0`＋本次 commit |
 | CA-067 | 2026-12-22 | Claude Code（主 agent，Opus 5.6） | 網站專案盤點（唯讀）；擷取器 0.3.0；第二代保留集版面；評分讀取暫存 | Completed with limitations | `dac94b2`、`13ed7f8`、`f01e86a`、`76fc291`＋本次 commit |
 | CA-066 | 2026-12-22 | Claude Code（主 agent，Opus 5.6） | SPEC MVP 步驟 7–8（本機版）：人工覆核、檔案儲存 API、頁面接通；單位 month 與 %/degC（契約 0.7.0） | Completed with limitations | `a9a833f`、`9e08cf0`、`1e63e29`＋本次 commit |
@@ -215,6 +216,20 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-069 — 擷取器 0.3.3、數值核對與 LLM 引入時間點
+
+- 日期：2026-12-22；執行者：Claude Code（主 agent，Opus 5.6）；依據：Owner「照這個順序開始做 0.3.3，另外評估可以引進 llm 的時間點」；未委派子代理；未呼叫 LLM 或付費 API；費用零
+- 評分新增 `wrong_basis`：結論正確但讀錯數值也計為錯誤。以 0.3.2 重核 21 份語料（3,394 份、38,482 項）：598 項讀錯，595 項在 COA-LINES，其餘 3 項為標準答案錯誤 1、OCR 誤讀 2
+- 擷取器 0.3.3：檢驗報告只認實測值，分不清就轉人工（判定層另有第二道檢查）；支援子項與一列兩組。判定層 0.2.2
+- 結果（現有文件，SYNTHETIC，開發時已看過）：COA-LINES 811／812、QS-SUBITEMS 1221／1221、CAT-TWOUP 1178／1178；讀錯降為 3 項；與 0.3.2 相比無退步
+- 手寫反例約 55 則，語料已全對後仍找出 5 個漏洞，已修正並列為測試
+- 限制：**尚未以新版面、新種子評分，不能宣稱已可推廣**；掃描件約 10 %；COA-LINES 產生器有單位標示瑕疵，待下次修正
+- LLM：時間點與條件見 `docs/planning/SPEC_LLM_FALLBACK_EVALUATION.md` §8；離線部分可先做，付費試驗須等 0.3.3 通過新版面測試且 Owner 核准
+- 測試：11 個元件分組平行執行（內容同 `scripts/check_all.sh`），1,288 passed、19 skipped、0 failed；ruff、format、mypy 無誤
+- 待 Owner 決策：是否委派兩個子代理（新版面、LLM 離線部分）。最終狀態：Completed with limitations
+
+---
 
 ### CA-068 — 擷取器 0.3.1／0.3.2 與 LLM 備援評估
 
@@ -1219,9 +1234,9 @@
 
 ---
 
-## D. 下一個預定任務：擷取器 0.3.3 或 LLM 小型試驗（待 Owner 同意，stage 27）
+## D. 下一個預定任務：以新版面、新種子評 0.3.3 一次（stage 27）
 
-> CA-061～CA-068 完成 MVP 步驟 1–4 與 6–8（7–8 為本機版）與擷取器 0.3.2。建議先以規則支援三種新版面（免費），再以 60 份文件試驗 LLM（步驟 5，須核准模型、估價與上限）。步驟 5、9–13 受閘門限制，開始前須 Owner 核准。
+> CA-061～CA-069 完成 MVP 步驟 1–4 與 6–8（7–8 為本機版）與擷取器 0.3.3（僅以現有文件驗證）。下一步以新版面、新種子評一次；LLM 離線部分可平行，之後再以 60 份文件試驗 LLM（步驟 5，須核准模型、估價與上限）。步驟 5、9–13 受閘門限制，開始前須 Owner 核准。
 
 ## E. 每次 Agent 結束時的標準回報
 1. 實際完成與未完成項目。

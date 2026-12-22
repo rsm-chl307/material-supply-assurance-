@@ -6,7 +6,9 @@
 
 All documents share one worker pool and the read cache, so a full round takes seconds. For
 development only: a once-only holdout is scored with ``msa-spec v3-assess`` and no cache.
-SYNTHETIC data; exit status 1 on a false PASS that the answer key does not explain.
+WB (wrong basis) counts decisions made on a value the document does not state for the item, also
+when the outcome is right. SYNTHETIC data; exit status 1 on a false PASS or a wrong basis that
+the answer key does not explain.
 """
 
 from __future__ import annotations
@@ -27,6 +29,7 @@ os.environ.setdefault("MSA_SPEC_READ_CACHE", str(WORK / "read-cache"))
 from spec_compliance.assessment.benchmark import SUPPLIER_GENRES, _one  # noqa: E402
 
 DEFAULT = [
+    *(f"standard-holdout3-s{n}" for n in (8101, 8102, 8103, 8104)),
     *(f"standard-holdout2-s{n}" for n in (8001, 8002)),
     *("standard", "small", "small-formats", "challenge-dev"),
     *(f"standard-holdout-s{n}" for n in (6301, 6302, 6201, 6101)),
@@ -39,6 +42,8 @@ REGISTER = ROOT / "data/synthetic/spec-corpus-v3-small-3.2.0/truth/ctq_register.
 KNOWN = {
     ("standard-holdout2-s8001", "V3-JB-DS-04-S04", "JB.RATED_CURRENT"),
     ("standard-holdout2-s8001", "V3-JB-DS-04-S04", "JB.RATED_VOLTAGE"),
+    # The document says "not less than 31 A"; the answer key says strictly more than 31 A.
+    ("standard", "V3-JB-DS-05-S05", "JB.RATED_CURRENT"),
 }
 
 
@@ -68,6 +73,7 @@ def main() -> int:
     }
     outcomes: dict[str, list[str]] = {}
     wrong = []
+    basis = []
     for name, layout, doc in zip(names, layouts, docs, strict=True):
         for r in doc["rows"]:
             want, got = r["want"], r["got"] if r["got"] in ("PASS", "FAIL") else "NOT_DECIDED"
@@ -78,18 +84,29 @@ def main() -> int:
                 c["right"] += want == got != "NOT_DECIDED"
                 c["false_pass"] += got == "PASS" != want
                 c["false_fail"] += got == "FAIL" != want
+                c["wrong_basis"] += r["wrong_basis"]
+                c["nonconforming"] += want == "FAIL"
+                c["found"] += want == got == "FAIL"
+            if r["wrong_basis"]:
+                basis.append((name, layout, doc["doc_id"], r["ctq_id"], want, got, r["read"]))
             if got != want and got != "NOT_DECIDED":
                 wrong.append((name, layout, doc["doc_id"], r["ctq_id"], want, got))
     for axis, groups in per.items():
-        print(f"{axis:<28}{'right':>7}{'of':>7}{'%':>7}{'FP':>4}{'FF':>4}")
+        print(
+            f"{axis:<28}{'right':>7}{'of':>7}{'%':>7}{'FP':>4}{'FF':>4}{'WB':>5}{'fails found':>14}"
+        )
         for key, c in groups.items():
             share = 100 * c["right"] / c["decidable"] if c["decidable"] else 0
             print(
                 f"{key:<28}{c['right']:>7}{c['decidable']:>7}{share:>7.1f}"
-                f"{c['false_pass']:>4}{c['false_fail']:>4}"
+                f"{c['false_pass']:>4}{c['false_fail']:>4}{c['wrong_basis']:>5}"
+                f"{c['found']:>7} / {c['nonconforming']}"
             )
     print(f"\nwrong decisions ({len(wrong)}):")
     for w in wrong[: args.show]:
+        print("  ", *w, "(answer-key error)" if (w[0], w[2], w[3]) in KNOWN else "")
+    print(f"decided on a wrong value ({len(basis)}):")
+    for w in basis[: args.show]:
         print("  ", *w, "(answer-key error)" if (w[0], w[2], w[3]) in KNOWN else "")
     WORK.mkdir(parents=True, exist_ok=True)
     if args.against:
@@ -107,6 +124,7 @@ def main() -> int:
         (WORK / f"{args.save}.json").write_text(json.dumps(outcomes), "utf-8")
     print(f"{len(docs)} documents, {len(outcomes)} checks, {time.perf_counter() - began:.0f} s")
     bad = [w for w in wrong if w[5] == "PASS" and (w[0], w[2], w[3]) not in KNOWN]
+    bad += [w for w in basis if (w[0], w[2], w[3]) not in KNOWN]
     return 1 if bad else 0
 
 

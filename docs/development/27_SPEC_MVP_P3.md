@@ -38,6 +38,8 @@
 | Layouts 2 (CA-067) | `spec_v3/layouts_holdout2.py`; CLI `--split holdout2` | four new families, kept apart so that earlier corpora keep their bytes |
 | Extractor 0.3.1 / 0.3.2 (CA-068) | `v3/extract.py` (`_stacked`, `_crosses`, `_VALUE_FIRST`, `_VALUE_BEFORE`, `_NOT_A_PROMISE`); `tests/test_v3_extract_031.py` | names and requirements on separate lines, values before names, guards for unclear owners |
 | Development scorer (CA-068) | `scripts/score_spec_dev.py` | 17 corpora in seconds, comparison with a saved baseline |
+| Extractor 0.3.3 (CA-069) | `v3/extract.py` (`_result_part`, `_result_columns`, `_repeated_columns`, `_SUB_ITEM`); `tests/test_v3_extract_033.py` | a limit is never a result; sub-items; two items per table row |
+| Wrong-basis metric (CA-069) | `assessment/benchmark.py`, `scripts/score_spec_dev.py` | counts decisions made on a wrongly read value even when the outcome is right |
 | Layouts 3 (CA-068) | `spec_v3/layouts_holdout3.py`; CLI `--split holdout3` | four further families |
 
 Dependency: `python-docx>=1.1,<2` (MIT; brings lxml) in both components.
@@ -121,7 +123,8 @@ SYNTHETIC; details in `docs/validation/SPEC_V3_FORMATS_MATERIAL_SYNTHETIC.md`.
 ## 6. Limitations and open items
 
 - Not read by 0.3.2: lettered sub-items (QS-SUBITEMS); partly read: two pairs per table row (CAT-TWOUP) and results as text lines (COA-LINES). Scans stay at about 10 %.
-- **Safety gap in 0.3.2:** in a certificate line "found X, specified Y" the limit Y is read as the result. It can cause a false PASS; the 0 false PASS on holdout 7 does not cover it. Fix first.
+- Extractor 0.3.3 (CA-069; `docs/validation/SPEC_EXTRACTOR_0_3_3_SYNTHETIC.md`) fixes the next item and reads the three layouts on existing documents. It has not been scored on new layouts or seeds.
+- **Safety gap in 0.3.2 (fixed in 0.3.3 on known documents):** in a certificate line "found X, specified Y" the limit Y is read as the result. It can cause a false PASS; the 0 false PASS on holdout 7 does not cover it.
 - The 0.3.2 guard is proved on new values, not yet on new layouts.
 - The local review has no authentication, no deletion or retention rule and no supplier message; asking the supplier is only recorded.
 
@@ -156,4 +159,5 @@ SYNTHETIC; details in `docs/validation/SPEC_V3_FORMATS_MATERIAL_SYNTHETIC.md`.
 - CA-066: `a9a833f` (units), `9e08cf0` (review rules, 0.2.1), `1e63e29` (API and page), then the documentation commit.
 - CA-067: `dac94b2` (inventory), `13ed7f8` (frozen extractor 0.3.0), `f01e86a` (new layouts), `76fc291` (answer-key fix), then the documentation commit.
 - CA-068: `c7bac11` (frozen 0.3.1, scorer), `cc8ef67` (new layouts), `cef9fd0` (frozen 0.3.2), then the documentation commit.
+- CA-069: one commit with extractor 0.3.3, the metric and the documents.
 - CA-063: `9a0249e` (tooling), `bf700f5` (partial results). CA-064: completion commit (check `git log`).

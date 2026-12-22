@@ -196,6 +196,12 @@ Hand-made fixtures: `tests/test_v3_handmade.py`. Holdout splits: `docs/data/spec
 
 Tests: `tests/test_v3_extract_030.py`. Results: `docs/validation/SPEC_EXTRACTOR_0_3_0_SYNTHETIC.md`.
 
+## Extractor 0.3.3 (CA-069)
+
+- On a certificate only a measured result counts; a limit, or two values that cannot be told apart, goes to a person.
+- Reads "a) Acceptance value:" sub-items and tables with two items per row.
+- The benchmark reports `wrong_basis`: decisions made on a wrongly read value. Results: `docs/validation/SPEC_EXTRACTOR_0_3_3_SYNTHETIC.md` (existing documents only).
+
 ## Extractor 0.3.2 (CA-068, ADR-038)
 
 - Reads "(n) Name" / "Requirement: value" / "Condition: ..." on separate lines, sentences with the value first, and "value - name" bullets.
