@@ -112,7 +112,7 @@ def run(doc: Document, product: str, genre: str = "SUPPLIER_DATASHEET") -> dict[
     path = resources.files("synthetic_data.spec_v3") / "ctq_register.json"
     with resources.as_file(path) as p:
         reg = load_register(Path(p))
-    ctq_prefix = {"SG": "GL.", "EF": "EN.", "JX": "JB."}[product[:2]]
+    ctq_prefix = {"SG": "GL.", "EF": "EN.", "JX": "JB.", "AF": "AF."}[product[:2]]
     family = next(f for f in reg.values() if f.ctqs[0].ctq_id.startswith(ctq_prefix))
     query = Query({family.code: next(iter(family.variants))}, product, genre)
     out = {}

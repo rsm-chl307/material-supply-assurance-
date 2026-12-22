@@ -250,38 +250,40 @@ class _Matcher:
         if best is None:
             return []
         sk = skeleton(text)
-        length = max(
-            len(a)
-            for a, c in self.pairs
-            if c is best[0] and re.search(rf"(?:^|\s){re.escape(a)}(?=$|\s)", sk)
-        )
+        length = max(len(a) for a, c in self.pairs if c is best[0] and _word_at(sk, a) >= 0)
         out = []
         for alias, c in self.pairs:
-            if (
-                len(alias) == length
-                and c not in out
-                and re.search(rf"(?:^|\s){re.escape(alias)}(?=$|\s)", sk)
-            ):
+            if len(alias) == length and c not in out and _word_at(sk, alias) >= 0:
                 out.append(c)
         return out
 
     def find(self, text: str, *, prefix_only: bool = False) -> tuple[CtqSpec, int] | None:
         """The CTQ whose alias occurs in ``text`` (at a word boundary) and where it ends."""
+        hit = self.locate(text, prefix_only=prefix_only)
+        return None if hit is None else (hit[0], hit[2])
+
+    def locate(self, text: str, *, prefix_only: bool = False) -> tuple[CtqSpec, int, int] | None:
+        """Like ``find``, with the start as well (both are offsets in the skeleton)."""
         sk = skeleton(text)
-        best: tuple[int, int, CtqSpec, int] | None = None  # (start, -length, ctq, end)
+        best: tuple[int, int, CtqSpec] | None = None  # (start, -length, ctq)
         for alias, c in self.pairs:
-            m = re.search(rf"(?:^|\s){re.escape(alias)}(?=$|\s)", sk)
-            if m is None:
+            start = _word_at(sk, alias)
+            if start < 0 or (prefix_only and start > 0):
                 continue
-            start = m.start() + (1 if m.group(0).startswith(" ") else 0)
-            if prefix_only and start > 0:
-                continue
-            key = (start, -len(alias))
-            if best is None or key < best[:2]:
-                best = (start, -len(alias), c, m.end())
-        if best is None:
-            return None
-        return best[2], best[3]
+            if best is None or (start, -len(alias)) < best[:2]:
+                best = (start, -len(alias), c)
+        return None if best is None else (best[2], best[0], best[0] - best[1])
+
+
+def _word_at(sk: str, alias: str) -> int:
+    """First offset of ``alias`` in ``sk`` between spaces or the ends; -1 if there is none."""
+    at = sk.find(alias)
+    while at >= 0:
+        end = at + len(alias)
+        if (at == 0 or sk[at - 1].isspace()) and (end == len(sk) or sk[end].isspace()):
+            return at
+        at = sk.find(alias, at + 1)
+    return -1
 
 
 def _decimal_comma(doc: Document) -> bool:
@@ -483,6 +485,7 @@ class Extractor:
                     if not re.search(r"\d", tail):
                         pending = (hit[0], row.index)
         self._transposed(matcher, fams, cands)
+        self._stacked(matcher, cands)
         out = []
         for c in ctqs:
             ext = self._decide(c, cands[c.ctq_id], fams[c.family])
@@ -605,11 +608,23 @@ class Extractor:
             return out
         text = row.cells[0] if row.cells else ""
         body = re.sub(r"^(?:Note\s+\d+|注\s*\d*)\s*[:：]\s*", "", _strip_number(text))  # noqa: RUF001
-        clauses = [c for part in _leader_items(body) for c in _clauses(part)]
+        clauses = [
+            c for item in _items(body) for part in _leader_items(item) for c in _clauses(part)
+        ]
         for clause in clauses:
+            if _NOT_A_PROMISE.search(clause):
+                continue  # "we do not guarantee ...", "on request ...": never a stated limit
             rest = clause
+            open_name: CtqSpec | None = None  # a name that has no value yet
             for _ in range(8):  # one sentence may state several characteristics
                 got = self._prose_candidate(row, rest, matcher)
+                at = matcher.locate(rest)
+                if at is not None:
+                    gap = rest[: _raw_end(rest, at[1])]
+                    listed = open_name not in (None, at[0]) and _JOINED.fullmatch(gap)
+                    if listed:
+                        got = None  # "for A and B we guarantee X and Y": which is whose?
+                    open_name = at[0] if got is None else None
                 if got is not None and all(got[0] is not c for c, _ in out):
                     out.append(got)
                 hit = matcher.find(rest)
@@ -621,8 +636,26 @@ class Extractor:
     def _prose_candidate(
         self, row: Row, body: str, matcher: _Matcher
     ) -> tuple[CtqSpec, Candidate] | None:
+        # Conditions such as "(nominal thickness: 2.0 mm)" may stand between value and name.
+        plain = _CONDITION_PARENS.sub("", body)
+        named = matcher.locate(plain)
+        if named is not None:
+            c, start, end = named
+            before = plain[: _raw_end(plain, start)]
+            stated = _VALUE_FIRST.match(before)
+            if stated is not None:  # "We guarantee 30 mm for Profile height"
+                after = _strip_aliases(plain[_raw_end(plain, end) :], c)
+                also = _LISTS_ON.match(after) and matcher.find(after)
+                if re.search(r"\d", after) or also or not self._in_scope(row, c):
+                    return None  # a second value or name follows: which belongs to which?
+                cand = self._candidate(row, stated[1] or stated[2], c, None)
+                if cand is None or cand.kind == "UNREADABLE":
+                    return None
+                notes = [m[0].strip(" ()") for m in _CONDITION_PARENS.finditer(body)]
+                cand.context = "; ".join(notes) or _context(row, None)
+                return self._disambiguate(matcher, plain[: _raw_end(plain, end)], c, cand), cand
         hit = matcher.find(body)
-        if hit is not None and hit[0].kind != "NUMERIC":
+        if hit is not None and hit[0].kind != "NUMERIC" and not _SENTENCE.match(body):
             hit = matcher.find(body, prefix_only=True)
         if hit is None:
             return None
@@ -633,18 +666,25 @@ class Extractor:
         tail = re.sub(r"^[\s.·…:]+", "", raw_tail.lstrip(")] "))
         if c.unit == "month" and (m := re.match(r"[^\d(]{0,20}\d+\s*(?:months?|个月)", tail)):
             tail = m[0]  # the storage condition follows without punctuation
+        said = _SAID.match(tail)
+        if said is not None:
+            tail = tail[said.end() :]
         tail = re.sub(
             r"^(?:of delivered material\s+)?(?:shall be|shall not exceed|is|for [^:]+:)\s*",
             "",
             tail,
         )
+        if self._crosses(tail, c, matcher):
+            return None
         tail, paren = _split_parens(tail) if tail.startswith("(") else (tail, "")
         tail = re.split(r";\s|\s+test per\s", tail)[0]
         # Prose guard: a value must follow the label closely; a categorical or text value needs
         # an explicit separator (colon, dot leader or "shall be").
         sep = bool(re.match(r"^\s*(?:[:.·…]|shall be|is\b|of delivered|[^:\d]{0,15}:)", raw_tail))
-        if c.kind != "NUMERIC" and not sep:
+        if c.kind != "NUMERIC" and not (sep or said):
             return None
+        if c.kind != "NUMERIC" and said:
+            tail = _split_parens(tail)[0].strip(" .,")
         if c.kind == "NUMERIC" and not re.match(
             r"^.{0,40}?(?:\d|[≥≤<>≧≦±]|not (?:less|more)|min|max|see |TBD|_{3}"
             r"|at (?:least|most)|no (?:less|more)|(?:less|more|greater|lower|higher) than"
@@ -658,6 +698,50 @@ class Extractor:
             cand.context = paren or _context(row, None)
             return self._disambiguate(matcher, body[: _raw_end(body, end)], c, cand), cand
         return None
+
+    def _crosses(self, tail: str, c: CtqSpec, matcher: _Matcher) -> bool:
+        """Another characteristic starts between the name and the first value (0.3.1).
+
+        "... for Profile height, while Cut angle is 45" must never give the height 45."""
+        value = re.search(r"\d|[≥≤<>≧≦±]", _split_parens(tail)[0])
+        gap = _split_parens(tail)[0][: value.start()] if value else tail
+        if re.search(r"(?:^|[\s,])(?:while|whereas|but|and)\s", gap):
+            return True
+        other = matcher.find(gap)
+        return other is not None and other[0] is not c and c not in matcher.ties(gap)
+
+    def _stacked(self, matcher: _Matcher, cands: dict[str, list[Candidate]]) -> None:
+        """Items written on separate lines: "(7) Wear resistance" | "Requirement: 3.6% max.".
+
+        The name line must hold nothing but the name, and only conditions or methods may stand
+        between it and the requirement. Any other line ends the item."""
+        if self.doc.ocr_layer or self.multi:
+            return  # line order (scan) or family (module BOM) is not certain
+        item: tuple[CtqSpec, Row, str] | None = None
+        for row in self.doc.rows:
+            if not row.cells:
+                continue
+            if row.kind != "text" or len(row.cells) != 1 or self.excluded[row.index]:
+                item = None
+                continue
+            for line in _items(row.cells[0], keys=True):
+                m = _REQUIREMENT_KEY.match(line)
+                if m is not None:
+                    if item is not None:
+                        cand = self._candidate(row, line[m.end() :], item[0], None)
+                        if cand is not None:
+                            cand.chain.append(_cite("POINTER", item[1], item[1].text))
+                            c = self._disambiguate(matcher, item[2], item[0], cand)
+                            seen = cands[c.ctq_id]
+                            known = [_value_key(x.parsed) for x in seen if x.parsed]
+                            if cand.parsed is None or _value_key(cand.parsed) not in known:
+                                seen.append(cand)  # a second requirement line is a conflict
+                elif not _CONDITION_KEY.match(line):
+                    name = re.sub(r"^\(\d+\)\s*", "", _strip_number(line))
+                    hit = matcher.find(name, prefix_only=True)
+                    rest = _strip_aliases(name[_raw_end(name, hit[1]) :], hit[0]) if hit else ""
+                    alone = hit is not None and not re.search(r"\w", _split_parens(rest)[0])
+                    item = (hit[0], row, name) if hit is not None and alone else None
 
     def _ocr_column_check(
         self, row: Row, columns: list[int], j: int, c: CtqSpec, cand: Candidate
@@ -1067,6 +1151,54 @@ def _clauses(text: str) -> list[str]:
     return [p.strip() for p in out if p.strip()]
 
 
+_REQUIREMENT_KEY = re.compile(
+    r"^(?:Requirement|Limit|Specification|(?:Guaranteed|Specified|Required)(?:\s+(?:value|limit))?"
+    r"|要求|规格|指标)\s*[:：]\s*",  # noqa: RUF001
+    re.I,
+)
+_CONDITION_KEY = re.compile(
+    r"^(?:(?:Test\s+)?(?:Condition|Method)s?|Note|Remark|条件|方法|检测方法)\s*[:：]",  # noqa: RUF001
+    re.I,
+)
+_ITEM_SPLIT = re.compile(r"\s+(?=\(\d{1,2}\)\s+[A-Z\u4e00-\u9fff])")
+_KEY_SPLIT = re.compile(r"\s+(?=(?:Requirement|Condition|Method|Limit)\s*:\s)")
+# "We guarantee <value> for", "A value of <value> is guaranteed for"
+_VALUE_FIRST = re.compile(
+    r"^(?:(?:.*?\s)?(?:we|(?:supplier|manufacturer|seller))\s+(?:guarantee|warrant|specify|ensure)s?\s+(.+?)"
+    r"|.*?\b(?:value|limit)\s+of\s+(.+?)\s+is\s+(?:guaranteed|specified))\s+for(?:\s+the)?\s*$",
+    re.I,
+)
+_NOT_A_PROMISE = re.compile(
+    r"\b(?:cannot|can't|don't|(?:do|does|can|could|is|are|will|shall)\s+not|no\s+longer|never|not)\s+"
+    r"(?:be\s+)?(?:guarantee|warrant|specif|ensure|promise|held\b)"
+    r"|\b(?:other|competing)\s+(?:makers?|suppliers?|manufacturers?|brands?)\b"
+    r"|\b(?:up)?on\s+request\b|\bby\s+agreement\b|\b(?:formerly|previously)\b"
+    r"|\b(?:until|before|from)\s+(?:[A-Z][a-z]+\s+)?20\d\d\b",
+    re.I,
+)
+_JOINED = re.compile(r"\s*(?:,|/|&|and|or|,\s*and)?\s*(?:the\s+)?", re.I)
+_LISTS_ON = re.compile(r"\s*(?:,|/|&|and\b|or\b)", re.I)
+# What stands between a name and its value in a sentence. "typical value" is not listed: it
+# must reach ``_candidate``, which keeps it from counting as a guarantee.
+_SAID = re.compile(
+    r"^,?\s*(?:of\s+(?:every|each|all|the)\s+[a-z ]{3,30}?\s+)?"
+    r"(?:(?:the\s+)?(?:guaranteed|specified|required)\s+(?:value|limit)\s+is"
+    r"|we\s+(?:guarantee|warrant|specify)|is|are)\s+"
+    r"(?:(?:held|guaranteed|specified)\s+(?:at|as)\s+)?",
+    re.I,
+)
+_CONDITION_PARENS = re.compile(r"\s*\((?=[^()]*:)(?:[^()]|\([^()]*\))*\)")
+_SENTENCE = re.compile(r"^(?:while|whereas|but|and|for|the)\s", re.I)
+
+
+def _items(text: str, *, keys: bool = False) -> list[str]:
+    """Split "(3) A ... (4) B ..." items that a PDF text run glued together."""
+    parts = _ITEM_SPLIT.split(text)
+    if keys:
+        parts = [k for p in parts for k in _KEY_SPLIT.split(p)]
+    return [p.strip() for p in parts if p.strip()]
+
+
 def _leader_items(text: str) -> list[str]:
     """Split "A .... 1 [x] B .... 2", two dot-leader lines the PDF text run glued together."""
     return re.split(r"(?<=\])\s+(?=[^\[\]]*\.{3,})", text)
@@ -1075,14 +1207,18 @@ def _leader_items(text: str) -> list[str]:
 _CLAUSE_END = re.compile(
     r"(?<!\bNo)(?<!\bapprox)(?<![\d.…])\.\s+(?=[A-Z])"
     r"|(?<![.…])\.\s+(?=[A-Z][^.:;\[\]]{1,50}:\s)"  # after a number: "117. Wear loss: ..."
-    r"|;\s+|,?\s+and\s+(?=(?:a|an|the|its)\s)|,\s+(?=(?:a|an|the|its)\s)"
+    r"|;\s+|,?\s+and\s+(?=(?:a|an|the|its)\s)"
+    r"|,\s+(?=(?:a|an|the|its)\s(?!(?:[a-z]+\s)?(?:value|limit|requirement)\b))"
+    r"|,\s+(?=(?:while|whereas|but|and\s+for)\s)"  # one characteristic per clause
 )
 _OPEN_END = re.compile(  # a limit whose number, or a number whose unit, is on the next line
-    r"(?:\b(?:max|min|typ|approx)\.|\b(?:than|above|below|least|most|between|and|to|of)|:"
+    r"(?:\b(?:max|min|typ|approx)\.|\b(?:than|above|below|least|most|between|and|to|of)|:|[±≥≤<>]"
     r"|:\s*[≥≤<>±]?\s*\d[\d.,]*)$",
     re.I,
 )
-_ITEM_START = re.compile(r"^(?:[A-Z]?\d+(?:\.\d+)*[.)]?\s+[A-Z\u4e00-\u9fff]|[a-z][.)]\s|[-•*]\s)")
+_ITEM_START = re.compile(
+    r"^(?:\(\d+\)\s|(?:Requirement|Condition|Method|Limit)\s*:|[A-Z]?\d+(?:\.\d+)*[.)]?\s+[A-Z\u4e00-\u9fff]|[a-z][.)]\s|[-•*]\s)"
+)
 
 
 def _continues(before: str, line: str) -> bool:
@@ -1095,6 +1231,8 @@ def _continues(before: str, line: str) -> bool:
         return False
     if re.search(r"[:,;/±≥≤<>]$", before):
         return True
+    if re.search(r"\b(?:is|are|we guarantee)\b", before) and not re.search(r"[.!?。:]$", before):
+        return True  # a sentence without its full stop goes on, also before a capital or sign
     if re.search(r"\.\s+[A-Z][A-Za-z ]{2,40}$", before):  # "... 65 N/cm. Heat shrinkage" | "MD:"
         return True
     return not re.search(r"[.!?。]$", before) and bool(re.match(r"[a-z\d(±≥≤<>%°µμΩ]", line))
