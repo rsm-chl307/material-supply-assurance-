@@ -29,6 +29,7 @@ def table(cells: list[str], header: list[str] | None, genre: str) -> dict[str, s
         "Tensile strength: actual value: 100 MPa, nominal value: 200 MPa",
         "Tensile strength: found 100 MPa (ISO 6892-1), specified min. 200 MPa",
         "The tensile strength of this lot was 100 MPa; the limit is 200 MPa.",
+        "Tensile strength: expected 200 MPa, obtained 100 MPa",  # read since 0.3.4
         "抗拉强度: 实测 100 MPa, 标准 ≥200 MPa",
         "抗拉强度: 标准 200 MPa, 实测 100 MPa",
     ],
@@ -47,7 +48,6 @@ def test_result_is_read_not_the_limit(line: str) -> None:
         "Tensile strength: 200 / 100 MPa",
         "Tensile strength: 200 MPa spec, 100 MPa",
         "Tensile strength: 100 MPa (min. 200 MPa) or 210 MPa",
-        "Tensile strength: expected 200 MPa, obtained 100 MPa",
         "Tensile strength: previous lot 210 MPa, this lot 100 MPa",
         "Tensile strength: found 210 MPa, 205 MPa and 100 MPa, specified min. 200 MPa",
         "Tensile strength: found 210, 100 MPa",

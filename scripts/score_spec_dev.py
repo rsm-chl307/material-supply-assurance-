@@ -29,6 +29,7 @@ os.environ.setdefault("MSA_SPEC_READ_CACHE", str(WORK / "read-cache"))
 from spec_compliance.assessment.benchmark import SUPPLIER_GENRES, _one  # noqa: E402
 
 DEFAULT = [
+    *(f"standard-holdout4-s{n}" for n in (8201, 8202)),
     *(f"standard-holdout3-s{n}" for n in (8101, 8102, 8103, 8104)),
     *(f"standard-holdout2-s{n}" for n in (8001, 8002)),
     *("standard", "small", "small-formats", "challenge-dev"),

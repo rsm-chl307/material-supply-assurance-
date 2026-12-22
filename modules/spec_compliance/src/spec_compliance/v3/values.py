@@ -127,6 +127,21 @@ def _d(s: str) -> Decimal:
     return Decimal(s.replace("−", "-"))  # noqa: RUF001
 
 
+# Units this register does not use; a number followed by one must not be read as canonical.
+_OTHER_UNIT = re.compile(
+    r"(?:ksi|psi|kPa|GPa|bar|kgf|lbf?|kN|inch(?:es)?|in|mil|ft|yd|oz|kV|mV|mA|kW|K|°F|degF)"
+    r"(?![A-Za-z0-9])"
+)
+
+
+def is_unit(text: str) -> bool:
+    """``text`` is a unit this module knows, usable for the register or not."""
+    known = {f for forms in UNIT_FORMS.values() for f in forms} | {
+        f for forms, _ in ALT.values() for f in forms
+    }
+    return text.strip() in known or _OTHER_UNIT.fullmatch(text.strip()) is not None
+
+
 def _unit_factor(rest: str, unit: str, hint: str | None) -> tuple[Decimal | None, str | None]:
     """Factor from the unit written after the number (or in a unit column) to ``unit``."""
     candidates = [rest.strip()]
@@ -177,7 +192,10 @@ def parse_value(
     parsed, rest = p
     factor, written = _unit_factor(rest, unit, unit_hint)
     if factor is None:
-        if UNIT_FORMS.get(unit) and not (unit_hint or "").strip():
+        if UNIT_FORMS.get(unit):
+            other = _OTHER_UNIT.match(rest.strip()) or (unit_hint or "").strip(" -—–")  # noqa: RUF001
+            if other:
+                return None, "UNIT_NOT_KNOWN"  # "29 ksi", or "kN" in the unit column
             parsed.notes.append("UNIT_NOT_WRITTEN")
         factor = Decimal(1)
     parsed.unit_written = written
