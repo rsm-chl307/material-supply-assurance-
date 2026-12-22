@@ -24,7 +24,7 @@ ARTIFACT_VERSION = "2.0.0"
 ARTIFACT_PATH = Path(__file__).with_name("replay_artifact.json")
 # SHA-256 of the committed artifact bytes. A rebuild must update this deliberately; any other
 # change to the artifact makes the replay unavailable (fail closed).
-ARTIFACT_SHA256 = "010abd01de9aa1a6cbacec276e388a27007f762da4f572c3440bd3e84fd23a86"
+ARTIFACT_SHA256 = "2d0116b98e5dd1b85a94f6e06f70c6c4234bfdb6ebbb10051d90ac9a9866e828"
 
 EVIDENCE_CLASS = "SYNTHETIC"
 GENERATOR = "msa-synthetic-data"

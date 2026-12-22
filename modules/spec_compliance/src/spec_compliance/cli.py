@@ -93,6 +93,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     rx.add_argument("--corpus", action="append", required=True, help="repeatable")
     rx.add_argument("--out", required=True)
     rx.add_argument("--workers", type=int, default=None)
+    va = sub.add_parser(
+        "v3-assess",
+        help="SYNTHETIC end-to-end: extraction -> rule engine on supplier documents (MVP step 6)",
+    )
+    va.add_argument("--corpus", required=True)
+    va.add_argument("--register", default=None, help="default: <corpus>/truth/ctq_register.json")
+    va.add_argument("--report", required=True, help="Markdown report path")
+    va.add_argument("--json", default=None, help="optional JSON report path")
+    va.add_argument("--workers", type=int, default=None)
     r = sub.add_parser(
         "retrieval-eval", help="SYNTHETIC retrieval baseline: BM25 / dense / hybrid (P3-WP3)"
     )
@@ -132,6 +141,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 2
         print(f"wrote {meta['texts']} texts to {args.out} (sha256 {meta['texts_sha256'][:16]}…)")
         return 0
+    if args.command == "v3-assess":
+        return _v3_assess(args, argv)
     if args.command == "v3-retrieval":
         return _v3_retrieval(args, argv)
     if args.command == "retrieval-eval":
@@ -245,6 +256,30 @@ def _v3_material(args: argparse.Namespace) -> int:
     if args.json:
         Path(args.json).write_text(json.dumps(result, indent=2) + "\n", "utf-8")
     return 0
+
+
+def _v3_assess(args: argparse.Namespace, argv: Sequence[str] | None) -> int:
+    import shlex
+
+    from spec_compliance.assessment.benchmark import run, to_markdown
+
+    corpus = Path(args.corpus)
+    register = Path(args.register) if args.register else corpus / "truth/ctq_register.json"
+    if not register.is_file():
+        print(f"error: register not found: {register}; pass --register", file=sys.stderr)
+        return 2
+    report = run(corpus, register, workers=args.workers)
+    command = "msa-spec " + shlex.join(argv if argv is not None else sys.argv[1:])
+    Path(args.report).write_text(to_markdown(report, command), "utf-8")
+    if args.json:
+        Path(args.json).write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", "utf-8")
+    total = report["results"]["overall"]["all"]
+    print(
+        f"wrote {args.report}; false PASS {total['false_pass']}, false FAIL "
+        f"{total['false_fail']}, decided correctly {total['decided_correctly']} of "
+        f"{total['decidable']}"
+    )
+    return 0 if total["false_pass"] == 0 else 1
 
 
 def _v3_retrieval(args: argparse.Namespace, argv: Sequence[str] | None) -> int:

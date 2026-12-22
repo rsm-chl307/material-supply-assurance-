@@ -135,6 +135,13 @@ class TestExceptionAndEvidence:
 
     def test_evidence_needs_locator(self) -> None:
         EvidenceRef(document_id="DOC-1", page=2)
+        assert EvidenceRef(document_id="DOC-1", page=2).section == ()
+        ref = EvidenceRef(document_id="DOC-1", page=2, section=("4 Requirements", "4.2 Optical"))
+        assert EvidenceRef.model_validate_json(ref.model_dump_json()) == ref
+        with pytest.raises(ValidationError):  # a heading path alone is not a locator
+            EvidenceRef(document_id="DOC-1", section=("4 Requirements",))
+        with pytest.raises(ValidationError):
+            EvidenceRef(document_id="DOC-1", page=2, section=("",))
         with pytest.raises(ValidationError):
             EvidenceRef(document_id="DOC-1")
 

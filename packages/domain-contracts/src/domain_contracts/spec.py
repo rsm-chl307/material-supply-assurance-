@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 from enum import StrEnum
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 
 from pydantic import AwareDatetime, Field, model_validator
 
@@ -232,13 +232,18 @@ class ExtractionMethod(StrEnum):
 
 
 class EvidenceRef(ContractModel):
-    """Where a value was read. At least one locator besides the document is required."""
+    """Where a value was read. At least one locator besides the document is required.
+
+    ``section`` (0.6.0) is the heading path above the value, outermost first. It helps a
+    reviewer find the passage but is not a locator on its own: headings repeat in a document.
+    """
 
     document_id: EntityId
     page: int | None = Field(default=None, ge=1)
     sheet: str | None = None
     cell: str | None = None
     text_span: str | None = Field(default=None, max_length=500)
+    section: tuple[Annotated[str, Field(min_length=1, max_length=300)], ...] = ()
 
     @model_validator(mode="after")
     def _check(self) -> Self:

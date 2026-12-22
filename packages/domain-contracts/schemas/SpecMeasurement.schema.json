@@ -1,5 +1,5 @@
 {
-  "$comment": "domain-contracts schema_version 0.5.0; generated",
+  "$comment": "domain-contracts schema_version 0.6.0; generated",
   "$defs": {
     "DataOrigin": {
       "description": "Evidence class of a record (PROJECT_SCOPE.md \u00a73.1). Never blend these in reporting.",
@@ -13,7 +13,7 @@
     },
     "EvidenceRef": {
       "additionalProperties": false,
-      "description": "Where a value was read. At least one locator besides the document is required.",
+      "description": "Where a value was read. At least one locator besides the document is required.\n\n``section`` (0.6.0) is the heading path above the value, outermost first. It helps a\nreviewer find the passage but is not a locator on its own: headings repeat in a document.",
       "properties": {
         "cell": {
           "anyOf": [
@@ -46,6 +46,16 @@
           ],
           "default": null,
           "title": "Page"
+        },
+        "section": {
+          "default": [],
+          "items": {
+            "maxLength": 300,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Section",
+          "type": "array"
         },
         "sheet": {
           "anyOf": [
@@ -283,7 +293,7 @@
       "type": "string"
     },
     "schema_version": {
-      "default": "0.5.0",
+      "default": "0.6.0",
       "title": "Schema Version",
       "type": "string"
     },
