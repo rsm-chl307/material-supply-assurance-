@@ -36,6 +36,12 @@ from synthetic_data.spec_v3.diversity import diversity, page_bands
 from synthetic_data.spec_v3.genres import GENRES, TIERS
 from synthetic_data.spec_v3.ir import Doc
 from synthetic_data.spec_v3.layouts import HOLDOUT_LAYOUTS, LAYOUTS, SPLITS, pick_layout
+from synthetic_data.spec_v3.layouts_holdout2 import (
+    HOLDOUT2_LAYOUTS,
+    LAYOUTS_2,
+    pick_layout2,
+)
+from synthetic_data.spec_v3.layouts_holdout2 import SPLIT as HOLDOUT2
 from synthetic_data.spec_v3.render_pdf import render_pdf
 from synthetic_data.spec_v3.render_xlsx import render_xlsx
 from synthetic_data.spec_v3.world import World, build_world
@@ -69,8 +75,12 @@ def _docs_for(world: World, fam: Family, genre: str, preset: Preset, split: str)
     offset = fam_index + GENRES.index(genre)
     for i in range(preset.instances):
         tier = TIERS[(i + offset) % len(TIERS)]
-        layout = pick_layout(genre, split, i, fam_index)
-        doc = LAYOUTS[genre][layout](world, fam, sups[i % len(sups)], i, tier, preset.max_pages)
+        if split == HOLDOUT2:
+            layout, builder = pick_layout2(genre, i, fam_index)
+        else:
+            layout = pick_layout(genre, split, i, fam_index)
+            builder = LAYOUTS[genre][layout]
+        doc = builder(world, fam, sups[i % len(sups)], i, tier, preset.max_pages)
         doc.layout_name = layout
         out.append(doc)
     return out
@@ -102,7 +112,9 @@ def validate_doc(doc: Doc, max_pages: int) -> list[str]:
     return problems
 
 
-def _doc_record(doc: Doc, rel: str, sha: str) -> dict[str, Any]:
+def _doc_record(
+    doc: Doc, rel: str, sha: str, unseen: frozenset[str] = HOLDOUT_LAYOUTS
+) -> dict[str, Any]:
     return {
         "doc_id": doc.doc_id,
         "file": rel,
@@ -122,7 +134,7 @@ def _doc_record(doc: Doc, rel: str, sha: str) -> dict[str, Any]:
         "target_variant": doc.target_variant,
         "amends": doc.amends,
         "layout": doc.layout_name,
-        "layout_holdout": doc.layout_name in HOLDOUT_LAYOUTS,
+        "layout_holdout": doc.layout_name in unseen,
         "families": doc.families or [doc.family],
         "target_variants": doc.target_variants or {doc.family: doc.target_variant},
         "pages": doc.pages,
@@ -203,8 +215,11 @@ def build_corpus(
 ) -> dict[str, Any]:
     if preset not in PRESETS:
         raise CorpusError(f"unknown preset {preset}; choose from {sorted(PRESETS)}")
-    if split not in SPLITS:
-        raise CorpusError(f"unknown split {split}; choose from {list(SPLITS)}")
+    if split not in (*SPLITS, HOLDOUT2):
+        raise CorpusError(f"unknown split {split}; choose from {[*SPLITS, HOLDOUT2]}")
+    unseen = HOLDOUT2_LAYOUTS if split == HOLDOUT2 else HOLDOUT_LAYOUTS
+    if split == HOLDOUT2:  # only the supplier genres have second-generation families
+        genres = tuple(g for g in genres if g in LAYOUTS_2)
     if out.exists():
         raise CorpusError(f"{out} already exists; choose a new directory")
     cfg = PRESETS[preset]
@@ -232,7 +247,7 @@ def build_corpus(
         path.write_bytes(data)
         sha = hashlib.sha256(data).hexdigest()
         files[rel] = sha
-        records.append(_doc_record(doc, rel, sha))
+        records.append(_doc_record(doc, rel, sha, unseen))
     if problems:
         raise CorpusError("corpus validation failed:\n" + "\n".join(problems[:50]))
     products, reqs = _world_truth(world)
@@ -276,7 +291,7 @@ def build_corpus(
             )
         ),
         "by_layout": dict(sorted(Counter(r["layout"] for r in records).items())),
-        "holdout_layouts": sorted(HOLDOUT_LAYOUTS),
+        "holdout_layouts": sorted(unseen),
         "holdout_layout_documents": sum(r["layout_holdout"] for r in records),
         "diversity": diversity(docs),
         "files": dict(sorted(files.items())),
