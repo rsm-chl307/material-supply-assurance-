@@ -124,7 +124,8 @@ class Block:
     small: bool = False
     children: list[Block] = field(default_factory=list)  # for "columns": [left, right]
     # v3.2: (role, fact id) for text that points to a fact stated elsewhere (POINTER), holds a
-    # value a later section supersedes (SUPERSEDED) or carries its conditions (CONTEXT).
+    # value a later section supersedes (SUPERSEDED), carries its conditions (CONTEXT)
+    # or shows another number that does not count here (COMPETING).
     refs: list[tuple[str, str]] = field(default_factory=list)
     row_refs: dict[int, list[tuple[str, str]]] = field(default_factory=dict)
 
