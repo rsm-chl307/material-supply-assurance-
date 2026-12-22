@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 
 from domain_contracts.provenance import Provenance
 
-SCHEMA_VERSION = "0.6.0"
+SCHEMA_VERSION = "0.7.0"
 
 # Canonical ID strategy is still open (OPEN_QUESTIONS.md §7 #2). Until decided, an ID is an
 # opaque, whitespace-free token; no prefix or format is implied.

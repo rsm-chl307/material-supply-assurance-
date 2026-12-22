@@ -217,9 +217,14 @@ def assess(
     data_origin: DataOrigin,
     recorded_at: datetime,
     target_product: str | None = None,
+    manual: Mapping[str, SpecMeasurement] | None = None,
     exceptions: Sequence[ExceptionClause] = (),
 ) -> Assessment:
-    """``approved`` are the human-approved requirements of ``spec``; drafts are never judged."""
+    """``approved`` are the human-approved requirements of ``spec``; drafts are never judged.
+
+    ``manual`` holds values a reviewer read from the document (ctq_id -> measurement). They
+    replace the extracted value and go through the same rule engine.
+    """
     if genre not in SUPPLIER_GENRES:
         raise NotSupplierEvidence(f"{genre} is not supplier evidence")
     by_ctq: dict[str, Extraction] = {}
@@ -230,7 +235,14 @@ def assess(
     reqs = {r.parameter: r for r in approved if r.spec_id == spec.spec_id}
     withheld: dict[str, str] = {}
     measurements: list[SpecMeasurement] = []
+    manual = manual or {}
     for ctq_id, req in reqs.items():
+        if ctq_id in manual:
+            m = manual[ctq_id]
+            if m.parameter != ctq_id or m.extraction_method is not ExtractionMethod.MANUAL:
+                raise ValueError(f"{ctq_id}: not a manual measurement of this CTQ")
+            measurements.append(m)
+            continue
         ext = by_ctq.get(ctq_id)
         if ext is None:
             withheld[ctq_id] = "NOT_EXTRACTED"

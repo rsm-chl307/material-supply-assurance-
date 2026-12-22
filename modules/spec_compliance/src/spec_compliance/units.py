@@ -37,6 +37,8 @@ class Dimension(StrEnum):
     LINEAR_FORCE = "LINEAR_FORCE"
     ANGLE = "ANGLE"
     AREA = "AREA"
+    CALENDAR_TIME = "CALENDAR_TIME"  # a month has no fixed number of hours
+    TEMPERATURE_COEFFICIENT = "TEMPERATURE_COEFFICIENT"
     DIMENSIONLESS = "DIMENSIONLESS"
 
 
@@ -87,6 +89,8 @@ UNITS: dict[U, UnitDef] = {
     U.SECOND: UnitDef(Dimension.TIME, _d("1")),
     U.NEWTON_PER_CM: UnitDef(Dimension.LINEAR_FORCE, _d("100")),  # base N/m
     U.DEGREE: UnitDef(Dimension.ANGLE, _d("1")),
+    U.MONTH: UnitDef(Dimension.CALENDAR_TIME, _d("1")),
+    U.PERCENT_PER_DEGC: UnitDef(Dimension.TEMPERATURE_COEFFICIENT, _d("1")),
     U.SQUARE_MILLIMETER: UnitDef(Dimension.AREA, _d("0.000001")),  # base m2
     U.DIMENSIONLESS: UnitDef(Dimension.DIMENSIONLESS, _d("1")),
 }
@@ -168,6 +172,10 @@ _ALIASES: dict[str, U] = {
     "second": U.SECOND,
     "seconds": U.SECOND,
     "n/cm": U.NEWTON_PER_CM,
+    "month": U.MONTH,
+    "months": U.MONTH,
+    "%/degc": U.PERCENT_PER_DEGC,
+    "%/k": U.PERCENT_PER_DEGC,
     "deg": U.DEGREE,
     "degree": U.DEGREE,
     "degrees": U.DEGREE,

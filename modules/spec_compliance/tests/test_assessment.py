@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from importlib import resources
@@ -111,12 +112,24 @@ def test_register_becomes_drafts_and_variant_rules_apply(register: Path) -> None
         register_spec(register, GLASS, "NO_SUCH", AT)
 
 
-def test_unit_missing_from_contract_stays_visible(register: Path) -> None:
-    spec = register_spec(register, FILM, "POE_FRONT", AT)
-    assert spec.unsupported == {"EN.SHELF_LIFE": "UNIT_NOT_IN_CONTRACT: month"}
+def test_unit_missing_from_contract_stays_visible(register: Path, tmp_path: Path) -> None:
+    data = json.loads(register.read_text("utf-8"))
+    ctq = next(c for c in data["families"][FILM]["ctqs"] if c["ctq_id"] == "EN.SHELF_LIFE")
+    ctq["unit"] = "fortnight"
+    path = tmp_path / "register.json"
+    path.write_text(json.dumps(data), "utf-8")
+    assert register_spec(path, FILM, "POE_FRONT", AT).unsupported == {
+        "EN.SHELF_LIFE": "UNIT_NOT_IN_CONTRACT: fortnight"
+    }
     value = {"comparator": "MIN", "lower": "12", "lower_inclusive": True}
-    f = one(run(register, FILM, "POE_FRONT", ext("EN.SHELF_LIFE", value)), "EN.SHELF_LIFE")
+    f = one(run(path, FILM, "POE_FRONT", ext("EN.SHELF_LIFE", value)), "EN.SHELF_LIFE")
     assert (f.outcome, f.check) == (OC.NEEDS_REVIEW, None)
+
+
+def test_every_registered_unit_is_in_the_contract(register: Path) -> None:
+    for family, spec in load_register(register).items():
+        for variant in spec.variants:
+            assert not register_spec(register, family, variant, AT).unsupported
 
 
 def test_drafts_are_never_judged(register: Path) -> None:
@@ -154,6 +167,11 @@ def test_drafts_are_never_judged(register: Path) -> None:
         ("EN.VOLUME_RESISTIVITY", {"comparator": "MIN", "lower": "1.0E15"}, OC.PASS),
         ("EN.CROSSLINK", {"comparator": "RANGE", "lower": "78", "upper": "92"}, OC.PASS),
         ("EN.CROSSLINK", {"comparator": "RANGE", "lower": "60", "upper": "70"}, OC.FAIL),
+        ("EN.SHELF_LIFE", {"comparator": "MIN", "lower": "6"}, OC.PASS),
+        ("EN.SHELF_LIFE", {"comparator": "MAX", "upper": "2"}, OC.FAIL),
+        ("CE.TC_PMAX", {"comparator": "MIN", "lower": "-0.30"}, OC.PASS),
+        ("CE.TC_PMAX", {"comparator": "RANGE", "lower": "-0.31", "upper": "-0.29"}, OC.PASS),
+        ("CE.TC_PMAX", {"comparator": "MAX", "upper": "-0.35"}, OC.FAIL),
         ("EN.TYPE", {"comparator": "CATEGORICAL", "allowed": ["poe"]}, OC.PASS),
         ("EN.TYPE", {"comparator": "CATEGORICAL", "allowed": ["EVA"]}, OC.FAIL),
     ],

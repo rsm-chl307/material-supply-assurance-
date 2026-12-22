@@ -219,3 +219,11 @@ class TestCatalogue:
             params = for_family(fam)
             assert params and any(p.critical for p in params)
             assert all(p.parameter.split(".")[0] for p in params)
+
+
+def test_month_and_temperature_coefficient() -> None:
+    assert parse_unit("months") is U.MONTH
+    assert parse_unit("%/°C") is parse_unit("%/K") is U.PERCENT_PER_DEGC
+    for unit, other in ((U.MONTH, U.HOUR), (U.PERCENT_PER_DEGC, U.PERCENT)):
+        with pytest.raises(UnitError):
+            convert(D("1"), unit, other)
