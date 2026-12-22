@@ -287,6 +287,18 @@ def assess(
             )
     ev = evaluate(spec.spec_id, versions, approved, measurements, exceptions, ctx)
     checks = {c.parameter: c for c in ev.checks}
+    singles = [
+        m.model_copy(update={"measurement_id": f"{m.measurement_id}-{k}", "value": Decimal(v)})
+        for m in measurements
+        if m.parameter not in manual and m.value is not None
+        for k, v in enumerate(by_ctq[m.parameter].singles)
+    ]
+    tested_singly = {m.parameter for m in singles}
+    single_checks = {
+        x.parameter: x.outcome
+        for x in evaluate(spec.spec_id, versions, approved, singles, exceptions, ctx).checks
+        if x.parameter in tested_singly
+    }
     findings = []
     for ctq_id in spec.ctq_ids:
         ext, check = by_ctq.get(ctq_id), checks.get(ctq_id)
@@ -299,6 +311,9 @@ def assess(
             outcome = OC.UNKNOWN if absent else OC.NEEDS_REVIEW
         else:
             outcome, reason = check.outcome, check.reason.value
+            single = single_checks.get(ctq_id, OC.PASS)
+            if outcome is OC.PASS and single is not OC.PASS:  # the mean passes, one piece fails
+                outcome, reason = OC.NEEDS_REVIEW, "SPECIMEN_OUTSIDE_LIMIT"
         findings.append(Finding(ctq_id, ctq_id in spec.critical, outcome, reason, ext, check))
     outcomes = {f.outcome for f in findings}
     if OC.FAIL in outcomes:

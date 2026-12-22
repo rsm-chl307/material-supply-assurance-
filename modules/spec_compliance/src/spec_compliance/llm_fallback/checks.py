@@ -45,20 +45,19 @@ from spec_compliance.v3.extract import (
     _clauses,
     _context,
     _ocr_categorical_ok,
-    _raw_end,
     _strip_number,
     _unit_hint,
     value_dict,
 )
 from spec_compliance.v3.layouts import _CODE
 from spec_compliance.v3.lots import _ids, _norm, lot_columns
+from spec_compliance.v3.names import NAME, Names
 from spec_compliance.v3.reader import Row, clean
-from spec_compliance.v3.register import CtqSpec, FamilySpec, skeleton
+from spec_compliance.v3.register import CtqSpec
 from spec_compliance.v3.values import Parsed, normalise, parse_value
 from spec_compliance.values import normalise_text
 
 MASK = "\x00"  # stands for text that is already explained: the value, the product, the lot
-NAME = "\x01"  # the same for the name of an item
 _MAX_QUOTE = 160  # as in the rules' citations
 # Columns that say how something was tested, not what it is.
 _METHOD_COLUMN = re.compile(
@@ -77,43 +76,6 @@ class CheckFailed(Exception):
         super().__init__(code, detail)
         self.code = code
         self.detail = detail
-
-
-class Names:
-    """Finds the names of all items of the material, the longest name first."""
-
-    def __init__(self, family: FamilySpec) -> None:
-        owners: dict[str, set[str]] = {}
-        for c in family.ctqs:
-            for alias in c.aliases:
-                if sk := skeleton(alias):
-                    owners.setdefault(sk, set()).add(c.ctq_id)
-        self._aliases = [
-            (re.compile(rf"(?<!\S){re.escape(sk)}(?!\S)"), frozenset(ids))
-            for sk, ids in sorted(owners.items(), key=lambda x: -len(x[0]))
-        ]
-
-    def find(self, text: str) -> list[tuple[int, int, frozenset[str]]]:
-        """(start, end, items with that name). Two items may share a name ("Dimension")."""
-        sk = skeleton(text)
-        taken: list[tuple[int, int, frozenset[str]]] = []
-        for pattern, ids in self._aliases:
-            for m in pattern.finditer(sk):
-                if all(m.end() <= s or m.start() >= e for s, e, _ in taken):
-                    taken.append((m.start(), m.end(), ids))
-        out = []
-        for s, e, ids in taken:
-            start = _raw_end(text, s)
-            while start < len(text) and re.match(r"[\s\-_.:;,()/\[\]]", text[start]):
-                start += 1
-            out.append((start, _raw_end(text, e), ids))
-        return out
-
-    def mask(self, text: str) -> tuple[str, set[frozenset[str]]]:
-        found = self.find(text)
-        for s, e, _ in found:
-            text = text[:s] + NAME * (e - s) + text[e:]
-        return text, {ids for _, _, ids in found}
 
 
 @dataclass(slots=True)

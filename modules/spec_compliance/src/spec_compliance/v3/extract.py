@@ -24,11 +24,23 @@ from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from typing import Any
 
+from spec_compliance.v3.explained import (
+    ONE_OF_SEVERAL,
+    Around,
+    all_numbers,
+    doubts,
+    elsewhere,
+    orphans,
+    void,
+)
 from spec_compliance.v3.layouts import other_product, product_view
 from spec_compliance.v3.lots import LotScan, lot_columns, other_lot, scan_lots
+from spec_compliance.v3.names import Names
+from spec_compliance.v3.names import raw_end as _raw_end
 from spec_compliance.v3.reader import Document, Row
 from spec_compliance.v3.register import CtqSpec, FamilySpec, skeleton
 from spec_compliance.v3.values import Parsed, is_unit, parse_value
+from spec_compliance.v3.vocabulary import NOT_BINDING
 
 PLACEHOLDER = re.compile(
     r"^\s*(?:TBD|TBA|TBC|_{3,}|\?{2,}|\[?to be (?:advised|confirmed)\]?|待定|xx\.x|x{2,})"
@@ -164,6 +176,7 @@ class Candidate:
     context: str = ""
     distance: int = 0  # 0 = the CTQ's own section / column; larger = weaker scope
     typical: bool = False
+    singles: list[str] = field(default_factory=list)  # single specimens behind a reported mean
 
 
 @dataclass(slots=True)
@@ -178,6 +191,7 @@ class Extraction:
     citation: Citation | None = None
     chain: list[Citation] = field(default_factory=list)
     reason: str = ""
+    singles: list[str] = field(default_factory=list)
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -435,7 +449,7 @@ class Extractor:
                 for c in ctqs
             ]
         doc, card_excluded, self.ambiguous = product_view(doc, query.target_product)
-        doc = replace(doc, rows=_paragraphs(doc))
+        doc = replace(doc, rows=_named_rows(_paragraphs(doc), ctqs))
         self.doc = doc
         self.alias_skeletons = {
             skeleton(a) for fam in self.register.values() for x in fam.ctqs for a in x.aliases
@@ -450,6 +464,12 @@ class Extractor:
             or any(_NOT_BINDING.search(h) for h in (*r.section, r.caption or ""))
             for r in doc.rows
         ]
+        self.supplier = query.genre in _SUPPLIER
+        if self.supplier:
+            for r in doc.rows:
+                if r.kind != "heading" and len(r.cells) > 1 and void(r):
+                    self.excluded[r.index] = True  # "Edition 2 (withdrawn)", "void test"
+        self.winner: dict[str, Candidate] = {}
         self.lots: LotScan | None = None
         if query.genre == "COA_OR_CERT":
             self.lots = scan_lots(doc, query.lot)
@@ -526,6 +546,7 @@ class Extractor:
                         pending = (hit[0], row.index)
         self._transposed(matcher, fams, cands)
         self._stacked(matcher, cands)
+        around = self._around(fams) if self.supplier else None
         out = []
         for c in ctqs:
             if self.query.genre == "COA_OR_CERT" and c.kind == "NUMERIC":
@@ -545,8 +566,49 @@ class Extractor:
                 )
             if ext.status == "STATED":
                 ext.authority = "TYPICAL" if c.ctq_id in self.typical_ids else authority
-            out.append(self._lot_guard(ext))
+            ext = self._lot_guard(ext)
+            if around is not None and ext.status == "STATED":
+                ext = self._explained(ext, c, around)
+            out.append(ext)
         return out
+
+    def _around(self, fams: dict[str, FamilySpec]) -> Around:
+        labels: list[str] = []
+        others: list[str] = []
+        for code, f in fams.items():
+            labels += [f.label, f.label_zh]
+            for v in f.variants:
+                kinds = labels if v == self.query.families[code] else others
+                kinds += [v, f.variants[v].split(",")[0]]
+        return Around(
+            self.doc,
+            self.excluded,
+            Names(x for f in fams.values() for x in f.ctqs),
+            self.query.target_product,
+            self.query.genre == "COA_OR_CERT",
+            labels,
+            others,
+            frozenset(self.lots.ids) if self.lots else frozenset(),
+            self.lots.selected if self.lots else None,
+        )
+
+    def _explained(self, ext: Extraction, c: CtqSpec, around: Around) -> Extraction:
+        """The value stays only if everything around it is understood (0.4.0, ADR-039)."""
+        x = self.winner[c.ctq_id]
+        split = _statements(x.row.text)
+        if not any(x.raw in p for p in split):
+            split = _items(x.row.text, keys=True)
+        why = doubts(around, c, x.row, x.raw, split)
+        if c.kind == "NUMERIC":
+            taken = {w.row.index for k, w in self.winner.items() if k != c.ctq_id}
+            mine = all_numbers(x.raw)
+            why += elsewhere(around, c, {x.row.index}, mine, _statements, taken)
+            why += orphans(around, c, {w.row.index for w in self.winner.values()}, mine)
+        if x.typical:  # it is reported as a typical value, which is never a guarantee
+            why = [w for w in why if not re.search(r": typ(?:ical)?$", w, re.I)]
+        if not why:
+            return ext
+        return replace(ext, status="NEEDS_REVIEW", value=None, reason=f"UNEXPLAINED: {why[0]}")
 
     def _lot_guard(self, ext: Extraction) -> Extraction:
         """A result is evidence only for a known delivered lot (multi-lot certificates)."""
@@ -663,14 +725,14 @@ class Extractor:
                             break
                 if cand is not None:
                     c = self._disambiguate(matcher, cell, c, cand)
+                    if self.query.genre == "COA_OR_CERT" and c.kind == "NUMERIC":
+                        cand = self._with_singles(row, c, cand)
                     out.append((c, cand))
                 break
             return out
         text = row.cells[0] if row.cells else ""
         body = re.sub(r"^(?:Note\s+\d+|注\s*\d*)\s*[:：]\s*", "", _strip_number(text))  # noqa: RUF001
-        clauses = [
-            c for item in _items(body) for part in _leader_items(item) for c in _clauses(part)
-        ]
+        clauses = _statements(body)
         for k, clause in enumerate(clauses):
             if k and _CUT_OFF.match(clause):
                 continue  # "200 MPa min. | - Tensile strength, 170 ...": its value was cut off
@@ -696,6 +758,28 @@ class Extractor:
                     break
                 rest = rest[max(1, _raw_end(rest, hit[1])) :]
         return out
+
+    def _with_singles(self, row: Row, c: CtqSpec, cand: Candidate) -> Candidate:
+        """Keep the single specimens beside a mean; one outside the printed limit is unclear."""
+        header = row.header
+        if cand.parsed is None or not header or len(header) != len(row.cells):
+            return cand
+        limits = []
+        for j, h in enumerate(header):
+            one = self._candidate(row, row.cells[j], c, _unit_hint(row, j))
+            p = one.parsed if one is not None else None
+            if ONE_OF_SEVERAL.fullmatch(h.strip()) and row.cells[j].strip():
+                if p is None or p.comparator != "POINT" or p.value is None:
+                    return Candidate(row, row.text, "UNREADABLE", target="SPECIMEN_UNREADABLE")
+                cand.singles.append(str(p.value))
+            elif p is not None and p.comparator in ("MIN", "MAX", "RANGE", "NOMINAL_TOL"):
+                limits.append(p)
+        for v in map(Decimal, cand.singles):
+            if any(_outside(v, p) for p in limits) and not any(
+                _outside(cand.parsed.value or v, p) for p in limits
+            ):
+                return Candidate(row, row.text, "UNREADABLE", target="SPECIMEN_OUTSIDE_LIMIT")
+        return cand
 
     def _binding_columns(self, row: Row, columns: list[int]) -> list[int]:
         """Without columns that are not promised to the customer (internal, warning limits).
@@ -1363,6 +1447,7 @@ class Extractor:
 
     def _stated(self, c: CtqSpec, x: Candidate, extra: list[Citation] | None = None) -> Extraction:
         assert x.parsed is not None
+        self.winner[c.ctq_id] = x
         self.typical_ids.discard(c.ctq_id)
         if x.typical:
             self.typical_ids.add(c.ctq_id)
@@ -1380,7 +1465,44 @@ class Extractor:
             context=x.context,
             citation=_cite("VALUE", x.row, x.raw if x.row.kind == "text" else x.row.text),
             chain=chain,
+            singles=x.singles,
         )
+
+
+def _outside(v: Decimal, p: Parsed) -> bool:
+    low, high = p.lower, p.upper
+    if p.comparator == "NOMINAL_TOL" and p.nominal is not None:
+        low = p.nominal - (p.tol_minus or 0)
+        high = p.nominal + (p.tol_plus or 0)
+    return (low is not None and (v < low or (v == low and not p.lower_inclusive))) or (
+        high is not None and (v > high or (v == high and not p.upper_inclusive))
+    )
+
+
+_SUPPLIER = ("SUPPLIER_DATASHEET", "SUPPLIER_CATALOGUE", "SUPPLIER_QUALITY_SPEC", "COA_OR_CERT")
+
+
+def _statements(text: str) -> list[str]:
+    return [c for item in _items(text) for part in _leader_items(item) for c in _clauses(part)]
+
+
+def _named_rows(rows: list[Row], ctqs: list[CtqSpec]) -> list[Row]:
+    """A table row with an empty name cell belongs to the item above it (0.4.0).
+
+    "Bow | Old value, replaced | 0.16 %" then " | New value | 0.18 %": without the name, only the
+    first row would be found."""
+    names = Names(ctqs)
+    out: list[Row] = []
+    above: Row | None = None
+    for r in rows:
+        same = above is not None and r.kind == "table" and r.table == above.table
+        if above is not None and same and not r.is_header and len(r.cells) == len(above.cells) > 1:
+            digits = any(re.search(r"\d", x) for x in r.cells[1:])
+            if not r.cells[0].strip() and digits and names.mask(above.cells[0])[1]:
+                r = replace(r, cells=[above.cells[0], *r.cells[1:]])
+        above = r if r.kind == "table" and not r.is_header else None
+        out.append(r)
+    return out
 
 
 def _clauses(text: str) -> list[str]:
@@ -1424,17 +1546,7 @@ _LIMIT_WORD = re.compile(
 )
 _NO_RESULT = re.compile(r"\bnot\s+(?:yet\s+)?(?:found|measured|tested)\b|\bno\s+results?\b", re.I)
 _BOUND = re.compile(r"[≥≤<>≧≦±~]|\b(?:min|max|than|least|most|between)\b|不[小大]于", re.I)
-# Limits a supplier sets for itself; only what is promised to the customer counts.
-_NOT_BINDING = re.compile(
-    r"\binternally\b|\bin-?\s?house\b"
-    r"|\b(?:internal|in-?\s?house|own)\s+(?:\w+\s+)?(?:control|limits?|values?|targets?|spec\w*|use"
-    r"|guidelines?|tolerances?|release)\b"
-    r"|\b(?:process|warning|alarm|action|control|design)\s+(?:\w+\s+)?(?:limits?|values?|targets?"
-    r"|levels?|goals?)\b"
-    r"|\b(?:non|not)[- ]binding\b|\bfor (?:information|reference) only\b"
-    r"|\b(?:previous|former|superseded)\s+(?:limits?|values?|spec\w*)\b|内控|厂内|仅供参考",
-    re.I,
-)
+_NOT_BINDING = NOT_BINDING
 # A sentence about what is wanted, not about what was measured.
 _ASKED = re.compile(
     r"\b(?:should|shall|must|asks?|asked|expect(?:ed|s)?|order(?:ed|s)?|requir(?:es?|ed|ement)"
@@ -1807,28 +1919,6 @@ def _excluded(row: Row, product: str | None, option: tuple[str, str] | None) -> 
                 if m.group(1).lower() == option[0] and m.group(2).upper() != option[1]:
                     return True
     return False
-
-
-def _raw_end(text: str, sk_end: int) -> int:
-    """Map an end offset in the skeleton back to ``text`` (skeleton folds runs of separators)."""
-    sk = 0
-    i = 0
-    prev_sep = True  # the skeleton is stripped: leading separators do not count
-    lower = text
-    while i < len(lower) and sk < sk_end:
-        ch = lower[i]
-        sep = bool(re.match(r"[\s\-_.:;,()/\[\]]", ch))
-        if sep:
-            if not prev_sep:
-                sk += 1
-            prev_sep = True
-        else:
-            if lower[i : i + 2].lower() == "rn":
-                i += 1
-            sk += 1
-            prev_sep = False
-        i += 1
-    return i
 
 
 def _is_label_tail(tail: str) -> bool:

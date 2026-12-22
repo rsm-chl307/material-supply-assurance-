@@ -192,6 +192,25 @@ def test_measured_point(register: Path, v: str, want: OC) -> None:
     assert check(register, e, genre="COA_OR_CERT")[0] is want
 
 
+@pytest.mark.parametrize(
+    ("singles", "mean", "want"),
+    [
+        (["93.6", "93.9"], "93.7", OC.PASS),
+        (["93.2", "94.2"], "93.7", OC.NEEDS_REVIEW),  # ADR-039: one specimen outside the limit
+        (["93.2", "93.4"], "93.3", OC.FAIL),
+        ([], "93.7", OC.PASS),
+    ],
+)
+def test_single_specimens_behind_a_mean(
+    register: Path, singles: list[str], mean: str, want: OC
+) -> None:
+    e = ext("GL.TRANSMITTANCE", {"comparator": "POINT", "value": mean}, authority="MEASURED")
+    e.singles = singles
+    outcome, reason = check(register, e, genre="COA_OR_CERT")
+    assert outcome is want
+    assert (reason == "SPECIMEN_OUTSIDE_LIMIT") == (want is OC.NEEDS_REVIEW)
+
+
 # --- withheld evidence can never PASS --------------------------------------------------------
 
 GOOD = {"comparator": "MIN", "lower": "95"}

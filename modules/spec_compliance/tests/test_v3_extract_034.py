@@ -65,8 +65,10 @@ def test_known_internal_column_is_not_used() -> None:
 @pytest.mark.parametrize(
     ("sentence", "want"),
     [
-        ('Only the column "Y limit" is binding towards the customer.', "STATED 170"),
-        ('The column "X limit" is not binding.', "STATED 170"),
+        # Since 0.4.0 (ADR-039) a second number under a head nobody can explain goes to a person,
+        # also if a sentence settles which column is binding.
+        ('Only the column "Y limit" is binding towards the customer.', ""),
+        ('The column "X limit" is not binding.', ""),
         ('The columns "X limit" and "Y limit" are binding.', ""),
         ("We do not consider the X limit binding.", ""),
         ("The X limit, not the Y limit, is binding.", ""),
@@ -168,7 +170,9 @@ def test_what_is_asked_for_is_not_a_result(line: str) -> None:
 @pytest.mark.parametrize(
     ("heads", "cells", "want"),
     [
-        (["Limit", "Specimen 1", "Specimen 2", "Mean"], [A, "190 MPa", "230 MPa", "210 MPa"], 210),
+        (["Limit", "Specimen 1", "Specimen 2", "Mean"], [A, "205 MPa", "215 MPa", "210 MPa"], 210),
+        # 0.4.0 (ADR-039): the mean passes, one specimen is outside the limit: a person decides
+        (["Limit", "Specimen 1", "Specimen 2", "Mean"], [A, "190 MPa", "230 MPa", "210 MPa"], 0),
         (["Limit", "Specimen 1", "Specimen 2"], [A, "190 MPa", "230 MPa"], 0),
         (["Mean", "Result"], ["210 MPa", "190 MPa"], 0),
         (["Annual average", "This lot"], ["210 MPa", "190 MPa"], 0),

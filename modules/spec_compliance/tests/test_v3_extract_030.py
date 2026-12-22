@@ -9,7 +9,8 @@ from pathlib import Path
 import pytest
 
 from spec_compliance.assessment.plausibility import from_condition
-from spec_compliance.v3.extract import Extractor, Query, _clauses, _paragraphs, _raw_end
+from spec_compliance.v3.extract import Extractor, Query, _clauses, _paragraphs
+from spec_compliance.v3.names import raw_end as _raw_end
 from spec_compliance.v3.reader import Document, Row
 from spec_compliance.v3.register import load_register
 from spec_compliance.v3.values import parse_value

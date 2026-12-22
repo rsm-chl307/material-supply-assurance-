@@ -196,6 +196,8 @@ Critical metrics cannot be averaged away by stronger scores elsewhere. Missing c
 
 SPEC reading will be one feature of the Owner's GCP-hosted website. Users upload PDF, Word DOCX, Excel XLSX or CSV; the system proposes the material family and a named user confirms it or picks registered materials before extraction. The MVP is reached when the 13 steps of ADR-034 hold: multi-format parsing, material confirmation, rule-based extraction 0.2.0, RAG retrieval evaluation, gated LLM fallback, rule-engine wiring, human review flow, backend API, website front end, authentication, GCP deployment, real-document acceptance and security / cost acceptance. Steps that involve paid APIs, identity, deployment, billable cloud resources or real documents remain gated and need separate Owner approval.
 
+Extraction boundary (ADR-039, 2026-12-22): a value counts only if everything in and beside its row is understood; anything else goes to a person. Extractor 0.4.0 is the last planned rule version; its stopping conditions are in ADR-039.
+
 ## 6. Inbound ETA Intelligence
 
 ### 6.1 Prediction targets and lifecycle

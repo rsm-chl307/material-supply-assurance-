@@ -19,7 +19,7 @@ from llm_gateway import (
 )
 from llm_gateway.provider import ProviderResponse, ResponseStatus
 from spec_compliance.assessment.plausibility import PlausibleRange, load_category_forms, load_ranges
-from spec_compliance.llm_fallback.checks import CheckFailed, Names, check_answer
+from spec_compliance.llm_fallback.checks import CheckFailed, check_answer
 from spec_compliance.llm_fallback.request import (
     PROMPT_VERSION,
     SCHEMA_VERSION,
@@ -33,6 +33,7 @@ from spec_compliance.llm_fallback.request import (
 from spec_compliance.llm_fallback.select import RulesView, rules_view, select
 from spec_compliance.llm_fallback.store import ReplyStore, sha256
 from spec_compliance.v3.extract import Extraction, Query
+from spec_compliance.v3.names import Names
 from spec_compliance.v3.reader import Document
 from spec_compliance.v3.register import CtqSpec
 
@@ -242,7 +243,7 @@ def run_fallback(
     count = Counter(a.item_id for a in reply.items)
     audit.unrequested_items = sorted(count.keys() - asked)
     marker = f"{MARKER}: value proposed by {config.model}, prompt {PROMPT_VERSION}, checked"
-    names = Names(view.family)
+    names = Names(view.family.ctqs)
     ranges, forms = load_ranges(), load_category_forms()
     filled: dict[str, Extraction] = {}
     rejected: dict[str, str] = {}
