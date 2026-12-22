@@ -60,6 +60,12 @@ from synthetic_data.spec_v3.layouts_holdout5 import (
     pick_layout5,
 )
 from synthetic_data.spec_v3.layouts_holdout5 import SPLIT as HOLDOUT5
+from synthetic_data.spec_v3.layouts_holdout6 import (
+    HOLDOUT6_LAYOUTS,
+    LAYOUTS_6,
+    pick_layout6,
+)
+from synthetic_data.spec_v3.layouts_holdout6 import SPLIT as HOLDOUT6
 from synthetic_data.spec_v3.render_pdf import render_pdf
 from synthetic_data.spec_v3.render_xlsx import render_xlsx
 from synthetic_data.spec_v3.world import World, build_world
@@ -101,6 +107,8 @@ def _docs_for(world: World, fam: Family, genre: str, preset: Preset, split: str)
             layout, builder = pick_layout4(genre, i, fam_index)
         elif split == HOLDOUT5:
             layout, builder = pick_layout5(genre, i, fam_index)
+        elif split == HOLDOUT6:
+            layout, builder = pick_layout6(genre, i, fam_index)
         else:
             layout = pick_layout(genre, split, i, fam_index)
             builder = LAYOUTS[genre][layout]
@@ -244,6 +252,7 @@ def build_corpus(
         HOLDOUT3: HOLDOUT3_LAYOUTS,
         HOLDOUT4: HOLDOUT4_LAYOUTS,
         HOLDOUT5: HOLDOUT5_LAYOUTS,
+        HOLDOUT6: HOLDOUT6_LAYOUTS,
     }
     if split not in (*SPLITS, *later):
         raise CorpusError(f"unknown split {split}; choose from {[*SPLITS, *later]}")
@@ -256,6 +265,8 @@ def build_corpus(
         genres = tuple(g for g in genres if g in LAYOUTS_4)
     elif split == HOLDOUT5:
         genres = tuple(g for g in genres if g in LAYOUTS_5)
+    elif split == HOLDOUT6:
+        genres = tuple(g for g in genres if g in LAYOUTS_6)
     if out.exists():
         raise CorpusError(f"{out} already exists; choose a new directory")
     cfg = PRESETS[preset]
