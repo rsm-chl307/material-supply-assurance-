@@ -83,6 +83,8 @@ The reason for the order: the pilot must run on items the rules truly cannot rea
 
 Local state (checked for SET / UNSET only): `OPENAI_API_KEY` is set, `OPENAI_PROJECT` is unset, the kill switch is on. Whether the key works, and whether it belongs to a dedicated project with a budget limit, has not been checked.
 
+**Update (CA-073 / CA-074):** the offline part is built (`llm_fallback/`), without a provider adapter. The condition for stage C is still not met: 0.3.5 gave 9 false PASS and 66 wrong bases on holdout 9. Expected benefit differs by document: in a sample of known corpora 0 of 16 open items could be filled (text lost in OCR), while the new digital layouts leave 1,111 answerable items open. Before any live use the Owner must decide whether a checked LLM value may lead to an automatic PASS / FAIL; the shared contract calls LLM proposals "never authoritative without review".
+
 ## 9. Sources
 
 - OpenAI pricing: https://developers.openai.com/api/docs/pricing (accessed 2026-12-22). Regional processing may add 10 %.

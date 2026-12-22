@@ -3,7 +3,7 @@
 - **Date / task:** 2026-12-22, CA-071. Owner instruction: change the default first, then column heads, prove on known documents, then new layouts by a blind author.
 - **Evidence class:** SYNTHETIC, `DRAFT_SYNTHETIC_NOT_APPROVED`.
 - **Versions:** extractor 0.3.4 (`de3f83b`), assessment 0.2.2. No LLM, no paid API.
-- **Status:** sections 1 to 3 cover documents used during development. The run on unseen layouts (holdout 9) is pending.
+- **Status:** sections 1 to 3 cover documents used during development. The run on unseen layouts used 0.3.5 and did not pass: `SPEC_EXTRACTOR_0_3_5_HOLDOUT9_SYNTHETIC.md`.
 
 ## 1. What changed
 

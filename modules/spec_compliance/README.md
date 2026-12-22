@@ -196,6 +196,15 @@ Hand-made fixtures: `tests/test_v3_handmade.py`. Holdout splits: `docs/data/spec
 
 Tests: `tests/test_v3_extract_030.py`. Results: `docs/validation/SPEC_EXTRACTOR_0_3_0_SYNTHETIC.md`.
 
+## LLM fallback, offline part (CA-073)
+
+`llm_fallback/` selects items the rules leave open, builds the request and checks every answer against the document; replies are stored by request key. There is no provider adapter and no call has been made. A value it fills is marked `LLM_FALLBACK` in `reason`. It is not wired into the review flow.
+
+## Extractor 0.3.5 (CA-072)
+
+- Negated comparisons keep their direction; unclear ones go to a person. No "first row" default in tables with the item as a column.
+- **Did not pass holdout 9** (9 false PASS, 66 wrong bases on new layouts): `docs/validation/SPEC_EXTRACTOR_0_3_5_HOLDOUT9_SYNTHETIC.md`.
+
 ## Extractor 0.3.4 (CA-071)
 
 - When a row, column head or sentence does not say which value counts, the item goes to a person; there is no "first column" default.
