@@ -42,6 +42,12 @@ from synthetic_data.spec_v3.layouts_holdout2 import (
     pick_layout2,
 )
 from synthetic_data.spec_v3.layouts_holdout2 import SPLIT as HOLDOUT2
+from synthetic_data.spec_v3.layouts_holdout3 import (
+    HOLDOUT3_LAYOUTS,
+    LAYOUTS_3,
+    pick_layout3,
+)
+from synthetic_data.spec_v3.layouts_holdout3 import SPLIT as HOLDOUT3
 from synthetic_data.spec_v3.render_pdf import render_pdf
 from synthetic_data.spec_v3.render_xlsx import render_xlsx
 from synthetic_data.spec_v3.world import World, build_world
@@ -77,6 +83,8 @@ def _docs_for(world: World, fam: Family, genre: str, preset: Preset, split: str)
         tier = TIERS[(i + offset) % len(TIERS)]
         if split == HOLDOUT2:
             layout, builder = pick_layout2(genre, i, fam_index)
+        elif split == HOLDOUT3:
+            layout, builder = pick_layout3(genre, i, fam_index)
         else:
             layout = pick_layout(genre, split, i, fam_index)
             builder = LAYOUTS[genre][layout]
@@ -215,11 +223,14 @@ def build_corpus(
 ) -> dict[str, Any]:
     if preset not in PRESETS:
         raise CorpusError(f"unknown preset {preset}; choose from {sorted(PRESETS)}")
-    if split not in (*SPLITS, HOLDOUT2):
-        raise CorpusError(f"unknown split {split}; choose from {[*SPLITS, HOLDOUT2]}")
-    unseen = HOLDOUT2_LAYOUTS if split == HOLDOUT2 else HOLDOUT_LAYOUTS
+    if split not in (*SPLITS, HOLDOUT2, HOLDOUT3):
+        raise CorpusError(f"unknown split {split}; choose from {[*SPLITS, HOLDOUT2, HOLDOUT3]}")
+    later = {HOLDOUT2: HOLDOUT2_LAYOUTS, HOLDOUT3: HOLDOUT3_LAYOUTS}
+    unseen = later.get(split, HOLDOUT_LAYOUTS)
     if split == HOLDOUT2:  # only the supplier genres have second-generation families
         genres = tuple(g for g in genres if g in LAYOUTS_2)
+    elif split == HOLDOUT3:
+        genres = tuple(g for g in genres if g in LAYOUTS_3)
     if out.exists():
         raise CorpusError(f"{out} already exists; choose a new directory")
     cfg = PRESETS[preset]
