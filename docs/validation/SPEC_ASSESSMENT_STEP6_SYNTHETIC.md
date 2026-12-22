@@ -68,7 +68,7 @@ Assessment 0.1.0 had 0 false PASS on `small` dev and on the two main holdout set
 | 4 false FAIL | holdout 2, cell length | The extractor reads the cell width (182.2 mm) as the length | Extractor fix (0.3.0) |
 | Values read from test conditions | dev and holdout | "100 mm/min" parsed as "min. 100" | Withheld by the bridge; the root cause is in the extractor |
 | Label remains in categories ("n: 16BB") | dev and holdout | Label not fully removed | Withheld as not recognised |
-| 2 CTQs never decided | shelf life (month), Pmax temperature coefficient (%/degC) | Unit missing in `MeasureUnit` | Owner decision on a contract addition |
+| 2 CTQs never decided | shelf life (month), Pmax temperature coefficient (%/degC) | Unit missing in `MeasureUnit` | Owner decision on a contract addition. Resolved in CA-066 (contracts 0.7.0), see `SPEC_REVIEW_STEP7_8_SYNTHETIC.md` |
 
 ## 5. Limitations
 

@@ -197,6 +197,8 @@ Hand-made fixtures: `tests/test_v3_handmade.py`. Holdout splits: `docs/data/spec
 - `bridge.py`: `assess(...)` turns extracted supplier values into `SpecMeasurement` with page / cell, section and quote, runs `rules.evaluate` and returns one finding per CTQ. Anything not clearly `STATED` is withheld and can never PASS. Buyer documents are refused as evidence.
 - `plausibility.py`, `plausible_ranges.json` (assumptions): implausible values, values read from a test condition, values from another product's section, unrecognised categories -> human review.
 - `benchmark.py` (`msa-spec v3-assess`): end-to-end score against an independent oracle; exit code 1 on any false PASS. Results: `docs/validation/SPEC_ASSESSMENT_STEP6_SYNTHETIC.md`.
+- `products.py`: hides table columns of a sibling product before extraction (0.2.1).
+- `review.py`: human review rules over an append-only event list (CA-066). `view.py`: finding data and page highlights shared by the API and the export.
 - `review_export.py` (`msa-spec v3-review-export`): data for the local page `apps/frontend/spec-review`.
 
 ## A8 gates covered here (SYNTHETIC test cases)

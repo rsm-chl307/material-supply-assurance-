@@ -1,4 +1,11 @@
-# spec-review: local design of the SPEC compliance page (MVP step 9, design only)
+# spec-review: local SPEC compliance page (MVP steps 7-8)
+
+## Use it
+
+`scripts/run_spec_review.sh`, then open `http://localhost:8765/spec-review/`. You can upload a document, confirm
+the material, review items and close the review. Data stays in git-ignored `data/processed/spec-review/`.
+
+## Read-only demo
 
 A static page that shows real pipeline output for SYNTHETIC documents: material confirmation, results per
 CTQ, cited source with the passage highlighted, and a human review form. Style tokens follow the Owner's
@@ -13,7 +20,6 @@ uv run msa-spec v3-review-export --corpus ../../data/synthetic/spec-corpus-v3-sm
 
 Then open `index.html` in a browser; no server or build is needed. `demo-data/` is git-ignored.
 
-Limits: upload is not connected (MVP step 8); reviews stay in the tab and change no result (step 7); the
-reviewer name is not authenticated (step 10); nothing is deployed or connected to the live website.
-Plain HTML / CSS / JS was chosen for design review; the website uses React and MUI, so a port is expected.
-The data shape is a draft for the backend API, not a contract.
+Limits: this computer only; the reviewer name is not authenticated (step 10); a closed review is not a QA
+verdict; real supplier documents are refused (step 12); nothing is deployed or connected to the live website.
+The website uses React and MUI, so a port is expected.

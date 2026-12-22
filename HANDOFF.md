@@ -4,18 +4,18 @@ Read after `AGENTS.md`. This file holds only current state, active gates and nex
 
 | Field | Current state |
 |---|---|
-| Branch / last verified code | `dev/foundation`; CA-065 completion commit (check `git log`; frozen extractor `6fed82a`, assessment 0.1.1 `b787a51`). |
-| Last full regression | `scripts/check_all.sh`: **1,128 passed, 19 skips (18 optional local DB, 1 scan module without the extra), 0 failed** across 11 components (CA-065; all components at `cb285cd`, spec_compliance rerun after its later changes). |
-| Synthetic SPEC | v2: seven draft profiles, 168 linked COAs, three-mode benchmark (CA-051); v1 is historical only; v3.1 corpus is current (stage 26). All limits are assumptions. Domain contracts 0.6.0. |
-| Current work | SPEC corpus v3 (stage 26, CA-053 to CA-060: corpora, OCR twins, holdouts, citation truth, rule-based extraction; ADR-030 to ADR-033) and the SPEC MVP (stage 27). **ADR-034 (2026-12-21): SPEC MVP = 13 steps** (`PROJECT_SCOPE.md` §5.4; stage 27); SPEC reading becomes a feature of the Owner's GCP website. CA-061 did steps 1–2: DOCX / CSV format twins (`corpus-v3-formats`) and readers, material detection + `MaterialSelection` confirmation (`msa-spec v3-material`). CA-062 did step 3: extractor 0.2.0 (multi-lot guard, `Query.lot`), new holdout seeds 4001 / 5001, splits v3.0.0 (`docs/data/spec_v3_2_benchmark_splits_v3.json`, used once). CA-063 / CA-064 did step 4: retrieval evaluation, 54 combinations (`docs/validation/SPEC_RETRIEVAL_V3_SYNTHETIC.md`). **CA-065 did step 6** (ADR-035): `spec_compliance/assessment/`, 0 false PASS on holdout 2 (`docs/validation/SPEC_ASSESSMENT_STEP6_SYNTHETIC.md`), and a local page design `apps/frontend/spec-review/`. |
-| Working tree | Clean after the CA-065 commit; recheck after checkout. Preserve any new work. |
+| Branch / last verified code | `dev/foundation`; CA-066 completion commit (check `git log`; frozen extractor `6fed82a`, assessment 0.2.1 `9e08cf0`). |
+| Last full regression | `scripts/check_all.sh`: **1,181 passed, 19 skips (18 optional local DB, 1 scan module without the extra), 0 failed** across 11 components (CA-066, at `1e63e29`; parts run in parallel). |
+| Synthetic SPEC | v2: seven draft profiles, 168 linked COAs, three-mode benchmark (CA-051); v1 is historical only; v3.1 corpus is current (stage 26). All limits are assumptions. Domain contracts 0.7.0. |
+| Current work | SPEC corpus v3 (stage 26, CA-053 to CA-060: corpora, OCR twins, holdouts, citation truth, rule-based extraction; ADR-030 to ADR-033) and the SPEC MVP (stage 27). **ADR-034 (2026-12-21): SPEC MVP = 13 steps** (`PROJECT_SCOPE.md` §5.4; stage 27); SPEC reading becomes a feature of the Owner's GCP website. Steps 1–4 and 6 are done (CA-061 to CA-065; details, results and reports in stage 27). **CA-066 did steps 7–8 as a local version** (ADR-036): `assessment/review.py`, backend `/spec` routes with file storage, connected page (`scripts/run_spec_review.sh`); 0 false PASS on holdout 4 (`docs/validation/SPEC_REVIEW_STEP7_8_SYNTHETIC.md`). |
+| Working tree | Clean after the CA-066 commit; recheck after checkout. Preserve any new work. |
 
 ## 3. Completed observation and local artifacts
 
 CA-029: **18/24 attempts OK**, six rounds and 18/18 saved-file hashes verified; late and missed rounds limit cadence claims. The deadline has passed. See `docs/validation/TWPORT_BOUNDED_OBSERVATION_CA029.md`; preserve git-ignored `data/public/twport_pilot/` until its manifest's retention review. Public observations must not enter synthetic-only `msa_dev`. CA-057 made stop reasons and missed rounds auditable for any future authorized run; the CA-029 manifest was not rewritten. Retention review: 2027-01-18.
 
 Local git-ignored artifacts (regenerate from the recorded seeds; check manifest SHA-256 against the pinned splits):
-- **Replay sources (contracts 0.6.0):** `data/synthetic/replay_source_20261218_c060/` and `replay_decision_20260301T1741_c060/` (stage 21 §4; the directories without `_c060` are the 0.5.0 originals).
+- **Replay sources (contracts 0.7.0):** `data/synthetic/replay_source_20261218_c070/` and `replay_decision_20260301T1741_c070/` (stage 21 §4; `_c060` and unsuffixed directories are older versions).
 - **SPEC v3 corpora:** `data/synthetic/spec-corpus-v3-*-3.2.0` (stage 26 §4).
   - Development: small, standard and challenge-dev, plus the dev scan 3.1.0 (OCR development).
   - v2.0.0 holdout (used once): small-holdout, standard-holdout, challenge-holdout, small-holdout-scan.
@@ -24,6 +24,7 @@ Local git-ignored artifacts (regenerate from the recorded seeds; check manifest 
   - Pinned splits: `docs/data/spec_v3_benchmark_splits.json` (v1, 3.1.0), `spec_v3_2_benchmark_splits.json` (v2.0.0), `spec_v3_2_benchmark_splits_v3.json` (v3.0.0).
   - Scan builds need `uv sync --extra scan` and system `tesseract-ocr` (installed); `check_all.sh` removes the extra.
 - **CA-065 step 6 holdouts (used once):** `-small-holdout-`, `-standard-holdout-s6001` / `s6101`, `-challenge-holdout-s7001` / `s7101` / `s7102`, `-small-holdout-s6101-formats`; hashes in the results JSON.
+- **CA-066 holdouts (used once):** `-standard-holdout-s6201` / `s6301` / `s6302`, `-challenge-holdout-s7201` / `s7301` / `s7302`. Local reviews: `data/processed/spec-review/`.
 - **CA-063 retrieval:** vectors / exports in `data/processed/spec-retrieval-kaggle*-20261222/`; run JSON files and `build_report.py` in `data/processed/spec-retrieval-runs-20261222/`.
 - **v2 fixtures:** `data/synthetic/specs-v2-2.0.0/` and `spec-v2-coa-2.0.0/` (`msa-synthetic coa-v2 --seed 1`; `docs/data/ENTERPRISE_SYNTHETIC_SPEC_V2.md`). V1 documents are historical benchmark input only.
 
@@ -48,12 +49,10 @@ Details and pitfalls: `docs/development/25_SPEC_V2_COA_BENCHMARK_P3.md` §§3, 7
 
 ### Next candidates (need Owner scope review)
 
-- **SPEC MVP step 7 (human review flow), then step 8 (backend API):** let the local page upload, store reviews and re-evaluate corrected values. Reuse `RequirementWorkflow`, `MaterialSelection` and `assess(...)` (needs `target_product`; `Query.lot` for certificates). A new schema or role needs Owner approval (§4). Present scope and contract changes first.
-- **Step 6 follow-ups:** extractor 0.3.0 for the four misread types (validation report §4; needs new holdout seeds); units `month` and `%/degC` in `MeasureUnit` (Owner decision).
+- **Extractor 0.3.0 (recommended):** fix the known misreads (step 6 report §4) and missed bilingual key-value lines (stage 27 §6). `v3/` is frozen at 0.2.0; a change needs a new version and new holdout seeds.
 - **Page:** the Owner's site front end is a React / MUI app served by Cloudflare Pages; what runs on GCP is unknown. Connect only after the local MVP and with the site repository.
 - **Step 3 follow-ups (Owner decision):**
   - Whether holdout layout families may become dev layouts (generator templates inspected) with new families for the next holdout: 0.2.0 did not improve BOM-ANNEX / CAT-CARDS and refuses every COA-MULTILOT.
-  - Whether the upload flow asks for the delivered lot (`Query.lot`).
 - **Gated MVP steps** (ADR-034): 5 LLM fallback (V8, per-run approval), 9 front end (needs site details), 10 auth, 11 GCP deployment, 12 real documents, 13 security / cost acceptance.
 - **v2 follow-ups** (stage 25 §6): shared v2 contract, backend approval/persistence of v2 requirements (P8-WP2), linked COA in replay `document_check`. Each needs its own scope and gate review; limits stay `SYNTHETIC` / `DRAFT_SYNTHETIC_NOT_APPROVED`.
 - Other candidates: `docs/development/23_READY_WORK_AUDIT.md`.

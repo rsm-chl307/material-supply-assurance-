@@ -86,7 +86,7 @@
 - [x] 評估 chunking 與 Hybrid Retrieval（CA-017；CA-063／CA-064 SPEC v3 共 54 組，僅 SYNTHETIC；V9 付費模型比較仍屬授權閘門）
 - [x] 實作規格欄位擷取與單位正規化（CA-008A 單位正規化；CA-010 從文件擷取欄位；CA-060／CA-062 SPEC v3 CTQ 抽取器 0.1.0／0.2.0，僅 SYNTHETIC）
 - [x] 實作 Deterministic Rule Engine（CA-008A）
-- [x] 建立人工覆核、評估與 Audit Trail（CA-008A 審核流程；CA-012 合成資料端到端評估；CA-015 資料庫雜湊鏈稽核表）
+- [x] 建立人工覆核、評估與 Audit Trail（CA-008A 審核流程；CA-012 合成資料端到端評估；CA-015 資料庫雜湊鏈稽核表；CA-066 本機版文件覆核流程）
 
 ### Stage 4 — 供應事件與風險分析
 - [ ] 建立 Event Intelligence pipeline
@@ -103,7 +103,7 @@
 - [x] 驗證建議的依據、限制與可追溯性（CA-011：每筆建議都有 evidence_ids、rule_id／version 及測試，僅 SYNTHETIC）
 
 ### Stage 6 — 平台整合與 MVP
-- [ ] 建立 Backend API 與模組整合（部分完成：CA-014 FastAPI 骨架；CA-038 風險／行動 graph；CA-050 replay 以離線 builder 串接 ETA→缺料→建議模組輸出；正式 API 層模組整合待後續）
+- [ ] 建立 Backend API 與模組整合（部分完成：CA-014 FastAPI 骨架；CA-038 風險／行動 graph；CA-050 replay 以離線 builder 串接 ETA→缺料→建議模組輸出；CA-066 本機版 SPEC 覆核 API；正式 API 層模組整合待後續）
 - [ ] 實作 LangGraph Supervisor／Specialist Agents（部分完成：CA-038 離線風險／行動專門流程與 Supervisor；CA-043 本機 PostgreSQL checkpoint；其他專門流程、正式身分與 thread 所有權待後續）
 - [ ] 建立內部 MCP 工具介面（部分完成：CA-042 in-process tools/list、tools/call 契約及 mock 測試；正式 SDK transport／trusted loader 待後續）
 - [x] 驗證 Draft／Formal 資料與權限邊界（CA-015 schema／角色；CA-034 Draft／正式 SPEC 表、後端驗證、四眼與本機權限測試；HTTP 身分整合另待 P9）
@@ -115,6 +115,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-066 | 2026-12-22 | Claude Code（主 agent，Opus 5.6） | SPEC MVP 步驟 7–8（本機版）：人工覆核、檔案儲存 API、頁面接通；單位 month 與 %/degC（契約 0.7.0） | Completed with limitations | `a9a833f`、`9e08cf0`、`1e63e29`＋本次 commit |
 | CA-065 | 2026-12-22 | Claude Code（主 agent，Opus 5.6） | SPEC MVP 步驟 6：抽取結果接上規則引擎、合理範圍檢查、`EvidenceRef.section`（契約 0.6.0）、本地頁面設計 | Completed with limitations | `cb285cd`、`b787a51`＋本次 commit |
 | CA-064 | 2026-12-22 | Claude Code（主 agent，Opus 5.6） | SPEC MVP 步驟 4：standard dense／hybrid 補完，54 組全部評分 | Completed with limitations | 本次 commit |
 | CA-063 | 2026-12-22 | Claude Code（主 agent，Opus 5.5／5.6） | SPEC MVP 步驟 4：檢索評估（切塊 × 檢索法 × 查詢）；standard dense／hybrid 待向量 | Partially Completed | `9a0249e`＋本次 commit |
@@ -212,6 +213,23 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-066 — SPEC MVP 步驟 7–8（本機版）：人工覆核與後端 API
+
+- 日期：2026-12-22；執行者：Claude Code（主 agent，Opus 5.6）；依據：ADR-034 步驟 7–8、ADR-036（Owner「1.A 2.A」）；未委派子代理；未使用 LLM、付費 API 或雲端資源；費用零
+- 契約 0.7.0：`MeasureUnit` 新增 month 與 %/degC；replay 來源重建（`*_c070`）並重新釘選，只有版本與雜湊欄位改變
+- 覆核規則 `assessment/review.py`：確認讀取、更正數值、判斷聲明、請供應商補件；結果一律由規則引擎重算；結案需全部覆核，改過數值的人不能結案
+- 後端：`/spec` 路由，資料存本機檔案（事件只新增、SHA-256 鏈）；僅限本機、預設關閉；拒收真實供應商文件；不寫資料庫
+- 頁面接上 API；啟動：`scripts/run_spec_review.sh`
+- 結果（SYNTHETIC）：
+  - holdout 3（種子 6201／7201，0.2.0）：**誤判合格 7**，同一份文件把鄰近產品欄位的保證值當成目標產品；0.2.1 隱藏該欄後消除
+  - holdout 4（種子 6301／6302／7301／7302，0.2.1，凍結後產生、只評一次）：560 份、6,346 項，誤判合格 0、誤判不合格 0、判定正確 77.3 %；117 個不合格項找到 72 個，其餘轉人工
+  - 開發集誤判合格 1（同 CA-065 已知項）
+- 測試：11 個元件分組平行執行（內容同 `scripts/check_all.sh`），1,181 passed、19 skipped、0 failed；ruff、format、mypy 無誤。瀏覽器實測上傳、更正後重新判定、結案皆通過
+- 限制：姓名自行填寫、未驗證身分；雜湊鏈抓不到檔尾被截斷或整份重寫；掃描件未評分；擷取器會漏讀雙語清單（列入 0.3.0）
+- 待 Owner 決策：是否做擷取器 0.3.0；網站後端與程式庫資訊。最終狀態：Completed with limitations
+
+---
 
 ### CA-065 — SPEC MVP 步驟 6：接上規則引擎；本地頁面設計
 
@@ -1167,9 +1185,9 @@
 
 ---
 
-## D. 下一個預定任務：SPEC MVP 步驟 7–8（stage 27）
+## D. 下一個預定任務：擷取器 0.3.0（待 Owner 同意，stage 27）
 
-> CA-061～CA-065 完成 MVP 步驟 1–4 與 6（ADR-034、ADR-035），並有本地頁面設計。接著：步驟 7（人工覆核流程）與步驟 8（後端 API，讓本地頁面能上傳與儲存），開始前先向 Owner 說明範圍與任何契約變更。候選：擷取器 0.3.0（步驟 6 找到的四類誤讀）。步驟 5、9–13 受閘門限制，開始前須 Owner 核准。
+> CA-061～CA-066 完成 MVP 步驟 1–4 與 6–8（7–8 為本機版）。建議下一步：擷取器 0.3.0，修正已知誤讀與漏讀，並用新種子評分。步驟 5、9–13 受閘門限制，開始前須 Owner 核准。
 
 ## E. 每次 Agent 結束時的標準回報
 1. 實際完成與未完成項目。

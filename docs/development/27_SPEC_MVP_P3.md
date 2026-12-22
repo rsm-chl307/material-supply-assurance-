@@ -6,7 +6,8 @@
 - **Done:** CA-061, MVP steps 1–2: Word / CSV format twins of corpus v3.2, DOCX and CSV readers, material family detection with a confirmation state machine. CA-062, MVP step 3: extractor 0.2.0 (multi-lot guard, annex, product cards / grids, prose), a new holdout with new seeds, splits v3.0.0, and both extractor versions scored once on it.
 - **Done:** CA-063 / CA-064, MVP step 4, retrieval evaluation (chunking A / B / C × BM25 / BGE-M3 / RRF hybrid × 2 query styles; no LLM; all 54 scores recorded).
 - **Done:** CA-065, MVP step 6 (ADR-035): extraction wired to the rule engine, plausibility check, `EvidenceRef.section`; plus a local design of the page (part of step 9, not connected to anything).
-- **Next in this stage:** step 7 (human review flow) and step 8 (backend API). Steps 5 and 9–13 are gated (ADR-034).
+- **Done:** CA-066, MVP steps 7–8 as a local version (ADR-036): review rules, file-backed API and connected page; units month and %/degC.
+- **Next in this stage:** extractor 0.3.0 (needs Owner agreement). Steps 5 and 9–13 are gated (ADR-034).
 - Builds on stage 26 (corpus v3, Phase D baseline). Everything is SYNTHETIC.
 
 ## 2. What was built
@@ -26,6 +27,10 @@
 | Assessment (CA-065) | `spec_compliance/assessment/`; CLI `msa-spec v3-assess`; `tests/test_assessment.py` | register -> draft requirements, extraction -> measurement -> rule engine, misread checks, end-to-end benchmark |
 | Contract 0.6.0 (CA-065) | `packages/domain-contracts` `EvidenceRef.section`; replay artifact rebuilt (only version and hash fields changed) | cite the heading path |
 | Local page (CA-065) | `apps/frontend/spec-review/`; CLI `msa-spec v3-review-export`; `tests/test_review_export.py` | material confirmation, results, highlighted source, review form |
+| Units (CA-066) | `packages/domain-contracts` 0.7.0; `spec_compliance/units.py`; replay artifact rebuilt | month and %/degC |
+| Review rules (CA-066) | `spec_compliance/assessment/review.py`, `view.py`, `products.py`; `tests/test_review.py` | state from events, allowed actions, corrections, sign-off; sibling column guard |
+| Local API (CA-066) | `apps/backend/src/msa_backend/spec_cases.py`, `routers/spec_cases.py`; `tests/test_spec_cases.py` | upload, material, review, sign-off, page images |
+| Connected page (CA-066) | `apps/frontend/spec-review/api.js`; `scripts/run_spec_review.sh` | works against the API; `file://` stays a read-only demo |
 
 Dependency: `python-docx>=1.1,<2` (MIT; brings lxml) in both components.
 
@@ -44,6 +49,9 @@ Dependency: `python-docx>=1.1,<2` (MIT; brings lxml) in both components.
 - **Step 6: withhold, do not guess.** The bridge sits outside `v3/`, so extractor 0.2.0 stays frozen. It passes a value on only if it is `STATED`, plausible, from the target product and re-read by the rule engine exactly as extracted. The rest becomes NEEDS_REVIEW or UNKNOWN with its reason.
 - **Step 6: guarantee and measurement differ.** A measured value must lie inside the limits; a guaranteed range must lie inside them completely. Partial overlap is reviewed, not failed.
 - **Step 6: independent oracle.** Expected outcomes come from separate comparison code, so the engine does not grade itself.
+- **Steps 7–8: a reviewer never sets an outcome.** They confirm a reading, correct a value, judge a statement or ask the supplier; the rule engine decides again. Confirming or asking cannot create a PASS.
+- **Steps 7–8: events, not a status field.** The state is folded from `events.jsonl`, so history is never overwritten. Each line holds the hash of the previous one. `expected_seq` stops a stale page from overwriting newer work.
+- **Steps 7–8: local only.** Off unless configured; loopback client, host and origin checks; names are self-declared; sign-off is recorded as `LOCAL_REVIEW_NOT_A_QA_VERDICT`. The authoritative path stays `spec_authority.py`.
 - **Page in plain HTML / CSS / JS.** It opens from a file for design review; the website uses React and MUI, so a port is expected. It shows real pipeline output, and all text is inserted as text, never as HTML.
 - **Retrieval is scored within one document, with a reading budget.** After upload the document is known, so the question is which passage to read. hit@k favours large chunks; hit within 512 / 1,024 / 2,048 tokens compares chunk sizes fairly.
 - **Embeddings computed elsewhere, checked here.** BGE-M3 on the CPU host stalled on 60k texts, so SYNTHETIC texts are exported, embedded on a free GPU with the same pinned revision, and accepted only if text hash, shape and norms match.
@@ -67,6 +75,8 @@ uv run msa-spec v3-material --corpus ../../data/synthetic/spec-corpus-v3-small-f
 Builds are deterministic: the same source gives the same file hashes (tested).
 
 Extractor 0.2.0 and splits v3.0.0 (CA-062): the commands that generate the new holdout corpora, build the scan twins, write the splits and score them are in `docs/validation/SPEC_EXTRACTOR_0_2_0_SYNTHETIC.md` §5. Hand-made fixtures: `uv run pytest -q tests/test_v3_handmade.py`.
+
+Local review page (CA-066): `scripts/run_spec_review.sh`, then open `http://localhost:8765/spec-review/`. Uploads and reviews are stored in git-ignored `data/processed/spec-review/`.
 
 ## 5. Results and evidence
 
@@ -96,11 +106,12 @@ SYNTHETIC; details in `docs/validation/SPEC_V3_FORMATS_MATERIAL_SYNTHETIC.md`.
 - Step 6 (CA-065; `docs/validation/SPEC_ASSESSMENT_STEP6_SYNTHETIC.md`):
   - Holdout 1 found 12 false PASS from neighbouring product cards; assessment 0.1.1 withholds them.
   - Holdout 2 (new seeds): 0 false PASS and 4 false FAIL in 5,262 checks; 72.1 % of decidable checks decided. Dev: 1 false PASS (known extractor gap), 95.4 % decided.
+- Steps 7–8 (CA-066; `docs/validation/SPEC_REVIEW_STEP7_8_SYNTHETIC.md`): holdout 3 found 7 false PASS from a sibling product column, fixed in 0.2.1; holdout 4 (new seeds) has 0 false PASS and 0 false FAIL in 6,346 checks, 77.3 % of decidable checks decided.
 
 ## 6. Limitations and open items
 
-- Extractor 0.3.0 candidates found by step 6: numbers from test conditions, cell width read as length, missed marketing claims, label remains in categories.
-- `EN.SHELF_LIFE` (month) and `CE.TC_PMAX` (%/degC) cannot be judged until `MeasureUnit` has those units (Owner decision).
+- Extractor 0.3.0 candidates found by step 6: numbers from test conditions, cell width read as length, missed marketing claims, label remains in categories, bilingual key-value lines missed (film type in V3-EN-DS-01-S01).
+- The local review has no authentication, no deletion or retention rule and no supplier message; asking the supplier is only recorded.
 
 - Retrieval is evaluated but not wired into the extractor, which reads the whole document. English queries only; dev corpora only; 130 twin facts could not be labelled.
 
@@ -111,7 +122,7 @@ SYNTHETIC; details in `docs/validation/SPEC_V3_FORMATS_MATERIAL_SYNTHETIC.md`.
 
 ## 7. Handover notes
 
-- Step 6 holdouts (seeds 6001 / 7001 and 6101 / 7101 / 7102) are used. Score a change on new seeds.
+- Holdout seeds 6001–6302 and 7001–7302 listed in the two validation reports are used. Score a change on new seeds.
 - `assess(...)` needs `target_product` for the product-section check; the upload flow must ask for it.
 - Findings keep their own reasons (for example `OTHER_PRODUCT_SECTION`); they are not in the shared `ReasonCode`. Decide on that when the API contract is defined.
 
@@ -129,4 +140,5 @@ SYNTHETIC; details in `docs/validation/SPEC_V3_FORMATS_MATERIAL_SYNTHETIC.md`.
 - CA-061: `6e5967c`.
 - CA-062: `6fed82a` (frozen extractor 0.2.0), then the completion commit with splits v3.0.0, results and docs (`5111057`).
 - CA-065: `cb285cd` (step 6, assessment 0.1.0), `b787a51` (0.1.1), then the completion commit with results, page and docs.
+- CA-066: `a9a833f` (units), `9e08cf0` (review rules, 0.2.1), `1e63e29` (API and page), then the documentation commit.
 - CA-063: `9a0249e` (tooling), `bf700f5` (partial results). CA-064: completion commit (check `git log`).

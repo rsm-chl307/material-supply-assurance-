@@ -26,6 +26,7 @@ Pydantic v2 models are the source of truth; JSON Schema files in `schemas/` are 
 - Important label fields (`GoodsReceipt.received_at`, `IqcInspection.completed_at`, `QaRelease.released_at`) need field-level lineage.
 - Timestamps must be timezone-aware; quantities are non-negative decimals with an explicit unit; units are never converted or mixed implicitly.
 - A shipment may name a vessel only with a document-backed `vessel_link_reference` (**Vessel ≠ Shipment**).
+- `MeasureUnit` includes `month` and `%/degC` since 0.7.0 (ADR-036).
 - `EvidenceRef` needs a page, cell or text span; `section` (0.6.0, optional) adds the heading path but is not a locator on its own.
 - An `UNKNOWN` prediction carries no numeric output; an available prediction needs monotonic quantiles plus seed and simulation count.
 - Only `RELEASED` QA quantity on the latest completed IQC attempt counts as available.

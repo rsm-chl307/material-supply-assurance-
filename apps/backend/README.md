@@ -26,6 +26,8 @@ The offline synthetic replay (artifact 2.0.0: per-frame ETA, decision-point shor
 | `GET /contracts/schema-version` | `SCHEMA_VERSION` of `msa-domain-contracts`. |
 | `GET /live-llm/probe` | Placeholder guarded by `require_live_llm()`: `503 llm_kill_switch_on` while the kill switch is on. Makes no LLM call. |
 | `POST /milestones/intake` | Manual rows or CSV. Default `503 milestone_intake_unavailable` until trusted principal/context providers are configured. Accepted events are append-only and audited; invalid rows return issue codes. |
+| `GET /spec/config`, `GET /spec/cases`, `GET /spec/cases/{id}` (`/events`, `/pages/{n}.png`) | Local SPEC review (CA-066): materials, documents, findings, history, page images. |
+| `POST /spec/cases`, `/spec/cases/{id}/material`, `/reviews`, `/sign-off` | Upload (raw body), confirm material, review an item, close. `expected_seq` must match the current state (`409 state_changed`). |
 
 Errors use one JSON shape: `{"error": {"code", "message", "request_id"[, "details"]}}`. Unhandled exceptions return a generic `500 internal_error`; validation errors never echo the submitted input. Every response carries `X-Request-ID` (a caller value matching `[A-Za-z0-9._-]{1,64}` is kept, otherwise a new id is generated).
 
@@ -39,6 +41,8 @@ Errors use one JSON shape: `{"error": {"code", "message", "request_id"[, "detail
 | `MSA_FOUR_EYES` | `true` | Four-eyes approval of specification requirements. `false` is accepted **only** with `MSA_ENV=demo` (ADR-021); otherwise startup fails. |
 | `MSA_DB_CONNECT_TIMEOUT_S` | `2.0` | Readiness probe connect / statement timeout, `0 < t ≤ 10`. libpq rounds the connect timeout up to at least 2 s. |
 | `MSA_LOG_LEVEL` | `INFO` | `DEBUG` / `INFO` / `WARNING` / `ERROR` / `CRITICAL`. |
+| `MSA_SPEC_DATA_DIR`, `MSA_SPEC_REGISTER` | unset | Local SPEC review storage and CTQ register. Both are needed, otherwise `/spec` returns `503 spec_review_disabled`. |
+| `MSA_SPEC_PAGE_DIR` | unset | Serves the review page at `/spec-review/`. |
 
 Logs are JSON lines on stderr (`msa_backend` logger), each request logged with method, path, status, duration and request id.
 
@@ -53,6 +57,7 @@ P9-WP2 offline access policy is in `demo_access.py`; the kill-switch UI and trus
 - Calls business modules in `modules/` through their public API and validates through `packages/` contracts. Does not import module internals, holds no domain calculations, and never fetches from external logistics providers (AGENTS.md §12.1).
 - `milestones.py` validates manual/CSV rows against server-owned shipment, line and evidence indexes. `milestone_authority.py` persists accepted revisions and audit events in one transaction. A verified document reference must resolve to the same shipment; out-of-order actual observations are retained with an issue. `routers/milestones.py` exposes a default-closed route that must be supplied trusted identity and indexes by application wiring, never client input.
 - `spec_authority.py` accepts agent/human DRAFT records in `work`, requires human review of the exact payload, then promotes an approved requirement and audit event in one transaction. QA humans alone can store formal verdicts; the backend reconciles all approved requirement checks and caps an incomplete SPEC at `NEEDS_REVIEW`. The `Principal` must come from a trusted internal caller, never request data. No public business route is exposed before authentication is implemented.
+- `spec_cases.py` and `routers/spec_cases.py` keep local review records in files, for this computer only. They never write authoritative tables, and a sign-off is not a QA verdict. Start with `scripts/run_spec_review.sh`.
 - No paid LLM / embedding SDK here. Any future live-LLM route goes through `packages/llm-gateway` and `require_live_llm()`, plus authentication and per-invite quotas (PROJECT_SCOPE.md §11.3).
 - New schemas, roles and databases still need Owner approval; revision 0004 uses the existing ADR-026 boundary.
 
