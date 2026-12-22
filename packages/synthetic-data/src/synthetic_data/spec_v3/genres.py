@@ -377,9 +377,13 @@ def build_datasheet(world: World, fam: Family, sup: Supplier, idx: int, tier: st
         row.append(_cond(c) or ", ".join(STANDARDS[fam.code][:1]))
         if mode == "TYP" and v.typical and c.kind == "NUMERIC":
             f = doc.facts[_fid(ctx, c)]
-            f.status, f.authority, f.value = ir.STATED, ir.TYPICAL, v.typical
-            f.unit_as_written = w.unit_as_written
-            f.nuisances.extend([*tags, "TYPICAL_ONLY"])
+            if f.status == ir.STATED:  # already guaranteed in the text above the table
+                f.typical = v.typical
+                f.nuisances.extend(tags)
+            else:
+                f.status, f.authority, f.value = ir.STATED, ir.TYPICAL, v.typical
+                f.unit_as_written = w.unit_as_written
+                f.nuisances.extend([*tags, "TYPICAL_ONLY"])
         elif mode == "TYP":
             _state(ctx, c, v.guaranteed, ir.GUARANTEED, w, tags)
         else:
