@@ -1,4 +1,8 @@
-"""Plausible physical ranges per CTQ: detect misread values, never judge conformity.
+"""Checks that detect misread values. They never judge conformity.
+
+* plausible physical ranges per CTQ;
+* values taken from the test condition;
+* values taken from the section of another product.
 
 The ranges are assumptions and deliberately much wider than any acceptance limit. A value
 outside its range was probably misread (another unit, a lost decimal point, a neighbouring row),
@@ -10,7 +14,7 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from importlib import resources
@@ -83,4 +87,30 @@ def from_condition(value: Mapping[str, Any], quote: str, context: str) -> str | 
         raw = value.get(key)
         if raw is not None and abs(Decimal(str(raw))) in inside - outside:
             return f"{key} {raw} occurs only in the test condition"
+    return None
+
+
+_CODE = re.compile(r"\b([A-Z]{1,5})-?\d[A-Z0-9]*(?:[-/][A-Z0-9]+)*")
+
+
+def other_product(section: Sequence[str], target: str | None) -> str | None:
+    """A sibling product code named by the heading path instead of the target product.
+
+    Siblings share the letter prefix of the target ("SG-211AR" for "SG-221AR"). The innermost
+    heading that names a sibling or the target decides, so a series title above the target's
+    own card does no harm. Standards such as "IEC 62790" have another prefix and are ignored.
+    """
+    if not target:
+        return None
+    want = unicodedata.normalize("NFKC", target).upper()
+    prefix = _CODE.match(want)
+    if prefix is None:
+        return None
+    for heading in reversed(section):
+        text = unicodedata.normalize("NFKC", heading).upper()
+        if want in text:
+            return None
+        for m in _CODE.finditer(text):
+            if m.group(1) == prefix.group(1):
+                return m.group(0)
     return None

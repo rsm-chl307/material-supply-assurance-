@@ -119,6 +119,7 @@ def _one(job: tuple[str, str, dict[str, Any]]) -> dict[str, Any]:
         category_forms=load_category_forms(),
         data_origin=DataOrigin.SYNTHETIC,
         recorded_at=AT,
+        target_product=query.target_product,
     )
     ctqs = {
         c["ctq_id"]: c

@@ -26,6 +26,7 @@ from spec_compliance.assessment.plausibility import (
     implausible,
     load_category_forms,
     load_ranges,
+    other_product,
 )
 from spec_compliance.assessment.requirements import register_spec, specification_version
 from spec_compliance.rules import Context
@@ -310,6 +311,46 @@ def test_value_read_from_test_condition(register: Path) -> None:
     out, reason = check(register, ext("EN.PEEL_GLASS", value, quote=row, context=cond))
     assert out is OC.NEEDS_REVIEW
     assert reason.startswith("VALUE_FROM_CONDITION")
+
+
+@pytest.mark.parametrize(
+    ("section", "target", "want"),
+    [
+        (["Glass product cards", "Card: SG-211AR"], "SG-221AR", "SG-211AR"),
+        (["Glass product cards", "Card: SG-221AR"], "SG-221AR", None),
+        (["Series SG-211AR", "Card: SG-221AR"], "SG-221AR", None),  # innermost decides
+        (["Card: SG-211AR", "Optical"], "SG-221AR", "SG-211AR"),
+        (["Card: ＳＧ-211AR"], "SG-221AR", "SG-211AR"),  # full width
+        (["IEC 62790", "Table 3"], "JX-11130A", None),
+        (["Card: SG-211AR"], None, None),
+        ([], "SG-221AR", None),
+    ],
+)
+def test_other_product_section(section: list[str], target: str | None, want: str | None) -> None:
+    assert other_product(section, target) == want
+
+
+def test_value_of_another_product_is_withheld(register: Path) -> None:
+    spec = register_spec(register, GLASS, "FRONT_AR", AT)
+    e = ext("GL.TRANSMITTANCE", GOOD)
+    assert e.citation is not None
+    e.citation.section[:] = ["Product cards", "Card: SG-211AR"]
+    result = assess(
+        "DOC-1",
+        "SUPPLIER_CATALOGUE",
+        [e],
+        spec,
+        [specification_version(spec, date(2025, 1, 1), AT)],
+        approve(spec),
+        Context("MAT-GLASS", "SUP-1", "PLANT-1", AT),
+        ranges=load_ranges(),
+        category_forms=load_category_forms(),
+        data_origin=DataOrigin.SYNTHETIC,
+        recorded_at=AT,
+        target_product="SG-221AR",
+    )
+    f = one(result, "GL.TRANSMITTANCE")
+    assert (f.outcome, f.reason) == (OC.NEEDS_REVIEW, "OTHER_PRODUCT_SECTION: SG-211AR")
 
 
 # --- benchmark helpers -----------------------------------------------------------------------

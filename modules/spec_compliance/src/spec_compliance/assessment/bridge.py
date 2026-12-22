@@ -9,7 +9,8 @@ Meaning of a comparison:
 
 Buyer specifications, drawings, amendments and standards are not supplier evidence and are
 refused. Values are withheld from the engine (and so can never PASS) when the extraction is not
-``STATED``, the value is implausible, or it cannot be expressed exactly.
+``STATED``, the value is implausible or belongs to another product, or it cannot be expressed
+exactly.
 """
 
 from __future__ import annotations
@@ -35,7 +36,12 @@ from domain_contracts.spec import (
 )
 from spec_compliance import MODULE_NAME
 from spec_compliance.assessment import ASSESSMENT_VERSION
-from spec_compliance.assessment.plausibility import PlausibleRange, from_condition, implausible
+from spec_compliance.assessment.plausibility import (
+    PlausibleRange,
+    from_condition,
+    implausible,
+    other_product,
+)
 from spec_compliance.assessment.requirements import RegisterSpec
 from spec_compliance.rules import Context, Evaluation, evaluate
 from spec_compliance.v3.extract import Citation, Extraction
@@ -150,12 +156,15 @@ def _payloads(
     attestation: bool,
     rng: PlausibleRange | None,
     form: re.Pattern[str] | None,
+    target_product: str | None,
 ) -> list[dict[str, Any]]:
     """Measurement value fields for one extraction; raises ``_Withheld`` with the reason."""
     if ext.status != "STATED":
         raise _Withheld(ext.reason or ext.status)
     if ext.value is None or ext.citation is None:
         raise _Withheld("NO_VALUE_OR_CITATION")
+    if sibling := other_product(ext.citation.section, target_product):
+        raise _Withheld(f"OTHER_PRODUCT_SECTION: {sibling}")
     value, typical = ext.value, ext.authority == "TYPICAL"
     if req.unit is None:
         if typical:
@@ -207,6 +216,7 @@ def assess(
     category_forms: Mapping[str, re.Pattern[str]],
     data_origin: DataOrigin,
     recorded_at: datetime,
+    target_product: str | None = None,
     exceptions: Sequence[ExceptionClause] = (),
 ) -> Assessment:
     """``approved`` are the human-approved requirements of ``spec``; drafts are never judged."""
@@ -232,6 +242,7 @@ def assess(
                 ctq_id in spec.attestations,
                 ranges.get(ctq_id),
                 category_forms.get(ctq_id),
+                target_product,
             )
         except _Withheld as why:
             withheld[ctq_id] = str(why)
