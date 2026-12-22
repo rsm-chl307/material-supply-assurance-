@@ -28,7 +28,7 @@ from spec_compliance.v3.layouts import other_product, product_view
 from spec_compliance.v3.lots import LotScan, lot_columns, other_lot, scan_lots
 from spec_compliance.v3.reader import Document, Row
 from spec_compliance.v3.register import CtqSpec, FamilySpec, skeleton
-from spec_compliance.v3.values import Parsed, parse_value
+from spec_compliance.v3.values import Parsed, is_unit, parse_value
 
 PLACEHOLDER = re.compile(
     r"^\s*(?:TBD|TBA|TBC|_{3,}|\?{2,}|\[?to be (?:advised|confirmed)\]?|待定|xx\.x|x{2,})"
@@ -98,6 +98,8 @@ SKIP_HEADERS = (
     "test",
     "method",
     "condition",
+    "conditions",
+    "station",
     "class",
     "frequency",
     "sample",
@@ -369,9 +371,33 @@ def _value_columns(
     return list(range(label_col + 1, n))
 
 
-def _unit_hint(row: Row) -> str | None:
+def _plain(text: str) -> str:
+    """Lower case without quotation marks and final stop, for whole-sentence comparison."""
+    return " ".join(re.sub(r"[\"“”'‘’«»]", " ", text).strip(" .").lower().split())  # noqa: RUF001
+
+
+def _head_role(head: str) -> tuple[str | None, str | None]:
+    """Limit type ("min", "max", "nom", "tol") and unit that a column head gives its cells."""
+    unit = re.search(r"[\[(]([^\[\]()]{1,12})[\])]\s*$", head)
+    text = head[: unit.start()] if unit else head
+    if unit and not (unit[0].startswith("[") or is_unit(unit[1])):
+        unit = None  # "Shrinkage (MD)", "Tolerance (±)": a qualifier, not a unit
+    text = text.strip(" .:").lower()
+    roles = {
+        "min": r"min(?:imum)?|lower(?: spec(?:ification)?)? limit|lsl|下限|最小值?",
+        "max": r"max(?:imum)?|upper(?: spec(?:ification)?)? limit|usl|上限|最大值?",
+        "nom": r"nom(?:inal)?(?: value)?|target(?: value)?|标称值?|中心值",
+        "tol": r"±|\+/-|(?:± ?)?tol(?:erance)?s?\.?(?: ?±)?|公差",
+    }
+    role = next((k for k, p in roles.items() if re.fullmatch(p, text)), None)
+    return role, unit[1].strip() if unit else None
+
+
+def _unit_hint(row: Row, col: int | None = None) -> str | None:
     if not row.header or len(row.header) != len(row.cells):
         return None
+    if col is not None and (unit := _head_role(row.header[col])[1]):
+        return unit
     for h, c in zip(row.header, row.cells, strict=True):
         if skeleton(h) in ("unit", "units", "单位", "单位 unit", "unit 单位"):
             return c
@@ -384,6 +410,7 @@ def _context(row: Row, value_col: int | None) -> str:
             c
             for h, c in zip(row.header, row.cells, strict=True)
             if any(k in skeleton(h) for k in ("condition", "method", "test", "remark"))
+            and not _RESULT_WORD.search(h)
         ]
         if parts:
             return "; ".join(parts)
@@ -418,7 +445,9 @@ class Extractor:
         self.scope = _family_scope(doc, fams) if len(fams) > 1 else [None] * len(doc.rows)
         self.option = _selected_option(doc)
         self.excluded = [
-            r.index in card_excluded or _excluded(r, query.target_product, self.option)
+            r.index in card_excluded
+            or _excluded(r, query.target_product, self.option)
+            or any(_NOT_BINDING.search(h) for h in (*r.section, r.caption or ""))
             for r in doc.rows
         ]
         self.lots: LotScan | None = None
@@ -438,6 +467,13 @@ class Extractor:
         self.family_matchers = {
             code: _Matcher([c for c in ctqs if c.family == code]) for code in fams
         }
+        self.sentences = [
+            _plain(s)
+            for r in doc.rows
+            if r.kind == "text"
+            for s in re.split(r"(?<=[.!?。])\s+", r.text)
+            if _BINDING_CLAIM.search(s)
+        ]
         cands: dict[str, list[Candidate]] = {c.ctq_id: [] for c in ctqs}
         blanket: dict[str, tuple[str, Row]] = {}
         pending: tuple[CtqSpec, int] | None = None
@@ -573,6 +609,12 @@ class Extractor:
                     # "Name | value | other name | value" without a header: stay on this side.
                     stop = _next_name(row, i, c, matcher)
                     columns = [j for j in columns if j < stop]
+                if cand is None and self.query.genre != "COA_OR_CERT" and not ticked:
+                    cand = self._limit_columns(row, i, c)
+                    if cand is None and c.kind == "NUMERIC":
+                        columns = self._binding_columns(row, columns)
+                        if self._several_limits(row, columns, c):
+                            cand = Candidate(row, row.text, "UNREADABLE", target="SEVERAL_LIMITS")
                 if cand is None:
                     for j in columns:
                         if j >= len(row.cells) or not row.cells[j] or row.cells[j] in ("-", "—"):
@@ -582,17 +624,20 @@ class Extractor:
                             and j < len(row.header)
                             and re.search(r"\btyp", row.header[j], re.I)
                         )
-                        cand = self._candidate(row, row.cells[j], c, _unit_hint(row), typical=typ)
+                        cand = self._candidate(
+                            row, row.cells[j], c, _unit_hint(row, j), typical=typ
+                        )
                         if (
                             cand is not None
                             and cand.parsed is not None
+                            and self.doc.ocr_layer
                             and j + 1 < len(row.cells)
                             and cand.parsed.comparator in ("POINT", "TOL_ONLY")
                             and c.kind == "NUMERIC"
                         ):
                             # A value split over cells by OCR gaps ("between 42 and" | "118").
                             joined = self._candidate(
-                                row, " ".join(row.cells[j : j + 3]), c, _unit_hint(row)
+                                row, " ".join(row.cells[j : j + 3]), c, _unit_hint(row, j)
                             )
                             if (
                                 joined is not None
@@ -652,6 +697,89 @@ class Extractor:
                 rest = rest[max(1, _raw_end(rest, hit[1])) :]
         return out
 
+    def _binding_columns(self, row: Row, columns: list[int]) -> list[int]:
+        """Without columns that are not promised to the customer (internal, warning limits).
+
+        A sentence such as 'Only the column "Delivery limit" is binding' decides first."""
+        header = row.header
+        if not header or len(header) != len(row.cells):
+            return columns
+        binding: set[int] = set()
+        void: set[int] = set()
+        for j in columns:
+            name = _plain(header[j])
+            said = [x for x in self.sentences if name and f" {name} " in f" {x} "]
+            claims = [
+                re.fullmatch(
+                    rf"(?:only )?(?:the )?(?:columns? |values? (?:in|of) (?:the )?(?:column )?)?"
+                    rf"{re.escape(name)} (?:is|are) (not )?(?:the )?(?:legally )?"
+                    r"(?:binding|guaranteed|decisive)"
+                    r"(?: (?:towards?|to|for) (?:the |our )?"
+                    r"(?:customers?|buyers?|deliver(?:y|ies)))?",
+                    x,
+                )
+                for x in said
+            ]
+            if any(m is not None and m[1] is None for m in claims) and all(claims):
+                binding.add(j)
+            elif any(m is not None and m[1] for m in claims) and all(claims):
+                void.add(j)
+            elif said:
+                return columns  # something else is said about a column: do not interpret it
+        if len(binding) == 1:
+            return [j for j in columns if j in binding]
+        return [j for j in columns if j not in void and not _NOT_BINDING.search(header[j])]
+
+    def _several_limits(self, row: Row, columns: list[int], c: CtqSpec) -> bool:
+        """Two columns hold different limits for one characteristic: which one is promised?"""
+        found = set()
+        header = row.header if row.header and len(row.header) == len(row.cells) else []
+        # "Standard" may be a test standard or a grade; an offer is not the requirement.
+        hidden = [j for j, h in enumerate(header) if re.search(_UNSURE_HEAD, h.strip(), re.I)]
+        for j in [*columns, *(h for h in hidden if h not in columns)]:
+            if j < len(row.cells) and row.cells[j]:
+                cand = self._candidate(row, row.cells[j], c, _unit_hint(row, j))
+                p = cand.parsed if cand is not None else None
+                if p is not None and p.comparator not in ("POINT", "TOL_ONLY"):
+                    found.add(_value_key(p))
+        return len(found) > 1
+
+    def _limit_columns(self, row: Row, label_col: int, c: CtqSpec) -> Candidate | None:
+        """Bare numbers under "Min." / "Nominal" / "Tolerance" / "Max." column heads."""
+        header = row.header
+        if c.kind != "NUMERIC" or not header or len(header) != len(row.cells):
+            return None
+        parts: dict[str, str] = {}
+        for j in range(label_col + 1, len(header)):
+            role, _ = _head_role(header[j])
+            if role is None or row.cells[j].strip() in ("", "-", "—", "–"):  # noqa: RUF001
+                continue
+            number = row.cells[j].strip()
+            if role == "tol":
+                number = re.sub(r"^(?:±|\+/-)\s*", "", number)
+            if role in parts or not _BARE.fullmatch(number):
+                return None  # two "Min." columns, or cells that carry their own limit form
+            parts[role] = number
+            hint = _unit_hint(row, j)
+        if parts.keys() == {"min"}:
+            text = f"≥ {parts['min']}"
+        elif parts.keys() == {"max"}:
+            text = f"≤ {parts['max']}"
+        elif parts.keys() == {"nom", "tol"}:
+            text = f"{parts['nom']} ± {parts['tol']}"
+        elif parts.keys() in ({"min", "max"}, {"min", "nom", "max"}):
+            text = f"{parts['min']} ~ {parts['max']}"
+            ends = parse_value(text, c.unit, "RANGE", decimal_comma=self.decimal_comma)[0]
+            if ends is None or ends.lower is None or ends.upper is None or ends.lower > ends.upper:
+                return Candidate(row, row.text, "UNREADABLE", target="MIN_ABOVE_MAX")
+        else:
+            return None  # a nominal alone promises nothing
+        cand = self._candidate(row, text, c, hint)
+        if cand is not None:
+            cand.raw = " | ".join(x for x in row.cells if x)
+            cand.context = _context(row, None)
+        return cand
+
     def _prose_candidate(
         self, row: Row, body: str, matcher: _Matcher, claimed: bool = False
     ) -> tuple[CtqSpec, Candidate] | None:
@@ -703,7 +831,25 @@ class Extractor:
             result = _result_part(tail, c)
             if result is None:
                 return None  # only a limit, or two values and no word that says which is which
+            named_at = matcher.locate(body)
+            lead = body[: _raw_end(body, named_at[1])] if named_at else ""
+            if not _RESULT_WORD.search(tail) and _ASKED.search(f"{lead} … {tail}"):
+                return None  # "the order asks for a tensile strength of 200 MPa"
             tail = result
+        elif _NOT_BINDING.search(body[: _raw_end(body, end)]) and not _PROMISED.search(tail):
+            return None  # "Internal limit for tensile strength: ..."
+        elif _two_limits(tail, matcher, c):
+            return None  # "min. 200 MPa (T6), min. 170 MPa (T5)"
+        elif _NOT_BINDING.search(tail):
+            promised = _PROMISED.search(tail)
+            if promised is None:
+                return None  # only an internal limit, or no word that says which one is promised
+            tail = tail[promised.end() :]
+            if internal := _NOT_BINDING.search(tail):
+                tail = tail[: internal.start()]
+            tail = tail.lstrip(" :=").rstrip(" ,;(")
+            if not re.match(r"[^\d,;)]{0,20}\d", tail):
+                return None
         if self._crosses(tail, c, matcher):
             return None
         tail, paren = _split_parens(tail) if tail.startswith("(") else (tail, "")
@@ -773,7 +919,9 @@ class Extractor:
                             known = [_value_key(x.parsed) for x in seen if x.parsed]
                             if cand.parsed is None or _value_key(cand.parsed) not in known:
                                 seen.append(cand)  # a second requirement line is a conflict
-                elif not (_CONDITION_KEY.match(line) or other.match(line)):
+                elif not (
+                    _CONDITION_KEY.match(line) or other.match(line) or _NOT_BINDING.match(line)
+                ):
                     letter = ""
                     name = re.sub(r"^\(\d+\)\s*", "", _strip_number(line))
                     hit = matcher.find(name, prefix_only=True)
@@ -1042,7 +1190,17 @@ class Extractor:
             cols = [(i, h[0]) for i, h in hits if h is not None and i > 0]
             if not cols:
                 continue
-            body = [r for r in rows[k + 1 : k + 30] if r.table == row.table and not r.is_header]
+            table = row.table
+            after = rows[k + 1] if k + 1 < len(rows) else None
+            if (
+                after is not None
+                and after.is_header
+                and after.table != table
+                and len(after.cells) == len(row.cells)
+                and not after.cells[0]
+            ):
+                table = after.table  # a page break between the first and second header line
+            body = [r for r in rows[k + 1 : k + 30] if r.table == table and not r.is_header]
             if not body:
                 continue
             wanted = [
@@ -1053,28 +1211,74 @@ class Extractor:
             units = next(
                 (r for r in body if r.cells and skeleton(r.cells[0]) in ("unit", "units")), None
             )
-            data = keyed[0] if keyed else body[0]
+            pool = self._value_rows(body, keyed)
+            grades = [r for r in body if r.cells and PRODUCT_CODE.match(r.cells[0].strip())]
+            if grades and self.query.target_product and self.query.genre != "COA_OR_CERT":
+                # One row per grade: only the ordered product's own row, and only if it is unique.
+                want = skeleton(self.query.target_product)
+                own = [r for r in grades if skeleton(r.cells[0]) == want]
+                if len(own) != 1:
+                    continue
+                pool = own
             if self.lots is not None and row.table in self.lots.lot_tables:
                 mine = [r for r in body if not self.excluded[r.index]]
-                if not mine:
-                    continue
-                data = mine[0]
+                pool = self._value_rows(mine, [r for r in keyed if r in mine])
+            if not pool:
+                continue
+            data = pool[0]
+            before = {q for q, xs in cands.items() if any(x.row.table == table for x in xs)}
             for i, c in cols:
-                if i >= len(data.cells) or cands.get(c.ctq_id) is None:
-                    continue
-                if any(x.row.table == row.table for x in cands[c.ctq_id]):
-                    continue
+                if i >= len(data.cells) or cands.get(c.ctq_id) is None or c.ctq_id in before:
+                    continue  # two columns for one characteristic become a conflict
                 raw = data.cells[i]
-                unit = re.search(r"\(([^)]+)\)\s*$", row.cells[i])
-                hint = (
-                    unit.group(1)
-                    if unit
-                    else (units.cells[i] if units and i < len(units.cells) else None)
+                others = {_plain(r.cells[i]) for r in pool if i < len(r.cells)} - {
+                    "",
+                    "-",
+                    "–",  # noqa: RUF001
+                    "—",
+                }
+                if len(others) > 1:
+                    cands[c.ctq_id].append(
+                        Candidate(data, data.text, "UNREADABLE", target="SEVERAL_ROWS")
+                    )
+                    continue
+                hint = _head_role(row.cells[i])[1] or (
+                    units.cells[i] if units and i < len(units.cells) else None
                 )
+                role = None
+                for sub in rows[k + 1 : k + 3]:  # "min. [%]" on a second header line
+                    if sub.table != table or not sub.is_header or i >= len(sub.cells):
+                        break
+                    role, under = _head_role(sub.cells[i])
+                    hint = under or hint
+                if role is None and (m := re.search(_HEAD_LIMIT, row.cells[i], re.I)):
+                    role = m[1].lower()
+                if role in ("min", "max") and _BARE.fullmatch(raw.strip()):
+                    raw = f"{'≥' if role == 'min' else '≤'} {raw.strip()}"
                 cand = self._candidate(data, raw, c, hint)
                 if cand is not None:
                     cand.chain.append(_cite("POINTER", row, row.cells[i]))
+                    c = self._disambiguate(matcher, row.cells[i], c, cand)
                     cands[c.ctq_id].append(cand)
+
+    def _value_rows(self, body: list[Row], keyed: list[Row]) -> list[Row]:
+        """The rows of a transposed table that can hold the wanted value.
+
+        A row called "Specification" or "Limit" is never a result, and an internal limit is never
+        a promise. If several rows are left, the caller compares them."""
+        if keyed:
+            return keyed
+        out = []
+        for r in body:
+            label = r.cells[0].strip() if r.cells else ""
+            if skeleton(label) in ("unit", "units") or _NOT_BINDING.search(label):
+                continue
+            if self.query.genre == "COA_OR_CERT" and (
+                _LIMIT_WORD.search(label) or re.search(_HEAD_LIMIT, label, re.I)
+            ):
+                continue
+            out.append(r)
+        return out
 
     # -- decision -----------------------------------------------------------------------------
 
@@ -1210,16 +1414,50 @@ _RESULT_KEY = re.compile(
 _SUB_ITEM = re.compile(r"^([a-h])[.)]\s+")
 # The same roles inside one line: "found 100 MPa, specified min. 200 MPa".
 _RESULT_WORD = re.compile(
-    r"(?:\b(?:found|measured|actual|results?|tested)\b|实测值?|检测结果|结果)(?:\s+value)?\s*[:：=]?\s*",  # noqa: RUF001
+    r"(?:\b(?:found|measured|actual|results?|tested|obtained|mean|average)\b|实测值?|检测结果|结果)(?:\s+value)?\s*[:：=]?\s*",  # noqa: RUF001
     re.I,
 )
 _LIMIT_WORD = re.compile(
     r"\b(?:specified|specifications?|spec|required|requirements?|limits?|acceptance|guaranteed"
-    r"|nominal|target)\b|标准|要求|规格|指标",
+    r"|nominal|target|permitted|ordered|contract|agreed|order\s+requirement)\b|标准|要求|规格|指标",
     re.I,
 )
 _NO_RESULT = re.compile(r"\bnot\s+(?:yet\s+)?(?:found|measured|tested)\b|\bno\s+results?\b", re.I)
 _BOUND = re.compile(r"[≥≤<>≧≦±~]|\b(?:min|max|than|least|most|between)\b|不[小大]于", re.I)
+# Limits a supplier sets for itself; only what is promised to the customer counts.
+_NOT_BINDING = re.compile(
+    r"\binternally\b|\bin-?\s?house\b"
+    r"|\b(?:internal|in-?\s?house|own)\s+(?:\w+\s+)?(?:control|limits?|values?|targets?|spec\w*|use"
+    r"|guidelines?|tolerances?|release)\b"
+    r"|\b(?:process|warning|alarm|action|control|design)\s+(?:\w+\s+)?(?:limits?|values?|targets?"
+    r"|levels?|goals?)\b"
+    r"|\b(?:non|not)[- ]binding\b|\bfor (?:information|reference) only\b"
+    r"|\b(?:previous|former|superseded)\s+(?:limits?|values?|spec\w*)\b|内控|厂内|仅供参考",
+    re.I,
+)
+# A sentence about what is wanted, not about what was measured.
+_ASKED = re.compile(
+    r"\b(?:should|shall|must|asks?|asked|expect(?:ed|s)?|order(?:ed|s)?|requir(?:es?|ed|ement)"
+    r"|needs?|specified|specifies|limit|agreed|permitted|target)\b|要求|标准",
+    re.I,
+)
+_LIMIT_FORM = re.compile(
+    r"(?:(?P<low>≥|>|min(?:imum)?\.?|not less than|at least)"
+    r"|(?P<high>≤|<|max(?:imum)?\.?|not more than|at most))\s*"
+    r"(?P<n>\d[\d.,]*)\s*(?P<u>[^\s\d,;()]*)",
+    re.I,
+)
+_PROMISED = re.compile(
+    r"\b(?:guaranteed|guarantee|binding|delivery|release|customer|shipment|contract\w*)"
+    r"(?:\s+(?:limit|value|to\s+(?:the\s+)?customer|for\s+shipment))*\b|保证值?|出货",
+    re.I,
+)
+_BINDING_CLAIM = re.compile(
+    r"\b(?:binding|guaranteed|applies|apply|valid|decisive|relevant)\b|有效|为准", re.I
+)
+_UNSURE_HEAD = r"^standard$|^class$|\boffer(?:ed)?$"
+_HEAD_LIMIT = r"[,\s](min|max)(?:imum)?\.?\s*(?:[\[(][^\])]*[\])])?\s*$"
+_BARE = re.compile(r"[-−]?\d[\d.,]*(?:\s*(?:E|[x×*]\s*10\^?)\s*[-+]?\d+)?", re.I)  # noqa: RUF001
 _CONDITION_KEY = re.compile(
     r"^(?:Test|(?:Test\s+)?(?:Condition|Method)s?|Note|Remark|条件|方法|检测方法)\s*[:：]",  # noqa: RUF001
     re.I,
@@ -1307,6 +1545,20 @@ def _result_part(tail: str, c: CtqSpec) -> str | None:
     return tail
 
 
+def _two_limits(tail: str, matcher: _Matcher, c: CtqSpec) -> bool:
+    """Two different limits of the same direction and unit before the next name."""
+    other = next((m for m in [matcher.locate(tail)] if m is not None), None)
+    if other is not None:
+        tail = tail[: _raw_end(tail, other[1])]
+    seen: dict[tuple[bool, str], str] = {}
+    for m in _LIMIT_FORM.finditer(tail):
+        key = (m["low"] is not None, m["u"].rstrip("."))
+        number = m["n"].rstrip(".,")
+        if seen.setdefault(key, number) != number:
+            return True
+    return False
+
+
 def _repeated_columns(row: Row) -> list[Row]:
     """ "Property | Value | Property | Value": one row per repetition of the header."""
     head = [h.strip().lower() for h in row.header or []]
@@ -1328,13 +1580,17 @@ def _result_columns(row: Row, columns: list[int]) -> list[int]:
     """Columns of a certificate row that hold the result; none if that cannot be told."""
     header = row.header if row.header and len(row.header) == len(row.cells) else None
     if header:
+        singles = r"(?:specimen|sample|piece|point|reading|test|no)\.?\s*\d+"
+        columns = [j for j in columns if not re.fullmatch(singles, header[j].strip(), re.I)]
         columns = [
             j
             for j in columns
             if not _LIMIT_WORD.search(header[j]) or _RESULT_WORD.search(header[j])
         ]
-        if any(_RESULT_WORD.search(header[j]) for j in columns):
-            return [j for j in columns if _RESULT_WORD.search(header[j])]
+        results = [j for j in columns if _RESULT_WORD.search(header[j])]
+        if results and all(re.search(r"\b(?:mean|average)\b", header[j], re.I) for j in results):
+            results = columns  # "Annual average | This lot": the mean may not be the lot's result
+        columns = results or columns
     single = r"\s*\d[\d.,]*(?:\s*E\s*[-+]?\d+)?\s*[^\d\s]{0,8}\s*"
     numbers = {row.cells[j].strip() for j in columns if re.fullmatch(single, row.cells[j])}
     return [] if len(numbers) > 1 else columns

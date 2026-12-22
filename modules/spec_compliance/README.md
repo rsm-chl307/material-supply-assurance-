@@ -196,6 +196,11 @@ Hand-made fixtures: `tests/test_v3_handmade.py`. Holdout splits: `docs/data/spec
 
 Tests: `tests/test_v3_extract_030.py`. Results: `docs/validation/SPEC_EXTRACTOR_0_3_0_SYNTHETIC.md`.
 
+## Extractor 0.3.4 (CA-071)
+
+- When a row, column head or sentence does not say which value counts, the item goes to a person; there is no "first column" default.
+- Reads limit types and units from column heads, and tables with one row per grade. Results and limits: `docs/validation/SPEC_EXTRACTOR_0_3_4_SYNTHETIC.md`.
+
 ## Extractor 0.3.3 (CA-069)
 
 - On a certificate only a measured result counts; a limit, or two values that cannot be told apart, goes to a person.

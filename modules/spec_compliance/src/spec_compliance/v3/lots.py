@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 from spec_compliance.v3.reader import Document, Row
 
 LOT_LABEL = re.compile(
-    r"(?:\b(?:production\s+|manufacturing\s+)?(?:lot|batch)(?:\s*/\s*batch)?"
+    r"(?:\b(?:production\s+|manufacturing\s+)?(?:lots?|batch(?:es)?)(?:\s*/\s*batch(?:es)?)?"
     r"(?:\s*(?:no\.?|number|nr\.?|#|id|code))?\b|生产批号|批号|批次号?)",
     re.I,
 )
@@ -60,6 +60,31 @@ def _ids(text: str) -> list[str]:
     return [m.group(0) for m in LOT_ID.finditer(text) if not NOT_LOT.match(m.group(0))]
 
 
+# "lot L1 of SG-311AR", "lot L1, grade SG-311AR, issued ...": not further lots.
+_OTHER_NUMBER = re.compile(
+    r"\b(?:of|grade|type|model|product|article|item|record|report|certificate|order|invoice"
+    r"|drawing|standard|issued|dated?)\s*(?:no\.?|number)?\s*[:.]?\s*$",
+    re.I,
+)
+
+
+def _lots_after(text: str) -> list[str]:
+    """Lot numbers after the first lot label in ``text``."""
+    before, *_, text = LOT_LABEL.split(text, maxsplit=1)
+    if re.search(r"\bthe\s*$", before, re.I) and re.match(r"\s*[:：]", text):  # noqa: RUF001
+        return []  # "established on the lot: 6063-T5"
+    out = []
+    for n, m in enumerate(LOT_ID.finditer(text)):
+        direct = n == 0 and not re.search(r"[A-Za-z]", text[: m.start()])
+        listed = bool(re.search(r"[\d-]\s*(?:,|;|/|&|and|to)\s*$", text[: m.start()]))
+        if NOT_LOT.match(m[0]) or _OTHER_NUMBER.search(text[: m.start()]):
+            continue
+        if m[0].isdigit() and not (direct or listed):
+            continue  # "the lot gave 2382 mm"
+        out.append(m[0])
+    return out
+
+
 def _norm(lot: str) -> str:
     return re.sub(r"[\s-]", "", lot).upper()
 
@@ -83,7 +108,7 @@ def scan_lots(doc: Document, buyer_lot: str | None = None) -> LotScan:
         if (row.kind == "heading" or (row.kind == "text" and len(cells) == 1)) and LOT_LABEL.search(
             row.text
         ):
-            found = _ids(LOT_LABEL.split(row.text, maxsplit=1)[-1])
+            found = _lots_after(row.text)
             if len(found) == 1 and len(row.text) <= 80:
                 block = add(found[0])
                 scan.row_lot[row.index] = block
@@ -117,8 +142,7 @@ def scan_lots(doc: Document, buyer_lot: str | None = None) -> LotScan:
         for i, c in enumerate(cells):
             if not LOT_LABEL.search(c):
                 continue
-            tail = LOT_LABEL.split(c, maxsplit=1)[-1]
-            values = _ids(tail) or (
+            values = _lots_after(c) or (
                 _ids(" ".join(cells[i + 1 : i + 2])) if i + 1 < len(cells) else []
             )
             for lot in values:
