@@ -17,9 +17,19 @@ from typing import Any
 
 from domain_contracts.master import MaterialFamily, SpecificationVersion, SpecVersionStatus
 from domain_contracts.provenance import DataOrigin, Provenance
-from domain_contracts.spec import MeasureUnit, SpecRequirement, ValueKind
+from domain_contracts.spec import (
+    ActorKind,
+    MeasureUnit,
+    RequirementStatus,
+    SpecRequirement,
+    ValueKind,
+)
 from spec_compliance import MODULE_NAME
 from spec_compliance.assessment import ASSESSMENT_VERSION
+from spec_compliance.workflow import Actor, RequirementWorkflow
+
+SYSTEM = Actor("ctq-register-import", ActorKind.SYSTEM)
+DEMO_OPERATOR = Actor("synthetic-register-demo-operator", ActorKind.HUMAN)
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,6 +131,16 @@ def specification_version(
         effective_from=effective_from,
         provenance=_provenance(at, f"spec:{spec.spec_id}"),
     )
+
+
+def approve_demo(spec: RegisterSpec, at: datetime) -> list[SpecRequirement]:
+    """Approve SYNTHETIC limits for a benchmark or local demo (ADR-021); not a QA approval."""
+    wf = RequirementWorkflow(four_eyes=False)
+    for d in spec.drafts:
+        wf.propose(d, SYSTEM, at)
+        wf.transition(d.requirement_id, RequirementStatus.REVIEWED, DEMO_OPERATOR, at)
+        wf.transition(d.requirement_id, RequirementStatus.APPROVED, DEMO_OPERATOR, at)
+    return wf.approved()
 
 
 def _provenance(at: datetime, ref: str) -> Provenance:

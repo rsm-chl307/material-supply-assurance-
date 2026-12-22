@@ -19,39 +19,30 @@ from pathlib import Path
 from typing import Any
 
 from domain_contracts.provenance import DataOrigin
-from domain_contracts.spec import ActorKind, RequirementStatus, SpecRequirement
+from domain_contracts.spec import SpecRequirement
 from spec_compliance import RULE_ENGINE_VERSION
 from spec_compliance.assessment import ASSESSMENT_VERSION
 from spec_compliance.assessment.bridge import SUPPLIER_GENRES, assess
 from spec_compliance.assessment.plausibility import implausible, load_category_forms, load_ranges
+from spec_compliance.assessment.products import extract_own
 from spec_compliance.assessment.requirements import (
     RegisterSpec,
+    approve_demo,
     register_spec,
     specification_version,
 )
 from spec_compliance.rules import Context
 from spec_compliance.v3 import V3_EXTRACTOR_VERSION
 from spec_compliance.v3.benchmark import _query
-from spec_compliance.v3.extract import Extractor
 from spec_compliance.v3.reader import read_document
-from spec_compliance.v3.register import load_register
-from spec_compliance.workflow import Actor, RequirementWorkflow
 
 AT = datetime(2026, 1, 1, tzinfo=UTC)
-SYSTEM = Actor("ctq-register-import", ActorKind.SYSTEM)
-OPERATOR = Actor("spec-v3-benchmark-operator", ActorKind.HUMAN)
 OPEN = "NOT_DECIDED"
 FACTORS = ("0.001", "0.01", "0.1", "10", "100", "1000")
 
 
 def approve(spec: RegisterSpec) -> list[SpecRequirement]:
-    """Benchmark-scoped approval (ADR-021 demo profile); not a QA approval of any limit."""
-    wf = RequirementWorkflow(four_eyes=False)
-    for d in spec.drafts:
-        wf.propose(d, SYSTEM, AT)
-        wf.transition(d.requirement_id, RequirementStatus.REVIEWED, OPERATOR, AT)
-        wf.transition(d.requirement_id, RequirementStatus.APPROVED, OPERATOR, AT)
-    return wf.approved()
+    return approve_demo(spec, AT)
 
 
 # --- oracle (independent of rules.py and bridge.py) ------------------------------------------
@@ -106,7 +97,7 @@ def _one(job: tuple[str, str, dict[str, Any]]) -> dict[str, Any]:
     spec = register_spec(Path(register), family, variant, AT)
     approved = approve(spec)
     doc = read_document(Path(corpus) / rec["file"])
-    exts = Extractor(load_register(register)).extract(doc, query)
+    exts = extract_own(doc, Path(register), query)
     result = assess(
         rec["doc_id"],
         rec["genre"],

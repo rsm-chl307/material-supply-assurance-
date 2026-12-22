@@ -29,9 +29,11 @@ from spec_compliance.assessment.plausibility import (
     load_ranges,
     other_product,
 )
+from spec_compliance.assessment.products import extract_own, own_columns
 from spec_compliance.assessment.requirements import register_spec, specification_version
 from spec_compliance.rules import Context
-from spec_compliance.v3.extract import Citation, Extraction
+from spec_compliance.v3.extract import Citation, Extraction, Query
+from spec_compliance.v3.reader import read_document
 from spec_compliance.v3.register import load_register
 
 AT = datetime(2026, 1, 1, tzinfo=UTC)
@@ -403,3 +405,29 @@ def test_summary_and_plausibility_counts() -> None:
     p = plausibility_check([{"facts": facts}])
     assert p["false_alarms"] == []
     assert p["scaled"]["10"] == {"values": 1, "caught": 1}
+
+
+def _table(tmp_path: Path, header: str, *rows: str) -> Path:
+    path = tmp_path / "t.csv"
+    path.write_text("\n".join(["Encapsulant film EF-221P", header, *rows]) + "\n", "utf-8")
+    return path
+
+
+def test_sibling_product_column_is_not_used(register: Path, tmp_path: Path) -> None:
+    query = Query({FILM: "EPE_REAR"}, "EF-221P", "SUPPLIER_DATASHEET")
+    path = _table(
+        tmp_path, "Property,Unit,Typical value,EF-211P", "Peel strength to glass,N/cm,71,≥ 61"
+    )
+    doc = read_document(path)
+    (peel,) = [e for e in extract_own(doc, register, query) if e.ctq_id == "EN.PEEL_GLASS"]
+    assert peel.authority == "TYPICAL"  # the limit belongs to EF-211P
+    assert any("EF-211P" in r.text for r in doc.rows)  # the original document is unchanged
+
+
+@pytest.mark.parametrize(
+    "header", ["Property,Unit,EF-221P,EF-211P", "Property,Unit,Guaranteed value,IEC 62788"]
+)
+def test_other_tables_are_left_alone(tmp_path: Path, header: str) -> None:
+    doc = read_document(_table(tmp_path, header, "Peel strength to glass,N/cm,≥ 71,≥ 61"))
+    assert own_columns(doc, "EF-221P") is doc
+    assert own_columns(doc, None) is doc

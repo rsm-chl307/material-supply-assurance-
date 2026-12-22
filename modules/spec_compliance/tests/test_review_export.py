@@ -8,7 +8,8 @@ from pathlib import Path
 import pytest
 
 from spec_compliance.assessment.benchmark import run
-from spec_compliance.assessment.review_export import export, locate
+from spec_compliance.assessment.review_export import export
+from spec_compliance.assessment.view import locate
 from synthetic_data.spec_v3.build import build_corpus
 
 WORDS = [
