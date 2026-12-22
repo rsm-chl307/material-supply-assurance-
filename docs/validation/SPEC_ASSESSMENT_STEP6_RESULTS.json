@@ -1,0 +1,3288 @@
+{
+ "evidence_class": "SYNTHETIC",
+ "status": "DRAFT_SYNTHETIC_NOT_APPROVED",
+ "runs": [
+  {
+   "assessment_version": "spec-assessment-0.1.1",
+   "extractor_version": "spec-v3-extract-0.2.0",
+   "rule_engine_version": "spec-rules-0.1.0",
+   "evidence_class": "SYNTHETIC",
+   "status": "DRAFT_SYNTHETIC_NOT_APPROVED",
+   "corpus": "spec-corpus-v3-small-3.2.0",
+   "corpus_manifest_sha256": "01371736398f7122ef50f16a972ecfe83ac1ec1859c332cefb1217d36416c209",
+   "register_sha256": "677f9213127b79a85cbc23f6a32667a76374b27497ed83f929ced11923da8e73",
+   "documents": 60,
+   "results": {
+    "overall": {
+     "all": {
+      "checks": 684,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 466,
+      "truth_fail": 15,
+      "fail_detected": 13,
+      "decided_correctly": 462,
+      "decidable": 481,
+      "confusion": {
+       "FAIL->FAIL": 13,
+       "FAIL->NOT_DECIDED": 2,
+       "NOT_DECIDED->NOT_DECIDED": 203,
+       "PASS->NOT_DECIDED": 17,
+       "PASS->PASS": 449
+      }
+     }
+    },
+    "genre": {
+     "COA_OR_CERT": {
+      "checks": 171,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 81,
+      "truth_fail": 5,
+      "fail_detected": 5,
+      "decided_correctly": 86,
+      "decidable": 86,
+      "confusion": {
+       "FAIL->FAIL": 5,
+       "NOT_DECIDED->NOT_DECIDED": 85,
+       "PASS->PASS": 81
+      }
+     },
+     "SUPPLIER_CATALOGUE": {
+      "checks": 171,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 129,
+      "truth_fail": 4,
+      "fail_detected": 4,
+      "decided_correctly": 128,
+      "decidable": 133,
+      "confusion": {
+       "FAIL->FAIL": 4,
+       "NOT_DECIDED->NOT_DECIDED": 38,
+       "PASS->NOT_DECIDED": 5,
+       "PASS->PASS": 124
+      }
+     },
+     "SUPPLIER_DATASHEET": {
+      "checks": 171,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 114,
+      "truth_fail": 2,
+      "fail_detected": 1,
+      "decided_correctly": 110,
+      "decidable": 116,
+      "confusion": {
+       "FAIL->FAIL": 1,
+       "FAIL->NOT_DECIDED": 1,
+       "NOT_DECIDED->NOT_DECIDED": 55,
+       "PASS->NOT_DECIDED": 5,
+       "PASS->PASS": 109
+      }
+     },
+     "SUPPLIER_QUALITY_SPEC": {
+      "checks": 171,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 142,
+      "truth_fail": 4,
+      "fail_detected": 3,
+      "decided_correctly": 138,
+      "decidable": 146,
+      "confusion": {
+       "FAIL->FAIL": 3,
+       "FAIL->NOT_DECIDED": 1,
+       "NOT_DECIDED->NOT_DECIDED": 25,
+       "PASS->NOT_DECIDED": 7,
+       "PASS->PASS": 135
+      }
+     }
+    },
+    "family": {
+     "ALUMINUM_FRAME": {
+      "checks": 144,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 108,
+      "truth_fail": 0,
+      "fail_detected": 0,
+      "decided_correctly": 108,
+      "decidable": 108,
+      "confusion": {
+       "NOT_DECIDED->NOT_DECIDED": 36,
+       "PASS->PASS": 108
+      }
+     },
+     "ENCAPSULANT_FILM": {
+      "checks": 140,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 105,
+      "truth_fail": 5,
+      "fail_detected": 3,
+      "decided_correctly": 103,
+      "decidable": 110,
+      "confusion": {
+       "FAIL->FAIL": 3,
+       "FAIL->NOT_DECIDED": 2,
+       "NOT_DECIDED->NOT_DECIDED": 30,
+       "PASS->NOT_DECIDED": 5,
+       "PASS->PASS": 100
+      }
+     },
+     "JUNCTION_BOX": {
+      "checks": 144,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 91,
+      "truth_fail": 6,
+      "fail_detected": 6,
+      "decided_correctly": 96,
+      "decidable": 97,
+      "confusion": {
+       "FAIL->FAIL": 6,
+       "NOT_DECIDED->NOT_DECIDED": 47,
+       "PASS->NOT_DECIDED": 1,
+       "PASS->PASS": 90
+      }
+     },
+     "SOLAR_GLASS": {
+      "checks": 136,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 92,
+      "truth_fail": 1,
+      "fail_detected": 1,
+      "decided_correctly": 91,
+      "decidable": 93,
+      "confusion": {
+       "FAIL->FAIL": 1,
+       "NOT_DECIDED->NOT_DECIDED": 43,
+       "PASS->NOT_DECIDED": 2,
+       "PASS->PASS": 90
+      }
+     },
+     "TOPCON_CELL": {
+      "checks": 120,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 70,
+      "truth_fail": 3,
+      "fail_detected": 3,
+      "decided_correctly": 64,
+      "decidable": 73,
+      "confusion": {
+       "FAIL->FAIL": 3,
+       "NOT_DECIDED->NOT_DECIDED": 47,
+       "PASS->NOT_DECIDED": 9,
+       "PASS->PASS": 61
+      }
+     }
+    }
+   },
+   "document_verdicts": {
+    "FAIL->FAIL": 11,
+    "FAIL->NEEDS_REVIEW": 2,
+    "NEEDS_REVIEW->NEEDS_REVIEW": 46,
+    "PASS->PASS": 1
+   },
+   "not_decided_reasons": {
+    "UNKNOWN NOT_STATED": 136,
+    "NEEDS_REVIEW PARTIAL_OVERLAP": 44,
+    "NEEDS_REVIEW UNIT_NOT_IN_CONTRACT": 24,
+    "NEEDS_REVIEW ATTESTATION_NEEDS_HUMAN": 9,
+    "NEEDS_REVIEW VALUE_UNREADABLE": 4,
+    "NEEDS_REVIEW CATEGORY_NOT_RECOGNISED": 2,
+    "NEEDS_REVIEW CONFLICT": 2,
+    "NEEDS_REVIEW VALUE_FROM_CONDITION": 1
+   },
+   "sections_on_decided": 462,
+   "disagreements": [
+    {
+     "doc_id": "V3-EN-DS-01-S01",
+     "ctq_id": "EN.TYPE",
+     "want": "FAIL",
+     "got": "UNKNOWN",
+     "detail": "NOT_STATED"
+    },
+    {
+     "doc_id": "V3-EN-QS-01-S01",
+     "ctq_id": "EN.TYPE",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "CATEGORY_NOT_RECOGNISED: e: EVA"
+    }
+   ],
+   "plausibility": {
+    "true_values": 463,
+    "false_alarms": [],
+    "scaled": {
+     "0.001": {
+      "values": 463,
+      "caught": 352
+     },
+     "0.01": {
+      "values": 463,
+      "caught": 330
+     },
+     "0.1": {
+      "values": 463,
+      "caught": 276
+     },
+     "10": {
+      "values": 463,
+      "caught": 342
+     },
+     "100": {
+      "values": 463,
+      "caught": 451
+     },
+     "1000": {
+      "values": 463,
+      "caught": 451
+     }
+    }
+   },
+   "set": "Development (tuning allowed)"
+  },
+  {
+   "assessment_version": "spec-assessment-0.1.1",
+   "extractor_version": "spec-v3-extract-0.2.0",
+   "rule_engine_version": "spec-rules-0.1.0",
+   "evidence_class": "SYNTHETIC",
+   "status": "DRAFT_SYNTHETIC_NOT_APPROVED",
+   "corpus": "spec-corpus-v3-standard-3.2.0",
+   "corpus_manifest_sha256": "ec1b27fc0e6f768598141eed5a0ffb8513d447d97dee40ad628fcec2bd200592",
+   "register_sha256": "677f9213127b79a85cbc23f6a32667a76374b27497ed83f929ced11923da8e73",
+   "documents": 260,
+   "results": {
+    "overall": {
+     "all": {
+      "checks": 2944,
+      "false_pass": 1,
+      "false_fail": 0,
+      "truth_pass": 1984,
+      "truth_fail": 52,
+      "fail_detected": 44,
+      "decided_correctly": 1941,
+      "decidable": 2036,
+      "confusion": {
+       "FAIL->FAIL": 44,
+       "FAIL->NOT_DECIDED": 8,
+       "NOT_DECIDED->NOT_DECIDED": 907,
+       "NOT_DECIDED->PASS": 1,
+       "PASS->NOT_DECIDED": 87,
+       "PASS->PASS": 1897
+      }
+     }
+    },
+    "genre": {
+     "COA_OR_CERT": {
+      "checks": 736,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 355,
+      "truth_fail": 16,
+      "fail_detected": 16,
+      "decided_correctly": 369,
+      "decidable": 371,
+      "confusion": {
+       "FAIL->FAIL": 16,
+       "NOT_DECIDED->NOT_DECIDED": 365,
+       "PASS->NOT_DECIDED": 2,
+       "PASS->PASS": 353
+      }
+     },
+     "SUPPLIER_CATALOGUE": {
+      "checks": 736,
+      "false_pass": 1,
+      "false_fail": 0,
+      "truth_pass": 558,
+      "truth_fail": 12,
+      "fail_detected": 12,
+      "decided_correctly": 537,
+      "decidable": 570,
+      "confusion": {
+       "FAIL->FAIL": 12,
+       "NOT_DECIDED->NOT_DECIDED": 165,
+       "NOT_DECIDED->PASS": 1,
+       "PASS->NOT_DECIDED": 33,
+       "PASS->PASS": 525
+      }
+     },
+     "SUPPLIER_DATASHEET": {
+      "checks": 736,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 482,
+      "truth_fail": 11,
+      "fail_detected": 8,
+      "decided_correctly": 470,
+      "decidable": 493,
+      "confusion": {
+       "FAIL->FAIL": 8,
+       "FAIL->NOT_DECIDED": 3,
+       "NOT_DECIDED->NOT_DECIDED": 243,
+       "PASS->NOT_DECIDED": 20,
+       "PASS->PASS": 462
+      }
+     },
+     "SUPPLIER_QUALITY_SPEC": {
+      "checks": 736,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 589,
+      "truth_fail": 13,
+      "fail_detected": 8,
+      "decided_correctly": 565,
+      "decidable": 602,
+      "confusion": {
+       "FAIL->FAIL": 8,
+       "FAIL->NOT_DECIDED": 5,
+       "NOT_DECIDED->NOT_DECIDED": 134,
+       "PASS->NOT_DECIDED": 32,
+       "PASS->PASS": 557
+      }
+     }
+    },
+    "family": {
+     "ALUMINUM_FRAME": {
+      "checks": 624,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 454,
+      "truth_fail": 0,
+      "fail_detected": 0,
+      "decided_correctly": 450,
+      "decidable": 454,
+      "confusion": {
+       "NOT_DECIDED->NOT_DECIDED": 170,
+       "PASS->NOT_DECIDED": 4,
+       "PASS->PASS": 450
+      }
+     },
+     "ENCAPSULANT_FILM": {
+      "checks": 600,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 467,
+      "truth_fail": 14,
+      "fail_detected": 9,
+      "decided_correctly": 442,
+      "decidable": 481,
+      "confusion": {
+       "FAIL->FAIL": 9,
+       "FAIL->NOT_DECIDED": 5,
+       "NOT_DECIDED->NOT_DECIDED": 119,
+       "PASS->NOT_DECIDED": 34,
+       "PASS->PASS": 433
+      }
+     },
+     "JUNCTION_BOX": {
+      "checks": 624,
+      "false_pass": 1,
+      "false_fail": 0,
+      "truth_pass": 374,
+      "truth_fail": 21,
+      "fail_detected": 18,
+      "decided_correctly": 382,
+      "decidable": 395,
+      "confusion": {
+       "FAIL->FAIL": 18,
+       "FAIL->NOT_DECIDED": 3,
+       "NOT_DECIDED->NOT_DECIDED": 228,
+       "NOT_DECIDED->PASS": 1,
+       "PASS->NOT_DECIDED": 10,
+       "PASS->PASS": 364
+      }
+     },
+     "SOLAR_GLASS": {
+      "checks": 576,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 387,
+      "truth_fail": 3,
+      "fail_detected": 3,
+      "decided_correctly": 383,
+      "decidable": 390,
+      "confusion": {
+       "FAIL->FAIL": 3,
+       "NOT_DECIDED->NOT_DECIDED": 186,
+       "PASS->NOT_DECIDED": 7,
+       "PASS->PASS": 380
+      }
+     },
+     "TOPCON_CELL": {
+      "checks": 520,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 302,
+      "truth_fail": 14,
+      "fail_detected": 14,
+      "decided_correctly": 284,
+      "decidable": 316,
+      "confusion": {
+       "FAIL->FAIL": 14,
+       "NOT_DECIDED->NOT_DECIDED": 204,
+       "PASS->NOT_DECIDED": 32,
+       "PASS->PASS": 270
+      }
+     }
+    }
+   },
+   "document_verdicts": {
+    "FAIL->FAIL": 39,
+    "FAIL->NEEDS_REVIEW": 8,
+    "NEEDS_REVIEW->NEEDS_REVIEW": 204,
+    "PASS->NEEDS_REVIEW": 5,
+    "PASS->PASS": 4
+   },
+   "not_decided_reasons": {
+    "UNKNOWN NOT_STATED": 593,
+    "NEEDS_REVIEW PARTIAL_OVERLAP": 192,
+    "NEEDS_REVIEW UNIT_NOT_IN_CONTRACT": 104,
+    "NEEDS_REVIEW ATTESTATION_NEEDS_HUMAN": 43,
+    "NEEDS_REVIEW CONFLICT": 17,
+    "NEEDS_REVIEW DELEGATED": 15,
+    "NEEDS_REVIEW TYPICAL_ONLY": 12,
+    "NEEDS_REVIEW CATEGORY_NOT_RECOGNISED": 12,
+    "NEEDS_REVIEW VALUE_UNREADABLE": 11,
+    "NEEDS_REVIEW VALUE_FROM_CONDITION": 2,
+    "NEEDS_REVIEW IMPLAUSIBLE_VALUE": 1
+   },
+   "sections_on_decided": 1942,
+   "disagreements": [
+    {
+     "doc_id": "V3-EN-DS-01-S01",
+     "ctq_id": "EN.TYPE",
+     "want": "FAIL",
+     "got": "UNKNOWN",
+     "detail": "NOT_STATED"
+    },
+    {
+     "doc_id": "V3-EN-DS-13-S01",
+     "ctq_id": "EN.TYPE",
+     "want": "FAIL",
+     "got": "UNKNOWN",
+     "detail": "NOT_STATED"
+    },
+    {
+     "doc_id": "V3-EN-QS-01-S01",
+     "ctq_id": "EN.TYPE",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "CATEGORY_NOT_RECOGNISED: e: EVA"
+    },
+    {
+     "doc_id": "V3-EN-QS-07-S01",
+     "ctq_id": "EN.TYPE",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "CATEGORY_NOT_RECOGNISED: l: EVA"
+    },
+    {
+     "doc_id": "V3-EN-QS-13-S01",
+     "ctq_id": "EN.TYPE",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "CATEGORY_NOT_RECOGNISED: l: EVA"
+    },
+    {
+     "doc_id": "V3-JB-DS-10-S04",
+     "ctq_id": "JB.CONNECTOR",
+     "want": "FAIL",
+     "got": "UNKNOWN",
+     "detail": "NOT_STATED"
+    },
+    {
+     "doc_id": "V3-JB-CAT-13-S01",
+     "ctq_id": "JB.RATED_VOLTAGE",
+     "want": "NOT_DECIDED",
+     "got": "PASS",
+     "detail": "WITHIN_LIMITS"
+    },
+    {
+     "doc_id": "V3-JB-QS-04-S04",
+     "ctq_id": "JB.CONNECTOR",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "CATEGORY_NOT_RECOGNISED: r: H4"
+    },
+    {
+     "doc_id": "V3-JB-QS-10-S04",
+     "ctq_id": "JB.CONNECTOR",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "CATEGORY_NOT_RECOGNISED: r: H4"
+    }
+   ],
+   "plausibility": {
+    "true_values": 1970,
+    "false_alarms": [],
+    "scaled": {
+     "0.001": {
+      "values": 1970,
+      "caught": 1517
+     },
+     "0.01": {
+      "values": 1970,
+      "caught": 1421
+     },
+     "0.1": {
+      "values": 1970,
+      "caught": 1170
+     },
+     "10": {
+      "values": 1970,
+      "caught": 1450
+     },
+     "100": {
+      "values": 1970,
+      "caught": 1918
+     },
+     "1000": {
+      "values": 1970,
+      "caught": 1918
+     }
+    }
+   },
+   "set": "Development (tuning allowed)"
+  },
+  {
+   "assessment_version": "spec-assessment-0.1.1",
+   "extractor_version": "spec-v3-extract-0.2.0",
+   "rule_engine_version": "spec-rules-0.1.0",
+   "evidence_class": "SYNTHETIC",
+   "status": "DRAFT_SYNTHETIC_NOT_APPROVED",
+   "corpus": "spec-corpus-v3-challenge-dev-3.2.0",
+   "corpus_manifest_sha256": "a646a27d46a2228761a78c3489c02ff57e0983be85b2b7dbcd60bfc58dac439b",
+   "register_sha256": "677f9213127b79a85cbc23f6a32667a76374b27497ed83f929ced11923da8e73",
+   "documents": 15,
+   "results": {
+    "overall": {
+     "all": {
+      "checks": 171,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 50,
+      "truth_fail": 1,
+      "fail_detected": 1,
+      "decided_correctly": 51,
+      "decidable": 51,
+      "confusion": {
+       "FAIL->FAIL": 1,
+       "NOT_DECIDED->NOT_DECIDED": 120,
+       "PASS->PASS": 50
+      }
+     }
+    },
+    "genre": {
+     "COA_OR_CERT": {
+      "checks": 55,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 10,
+      "truth_fail": 0,
+      "fail_detected": 0,
+      "decided_correctly": 10,
+      "decidable": 10,
+      "confusion": {
+       "NOT_DECIDED->NOT_DECIDED": 45,
+       "PASS->PASS": 10
+      }
+     },
+     "SUPPLIER_DATASHEET": {
+      "checks": 58,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 10,
+      "truth_fail": 1,
+      "fail_detected": 1,
+      "decided_correctly": 11,
+      "decidable": 11,
+      "confusion": {
+       "FAIL->FAIL": 1,
+       "NOT_DECIDED->NOT_DECIDED": 47,
+       "PASS->PASS": 10
+      }
+     },
+     "SUPPLIER_QUALITY_SPEC": {
+      "checks": 58,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 30,
+      "truth_fail": 0,
+      "fail_detected": 0,
+      "decided_correctly": 30,
+      "decidable": 30,
+      "confusion": {
+       "NOT_DECIDED->NOT_DECIDED": 28,
+       "PASS->PASS": 30
+      }
+     }
+    },
+    "family": {
+     "ALUMINUM_FRAME": {
+      "checks": 36,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 13,
+      "truth_fail": 0,
+      "fail_detected": 0,
+      "decided_correctly": 13,
+      "decidable": 13,
+      "confusion": {
+       "NOT_DECIDED->NOT_DECIDED": 23,
+       "PASS->PASS": 13
+      }
+     },
+     "ENCAPSULANT_FILM": {
+      "checks": 35,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 10,
+      "truth_fail": 1,
+      "fail_detected": 1,
+      "decided_correctly": 11,
+      "decidable": 11,
+      "confusion": {
+       "FAIL->FAIL": 1,
+       "NOT_DECIDED->NOT_DECIDED": 24,
+       "PASS->PASS": 10
+      }
+     },
+     "JUNCTION_BOX": {
+      "checks": 36,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 9,
+      "truth_fail": 0,
+      "fail_detected": 0,
+      "decided_correctly": 9,
+      "decidable": 9,
+      "confusion": {
+       "NOT_DECIDED->NOT_DECIDED": 27,
+       "PASS->PASS": 9
+      }
+     },
+     "SOLAR_GLASS": {
+      "checks": 34,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 9,
+      "truth_fail": 0,
+      "fail_detected": 0,
+      "decided_correctly": 9,
+      "decidable": 9,
+      "confusion": {
+       "NOT_DECIDED->NOT_DECIDED": 25,
+       "PASS->PASS": 9
+      }
+     },
+     "TOPCON_CELL": {
+      "checks": 30,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 9,
+      "truth_fail": 0,
+      "fail_detected": 0,
+      "decided_correctly": 9,
+      "decidable": 9,
+      "confusion": {
+       "NOT_DECIDED->NOT_DECIDED": 21,
+       "PASS->PASS": 9
+      }
+     }
+    }
+   },
+   "document_verdicts": {
+    "FAIL->FAIL": 1,
+    "NEEDS_REVIEW->NEEDS_REVIEW": 14
+   },
+   "not_decided_reasons": {
+    "UNKNOWN NOT_STATED": 36,
+    "NEEDS_REVIEW DELEGATED": 29,
+    "NEEDS_REVIEW TYPICAL_ONLY": 22,
+    "NEEDS_REVIEW PLACEHOLDER": 17,
+    "NEEDS_REVIEW UNIT_NOT_IN_CONTRACT": 6,
+    "NEEDS_REVIEW PARTIAL_OVERLAP": 5,
+    "NEEDS_REVIEW VALUE_FROM_CONDITION": 3,
+    "NEEDS_REVIEW VALUE_UNREADABLE": 1,
+    "NEEDS_REVIEW ATTESTATION_NEEDS_HUMAN": 1
+   },
+   "sections_on_decided": 51,
+   "disagreements": [],
+   "plausibility": {
+    "true_values": 64,
+    "false_alarms": [],
+    "scaled": {
+     "0.001": {
+      "values": 64,
+      "caught": 45
+     },
+     "0.01": {
+      "values": 64,
+      "caught": 42
+     },
+     "0.1": {
+      "values": 64,
+      "caught": 33
+     },
+     "10": {
+      "values": 64,
+      "caught": 46
+     },
+     "100": {
+      "values": 64,
+      "caught": 61
+     },
+     "1000": {
+      "values": 64,
+      "caught": 61
+     }
+    }
+   },
+   "set": "Development (tuning allowed)"
+  },
+  {
+   "assessment_version": "spec-assessment-0.1.1",
+   "extractor_version": "spec-v3-extract-0.2.0",
+   "rule_engine_version": "spec-rules-0.1.0",
+   "evidence_class": "SYNTHETIC",
+   "status": "DRAFT_SYNTHETIC_NOT_APPROVED",
+   "corpus": "spec-corpus-v3-small-formats-3.2.0",
+   "corpus_manifest_sha256": "31210373164d145ca1cc7eb82fb10c9cc2567bf5a3db216bbfe17052a98f060f",
+   "register_sha256": "677f9213127b79a85cbc23f6a32667a76374b27497ed83f929ced11923da8e73",
+   "documents": 103,
+   "results": {
+    "overall": {
+     "all": {
+      "checks": 1176,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 778,
+      "truth_fail": 25,
+      "fail_detected": 22,
+      "decided_correctly": 763,
+      "decidable": 803,
+      "confusion": {
+       "FAIL->FAIL": 22,
+       "FAIL->NOT_DECIDED": 3,
+       "NOT_DECIDED->NOT_DECIDED": 373,
+       "PASS->NOT_DECIDED": 37,
+       "PASS->PASS": 741
+      }
+     }
+    },
+    "genre": {
+     "COA_OR_CERT": {
+      "checks": 321,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 150,
+      "truth_fail": 9,
+      "fail_detected": 9,
+      "decided_correctly": 152,
+      "decidable": 159,
+      "confusion": {
+       "FAIL->FAIL": 9,
+       "NOT_DECIDED->NOT_DECIDED": 162,
+       "PASS->NOT_DECIDED": 7,
+       "PASS->PASS": 143
+      }
+     },
+     "SUPPLIER_CATALOGUE": {
+      "checks": 342,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 258,
+      "truth_fail": 8,
+      "fail_detected": 8,
+      "decided_correctly": 256,
+      "decidable": 266,
+      "confusion": {
+       "FAIL->FAIL": 8,
+       "NOT_DECIDED->NOT_DECIDED": 76,
+       "PASS->NOT_DECIDED": 10,
+       "PASS->PASS": 248
+      }
+     },
+     "SUPPLIER_DATASHEET": {
+      "checks": 342,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 228,
+      "truth_fail": 4,
+      "fail_detected": 2,
+      "decided_correctly": 217,
+      "decidable": 232,
+      "confusion": {
+       "FAIL->FAIL": 2,
+       "FAIL->NOT_DECIDED": 2,
+       "NOT_DECIDED->NOT_DECIDED": 110,
+       "PASS->NOT_DECIDED": 13,
+       "PASS->PASS": 215
+      }
+     },
+     "SUPPLIER_QUALITY_SPEC": {
+      "checks": 171,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 142,
+      "truth_fail": 4,
+      "fail_detected": 3,
+      "decided_correctly": 138,
+      "decidable": 146,
+      "confusion": {
+       "FAIL->FAIL": 3,
+       "FAIL->NOT_DECIDED": 1,
+       "NOT_DECIDED->NOT_DECIDED": 25,
+       "PASS->NOT_DECIDED": 7,
+       "PASS->PASS": 135
+      }
+     }
+    },
+    "family": {
+     "ALUMINUM_FRAME": {
+      "checks": 252,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 183,
+      "truth_fail": 0,
+      "fail_detected": 0,
+      "decided_correctly": 180,
+      "decidable": 183,
+      "confusion": {
+       "NOT_DECIDED->NOT_DECIDED": 69,
+       "PASS->NOT_DECIDED": 3,
+       "PASS->PASS": 180
+      }
+     },
+     "ENCAPSULANT_FILM": {
+      "checks": 234,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 174,
+      "truth_fail": 8,
+      "fail_detected": 5,
+      "decided_correctly": 167,
+      "decidable": 182,
+      "confusion": {
+       "FAIL->FAIL": 5,
+       "FAIL->NOT_DECIDED": 3,
+       "NOT_DECIDED->NOT_DECIDED": 52,
+       "PASS->NOT_DECIDED": 12,
+       "PASS->PASS": 162
+      }
+     },
+     "JUNCTION_BOX": {
+      "checks": 252,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 151,
+      "truth_fail": 10,
+      "fail_detected": 10,
+      "decided_correctly": 157,
+      "decidable": 161,
+      "confusion": {
+       "FAIL->FAIL": 10,
+       "NOT_DECIDED->NOT_DECIDED": 91,
+       "PASS->NOT_DECIDED": 4,
+       "PASS->PASS": 147
+      }
+     },
+     "SOLAR_GLASS": {
+      "checks": 238,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 156,
+      "truth_fail": 2,
+      "fail_detected": 2,
+      "decided_correctly": 153,
+      "decidable": 158,
+      "confusion": {
+       "FAIL->FAIL": 2,
+       "NOT_DECIDED->NOT_DECIDED": 80,
+       "PASS->NOT_DECIDED": 5,
+       "PASS->PASS": 151
+      }
+     },
+     "TOPCON_CELL": {
+      "checks": 200,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 114,
+      "truth_fail": 5,
+      "fail_detected": 5,
+      "decided_correctly": 106,
+      "decidable": 119,
+      "confusion": {
+       "FAIL->FAIL": 5,
+       "NOT_DECIDED->NOT_DECIDED": 81,
+       "PASS->NOT_DECIDED": 13,
+       "PASS->PASS": 101
+      }
+     }
+    }
+   },
+   "document_verdicts": {
+    "FAIL->FAIL": 19,
+    "FAIL->NEEDS_REVIEW": 3,
+    "NEEDS_REVIEW->NEEDS_REVIEW": 80,
+    "PASS->PASS": 1
+   },
+   "not_decided_reasons": {
+    "UNKNOWN NOT_STATED": 273,
+    "NEEDS_REVIEW PARTIAL_OVERLAP": 72,
+    "NEEDS_REVIEW UNIT_NOT_IN_CONTRACT": 40,
+    "NEEDS_REVIEW ATTESTATION_NEEDS_HUMAN": 13,
+    "NEEDS_REVIEW VALUE_UNREADABLE": 7,
+    "NEEDS_REVIEW CATEGORY_NOT_RECOGNISED": 3,
+    "NEEDS_REVIEW CONFLICT": 3,
+    "NEEDS_REVIEW VALUE_FROM_CONDITION": 2
+   },
+   "sections_on_decided": 763,
+   "disagreements": [
+    {
+     "doc_id": "V3-EN-DS-01-S01-DOCX",
+     "ctq_id": "EN.TYPE",
+     "want": "FAIL",
+     "got": "UNKNOWN",
+     "detail": "NOT_STATED"
+    },
+    {
+     "doc_id": "V3-EN-DS-01-S01-CSV",
+     "ctq_id": "EN.TYPE",
+     "want": "FAIL",
+     "got": "UNKNOWN",
+     "detail": "NOT_STATED"
+    },
+    {
+     "doc_id": "V3-EN-QS-01-S01-DOCX",
+     "ctq_id": "EN.TYPE",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "CATEGORY_NOT_RECOGNISED: e: EVA"
+    }
+   ],
+   "plausibility": {
+    "true_values": 778,
+    "false_alarms": [],
+    "scaled": {
+     "0.001": {
+      "values": 778,
+      "caught": 595
+     },
+     "0.01": {
+      "values": 778,
+      "caught": 556
+     },
+     "0.1": {
+      "values": 778,
+      "caught": 462
+     },
+     "10": {
+      "values": 778,
+      "caught": 577
+     },
+     "100": {
+      "values": 778,
+      "caught": 758
+     },
+     "1000": {
+      "values": 778,
+      "caught": 758
+     }
+    }
+   },
+   "set": "Development (tuning allowed)"
+  },
+  {
+   "assessment_version": "spec-assessment-0.1.0",
+   "extractor_version": "spec-v3-extract-0.2.0",
+   "rule_engine_version": "spec-rules-0.1.0",
+   "evidence_class": "SYNTHETIC",
+   "status": "DRAFT_SYNTHETIC_NOT_APPROVED",
+   "corpus": "spec-corpus-v3-small-holdout-s6001-3.2.0",
+   "corpus_manifest_sha256": "bd7275d42439b0bb0915682af22397d20bcdba4603be9e52e4f2f4e9c18ca23b",
+   "register_sha256": "677f9213127b79a85cbc23f6a32667a76374b27497ed83f929ced11923da8e73",
+   "documents": 60,
+   "results": {
+    "overall": {
+     "all": {
+      "checks": 684,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 419,
+      "truth_fail": 14,
+      "fail_detected": 10,
+      "decided_correctly": 308,
+      "decidable": 433,
+      "confusion": {
+       "FAIL->FAIL": 10,
+       "FAIL->NOT_DECIDED": 4,
+       "NOT_DECIDED->NOT_DECIDED": 251,
+       "PASS->NOT_DECIDED": 121,
+       "PASS->PASS": 298
+      }
+     }
+    },
+    "genre": {
+     "COA_OR_CERT": {
+      "checks": 171,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 79,
+      "truth_fail": 7,
+      "fail_detected": 3,
+      "decided_correctly": 28,
+      "decidable": 86,
+      "confusion": {
+       "FAIL->FAIL": 3,
+       "FAIL->NOT_DECIDED": 4,
+       "NOT_DECIDED->NOT_DECIDED": 85,
+       "PASS->NOT_DECIDED": 54,
+       "PASS->PASS": 25
+      }
+     },
+     "SUPPLIER_CATALOGUE": {
+      "checks": 171,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 117,
+      "truth_fail": 3,
+      "fail_detected": 3,
+      "decided_correctly": 81,
+      "decidable": 120,
+      "confusion": {
+       "FAIL->FAIL": 3,
+       "NOT_DECIDED->NOT_DECIDED": 51,
+       "PASS->NOT_DECIDED": 39,
+       "PASS->PASS": 78
+      }
+     },
+     "SUPPLIER_DATASHEET": {
+      "checks": 171,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 98,
+      "truth_fail": 2,
+      "fail_detected": 2,
+      "decided_correctly": 75,
+      "decidable": 100,
+      "confusion": {
+       "FAIL->FAIL": 2,
+       "NOT_DECIDED->NOT_DECIDED": 71,
+       "PASS->NOT_DECIDED": 25,
+       "PASS->PASS": 73
+      }
+     },
+     "SUPPLIER_QUALITY_SPEC": {
+      "checks": 171,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 125,
+      "truth_fail": 2,
+      "fail_detected": 2,
+      "decided_correctly": 124,
+      "decidable": 127,
+      "confusion": {
+       "FAIL->FAIL": 2,
+       "NOT_DECIDED->NOT_DECIDED": 44,
+       "PASS->NOT_DECIDED": 3,
+       "PASS->PASS": 122
+      }
+     }
+    },
+    "family": {
+     "ALUMINUM_FRAME": {
+      "checks": 144,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 91,
+      "truth_fail": 2,
+      "fail_detected": 0,
+      "decided_correctly": 65,
+      "decidable": 93,
+      "confusion": {
+       "FAIL->NOT_DECIDED": 2,
+       "NOT_DECIDED->NOT_DECIDED": 51,
+       "PASS->NOT_DECIDED": 26,
+       "PASS->PASS": 65
+      }
+     },
+     "ENCAPSULANT_FILM": {
+      "checks": 140,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 99,
+      "truth_fail": 5,
+      "fail_detected": 4,
+      "decided_correctly": 67,
+      "decidable": 104,
+      "confusion": {
+       "FAIL->FAIL": 4,
+       "FAIL->NOT_DECIDED": 1,
+       "NOT_DECIDED->NOT_DECIDED": 36,
+       "PASS->NOT_DECIDED": 36,
+       "PASS->PASS": 63
+      }
+     },
+     "JUNCTION_BOX": {
+      "checks": 144,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 79,
+      "truth_fail": 3,
+      "fail_detected": 2,
+      "decided_correctly": 67,
+      "decidable": 82,
+      "confusion": {
+       "FAIL->FAIL": 2,
+       "FAIL->NOT_DECIDED": 1,
+       "NOT_DECIDED->NOT_DECIDED": 62,
+       "PASS->NOT_DECIDED": 14,
+       "PASS->PASS": 65
+      }
+     },
+     "SOLAR_GLASS": {
+      "checks": 136,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 74,
+      "truth_fail": 1,
+      "fail_detected": 1,
+      "decided_correctly": 50,
+      "decidable": 75,
+      "confusion": {
+       "FAIL->FAIL": 1,
+       "NOT_DECIDED->NOT_DECIDED": 61,
+       "PASS->NOT_DECIDED": 25,
+       "PASS->PASS": 49
+      }
+     },
+     "TOPCON_CELL": {
+      "checks": 120,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 76,
+      "truth_fail": 3,
+      "fail_detected": 3,
+      "decided_correctly": 59,
+      "decidable": 79,
+      "confusion": {
+       "FAIL->FAIL": 3,
+       "NOT_DECIDED->NOT_DECIDED": 41,
+       "PASS->NOT_DECIDED": 20,
+       "PASS->PASS": 56
+      }
+     }
+    }
+   },
+   "document_verdicts": {
+    "FAIL->FAIL": 10,
+    "FAIL->NEEDS_REVIEW": 3,
+    "NEEDS_REVIEW->NEEDS_REVIEW": 47
+   },
+   "not_decided_reasons": {
+    "UNKNOWN NOT_STATED": 198,
+    "NEEDS_REVIEW MULTI_LOT": 60,
+    "NEEDS_REVIEW PARTIAL_OVERLAP": 42,
+    "NEEDS_REVIEW CONFLICT": 41,
+    "NEEDS_REVIEW UNIT_NOT_IN_CONTRACT": 24,
+    "NEEDS_REVIEW ATTESTATION_NEEDS_HUMAN": 5,
+    "NEEDS_REVIEW TYPICAL_ONLY": 4,
+    "NEEDS_REVIEW CATEGORY_NOT_RECOGNISED": 2
+   },
+   "sections_on_decided": 308,
+   "disagreements": [
+    {
+     "doc_id": "V3-EN-COA-01-S01",
+     "ctq_id": "EN.SHRINK_MD",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "MULTI_LOT: 4 lots, no delivered-lot marker"
+    },
+    {
+     "doc_id": "V3-AF-COA-03-S03",
+     "ctq_id": "AF.TENSILE",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "MULTI_LOT: 4 lots, no delivered-lot marker"
+    },
+    {
+     "doc_id": "V3-AF-COA-03-S03",
+     "ctq_id": "AF.YIELD",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "MULTI_LOT: 4 lots, no delivered-lot marker"
+    },
+    {
+     "doc_id": "V3-JB-COA-03-S03",
+     "ctq_id": "JB.CABLE_CSA",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "MULTI_LOT: 4 lots, no delivered-lot marker"
+    }
+   ],
+   "plausibility": {
+    "true_values": 436,
+    "false_alarms": [],
+    "scaled": {
+     "0.001": {
+      "values": 436,
+      "caught": 338
+     },
+     "0.01": {
+      "values": 436,
+      "caught": 319
+     },
+     "0.1": {
+      "values": 436,
+      "caught": 262
+     },
+     "10": {
+      "values": 436,
+      "caught": 329
+     },
+     "100": {
+      "values": 436,
+      "caught": 424
+     },
+     "1000": {
+      "values": 436,
+      "caught": 424
+     }
+    }
+   },
+   "set": "Holdout 1 (scored once)"
+  },
+  {
+   "assessment_version": "spec-assessment-0.1.0",
+   "extractor_version": "spec-v3-extract-0.2.0",
+   "rule_engine_version": "spec-rules-0.1.0",
+   "evidence_class": "SYNTHETIC",
+   "status": "DRAFT_SYNTHETIC_NOT_APPROVED",
+   "corpus": "spec-corpus-v3-standard-holdout-s6001-3.2.0",
+   "corpus_manifest_sha256": "96ee72bb6da9ce88d178a277105695724b50ab70fc44c32f8c1e070edf66d7fd",
+   "register_sha256": "677f9213127b79a85cbc23f6a32667a76374b27497ed83f929ced11923da8e73",
+   "documents": 260,
+   "results": {
+    "overall": {
+     "all": {
+      "checks": 2944,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 1878,
+      "truth_fail": 59,
+      "fail_detected": 40,
+      "decided_correctly": 1468,
+      "decidable": 1937,
+      "confusion": {
+       "FAIL->FAIL": 40,
+       "FAIL->NOT_DECIDED": 19,
+       "NOT_DECIDED->NOT_DECIDED": 1007,
+       "PASS->NOT_DECIDED": 450,
+       "PASS->PASS": 1428
+      }
+     }
+    },
+    "genre": {
+     "COA_OR_CERT": {
+      "checks": 736,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 348,
+      "truth_fail": 23,
+      "fail_detected": 10,
+      "decided_correctly": 167,
+      "decidable": 371,
+      "confusion": {
+       "FAIL->FAIL": 10,
+       "FAIL->NOT_DECIDED": 13,
+       "NOT_DECIDED->NOT_DECIDED": 365,
+       "PASS->NOT_DECIDED": 191,
+       "PASS->PASS": 157
+      }
+     },
+     "SUPPLIER_CATALOGUE": {
+      "checks": 736,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 535,
+      "truth_fail": 13,
+      "fail_detected": 11,
+      "decided_correctly": 401,
+      "decidable": 548,
+      "confusion": {
+       "FAIL->FAIL": 11,
+       "FAIL->NOT_DECIDED": 2,
+       "NOT_DECIDED->NOT_DECIDED": 188,
+       "PASS->NOT_DECIDED": 145,
+       "PASS->PASS": 390
+      }
+     },
+     "SUPPLIER_DATASHEET": {
+      "checks": 736,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 450,
+      "truth_fail": 11,
+      "fail_detected": 9,
+      "decided_correctly": 373,
+      "decidable": 461,
+      "confusion": {
+       "FAIL->FAIL": 9,
+       "FAIL->NOT_DECIDED": 2,
+       "NOT_DECIDED->NOT_DECIDED": 275,
+       "PASS->NOT_DECIDED": 86,
+       "PASS->PASS": 364
+      }
+     },
+     "SUPPLIER_QUALITY_SPEC": {
+      "checks": 736,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 545,
+      "truth_fail": 12,
+      "fail_detected": 10,
+      "decided_correctly": 527,
+      "decidable": 557,
+      "confusion": {
+       "FAIL->FAIL": 10,
+       "FAIL->NOT_DECIDED": 2,
+       "NOT_DECIDED->NOT_DECIDED": 179,
+       "PASS->NOT_DECIDED": 28,
+       "PASS->PASS": 517
+      }
+     }
+    },
+    "family": {
+     "ALUMINUM_FRAME": {
+      "checks": 624,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 408,
+      "truth_fail": 14,
+      "fail_detected": 6,
+      "decided_correctly": 323,
+      "decidable": 422,
+      "confusion": {
+       "FAIL->FAIL": 6,
+       "FAIL->NOT_DECIDED": 8,
+       "NOT_DECIDED->NOT_DECIDED": 202,
+       "PASS->NOT_DECIDED": 91,
+       "PASS->PASS": 317
+      }
+     },
+     "ENCAPSULANT_FILM": {
+      "checks": 600,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 434,
+      "truth_fail": 15,
+      "fail_detected": 10,
+      "decided_correctly": 304,
+      "decidable": 449,
+      "confusion": {
+       "FAIL->FAIL": 10,
+       "FAIL->NOT_DECIDED": 5,
+       "NOT_DECIDED->NOT_DECIDED": 151,
+       "PASS->NOT_DECIDED": 140,
+       "PASS->PASS": 294
+      }
+     },
+     "JUNCTION_BOX": {
+      "checks": 624,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 350,
+      "truth_fail": 21,
+      "fail_detected": 15,
+      "decided_correctly": 319,
+      "decidable": 371,
+      "confusion": {
+       "FAIL->FAIL": 15,
+       "FAIL->NOT_DECIDED": 6,
+       "NOT_DECIDED->NOT_DECIDED": 253,
+       "PASS->NOT_DECIDED": 46,
+       "PASS->PASS": 304
+      }
+     },
+     "SOLAR_GLASS": {
+      "checks": 576,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 335,
+      "truth_fail": 2,
+      "fail_detected": 2,
+      "decided_correctly": 249,
+      "decidable": 337,
+      "confusion": {
+       "FAIL->FAIL": 2,
+       "NOT_DECIDED->NOT_DECIDED": 239,
+       "PASS->NOT_DECIDED": 88,
+       "PASS->PASS": 247
+      }
+     },
+     "TOPCON_CELL": {
+      "checks": 520,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 351,
+      "truth_fail": 7,
+      "fail_detected": 7,
+      "decided_correctly": 273,
+      "decidable": 358,
+      "confusion": {
+       "FAIL->FAIL": 7,
+       "NOT_DECIDED->NOT_DECIDED": 162,
+       "PASS->NOT_DECIDED": 85,
+       "PASS->PASS": 266
+      }
+     }
+    }
+   },
+   "document_verdicts": {
+    "FAIL->FAIL": 40,
+    "FAIL->NEEDS_REVIEW": 17,
+    "NEEDS_REVIEW->NEEDS_REVIEW": 203
+   },
+   "not_decided_reasons": {
+    "UNKNOWN NOT_STATED": 779,
+    "NEEDS_REVIEW MULTI_LOT": 210,
+    "NEEDS_REVIEW PARTIAL_OVERLAP": 173,
+    "NEEDS_REVIEW CONFLICT": 149,
+    "NEEDS_REVIEW UNIT_NOT_IN_CONTRACT": 104,
+    "NEEDS_REVIEW ATTESTATION_NEEDS_HUMAN": 29,
+    "NEEDS_REVIEW CATEGORY_NOT_RECOGNISED": 16,
+    "NEEDS_REVIEW DELEGATED": 8,
+    "NEEDS_REVIEW TYPICAL_ONLY": 4,
+    "NEEDS_REVIEW VALUE_UNREADABLE": 3,
+    "NEEDS_REVIEW IMPLAUSIBLE_VALUE": 1
+   },
+   "sections_on_decided": 1468,
+   "disagreements": [
+    {
+     "doc_id": "V3-EN-COA-01-S01",
+     "ctq_id": "EN.SHRINK_MD",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "MULTI_LOT: 4 lots, no delivered-lot marker"
+    },
+    {
+     "doc_id": "V3-EN-COA-05-S05",
+     "ctq_id": "EN.VOLUME_RESISTIVITY",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "MULTI_LOT: 4 lots, no delivered-lot marker"
+    },
+    {
+     "doc_id": "V3-EN-COA-07-S01",
+     "ctq_id": "EN.SHRINK_MD",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "MULTI_LOT: 4 lots, no delivered-lot marker"
+    },
+    {
+     "doc_id": "V3-EN-COA-11-S05",
+     "ctq_id": "EN.VOLUME_RESISTIVITY",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "MULTI_LOT: 4 lots, no delivered-lot marker"
+    },
+    {
+     "doc_id": "V3-EN-COA-13-S01",
+     "ctq_id": "EN.SHRINK_MD",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "MULTI_LOT: 4 lots, no delivered-lot marker"
+    },
+    {
+     "doc_id": "V3-AF-CAT-05-S05",
+     "ctq_id": "AF.ALLOY_TEMPER",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "CONFLICT"
+    },
+    {
+     "doc_id": "V3-AF-CAT-11-S05",
+     "ctq_id": "AF.ALLOY_TEMPER",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "CONFLICT"
+    },
+    {
+     "doc_id": "V3-AF-COA-03-S03",
+     "ctq_id": "AF.TENSILE",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "MULTI_LOT: 4 lots, no delivered-lot marker"
+    },
+    {
+     "doc_id": "V3-AF-COA-03-S03",
+     "ctq_id": "AF.YIELD",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "MULTI_LOT: 4 lots, no delivered-lot marker"
+    },
+    {
+     "doc_id": "V3-AF-COA-05-S05",
+     "ctq_id": "AF.ALLOY_TEMPER",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "MULTI_LOT: 4 lots, no delivered-lot marker"
+    },
+    {
+     "doc_id": "V3-AF-COA-09-S03",
+     "ctq_id": "AF.TENSILE",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "MULTI_LOT: 4 lots, no delivered-lot marker"
+    },
+    {
+     "doc_id": "V3-AF-COA-09-S03",
+     "ctq_id": "AF.YIELD",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "MULTI_LOT: 4 lots, no delivered-lot marker"
+    },
+    {
+     "doc_id": "V3-AF-COA-11-S05",
+     "ctq_id": "AF.ALLOY_TEMPER",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "MULTI_LOT: 4 lots, no delivered-lot marker"
+    },
+    {
+     "doc_id": "V3-JB-DS-05-S05",
+     "ctq_id": "JB.CONNECTOR",
+     "want": "FAIL",
+     "got": "UNKNOWN",
+     "detail": "NOT_STATED"
+    },
+    {
+     "doc_id": "V3-JB-DS-11-S05",
+     "ctq_id": "JB.CONNECTOR",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "CATEGORY_NOT_RECOGNISED: H4 (condition: same-brand"
+    },
+    {
+     "doc_id": "V3-JB-QS-04-S04",
+     "ctq_id": "JB.FLAMMABILITY",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "CATEGORY_NOT_RECOGNISED: s: V-1"
+    },
+    {
+     "doc_id": "V3-JB-QS-10-S04",
+     "ctq_id": "JB.FLAMMABILITY",
+     "want": "FAIL",
+     "got": "UNKNOWN",
+     "detail": "NOT_STATED"
+    },
+    {
+     "doc_id": "V3-JB-COA-03-S03",
+     "ctq_id": "JB.CABLE_CSA",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "MULTI_LOT: 4 lots, no delivered-lot marker"
+    },
+    {
+     "doc_id": "V3-JB-COA-09-S03",
+     "ctq_id": "JB.CABLE_CSA",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "MULTI_LOT: 4 lots, no delivered-lot marker"
+    }
+   ],
+   "plausibility": {
+    "true_values": 1896,
+    "false_alarms": [],
+    "scaled": {
+     "0.001": {
+      "values": 1896,
+      "caught": 1467
+     },
+     "0.01": {
+      "values": 1896,
+      "caught": 1390
+     },
+     "0.1": {
+      "values": 1896,
+      "caught": 1127
+     },
+     "10": {
+      "values": 1896,
+      "caught": 1427
+     },
+     "100": {
+      "values": 1896,
+      "caught": 1844
+     },
+     "1000": {
+      "values": 1896,
+      "caught": 1844
+     }
+    }
+   },
+   "set": "Holdout 1 (scored once)"
+  },
+  {
+   "assessment_version": "spec-assessment-0.1.0",
+   "extractor_version": "spec-v3-extract-0.2.0",
+   "rule_engine_version": "spec-rules-0.1.0",
+   "evidence_class": "SYNTHETIC",
+   "status": "DRAFT_SYNTHETIC_NOT_APPROVED",
+   "corpus": "spec-corpus-v3-challenge-holdout-s7001-3.2.0",
+   "corpus_manifest_sha256": "c273718500c983a8ad72b438eda38486d8856feafef4bcddf18c139c2690c7c6",
+   "register_sha256": "677f9213127b79a85cbc23f6a32667a76374b27497ed83f929ced11923da8e73",
+   "documents": 20,
+   "results": {
+    "overall": {
+     "all": {
+      "checks": 229,
+      "false_pass": 12,
+      "false_fail": 0,
+      "truth_pass": 102,
+      "truth_fail": 2,
+      "fail_detected": 1,
+      "decided_correctly": 62,
+      "decidable": 104,
+      "confusion": {
+       "FAIL->FAIL": 1,
+       "FAIL->NOT_DECIDED": 1,
+       "NOT_DECIDED->NOT_DECIDED": 113,
+       "NOT_DECIDED->PASS": 12,
+       "PASS->NOT_DECIDED": 41,
+       "PASS->PASS": 61
+      }
+     }
+    },
+    "genre": {
+     "COA_OR_CERT": {
+      "checks": 58,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 12,
+      "truth_fail": 0,
+      "fail_detected": 0,
+      "decided_correctly": 0,
+      "decidable": 12,
+      "confusion": {
+       "NOT_DECIDED->NOT_DECIDED": 46,
+       "PASS->NOT_DECIDED": 12
+      }
+     },
+     "SUPPLIER_CATALOGUE": {
+      "checks": 55,
+      "false_pass": 12,
+      "false_fail": 0,
+      "truth_pass": 25,
+      "truth_fail": 0,
+      "fail_detected": 0,
+      "decided_correctly": 11,
+      "decidable": 25,
+      "confusion": {
+       "NOT_DECIDED->NOT_DECIDED": 18,
+       "NOT_DECIDED->PASS": 12,
+       "PASS->NOT_DECIDED": 14,
+       "PASS->PASS": 11
+      }
+     },
+     "SUPPLIER_DATASHEET": {
+      "checks": 58,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 37,
+      "truth_fail": 1,
+      "fail_detected": 0,
+      "decided_correctly": 23,
+      "decidable": 38,
+      "confusion": {
+       "FAIL->NOT_DECIDED": 1,
+       "NOT_DECIDED->NOT_DECIDED": 20,
+       "PASS->NOT_DECIDED": 14,
+       "PASS->PASS": 23
+      }
+     },
+     "SUPPLIER_QUALITY_SPEC": {
+      "checks": 58,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 28,
+      "truth_fail": 1,
+      "fail_detected": 1,
+      "decided_correctly": 28,
+      "decidable": 29,
+      "confusion": {
+       "FAIL->FAIL": 1,
+       "NOT_DECIDED->NOT_DECIDED": 29,
+       "PASS->NOT_DECIDED": 1,
+       "PASS->PASS": 27
+      }
+     }
+    },
+    "family": {
+     "ALUMINUM_FRAME": {
+      "checks": 48,
+      "false_pass": 4,
+      "false_fail": 0,
+      "truth_pass": 23,
+      "truth_fail": 0,
+      "fail_detected": 0,
+      "decided_correctly": 11,
+      "decidable": 23,
+      "confusion": {
+       "NOT_DECIDED->NOT_DECIDED": 21,
+       "NOT_DECIDED->PASS": 4,
+       "PASS->NOT_DECIDED": 12,
+       "PASS->PASS": 11
+      }
+     },
+     "ENCAPSULANT_FILM": {
+      "checks": 47,
+      "false_pass": 4,
+      "false_fail": 0,
+      "truth_pass": 27,
+      "truth_fail": 0,
+      "fail_detected": 0,
+      "decided_correctly": 13,
+      "decidable": 27,
+      "confusion": {
+       "NOT_DECIDED->NOT_DECIDED": 16,
+       "NOT_DECIDED->PASS": 4,
+       "PASS->NOT_DECIDED": 14,
+       "PASS->PASS": 13
+      }
+     },
+     "JUNCTION_BOX": {
+      "checks": 48,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 22,
+      "truth_fail": 1,
+      "fail_detected": 0,
+      "decided_correctly": 16,
+      "decidable": 23,
+      "confusion": {
+       "FAIL->NOT_DECIDED": 1,
+       "NOT_DECIDED->NOT_DECIDED": 25,
+       "PASS->NOT_DECIDED": 6,
+       "PASS->PASS": 16
+      }
+     },
+     "SOLAR_GLASS": {
+      "checks": 46,
+      "false_pass": 4,
+      "false_fail": 0,
+      "truth_pass": 17,
+      "truth_fail": 0,
+      "fail_detected": 0,
+      "decided_correctly": 11,
+      "decidable": 17,
+      "confusion": {
+       "NOT_DECIDED->NOT_DECIDED": 25,
+       "NOT_DECIDED->PASS": 4,
+       "PASS->NOT_DECIDED": 6,
+       "PASS->PASS": 11
+      }
+     },
+     "TOPCON_CELL": {
+      "checks": 40,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 13,
+      "truth_fail": 1,
+      "fail_detected": 1,
+      "decided_correctly": 11,
+      "decidable": 14,
+      "confusion": {
+       "FAIL->FAIL": 1,
+       "NOT_DECIDED->NOT_DECIDED": 26,
+       "PASS->NOT_DECIDED": 3,
+       "PASS->PASS": 10
+      }
+     }
+    }
+   },
+   "document_verdicts": {
+    "FAIL->FAIL": 1,
+    "FAIL->NEEDS_REVIEW": 1,
+    "NEEDS_REVIEW->NEEDS_REVIEW": 18
+   },
+   "not_decided_reasons": {
+    "UNKNOWN NOT_STATED": 71,
+    "NEEDS_REVIEW MULTI_LOT": 21,
+    "NEEDS_REVIEW DELEGATED": 18,
+    "NEEDS_REVIEW PLACEHOLDER": 15,
+    "NEEDS_REVIEW CONFLICT": 14,
+    "NEEDS_REVIEW UNIT_NOT_IN_CONTRACT": 8,
+    "NEEDS_REVIEW PARTIAL_OVERLAP": 6,
+    "NEEDS_REVIEW CATEGORY_NOT_RECOGNISED": 2
+   },
+   "sections_on_decided": 74,
+   "disagreements": [
+    {
+     "doc_id": "V3CH-SO-CATA-02",
+     "ctq_id": "GL.ANTIMONY",
+     "want": "NOT_DECIDED",
+     "got": "PASS",
+     "detail": "WITHIN_LIMITS"
+    },
+    {
+     "doc_id": "V3CH-SO-CATA-02",
+     "ctq_id": "GL.DIAGONAL",
+     "want": "NOT_DECIDED",
+     "got": "PASS",
+     "detail": "WITHIN_LIMITS"
+    },
+    {
+     "doc_id": "V3CH-SO-CATA-02",
+     "ctq_id": "GL.IRON",
+     "want": "NOT_DECIDED",
+     "got": "PASS",
+     "detail": "WITHIN_LIMITS"
+    },
+    {
+     "doc_id": "V3CH-SO-CATA-02",
+     "ctq_id": "GL.THICKNESS",
+     "want": "NOT_DECIDED",
+     "got": "PASS",
+     "detail": "WITHIN_LIMITS"
+    },
+    {
+     "doc_id": "V3CH-EN-CATA-02",
+     "ctq_id": "EN.DYI_DH",
+     "want": "NOT_DECIDED",
+     "got": "PASS",
+     "detail": "WITHIN_LIMITS"
+    },
+    {
+     "doc_id": "V3CH-EN-CATA-02",
+     "ctq_id": "EN.DYI_UV",
+     "want": "NOT_DECIDED",
+     "got": "PASS",
+     "detail": "WITHIN_LIMITS"
+    },
+    {
+     "doc_id": "V3CH-EN-CATA-02",
+     "ctq_id": "EN.THICKNESS",
+     "want": "NOT_DECIDED",
+     "got": "PASS",
+     "detail": "WITHIN_LIMITS"
+    },
+    {
+     "doc_id": "V3CH-EN-CATA-02",
+     "ctq_id": "EN.TRANSMITTANCE",
+     "want": "NOT_DECIDED",
+     "got": "PASS",
+     "detail": "WITHIN_LIMITS"
+    },
+    {
+     "doc_id": "V3CH-AL-CATA-02",
+     "ctq_id": "AF.CUT_ANGLE",
+     "want": "NOT_DECIDED",
+     "got": "PASS",
+     "detail": "WITHIN_LIMITS"
+    },
+    {
+     "doc_id": "V3CH-AL-CATA-02",
+     "ctq_id": "AF.HARDNESS",
+     "want": "NOT_DECIDED",
+     "got": "PASS",
+     "detail": "WITHIN_LIMITS"
+    },
+    {
+     "doc_id": "V3CH-AL-CATA-02",
+     "ctq_id": "AF.MG_CONTENT",
+     "want": "NOT_DECIDED",
+     "got": "PASS",
+     "detail": "WITHIN_LIMITS"
+    },
+    {
+     "doc_id": "V3CH-AL-CATA-02",
+     "ctq_id": "AF.TENSILE",
+     "want": "NOT_DECIDED",
+     "got": "PASS",
+     "detail": "WITHIN_LIMITS"
+    },
+    {
+     "doc_id": "V3CH-JU-DATA-01",
+     "ctq_id": "JB.CONNECTOR",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "CATEGORY_NOT_RECOGNISED: H4. Flammability: V-0"
+    }
+   ],
+   "plausibility": {
+    "true_values": 91,
+    "false_alarms": [],
+    "scaled": {
+     "0.001": {
+      "values": 91,
+      "caught": 67
+     },
+     "0.01": {
+      "values": 91,
+      "caught": 63
+     },
+     "0.1": {
+      "values": 91,
+      "caught": 50
+     },
+     "10": {
+      "values": 91,
+      "caught": 62
+     },
+     "100": {
+      "values": 91,
+      "caught": 87
+     },
+     "1000": {
+      "values": 91,
+      "caught": 87
+     }
+    }
+   },
+   "set": "Holdout 1 (scored once)"
+  },
+  {
+   "assessment_version": "spec-assessment-0.1.1",
+   "extractor_version": "spec-v3-extract-0.2.0",
+   "rule_engine_version": "spec-rules-0.1.0",
+   "evidence_class": "SYNTHETIC",
+   "status": "DRAFT_SYNTHETIC_NOT_APPROVED",
+   "corpus": "spec-corpus-v3-small-holdout-s6101-3.2.0",
+   "corpus_manifest_sha256": "b575b48ec4fec888d03e55ae2beb0b6295e5eccc89d0eed9d2ef86f0cc03cd04",
+   "register_sha256": "677f9213127b79a85cbc23f6a32667a76374b27497ed83f929ced11923da8e73",
+   "documents": 60,
+   "results": {
+    "overall": {
+     "all": {
+      "checks": 684,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 455,
+      "truth_fail": 7,
+      "fail_detected": 6,
+      "decided_correctly": 323,
+      "decidable": 462,
+      "confusion": {
+       "FAIL->FAIL": 6,
+       "FAIL->NOT_DECIDED": 1,
+       "NOT_DECIDED->NOT_DECIDED": 222,
+       "PASS->NOT_DECIDED": 138,
+       "PASS->PASS": 317
+      }
+     }
+    },
+    "genre": {
+     "COA_OR_CERT": {
+      "checks": 171,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 84,
+      "truth_fail": 2,
+      "fail_detected": 1,
+      "decided_correctly": 28,
+      "decidable": 86,
+      "confusion": {
+       "FAIL->FAIL": 1,
+       "FAIL->NOT_DECIDED": 1,
+       "NOT_DECIDED->NOT_DECIDED": 85,
+       "PASS->NOT_DECIDED": 57,
+       "PASS->PASS": 27
+      }
+     },
+     "SUPPLIER_CATALOGUE": {
+      "checks": 171,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 124,
+      "truth_fail": 2,
+      "fail_detected": 2,
+      "decided_correctly": 81,
+      "decidable": 126,
+      "confusion": {
+       "FAIL->FAIL": 2,
+       "NOT_DECIDED->NOT_DECIDED": 45,
+       "PASS->NOT_DECIDED": 45,
+       "PASS->PASS": 79
+      }
+     },
+     "SUPPLIER_DATASHEET": {
+      "checks": 171,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 117,
+      "truth_fail": 1,
+      "fail_detected": 1,
+      "decided_correctly": 87,
+      "decidable": 118,
+      "confusion": {
+       "FAIL->FAIL": 1,
+       "NOT_DECIDED->NOT_DECIDED": 53,
+       "PASS->NOT_DECIDED": 31,
+       "PASS->PASS": 86
+      }
+     },
+     "SUPPLIER_QUALITY_SPEC": {
+      "checks": 171,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 130,
+      "truth_fail": 2,
+      "fail_detected": 2,
+      "decided_correctly": 127,
+      "decidable": 132,
+      "confusion": {
+       "FAIL->FAIL": 2,
+       "NOT_DECIDED->NOT_DECIDED": 39,
+       "PASS->NOT_DECIDED": 5,
+       "PASS->PASS": 125
+      }
+     }
+    },
+    "family": {
+     "ALUMINUM_FRAME": {
+      "checks": 144,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 103,
+      "truth_fail": 0,
+      "fail_detected": 0,
+      "decided_correctly": 68,
+      "decidable": 103,
+      "confusion": {
+       "NOT_DECIDED->NOT_DECIDED": 41,
+       "PASS->NOT_DECIDED": 35,
+       "PASS->PASS": 68
+      }
+     },
+     "ENCAPSULANT_FILM": {
+      "checks": 140,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 116,
+      "truth_fail": 1,
+      "fail_detected": 1,
+      "decided_correctly": 73,
+      "decidable": 117,
+      "confusion": {
+       "FAIL->FAIL": 1,
+       "NOT_DECIDED->NOT_DECIDED": 23,
+       "PASS->NOT_DECIDED": 44,
+       "PASS->PASS": 72
+      }
+     },
+     "JUNCTION_BOX": {
+      "checks": 144,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 80,
+      "truth_fail": 5,
+      "fail_detected": 5,
+      "decided_correctly": 72,
+      "decidable": 85,
+      "confusion": {
+       "FAIL->FAIL": 5,
+       "NOT_DECIDED->NOT_DECIDED": 59,
+       "PASS->NOT_DECIDED": 13,
+       "PASS->PASS": 67
+      }
+     },
+     "SOLAR_GLASS": {
+      "checks": 136,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 79,
+      "truth_fail": 0,
+      "fail_detected": 0,
+      "decided_correctly": 57,
+      "decidable": 79,
+      "confusion": {
+       "NOT_DECIDED->NOT_DECIDED": 57,
+       "PASS->NOT_DECIDED": 22,
+       "PASS->PASS": 57
+      }
+     },
+     "TOPCON_CELL": {
+      "checks": 120,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 77,
+      "truth_fail": 1,
+      "fail_detected": 0,
+      "decided_correctly": 53,
+      "decidable": 78,
+      "confusion": {
+       "FAIL->NOT_DECIDED": 1,
+       "NOT_DECIDED->NOT_DECIDED": 42,
+       "PASS->NOT_DECIDED": 24,
+       "PASS->PASS": 53
+      }
+     }
+    }
+   },
+   "document_verdicts": {
+    "FAIL->FAIL": 4,
+    "FAIL->NEEDS_REVIEW": 1,
+    "NEEDS_REVIEW->NEEDS_REVIEW": 55
+   },
+   "not_decided_reasons": {
+    "UNKNOWN NOT_STATED": 175,
+    "NEEDS_REVIEW MULTI_LOT": 60,
+    "NEEDS_REVIEW PARTIAL_OVERLAP": 49,
+    "NEEDS_REVIEW CONFLICT": 45,
+    "NEEDS_REVIEW UNIT_NOT_IN_CONTRACT": 24,
+    "NEEDS_REVIEW ATTESTATION_NEEDS_HUMAN": 5,
+    "NEEDS_REVIEW CATEGORY_NOT_RECOGNISED": 2,
+    "NEEDS_REVIEW DELEGATED": 1
+   },
+   "sections_on_decided": 323,
+   "disagreements": [
+    {
+     "doc_id": "V3-CE-COA-03-S03",
+     "ctq_id": "CE.EFFICIENCY",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "MULTI_LOT: 4 lots, no delivered-lot marker"
+    }
+   ],
+   "plausibility": {
+    "true_values": 458,
+    "false_alarms": [],
+    "scaled": {
+     "0.001": {
+      "values": 458,
+      "caught": 351
+     },
+     "0.01": {
+      "values": 458,
+      "caught": 330
+     },
+     "0.1": {
+      "values": 458,
+      "caught": 270
+     },
+     "10": {
+      "values": 458,
+      "caught": 337
+     },
+     "100": {
+      "values": 458,
+      "caught": 446
+     },
+     "1000": {
+      "values": 458,
+      "caught": 446
+     }
+    }
+   },
+   "set": "Holdout 2 (scored once)"
+  },
+  {
+   "assessment_version": "spec-assessment-0.1.1",
+   "extractor_version": "spec-v3-extract-0.2.0",
+   "rule_engine_version": "spec-rules-0.1.0",
+   "evidence_class": "SYNTHETIC",
+   "status": "DRAFT_SYNTHETIC_NOT_APPROVED",
+   "corpus": "spec-corpus-v3-standard-holdout-s6101-3.2.0",
+   "corpus_manifest_sha256": "8e3e0050edcc0c70ca629d076ce9f311dfd2e8d302ffd983e5a3ec20a8d7a7c6",
+   "register_sha256": "677f9213127b79a85cbc23f6a32667a76374b27497ed83f929ced11923da8e73",
+   "documents": 260,
+   "results": {
+    "overall": {
+     "all": {
+      "checks": 2944,
+      "false_pass": 0,
+      "false_fail": 2,
+      "truth_pass": 1968,
+      "truth_fail": 37,
+      "fail_detected": 25,
+      "decided_correctly": 1507,
+      "decidable": 2005,
+      "confusion": {
+       "FAIL->FAIL": 25,
+       "FAIL->NOT_DECIDED": 12,
+       "NOT_DECIDED->FAIL": 2,
+       "NOT_DECIDED->NOT_DECIDED": 937,
+       "PASS->NOT_DECIDED": 486,
+       "PASS->PASS": 1482
+      }
+     }
+    },
+    "genre": {
+     "COA_OR_CERT": {
+      "checks": 736,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 365,
+      "truth_fail": 6,
+      "fail_detected": 4,
+      "decided_correctly": 167,
+      "decidable": 371,
+      "confusion": {
+       "FAIL->FAIL": 4,
+       "FAIL->NOT_DECIDED": 2,
+       "NOT_DECIDED->NOT_DECIDED": 365,
+       "PASS->NOT_DECIDED": 202,
+       "PASS->PASS": 163
+      }
+     },
+     "SUPPLIER_CATALOGUE": {
+      "checks": 736,
+      "false_pass": 0,
+      "false_fail": 2,
+      "truth_pass": 540,
+      "truth_fail": 12,
+      "fail_detected": 12,
+      "decided_correctly": 403,
+      "decidable": 552,
+      "confusion": {
+       "FAIL->FAIL": 12,
+       "NOT_DECIDED->FAIL": 2,
+       "NOT_DECIDED->NOT_DECIDED": 182,
+       "PASS->NOT_DECIDED": 149,
+       "PASS->PASS": 391
+      }
+     },
+     "SUPPLIER_DATASHEET": {
+      "checks": 736,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 488,
+      "truth_fail": 9,
+      "fail_detected": 3,
+      "decided_correctly": 379,
+      "decidable": 497,
+      "confusion": {
+       "FAIL->FAIL": 3,
+       "FAIL->NOT_DECIDED": 6,
+       "NOT_DECIDED->NOT_DECIDED": 239,
+       "PASS->NOT_DECIDED": 112,
+       "PASS->PASS": 376
+      }
+     },
+     "SUPPLIER_QUALITY_SPEC": {
+      "checks": 736,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 575,
+      "truth_fail": 10,
+      "fail_detected": 6,
+      "decided_correctly": 558,
+      "decidable": 585,
+      "confusion": {
+       "FAIL->FAIL": 6,
+       "FAIL->NOT_DECIDED": 4,
+       "NOT_DECIDED->NOT_DECIDED": 151,
+       "PASS->NOT_DECIDED": 23,
+       "PASS->PASS": 552
+      }
+     }
+    },
+    "family": {
+     "ALUMINUM_FRAME": {
+      "checks": 624,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 435,
+      "truth_fail": 8,
+      "fail_detected": 5,
+      "decided_correctly": 316,
+      "decidable": 443,
+      "confusion": {
+       "FAIL->FAIL": 5,
+       "FAIL->NOT_DECIDED": 3,
+       "NOT_DECIDED->NOT_DECIDED": 181,
+       "PASS->NOT_DECIDED": 124,
+       "PASS->PASS": 311
+      }
+     },
+     "ENCAPSULANT_FILM": {
+      "checks": 600,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 489,
+      "truth_fail": 2,
+      "fail_detected": 2,
+      "decided_correctly": 337,
+      "decidable": 491,
+      "confusion": {
+       "FAIL->FAIL": 2,
+       "NOT_DECIDED->NOT_DECIDED": 109,
+       "PASS->NOT_DECIDED": 154,
+       "PASS->PASS": 335
+      }
+     },
+     "JUNCTION_BOX": {
+      "checks": 624,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 363,
+      "truth_fail": 25,
+      "fail_detected": 18,
+      "decided_correctly": 328,
+      "decidable": 388,
+      "confusion": {
+       "FAIL->FAIL": 18,
+       "FAIL->NOT_DECIDED": 7,
+       "NOT_DECIDED->NOT_DECIDED": 236,
+       "PASS->NOT_DECIDED": 53,
+       "PASS->PASS": 310
+      }
+     },
+     "SOLAR_GLASS": {
+      "checks": 576,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 363,
+      "truth_fail": 0,
+      "fail_detected": 0,
+      "decided_correctly": 279,
+      "decidable": 363,
+      "confusion": {
+       "NOT_DECIDED->NOT_DECIDED": 213,
+       "PASS->NOT_DECIDED": 84,
+       "PASS->PASS": 279
+      }
+     },
+     "TOPCON_CELL": {
+      "checks": 520,
+      "false_pass": 0,
+      "false_fail": 2,
+      "truth_pass": 318,
+      "truth_fail": 2,
+      "fail_detected": 0,
+      "decided_correctly": 247,
+      "decidable": 320,
+      "confusion": {
+       "FAIL->NOT_DECIDED": 2,
+       "NOT_DECIDED->FAIL": 2,
+       "NOT_DECIDED->NOT_DECIDED": 198,
+       "PASS->NOT_DECIDED": 71,
+       "PASS->PASS": 247
+      }
+     }
+    }
+   },
+   "document_verdicts": {
+    "FAIL->FAIL": 20,
+    "FAIL->NEEDS_REVIEW": 11,
+    "NEEDS_REVIEW->FAIL": 2,
+    "NEEDS_REVIEW->NEEDS_REVIEW": 225,
+    "PASS->NEEDS_REVIEW": 2
+   },
+   "not_decided_reasons": {
+    "UNKNOWN NOT_STATED": 765,
+    "NEEDS_REVIEW MULTI_LOT": 210,
+    "NEEDS_REVIEW PARTIAL_OVERLAP": 155,
+    "NEEDS_REVIEW CONFLICT": 145,
+    "NEEDS_REVIEW UNIT_NOT_IN_CONTRACT": 104,
+    "NEEDS_REVIEW ATTESTATION_NEEDS_HUMAN": 28,
+    "NEEDS_REVIEW CATEGORY_NOT_RECOGNISED": 18,
+    "NEEDS_REVIEW DELEGATED": 3,
+    "NEEDS_REVIEW TYPICAL_ONLY": 3,
+    "NEEDS_REVIEW VALUE_UNREADABLE": 3,
+    "NEEDS_REVIEW IMPLAUSIBLE_VALUE": 1
+   },
+   "sections_on_decided": 1509,
+   "disagreements": [
+    {
+     "doc_id": "V3-AF-DS-04-S04",
+     "ctq_id": "AF.ALLOY_TEMPER",
+     "want": "FAIL",
+     "got": "UNKNOWN",
+     "detail": "NOT_STATED"
+    },
+    {
+     "doc_id": "V3-AF-QS-04-S04",
+     "ctq_id": "AF.ALLOY_TEMPER",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "CATEGORY_NOT_RECOGNISED: y: 6060-T66"
+    },
+    {
+     "doc_id": "V3-AF-QS-10-S04",
+     "ctq_id": "AF.ALLOY_TEMPER",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "CATEGORY_NOT_RECOGNISED: r: 6060-T66"
+    },
+    {
+     "doc_id": "V3-CE-CAT-11-S05",
+     "ctq_id": "CE.LENGTH",
+     "want": "NOT_DECIDED",
+     "got": "FAIL",
+     "detail": "BELOW_LOWER"
+    },
+    {
+     "doc_id": "V3-CE-CAT-13-S01",
+     "ctq_id": "CE.LENGTH",
+     "want": "NOT_DECIDED",
+     "got": "FAIL",
+     "detail": "BELOW_LOWER"
+    },
+    {
+     "doc_id": "V3-CE-COA-03-S03",
+     "ctq_id": "CE.EFFICIENCY",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "MULTI_LOT: 4 lots, no delivered-lot marker"
+    },
+    {
+     "doc_id": "V3-CE-COA-09-S03",
+     "ctq_id": "CE.EFFICIENCY",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "MULTI_LOT: 4 lots, no delivered-lot marker"
+    },
+    {
+     "doc_id": "V3-JB-DS-05-S05",
+     "ctq_id": "JB.FLAMMABILITY",
+     "want": "FAIL",
+     "got": "UNKNOWN",
+     "detail": "NOT_STATED"
+    },
+    {
+     "doc_id": "V3-JB-DS-07-S01",
+     "ctq_id": "JB.CONNECTOR",
+     "want": "FAIL",
+     "got": "UNKNOWN",
+     "detail": "NOT_STATED"
+    },
+    {
+     "doc_id": "V3-JB-DS-11-S05",
+     "ctq_id": "JB.FLAMMABILITY",
+     "want": "FAIL",
+     "got": "UNKNOWN",
+     "detail": "NOT_STATED"
+    },
+    {
+     "doc_id": "V3-JB-DS-13-S01",
+     "ctq_id": "JB.CONNECTOR",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "CATEGORY_NOT_RECOGNISED: H4. Flammability: V-1"
+    },
+    {
+     "doc_id": "V3-JB-DS-13-S01",
+     "ctq_id": "JB.FLAMMABILITY",
+     "want": "FAIL",
+     "got": "UNKNOWN",
+     "detail": "NOT_STATED"
+    },
+    {
+     "doc_id": "V3-JB-QS-04-S04",
+     "ctq_id": "JB.FLAMMABILITY",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "CATEGORY_NOT_RECOGNISED: s: V-1"
+    },
+    {
+     "doc_id": "V3-JB-QS-10-S04",
+     "ctq_id": "JB.FLAMMABILITY",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "CATEGORY_NOT_RECOGNISED: y: V-1"
+    }
+   ],
+   "plausibility": {
+    "true_values": 1929,
+    "false_alarms": [],
+    "scaled": {
+     "0.001": {
+      "values": 1929,
+      "caught": 1499
+     },
+     "0.01": {
+      "values": 1929,
+      "caught": 1405
+     },
+     "0.1": {
+      "values": 1929,
+      "caught": 1148
+     },
+     "10": {
+      "values": 1929,
+      "caught": 1409
+     },
+     "100": {
+      "values": 1929,
+      "caught": 1877
+     },
+     "1000": {
+      "values": 1929,
+      "caught": 1877
+     }
+    }
+   },
+   "set": "Holdout 2 (scored once)"
+  },
+  {
+   "assessment_version": "spec-assessment-0.1.1",
+   "extractor_version": "spec-v3-extract-0.2.0",
+   "rule_engine_version": "spec-rules-0.1.0",
+   "evidence_class": "SYNTHETIC",
+   "status": "DRAFT_SYNTHETIC_NOT_APPROVED",
+   "corpus": "spec-corpus-v3-small-holdout-s6101-formats-3.2.0",
+   "corpus_manifest_sha256": "2732aff34d7c0bf72594d331906d33aaedad8ff50661a6fc1dbe1aa07bd74ff6",
+   "register_sha256": "677f9213127b79a85cbc23f6a32667a76374b27497ed83f929ced11923da8e73",
+   "documents": 103,
+   "results": {
+    "overall": {
+     "all": {
+      "checks": 1176,
+      "false_pass": 0,
+      "false_fail": 1,
+      "truth_pass": 768,
+      "truth_fail": 11,
+      "fail_detected": 7,
+      "decided_correctly": 532,
+      "decidable": 779,
+      "confusion": {
+       "FAIL->FAIL": 7,
+       "FAIL->NOT_DECIDED": 4,
+       "NOT_DECIDED->NOT_DECIDED": 397,
+       "PASS->FAIL": 1,
+       "PASS->NOT_DECIDED": 242,
+       "PASS->PASS": 525
+      }
+     }
+    },
+    "genre": {
+     "COA_OR_CERT": {
+      "checks": 321,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 156,
+      "truth_fail": 3,
+      "fail_detected": 1,
+      "decided_correctly": 43,
+      "decidable": 159,
+      "confusion": {
+       "FAIL->FAIL": 1,
+       "FAIL->NOT_DECIDED": 2,
+       "NOT_DECIDED->NOT_DECIDED": 162,
+       "PASS->NOT_DECIDED": 114,
+       "PASS->PASS": 42
+      }
+     },
+     "SUPPLIER_CATALOGUE": {
+      "checks": 342,
+      "false_pass": 0,
+      "false_fail": 1,
+      "truth_pass": 248,
+      "truth_fail": 4,
+      "fail_detected": 2,
+      "decided_correctly": 150,
+      "decidable": 252,
+      "confusion": {
+       "FAIL->FAIL": 2,
+       "FAIL->NOT_DECIDED": 2,
+       "NOT_DECIDED->NOT_DECIDED": 90,
+       "PASS->FAIL": 1,
+       "PASS->NOT_DECIDED": 99,
+       "PASS->PASS": 148
+      }
+     },
+     "SUPPLIER_DATASHEET": {
+      "checks": 342,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 234,
+      "truth_fail": 2,
+      "fail_detected": 2,
+      "decided_correctly": 212,
+      "decidable": 236,
+      "confusion": {
+       "FAIL->FAIL": 2,
+       "NOT_DECIDED->NOT_DECIDED": 106,
+       "PASS->NOT_DECIDED": 24,
+       "PASS->PASS": 210
+      }
+     },
+     "SUPPLIER_QUALITY_SPEC": {
+      "checks": 171,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 130,
+      "truth_fail": 2,
+      "fail_detected": 2,
+      "decided_correctly": 127,
+      "decidable": 132,
+      "confusion": {
+       "FAIL->FAIL": 2,
+       "NOT_DECIDED->NOT_DECIDED": 39,
+       "PASS->NOT_DECIDED": 5,
+       "PASS->PASS": 125
+      }
+     }
+    },
+    "family": {
+     "ALUMINUM_FRAME": {
+      "checks": 252,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 176,
+      "truth_fail": 0,
+      "fail_detected": 0,
+      "decided_correctly": 124,
+      "decidable": 176,
+      "confusion": {
+       "NOT_DECIDED->NOT_DECIDED": 76,
+       "PASS->NOT_DECIDED": 52,
+       "PASS->PASS": 124
+      }
+     },
+     "ENCAPSULANT_FILM": {
+      "checks": 234,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 194,
+      "truth_fail": 1,
+      "fail_detected": 1,
+      "decided_correctly": 125,
+      "decidable": 195,
+      "confusion": {
+       "FAIL->FAIL": 1,
+       "NOT_DECIDED->NOT_DECIDED": 39,
+       "PASS->NOT_DECIDED": 70,
+       "PASS->PASS": 124
+      }
+     },
+     "JUNCTION_BOX": {
+      "checks": 252,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 136,
+      "truth_fail": 8,
+      "fail_detected": 6,
+      "decided_correctly": 112,
+      "decidable": 144,
+      "confusion": {
+       "FAIL->FAIL": 6,
+       "FAIL->NOT_DECIDED": 2,
+       "NOT_DECIDED->NOT_DECIDED": 108,
+       "PASS->NOT_DECIDED": 30,
+       "PASS->PASS": 106
+      }
+     },
+     "SOLAR_GLASS": {
+      "checks": 238,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 136,
+      "truth_fail": 0,
+      "fail_detected": 0,
+      "decided_correctly": 94,
+      "decidable": 136,
+      "confusion": {
+       "NOT_DECIDED->NOT_DECIDED": 102,
+       "PASS->NOT_DECIDED": 42,
+       "PASS->PASS": 94
+      }
+     },
+     "TOPCON_CELL": {
+      "checks": 200,
+      "false_pass": 0,
+      "false_fail": 1,
+      "truth_pass": 126,
+      "truth_fail": 2,
+      "fail_detected": 0,
+      "decided_correctly": 77,
+      "decidable": 128,
+      "confusion": {
+       "FAIL->NOT_DECIDED": 2,
+       "NOT_DECIDED->NOT_DECIDED": 72,
+       "PASS->FAIL": 1,
+       "PASS->NOT_DECIDED": 48,
+       "PASS->PASS": 77
+      }
+     }
+    }
+   },
+   "document_verdicts": {
+    "FAIL->FAIL": 5,
+    "FAIL->NEEDS_REVIEW": 3,
+    "NEEDS_REVIEW->FAIL": 1,
+    "NEEDS_REVIEW->NEEDS_REVIEW": 94
+   },
+   "not_decided_reasons": {
+    "UNKNOWN NOT_STATED": 347,
+    "NEEDS_REVIEW MULTI_LOT": 120,
+    "NEEDS_REVIEW PARTIAL_OVERLAP": 77,
+    "NEEDS_REVIEW CONFLICT": 49,
+    "NEEDS_REVIEW UNIT_NOT_IN_CONTRACT": 40,
+    "NEEDS_REVIEW ATTESTATION_NEEDS_HUMAN": 7,
+    "NEEDS_REVIEW CATEGORY_NOT_RECOGNISED": 2,
+    "NEEDS_REVIEW DELEGATED": 1
+   },
+   "sections_on_decided": 533,
+   "disagreements": [
+    {
+     "doc_id": "V3-CE-CAT-03-S03-CSV",
+     "ctq_id": "CE.LENGTH",
+     "want": "PASS",
+     "got": "FAIL",
+     "detail": "BELOW_LOWER"
+    },
+    {
+     "doc_id": "V3-CE-COA-03-S03-DOCX",
+     "ctq_id": "CE.EFFICIENCY",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "MULTI_LOT: 4 lots, no delivered-lot marker"
+    },
+    {
+     "doc_id": "V3-CE-COA-03-S03-CSV",
+     "ctq_id": "CE.EFFICIENCY",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "MULTI_LOT: 4 lots, no delivered-lot marker"
+    },
+    {
+     "doc_id": "V3-JB-CAT-01-S01-CSV",
+     "ctq_id": "JB.CONNECTOR",
+     "want": "FAIL",
+     "got": "UNKNOWN",
+     "detail": "NOT_STATED"
+    },
+    {
+     "doc_id": "V3-JB-CAT-01-S01-CSV",
+     "ctq_id": "JB.FLAMMABILITY",
+     "want": "FAIL",
+     "got": "UNKNOWN",
+     "detail": "NOT_STATED"
+    }
+   ],
+   "plausibility": {
+    "true_values": 771,
+    "false_alarms": [],
+    "scaled": {
+     "0.001": {
+      "values": 771,
+      "caught": 592
+     },
+     "0.01": {
+      "values": 771,
+      "caught": 556
+     },
+     "0.1": {
+      "values": 771,
+      "caught": 452
+     },
+     "10": {
+      "values": 771,
+      "caught": 568
+     },
+     "100": {
+      "values": 771,
+      "caught": 751
+     },
+     "1000": {
+      "values": 771,
+      "caught": 751
+     }
+    }
+   },
+   "set": "Holdout 2 (scored once)"
+  },
+  {
+   "assessment_version": "spec-assessment-0.1.1",
+   "extractor_version": "spec-v3-extract-0.2.0",
+   "rule_engine_version": "spec-rules-0.1.0",
+   "evidence_class": "SYNTHETIC",
+   "status": "DRAFT_SYNTHETIC_NOT_APPROVED",
+   "corpus": "spec-corpus-v3-challenge-holdout-s7101-3.2.0",
+   "corpus_manifest_sha256": "f153c89d3e2ccfb0533596701d413022ed7d6330d6162c190b267a3a74283588",
+   "register_sha256": "677f9213127b79a85cbc23f6a32667a76374b27497ed83f929ced11923da8e73",
+   "documents": 20,
+   "results": {
+    "overall": {
+     "all": {
+      "checks": 229,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 91,
+      "truth_fail": 4,
+      "fail_detected": 3,
+      "decided_correctly": 57,
+      "decidable": 95,
+      "confusion": {
+       "FAIL->FAIL": 3,
+       "FAIL->NOT_DECIDED": 1,
+       "NOT_DECIDED->NOT_DECIDED": 134,
+       "PASS->NOT_DECIDED": 37,
+       "PASS->PASS": 54
+      }
+     }
+    },
+    "genre": {
+     "COA_OR_CERT": {
+      "checks": 58,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 10,
+      "truth_fail": 1,
+      "fail_detected": 0,
+      "decided_correctly": 0,
+      "decidable": 11,
+      "confusion": {
+       "FAIL->NOT_DECIDED": 1,
+       "NOT_DECIDED->NOT_DECIDED": 47,
+       "PASS->NOT_DECIDED": 10
+      }
+     },
+     "SUPPLIER_CATALOGUE": {
+      "checks": 55,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 19,
+      "truth_fail": 0,
+      "fail_detected": 0,
+      "decided_correctly": 8,
+      "decidable": 19,
+      "confusion": {
+       "NOT_DECIDED->NOT_DECIDED": 36,
+       "PASS->NOT_DECIDED": 11,
+       "PASS->PASS": 8
+      }
+     },
+     "SUPPLIER_DATASHEET": {
+      "checks": 58,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 35,
+      "truth_fail": 2,
+      "fail_detected": 2,
+      "decided_correctly": 22,
+      "decidable": 37,
+      "confusion": {
+       "FAIL->FAIL": 2,
+       "NOT_DECIDED->NOT_DECIDED": 21,
+       "PASS->NOT_DECIDED": 15,
+       "PASS->PASS": 20
+      }
+     },
+     "SUPPLIER_QUALITY_SPEC": {
+      "checks": 58,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 27,
+      "truth_fail": 1,
+      "fail_detected": 1,
+      "decided_correctly": 27,
+      "decidable": 28,
+      "confusion": {
+       "FAIL->FAIL": 1,
+       "NOT_DECIDED->NOT_DECIDED": 30,
+       "PASS->NOT_DECIDED": 1,
+       "PASS->PASS": 26
+      }
+     }
+    },
+    "family": {
+     "ALUMINUM_FRAME": {
+      "checks": 48,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 21,
+      "truth_fail": 1,
+      "fail_detected": 1,
+      "decided_correctly": 11,
+      "decidable": 22,
+      "confusion": {
+       "FAIL->FAIL": 1,
+       "NOT_DECIDED->NOT_DECIDED": 26,
+       "PASS->NOT_DECIDED": 11,
+       "PASS->PASS": 10
+      }
+     },
+     "ENCAPSULANT_FILM": {
+      "checks": 47,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 23,
+      "truth_fail": 0,
+      "fail_detected": 0,
+      "decided_correctly": 10,
+      "decidable": 23,
+      "confusion": {
+       "NOT_DECIDED->NOT_DECIDED": 24,
+       "PASS->NOT_DECIDED": 13,
+       "PASS->PASS": 10
+      }
+     },
+     "JUNCTION_BOX": {
+      "checks": 48,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 17,
+      "truth_fail": 3,
+      "fail_detected": 2,
+      "decided_correctly": 16,
+      "decidable": 20,
+      "confusion": {
+       "FAIL->FAIL": 2,
+       "FAIL->NOT_DECIDED": 1,
+       "NOT_DECIDED->NOT_DECIDED": 28,
+       "PASS->NOT_DECIDED": 3,
+       "PASS->PASS": 14
+      }
+     },
+     "SOLAR_GLASS": {
+      "checks": 46,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 15,
+      "truth_fail": 0,
+      "fail_detected": 0,
+      "decided_correctly": 9,
+      "decidable": 15,
+      "confusion": {
+       "NOT_DECIDED->NOT_DECIDED": 31,
+       "PASS->NOT_DECIDED": 6,
+       "PASS->PASS": 9
+      }
+     },
+     "TOPCON_CELL": {
+      "checks": 40,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 15,
+      "truth_fail": 0,
+      "fail_detected": 0,
+      "decided_correctly": 11,
+      "decidable": 15,
+      "confusion": {
+       "NOT_DECIDED->NOT_DECIDED": 25,
+       "PASS->NOT_DECIDED": 4,
+       "PASS->PASS": 11
+      }
+     }
+    }
+   },
+   "document_verdicts": {
+    "FAIL->FAIL": 3,
+    "FAIL->NEEDS_REVIEW": 1,
+    "NEEDS_REVIEW->NEEDS_REVIEW": 16
+   },
+   "not_decided_reasons": {
+    "UNKNOWN NOT_STATED": 80,
+    "NEEDS_REVIEW MULTI_LOT": 25,
+    "NEEDS_REVIEW DELEGATED": 16,
+    "NEEDS_REVIEW OTHER_PRODUCT_SECTION": 13,
+    "NEEDS_REVIEW PLACEHOLDER": 12,
+    "NEEDS_REVIEW CONFLICT": 10,
+    "NEEDS_REVIEW UNIT_NOT_IN_CONTRACT": 8,
+    "NEEDS_REVIEW PARTIAL_OVERLAP": 7,
+    "NEEDS_REVIEW CATEGORY_NOT_RECOGNISED": 1
+   },
+   "sections_on_decided": 57,
+   "disagreements": [
+    {
+     "doc_id": "V3CH-JU-CERT-05",
+     "ctq_id": "JB.CABLE_CSA",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "MULTI_LOT: 4 lots, no delivered-lot marker"
+    }
+   ],
+   "plausibility": {
+    "true_values": 85,
+    "false_alarms": [],
+    "scaled": {
+     "0.001": {
+      "values": 85,
+      "caught": 67
+     },
+     "0.01": {
+      "values": 85,
+      "caught": 64
+     },
+     "0.1": {
+      "values": 85,
+      "caught": 53
+     },
+     "10": {
+      "values": 85,
+      "caught": 68
+     },
+     "100": {
+      "values": 85,
+      "caught": 81
+     },
+     "1000": {
+      "values": 85,
+      "caught": 81
+     }
+    }
+   },
+   "set": "Holdout 2 (scored once)"
+  },
+  {
+   "assessment_version": "spec-assessment-0.1.1",
+   "extractor_version": "spec-v3-extract-0.2.0",
+   "rule_engine_version": "spec-rules-0.1.0",
+   "evidence_class": "SYNTHETIC",
+   "status": "DRAFT_SYNTHETIC_NOT_APPROVED",
+   "corpus": "spec-corpus-v3-challenge-holdout-s7102-3.2.0",
+   "corpus_manifest_sha256": "7eed75ca770730958feb431077ecea8a1d4f4e763f9d27bc9f3df62a7fc64291",
+   "register_sha256": "677f9213127b79a85cbc23f6a32667a76374b27497ed83f929ced11923da8e73",
+   "documents": 20,
+   "results": {
+    "overall": {
+     "all": {
+      "checks": 229,
+      "false_pass": 0,
+      "false_fail": 1,
+      "truth_pass": 92,
+      "truth_fail": 5,
+      "fail_detected": 2,
+      "decided_correctly": 59,
+      "decidable": 97,
+      "confusion": {
+       "FAIL->FAIL": 2,
+       "FAIL->NOT_DECIDED": 3,
+       "NOT_DECIDED->FAIL": 1,
+       "NOT_DECIDED->NOT_DECIDED": 131,
+       "PASS->NOT_DECIDED": 35,
+       "PASS->PASS": 57
+      }
+     }
+    },
+    "genre": {
+     "COA_OR_CERT": {
+      "checks": 58,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 9,
+      "truth_fail": 2,
+      "fail_detected": 0,
+      "decided_correctly": 0,
+      "decidable": 11,
+      "confusion": {
+       "FAIL->NOT_DECIDED": 2,
+       "NOT_DECIDED->NOT_DECIDED": 47,
+       "PASS->NOT_DECIDED": 9
+      }
+     },
+     "SUPPLIER_CATALOGUE": {
+      "checks": 55,
+      "false_pass": 0,
+      "false_fail": 1,
+      "truth_pass": 22,
+      "truth_fail": 1,
+      "fail_detected": 1,
+      "decided_correctly": 9,
+      "decidable": 23,
+      "confusion": {
+       "FAIL->FAIL": 1,
+       "NOT_DECIDED->FAIL": 1,
+       "NOT_DECIDED->NOT_DECIDED": 31,
+       "PASS->NOT_DECIDED": 14,
+       "PASS->PASS": 8
+      }
+     },
+     "SUPPLIER_DATASHEET": {
+      "checks": 58,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 32,
+      "truth_fail": 1,
+      "fail_detected": 0,
+      "decided_correctly": 20,
+      "decidable": 33,
+      "confusion": {
+       "FAIL->NOT_DECIDED": 1,
+       "NOT_DECIDED->NOT_DECIDED": 25,
+       "PASS->NOT_DECIDED": 12,
+       "PASS->PASS": 20
+      }
+     },
+     "SUPPLIER_QUALITY_SPEC": {
+      "checks": 58,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 29,
+      "truth_fail": 1,
+      "fail_detected": 1,
+      "decided_correctly": 30,
+      "decidable": 30,
+      "confusion": {
+       "FAIL->FAIL": 1,
+       "NOT_DECIDED->NOT_DECIDED": 28,
+       "PASS->PASS": 29
+      }
+     }
+    },
+    "family": {
+     "ALUMINUM_FRAME": {
+      "checks": 48,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 17,
+      "truth_fail": 1,
+      "fail_detected": 0,
+      "decided_correctly": 9,
+      "decidable": 18,
+      "confusion": {
+       "FAIL->NOT_DECIDED": 1,
+       "NOT_DECIDED->NOT_DECIDED": 30,
+       "PASS->NOT_DECIDED": 8,
+       "PASS->PASS": 9
+      }
+     },
+     "ENCAPSULANT_FILM": {
+      "checks": 47,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 25,
+      "truth_fail": 1,
+      "fail_detected": 1,
+      "decided_correctly": 12,
+      "decidable": 26,
+      "confusion": {
+       "FAIL->FAIL": 1,
+       "NOT_DECIDED->NOT_DECIDED": 21,
+       "PASS->NOT_DECIDED": 14,
+       "PASS->PASS": 11
+      }
+     },
+     "JUNCTION_BOX": {
+      "checks": 48,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 20,
+      "truth_fail": 1,
+      "fail_detected": 0,
+      "decided_correctly": 17,
+      "decidable": 21,
+      "confusion": {
+       "FAIL->NOT_DECIDED": 1,
+       "NOT_DECIDED->NOT_DECIDED": 27,
+       "PASS->NOT_DECIDED": 3,
+       "PASS->PASS": 17
+      }
+     },
+     "SOLAR_GLASS": {
+      "checks": 46,
+      "false_pass": 0,
+      "false_fail": 0,
+      "truth_pass": 18,
+      "truth_fail": 0,
+      "fail_detected": 0,
+      "decided_correctly": 12,
+      "decidable": 18,
+      "confusion": {
+       "NOT_DECIDED->NOT_DECIDED": 28,
+       "PASS->NOT_DECIDED": 6,
+       "PASS->PASS": 12
+      }
+     },
+     "TOPCON_CELL": {
+      "checks": 40,
+      "false_pass": 0,
+      "false_fail": 1,
+      "truth_pass": 12,
+      "truth_fail": 2,
+      "fail_detected": 1,
+      "decided_correctly": 9,
+      "decidable": 14,
+      "confusion": {
+       "FAIL->FAIL": 1,
+       "FAIL->NOT_DECIDED": 1,
+       "NOT_DECIDED->FAIL": 1,
+       "NOT_DECIDED->NOT_DECIDED": 25,
+       "PASS->NOT_DECIDED": 4,
+       "PASS->PASS": 8
+      }
+     }
+    }
+   },
+   "document_verdicts": {
+    "FAIL->FAIL": 2,
+    "FAIL->NEEDS_REVIEW": 3,
+    "NEEDS_REVIEW->NEEDS_REVIEW": 15
+   },
+   "not_decided_reasons": {
+    "UNKNOWN NOT_STATED": 81,
+    "NEEDS_REVIEW DELEGATED": 20,
+    "NEEDS_REVIEW MULTI_LOT": 19,
+    "NEEDS_REVIEW OTHER_PRODUCT_SECTION": 15,
+    "NEEDS_REVIEW PLACEHOLDER": 13,
+    "NEEDS_REVIEW CONFLICT": 10,
+    "NEEDS_REVIEW UNIT_NOT_IN_CONTRACT": 8,
+    "NEEDS_REVIEW CATEGORY_NOT_RECOGNISED": 2,
+    "NEEDS_REVIEW PARTIAL_OVERLAP": 1
+   },
+   "sections_on_decided": 60,
+   "disagreements": [
+    {
+     "doc_id": "V3CH-AL-CERT-05",
+     "ctq_id": "AF.ALLOY_TEMPER",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "MULTI_LOT: 4 lots, no delivered-lot marker"
+    },
+    {
+     "doc_id": "V3CH-TO-CATA-02",
+     "ctq_id": "CE.LENGTH",
+     "want": "NOT_DECIDED",
+     "got": "FAIL",
+     "detail": "BELOW_LOWER"
+    },
+    {
+     "doc_id": "V3CH-TO-CERT-05",
+     "ctq_id": "CE.BUSBARS",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "MULTI_LOT: 4 lots, no delivered-lot marker"
+    },
+    {
+     "doc_id": "V3CH-JU-DATA-01",
+     "ctq_id": "JB.IP_RATING",
+     "want": "FAIL",
+     "got": "NEEDS_REVIEW",
+     "detail": "CATEGORY_NOT_RECOGNISED: IP67 (condition: 1 m / 1 h"
+    }
+   ],
+   "plausibility": {
+    "true_values": 80,
+    "false_alarms": [],
+    "scaled": {
+     "0.001": {
+      "values": 80,
+      "caught": 59
+     },
+     "0.01": {
+      "values": 80,
+      "caught": 56
+     },
+     "0.1": {
+      "values": 80,
+      "caught": 48
+     },
+     "10": {
+      "values": 80,
+      "caught": 59
+     },
+     "100": {
+      "values": 80,
+      "caught": 76
+     },
+     "1000": {
+      "values": 80,
+      "caught": 76
+     }
+    }
+   },
+   "set": "Holdout 2 (scored once)"
+  }
+ ]
+}

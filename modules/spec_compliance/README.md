@@ -191,6 +191,14 @@ Hand-made fixtures: `tests/test_v3_handmade.py`. Holdout splits: `docs/data/spec
 
 `msa-spec v3-retrieval` scores row, section and window chunks with BM25, dense and RRF hybrid retrieval against the v3.2 truth locations, within the same document. `--embedder precomputed --vectors <dir>` reads vectors computed from a `v3-retrieval-export` directory; `--embedder hashing` is a test stub, and only its BM25 rows are meaningful. SYNTHETIC results and limits: `docs/validation/SPEC_RETRIEVAL_V3_SYNTHETIC.md`.
 
+## Extraction to rule engine (`assessment/`, CA-065, ADR-034 step 6)
+
+- `requirements.py`: CTQ register -> DRAFT `SpecRequirement` per family variant. Only the approval workflow makes them usable; CTQs with a unit outside the contract stay visible as NEEDS_REVIEW.
+- `bridge.py`: `assess(...)` turns extracted supplier values into `SpecMeasurement` with page / cell, section and quote, runs `rules.evaluate` and returns one finding per CTQ. Anything not clearly `STATED` is withheld and can never PASS. Buyer documents are refused as evidence.
+- `plausibility.py`, `plausible_ranges.json` (assumptions): implausible values, values read from a test condition, values from another product's section, unrecognised categories -> human review.
+- `benchmark.py` (`msa-spec v3-assess`): end-to-end score against an independent oracle; exit code 1 on any false PASS. Results: `docs/validation/SPEC_ASSESSMENT_STEP6_SYNTHETIC.md`.
+- `review_export.py` (`msa-spec v3-review-export`): data for the local page `apps/frontend/spec-review`.
+
 ## A8 gates covered here (SYNTHETIC test cases)
 
 | Gate | Result |

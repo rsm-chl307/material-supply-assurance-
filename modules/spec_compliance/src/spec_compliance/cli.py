@@ -102,6 +102,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     va.add_argument("--report", required=True, help="Markdown report path")
     va.add_argument("--json", default=None, help="optional JSON report path")
     va.add_argument("--workers", type=int, default=None)
+    rx = sub.add_parser(
+        "v3-review-export",
+        help="SYNTHETIC: write assessed documents for the local review page",
+    )
+    rx.add_argument("--corpus", required=True)
+    rx.add_argument("--docs", nargs="+", required=True, help="supplier document ids")
+    rx.add_argument("--out", required=True, help="output directory (git-ignored)")
     r = sub.add_parser(
         "retrieval-eval", help="SYNTHETIC retrieval baseline: BM25 / dense / hybrid (P3-WP3)"
     )
@@ -140,6 +147,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"error: {exc}", file=sys.stderr)
             return 2
         print(f"wrote {meta['texts']} texts to {args.out} (sha256 {meta['texts_sha256'][:16]}…)")
+        return 0
+    if args.command == "v3-review-export":
+        from spec_compliance.assessment.review_export import export
+
+        corpus = Path(args.corpus)
+        done = export(corpus, corpus / "truth/ctq_register.json", args.docs, Path(args.out))
+        print(f"wrote {len(done['documents'])} documents to {args.out}")
         return 0
     if args.command == "v3-assess":
         return _v3_assess(args, argv)

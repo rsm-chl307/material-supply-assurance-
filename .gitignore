@@ -35,3 +35,6 @@ node_modules/
 # OS / editor
 .DS_Store
 Thumbs.db
+
+# Generated data of the local design page (apps/frontend/spec-review/README.md)
+apps/frontend/spec-review/demo-data/

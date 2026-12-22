@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>原物料規格合規檢測</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mark" aria-hidden="true"><i></i></span><span>Operations <b>Intelligence</b></span></div>
+  <h1 data-t="title"></h1>
+  <label class="who"><span data-t="reviewer"></span><input id="reviewer" autocomplete="off" maxlength="40"></label>
+  <button id="lang" type="button" class="quiet"></button>
+</header>
+<p class="notice" data-t="notice"></p>
+<div class="layout">
+  <nav class="queue" id="queue"></nav>
+  <main id="main" tabindex="-1"></main>
+</div>
+<script src="demo-data/data.js"></script>
+<script src="labels.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

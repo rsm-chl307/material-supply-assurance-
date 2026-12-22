@@ -115,6 +115,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-065 | 2026-12-22 | Claude Code（主 agent，Opus 5.6） | SPEC MVP 步驟 6：抽取結果接上規則引擎、合理範圍檢查、`EvidenceRef.section`（契約 0.6.0）、本地頁面設計 | Completed with limitations | `cb285cd`、`b787a51`＋本次 commit |
 | CA-064 | 2026-12-22 | Claude Code（主 agent，Opus 5.6） | SPEC MVP 步驟 4：standard dense／hybrid 補完，54 組全部評分 | Completed with limitations | 本次 commit |
 | CA-063 | 2026-12-22 | Claude Code（主 agent，Opus 5.5／5.6） | SPEC MVP 步驟 4：檢索評估（切塊 × 檢索法 × 查詢）；standard dense／hybrid 待向量 | Partially Completed | `9a0249e`＋本次 commit |
 | CA-062 | 2026-12-21 | Claude Code（主 agent，Opus 5.5） | SPEC MVP 步驟 3：抽取器 0.2.0（多批號防護、附錄、產品卡片、散文）、新種子 holdout、splits v3.0.0、0.1.0／0.2.0 同集比較 | Completed with limitations | `6fed82a`＋本次 commit |
@@ -211,6 +212,23 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-065 — SPEC MVP 步驟 6：接上規則引擎；本地頁面設計
+
+- 日期：2026-12-22；執行者：Claude Code（主 agent，Opus 5.6）；依據：ADR-034 步驟 6、ADR-035（Owner「照建議開始做步驟 6，接上規則引擎」「可以先開始設計頁面」）；未委派子代理；未使用 LLM、付費 API 或雲端資源；費用零
+- 契約：`EvidenceRef` 新增選填 `section`（0.6.0，相容新增）；JSON Schema 重新產生；replay 來源以相同種子重建（`*_c060`）並重新釘選 SHA-256，逐欄比對只有版本與雜湊欄位改變
+- 新增 `spec_compliance/assessment/`：登錄表→DRAFT 要求；供應商數值→量測→規則引擎；不確定一律不送入引擎（不可能 PASS）；檢查合理範圍、測試條件數字、其他產品章節、無法辨識的類別。擷取器 0.2.0 未改動
+- CLI：`msa-spec v3-assess`（有誤判合格時 exit 1）、`msa-spec v3-review-export`
+- 結果（SYNTHETIC；預期答案由獨立程式計算）：
+  - 開發集 438 份：誤判合格 1（擷取器漏看行銷文案的矛盾）、誤判不合格 0、可判定項目判定正確 95.4 %
+  - holdout 1（種子 6001／7001，0.1.0）：**誤判合格 12**，都是型錄取到別張產品卡的值；0.1.1 以章節擋下
+  - holdout 2（種子 6101／7101／7102，0.1.1，凍結後產生、只評一次）：463 份、5,262 項，誤判合格 0、誤判不合格 4（電池片寬度當成長度）、判定正確 72.1 %；COA 因批號不明多數轉人工
+- 頁面：`apps/frontend/spec-review/`（靜態、繁中／英文、沿用 Owner 網站配色）；以 headless Chromium 實際操作 6 份文件，1440 與 390 px 無橫向溢出、無 console 錯誤；未連接上傳、後端或線上網站
+- 測試：全回歸（`scripts/check_all.sh` 10 個元件＋spec_compliance 分組執行，於 `cb285cd` 前）1,117 passed、19 skipped、0 failed；之後只改 spec_compliance（0.1.1、匯出、測試），該元件重跑 451 passed、2 skipped，合計 1,128 passed；ruff、format、mypy 無誤
+- 限制：合理範圍與類別寫法是假設，未經專家審查；差十倍的誤讀只約 59–74 % 會被範圍檢查抓到；掃描件未在步驟 6 評分；產品卡版面已被查看，不再是未見版面
+- 待 Owner 決策：是否新增單位 month 與 %/degC；是否開始步驟 7–8。最終狀態：Completed with limitations
+
+---
 
 ### CA-064 — SPEC MVP 步驟 4：standard 檢索評估補完
 
@@ -1149,9 +1167,9 @@
 
 ---
 
-## D. 下一個預定任務：SPEC MVP 步驟 6–8（stage 27）
+## D. 下一個預定任務：SPEC MVP 步驟 7–8（stage 27）
 
-> CA-061～CA-064 完成 MVP 步驟 1–4（ADR-034）。接著：步驟 6–8（規則引擎串接、人工覆核流程、後端 API），開始前先向 Owner 說明範圍、可平行的分工與契約變更。另有兩項待 Owner 決定：採用章節切塊＋BM25 的檢索建議、在抽取器新增合理範圍檢查。步驟 5、9–13 受閘門限制，開始前須 Owner 核准。
+> CA-061～CA-065 完成 MVP 步驟 1–4 與 6（ADR-034、ADR-035），並有本地頁面設計。接著：步驟 7（人工覆核流程）與步驟 8（後端 API，讓本地頁面能上傳與儲存），開始前先向 Owner 說明範圍與任何契約變更。候選：擷取器 0.3.0（步驟 6 找到的四類誤讀）。步驟 5、9–13 受閘門限制，開始前須 Owner 核准。
 
 ## E. 每次 Agent 結束時的標準回報
 1. 實際完成與未完成項目。

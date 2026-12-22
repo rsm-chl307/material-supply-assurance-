@@ -5,7 +5,8 @@
 - **Plan:** P3 Spec Compliance; Owner request "做1 2 3, 授權新增" (2026-12-21; python-docx authorized) and the SPEC MVP definition approved the same day (ADR-034, `PROJECT_SCOPE.md` §5.4).
 - **Done:** CA-061, MVP steps 1–2: Word / CSV format twins of corpus v3.2, DOCX and CSV readers, material family detection with a confirmation state machine. CA-062, MVP step 3: extractor 0.2.0 (multi-lot guard, annex, product cards / grids, prose), a new holdout with new seeds, splits v3.0.0, and both extractor versions scored once on it.
 - **Done:** CA-063 / CA-064, MVP step 4, retrieval evaluation (chunking A / B / C × BM25 / BGE-M3 / RRF hybrid × 2 query styles; no LLM; all 54 scores recorded).
-- **Next in this stage:** steps 6–8 (rule-engine wiring, human review flow, backend API); scope review with the Owner first. Steps 5 and 9–13 are gated (ADR-034).
+- **Done:** CA-065, MVP step 6 (ADR-035): extraction wired to the rule engine, plausibility check, `EvidenceRef.section`; plus a local design of the page (part of step 9, not connected to anything).
+- **Next in this stage:** step 7 (human review flow) and step 8 (backend API). Steps 5 and 9–13 are gated (ADR-034).
 - Builds on stage 26 (corpus v3, Phase D baseline). Everything is SYNTHETIC.
 
 ## 2. What was built
@@ -22,6 +23,9 @@
 | Hand-made fixtures | `modules/spec_compliance/tests/test_v3_handmade.py` (12) | layouts written for the tests; development never opened holdout documents |
 | Splits v3.0.0 | `spec_v3/splits.py` (`--holdout-formats`), `docs/data/spec_v3_2_benchmark_splits_v3.json` | new holdout seeds 4001 / 5001; sets regression 39, fixed holdout 159, challenge 30, OCR 114, formats 190 |
 | Retrieval evaluation (CA-063) | `spec_compliance/retrieval/spec_v3_eval.py`; CLI `msa-spec v3-retrieval`, `v3-retrieval-export`; `scripts/kaggle_bge_m3_embed.py`; `tests/test_v3_retrieval_eval.py` | 3 chunkings × 3 retrievers × 2 query styles against v3.2 truth locations; embeddings can be computed elsewhere |
+| Assessment (CA-065) | `spec_compliance/assessment/`; CLI `msa-spec v3-assess`; `tests/test_assessment.py` | register -> draft requirements, extraction -> measurement -> rule engine, misread checks, end-to-end benchmark |
+| Contract 0.6.0 (CA-065) | `packages/domain-contracts` `EvidenceRef.section`; replay artifact rebuilt (only version and hash fields changed) | cite the heading path |
+| Local page (CA-065) | `apps/frontend/spec-review/`; CLI `msa-spec v3-review-export`; `tests/test_review_export.py` | material confirmation, results, highlighted source, review form |
 
 Dependency: `python-docx>=1.1,<2` (MIT; brings lxml) in both components.
 
@@ -37,6 +41,10 @@ Dependency: `python-docx>=1.1,<2` (MIT; brings lxml) in both components.
 - **0.2.0: rules from hand-made fixtures, not from holdout templates.** The holdout must stay unseen, so the annex, card / grid and prose rules were written against fixtures modelled on generic document forms. The extractor was frozen and committed (`6fed82a`, source hash in the validation report) before the new holdout was generated.
 - **0.2.0 on OCR layers.** Cell splits follow word gaps, so product rows are flagged, not narrowed. A prose sentence cannot replace an unreadable table value.
 - **Comparison on the same sets.** 0.1.0 (`6e5967c`) and 0.2.0 were both scored on splits v3.0.0 and on every dev set; all 24 runs are kept in `docs/validation/SPEC_EXTRACTOR_0_2_0_RESULTS.json` for later citation.
+- **Step 6: withhold, do not guess.** The bridge sits outside `v3/`, so extractor 0.2.0 stays frozen. It passes a value on only if it is `STATED`, plausible, from the target product and re-read by the rule engine exactly as extracted. The rest becomes NEEDS_REVIEW or UNKNOWN with its reason.
+- **Step 6: guarantee and measurement differ.** A measured value must lie inside the limits; a guaranteed range must lie inside them completely. Partial overlap is reviewed, not failed.
+- **Step 6: independent oracle.** Expected outcomes come from separate comparison code, so the engine does not grade itself.
+- **Page in plain HTML / CSS / JS.** It opens from a file for design review; the website uses React and MUI, so a port is expected. It shows real pipeline output, and all text is inserted as text, never as HTML.
 - **Retrieval is scored within one document, with a reading budget.** After upload the document is known, so the question is which passage to read. hit@k favours large chunks; hit within 512 / 1,024 / 2,048 tokens compares chunk sizes fairly.
 - **Embeddings computed elsewhere, checked here.** BGE-M3 on the CPU host stalled on 60k texts, so SYNTHETIC texts are exported, embedded on a free GPU with the same pinned revision, and accepted only if text hash, shape and norms match.
 - **Confirmation is a rule, not a UI.** `MaterialSelection` enforces named actors, time-zone-aware ordered events and registered families; persistence and authentication belong to the backend (MVP steps 7, 8, 10).
@@ -85,7 +93,14 @@ SYNTHETIC; details in `docs/validation/SPEC_V3_FORMATS_MATERIAL_SYNTHETIC.md`.
   - Delegated requirements: at most 58 % within 1,024 tokens for any combination; the clause often does not name the CTQ.
   - Overall recall@5 passes the 85 % critical gate only for window chunks + BM25 + alias queries (87.6 % / 88.1 %).
 
+- Step 6 (CA-065; `docs/validation/SPEC_ASSESSMENT_STEP6_SYNTHETIC.md`):
+  - Holdout 1 found 12 false PASS from neighbouring product cards; assessment 0.1.1 withholds them.
+  - Holdout 2 (new seeds): 0 false PASS and 4 false FAIL in 5,262 checks; 72.1 % of decidable checks decided. Dev: 1 false PASS (known extractor gap), 95.4 % decided.
+
 ## 6. Limitations and open items
+
+- Extractor 0.3.0 candidates found by step 6: numbers from test conditions, cell width read as length, missed marketing claims, label remains in categories.
+- `EN.SHELF_LIFE` (month) and `CE.TC_PMAX` (%/degC) cannot be judged until `MeasureUnit` has those units (Owner decision).
 
 - Retrieval is evaluated but not wired into the extractor, which reads the whole document. English queries only; dev corpora only; 130 twin facts could not be labelled.
 
@@ -95,6 +110,10 @@ SYNTHETIC; details in `docs/validation/SPEC_V3_FORMATS_MATERIAL_SYNTHETIC.md`.
 - Extractor 0.2.0: the generic annex and card rules did not transfer to the BOM-ANNEX and CAT-CARDS templates. The holdout's unseen family names and aggregate 0.1.0 weaknesses were known before development, so "unseen" is not fully blind. `Query.lot` is not exercised by the benchmark (no delivered-lot field in the truth).
 
 ## 7. Handover notes
+
+- Step 6 holdouts (seeds 6001 / 7001 and 6101 / 7101 / 7102) are used. Score a change on new seeds.
+- `assess(...)` needs `target_product` for the product-section check; the upload flow must ask for it.
+- Findings keep their own reasons (for example `OTHER_PRODUCT_SECTION`); they are not in the shared `ReasonCode`. Decide on that when the API contract is defined.
 
 - Do not remove `OPENPYXL_LXML=False` from `synthetic_data/__init__.py`: XLSX bytes, and every pinned SHA, depend on it.
 - A twin's truth is recomputed by `annotate`; never copy pages or cells from the source.
@@ -109,4 +128,5 @@ SYNTHETIC; details in `docs/validation/SPEC_V3_FORMATS_MATERIAL_SYNTHETIC.md`.
 
 - CA-061: `6e5967c`.
 - CA-062: `6fed82a` (frozen extractor 0.2.0), then the completion commit with splits v3.0.0, results and docs (`5111057`).
+- CA-065: `cb285cd` (step 6, assessment 0.1.0), `b787a51` (0.1.1), then the completion commit with results, page and docs.
 - CA-063: `9a0249e` (tooling), `bf700f5` (partial results). CA-064: completion commit (check `git log`).
