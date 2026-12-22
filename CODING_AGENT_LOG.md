@@ -83,7 +83,7 @@
 ### Stage 3B — Material Spec Compliance
 - [x] 建立材料與文件測試集（CA-009：歷史 v1 合成 SPEC／COA benchmark 與正確答案；CA-048：七組英文 v2 SPEC 草案；CA-051：v2 SPEC parser 與連結 COA benchmark；CA-053～CA-059：SPEC 語料 v3 與引用真值，僅 SYNTHETIC）
 - [x] 實作 PDF／Excel Parsing（CA-010；CA-061 增加 DOCX／CSV 讀取與原物料偵測確認）
-- [x] 評估 chunking 與 Hybrid Retrieval（CA-017，僅 SYNTHETIC；V9 付費模型比較仍屬授權閘門）
+- [x] 評估 chunking 與 Hybrid Retrieval（CA-017；CA-063／CA-064 SPEC v3 共 54 組，僅 SYNTHETIC；V9 付費模型比較仍屬授權閘門）
 - [x] 實作規格欄位擷取與單位正規化（CA-008A 單位正規化；CA-010 從文件擷取欄位；CA-060／CA-062 SPEC v3 CTQ 抽取器 0.1.0／0.2.0，僅 SYNTHETIC）
 - [x] 實作 Deterministic Rule Engine（CA-008A）
 - [x] 建立人工覆核、評估與 Audit Trail（CA-008A 審核流程；CA-012 合成資料端到端評估；CA-015 資料庫雜湊鏈稽核表）
@@ -115,6 +115,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-064 | 2026-12-22 | Claude Code（主 agent，Opus 5.6） | SPEC MVP 步驟 4：standard dense／hybrid 補完，54 組全部評分 | Completed with limitations | 本次 commit |
 | CA-063 | 2026-12-22 | Claude Code（主 agent，Opus 5.5／5.6） | SPEC MVP 步驟 4：檢索評估（切塊 × 檢索法 × 查詢）；standard dense／hybrid 待向量 | Partially Completed | `9a0249e`＋本次 commit |
 | CA-062 | 2026-12-21 | Claude Code（主 agent，Opus 5.5） | SPEC MVP 步驟 3：抽取器 0.2.0（多批號防護、附錄、產品卡片、散文）、新種子 holdout、splits v3.0.0、0.1.0／0.2.0 同集比較 | Completed with limitations | `6fed82a`＋本次 commit |
 | CA-061 | 2026-12-21 | Claude Code（主 agent，Opus 5.5） | SPEC MVP 步驟 1–2：DOCX／CSV 格式雙胞胎與讀取器、原物料偵測與使用者確認；ADR-034 MVP 定義 | Completed with limitations | `6e5967c` |
@@ -210,6 +211,18 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-064 — SPEC MVP 步驟 4：standard 檢索評估補完
+
+- 日期：2026-12-22；執行者：Claude Code（主 agent，Opus 5.6）；依據：ADR-034 步驟 4、Owner「已放入VECTORS.NPY, 開始下一步」；接續 CA-063；未委派子代理；未使用 LLM 或付費 API；費用零（向量由 Owner 在 Kaggle 免費 GPU 計算，868.9 秒）
+- 向量驗證：420,767,872 bytes、(205453, 1024) float16、文字 SHA-256 與匯出檔一致、模型 revision 相同；與 small 批次共有 45,076 段，抽 5,000 段 cosine 最低 0.99994
+- 執行：`msa-spec v3-retrieval --embedder precomputed`（standard，3 workers，約 6 分鐘，可用記憶體最低 2.4 GB）；18 組完成，BM25 6 組與 CA-063 的結果在所有細分完全相同。三份語料共 54 組全部記錄
+- 結果（SYNTHETIC，dev；standard、register 查詢、1,024 token 內命中）：明寫數值 章節＋BM25 98.5 %、章節＋BGE-M3 94.4 %、章節＋混合 97.8 %；轉指事實 34.1 %／55.3 %／35.8 %，固定視窗＋BM25 56.5 %。與 small 相比整體 MRR 差最多 0.012。整體 recall@5 仍只有固定視窗＋BM25＋register 過 85 % critical 門檻（88.1 %）
+- 測試：本次未改程式碼（CA-063 commit `bf700f5` 後無程式差異），未重跑全回歸；最近一次為 CA-063 的 1,070 passed、19 skip、0 failed
+- 限制：只有英文查詢與 dev 語料；檢索尚未接入抽取器
+- 待 Owner 決策：是否採用章節切塊＋BM25 建議；是否新增合理範圍檢查；步驟 6–8 的範圍。Commit：本次 `dev/foundation` commit；最終狀態：Completed with limitations
+
+---
 
 ### CA-063 — SPEC MVP 步驟 4：檢索評估（部分完成）
 
@@ -1136,9 +1149,9 @@
 
 ---
 
-## D. 下一個預定任務：SPEC MVP 步驟 4（stage 27）
+## D. 下一個預定任務：SPEC MVP 步驟 6–8（stage 27）
 
-> CA-061 完成 MVP 步驟 1–2、CA-062 完成步驟 3（ADR-034）。CA-063 步驟 4 部分完成：small 與格式雙胞胎 18 組、standard BM25 6 組已評分；下一步是取得 standard 的 BGE-M3 向量，補完 dense／hybrid 12 組（做法見 `docs/validation/SPEC_RETRIEVAL_V3_SYNTHETIC.md` §5）。步驟 4 範圍：RAG 檢索評估（chunking A 逐列結構化／B 章節／C 固定長度 × BM25、BGE-M3、RRF hybrid；以 v3.2 真值位置計 Recall@k／MRR，不用 LLM；每一種組合的分數都要記錄在驗證報告與 JSON，供日後引用）。步驟 5、9–13 受閘門限制，開始前須 Owner 核准。
+> CA-061～CA-064 完成 MVP 步驟 1–4（ADR-034）。接著：步驟 6–8（規則引擎串接、人工覆核流程、後端 API），開始前先向 Owner 說明範圍、可平行的分工與契約變更。另有兩項待 Owner 決定：採用章節切塊＋BM25 的檢索建議、在抽取器新增合理範圍檢查。步驟 5、9–13 受閘門限制，開始前須 Owner 核准。
 
 ## E. 每次 Agent 結束時的標準回報
 1. 實際完成與未完成項目。

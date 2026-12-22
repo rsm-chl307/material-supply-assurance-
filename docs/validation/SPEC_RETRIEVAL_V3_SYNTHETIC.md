@@ -1,8 +1,8 @@
 # SPEC v3 retrieval evaluation — chunking x retriever x query (SYNTHETIC)
 
 - **Evidence class:** SYNTHETIC; status `DRAFT_SYNTHETIC_NOT_APPROVED`. Documents come from our own generator and are development corpora, not a holdout. The scores compare methods on our templates; they are **not** retrieval-quality estimates for real supplier documents.
-- **Task:** CA-063, SPEC MVP step 4 (ADR-034). No LLM, no paid API.
-- **Status: partial.** `small` dev and its DOCX / CSV twins have all 18 combinations. `standard` dev has the 6 BM25 combinations; its 12 dense / hybrid combinations wait for BGE-M3 vectors (§5).
+- **Task:** CA-063 and CA-064, SPEC MVP step 4 (ADR-034). No LLM, no paid API.
+- **Status: complete.** All 18 combinations are scored on `small` dev, its DOCX / CSV twins and `standard` dev (54 in total).
 - **Evaluator:** `spec-v3-retrieval-eval-0.1.1` (`modules/spec_compliance/src/spec_compliance/retrieval/spec_v3_eval.py`).
 - **Machine-readable results:** `SPEC_RETRIEVAL_V3_RESULTS.json`: every combination, metric and slice, for both query styles, plus the superseded 0.1.0 overall scores.
 
@@ -24,7 +24,7 @@
 
 **Gold labelling fix (0.1.1).** Short value tokens could match inside longer numbers ("2" in "29848"). Matching now respects number boundaries. No overall hit, recall or MRR value moved by more than 0.0014.
 
-**BM25-only run.** The `standard` run used the hashing test stub as embedder. BM25 does not use vectors: on `small` dev the BM25 results with the stub and with BGE-M3 were identical in all six combinations and every slice. The stub's dense and hybrid rows were discarded and are not reported.
+**Second vector batch.** The `standard` vectors come from a second Kaggle run (same revision and GPU type, stored as float16). 45,076 texts occur in both batches; on a random sample of 5,000 the minimum cosine was 0.99994. The BM25 rows equal those of an earlier BM25-only run in every slice.
 
 ## 2. Findings
 
@@ -39,6 +39,8 @@
 | small | | C_WINDOW + BM25 | **98.3** | 95.8 | **53.2** | **57.9** |
 | standard | 6,216 / 1,948 | A_ROW + BM25 | 91.0 | 96.2 | 13.1 | 18.4 |
 | standard | | B_SECTION + BM25 | 97.5 | 98.5 | 31.5 | 34.1 |
+| standard | | B_SECTION + dense | 90.4 | 94.4 | 46.9 | 55.3 |
+| standard | | B_SECTION + hybrid | 95.7 | 97.8 | 32.9 | 35.8 |
 | standard | | C_WINDOW + BM25 | 98.3 | 94.9 | 55.1 | 56.5 |
 
 1. **Stated values are easy to locate.** Section chunks with BM25 find 98.5–99.2 % within 1,024 tokens, and 98.6–98.9 % in documents of 20 pages or more.
@@ -46,11 +48,12 @@
 3. **Long documents look worse mainly because they hold more delegated facts.** On `standard`, B_SECTION + BM25 falls to 71.9 % for 20+ pages over all facts, but is 98.6 % on stated facts only.
 4. **Hybrid is not automatically better.** For section chunks, hybrid is below BM25 on recall@5 for stated facts and below dense on delegated facts. Equal-weight RRF averages the two behaviours.
 5. **The richer `register` query helps BM25 in every chunking strategy and corpus.** It also helps dense and hybrid, except dense with C_WINDOW, where it lowers MRR by about 0.02.
-6. **`standard` confirms `small` for BM25.** Overall MRR differs by at most 0.005.
+6. **`standard` confirms `small` for every combination.** Overall MRR differs by at most 0.012 and hit within 1,024 tokens by at most 1.2 points; the order of the methods named above is the same.
+7. **Dense retrieval with section chunks is the best option for delegated facts if more text may be read:** 62.8 % within 2,048 tokens on `standard`, against 60.8 % for C_WINDOW + BM25 and 36.6 % for B_SECTION + BM25.
 
 **Against the A8 gate** (Retrieval Recall@k: critical 85 / target 95 / stretch 98 %; k = 5, provisional). Over all located facts only C_WINDOW + BM25 + `register` passes critical (87.6 small, 88.1 standard, 88.6 twins). On stated facts B_SECTION + BM25 passes target (97.1–97.8). The gate is defined over retrieval as a whole, so the stated-only figure does not replace the overall one.
 
-**Recommendation (not a decision).** Use B_SECTION + BM25 + `register` to find evidence for stated values, and handle delegation clauses with the deterministic reference rules already in the extractor instead of expecting CTQ retrieval to find them. Confirm after the `standard` dense / hybrid scores.
+**Recommendation (not a decision).** Use B_SECTION + BM25 + `register` to find evidence for stated values, and handle delegation clauses with the deterministic reference rules already in the extractor instead of expecting CTQ retrieval to find them. The `standard` scores support this. Keep the dense retriever available for Chinese queries and unlisted supplier wording, which these corpora do not test, and decide its default with real documents (MVP step 12).
 
 ## 3. Limitations
 
@@ -71,11 +74,14 @@ uv run msa-spec v3-retrieval-export --corpus ../../data/synthetic/spec-corpus-v3
 # run scripts/kaggle_bge_m3_embed.py on a GPU; put vectors.npy and vectors_meta.json in <new dir>
 ```
 
-## 5. Pending: `standard` dense and hybrid
+## 5. Vector batches and local files
 
-- Export: `data/processed/spec-retrieval-kaggle-standard-20261222/` (205,453 texts, SHA-256 `83081834…`). `vectors.npy` must be 420,767,872 bytes (float16).
-- Then run the `precomputed` command with that directory, write the JSON to `data/processed/spec-retrieval-runs-20261222/k-standard.json`, and run `build_report.py` in the same directory. It rebuilds the results JSON and `tables.md`, which replaces §6.
-- Do not compute these vectors on the development host: the 60,218-text run stalled there (7.6 GB RAM).
+| Batch | Texts | texts.jsonl SHA-256 | Vectors |
+|---|---:|---|---|
+| `data/processed/spec-retrieval-kaggle-20261222/` (small, twins) | 60,218 | `801096e6…` | float32, 246,653,056 bytes |
+| `data/processed/spec-retrieval-kaggle-standard-20261222/` | 205,453 | `83081834…` | float16, 420,767,872 bytes |
+
+Run JSON files and `build_report.py`, which generates the results JSON and §6, are in `data/processed/spec-retrieval-runs-20261222/`. All are git-ignored. Do not compute the embeddings on the development host: the 60,218-text run stalled there (7.6 GB RAM). Scoring `standard` with precomputed vectors takes about 6 minutes with 3 workers.
 
 ## 6. All scores
 
@@ -345,9 +351,9 @@ Slices, `register` queries, hit within 1,024 context tokens (percent); `name`-qu
 | C_WINDOW | dense | 88.1 | 82.3 | 46.3 | 80.1 | 100.0 | 83.7 | 78.6 | 100.0 | 89.4 |
 | C_WINDOW | hybrid | 100.0 | 88.5 | 54.6 | 88.9 | 100.0 | 95.7 | 84.7 | 100.0 | 94.1 |
 
-### standard dev (PDF / XLSX), BM25 only: `spec-corpus-v3-standard-3.2.0`
+### standard dev (PDF / XLSX): `spec-corpus-v3-standard-3.2.0`
 
-Documents 650; located facts 8197; labelled 8196; unlabelled 1 {'paragraph': 1}. Command: `msa-spec v3-retrieval --corpus ../../data/synthetic/spec-corpus-v3-standard-3.2.0 --embedder hashing --report <md> --json <json> --workers 3`.
+Documents 650; located facts 8197; labelled 8196; unlabelled 1 {'paragraph': 1}. Command: `msa-spec v3-retrieval --corpus ../../data/synthetic/spec-corpus-v3-standard-3.2.0 --embedder precomputed --vectors ../../data/processed/spec-retrieval-kaggle-standard-20261222 --report <md> --json <json> --workers 3`.
 
 | strategy | chunks | chunks / document | mean tokens | max tokens |
 |---|---:|---:|---:|---:|
@@ -355,16 +361,28 @@ Documents 650; located facts 8197; labelled 8196; unlabelled 1 {'paragraph': 1}.
 | B_SECTION | 40431 | 62.2 | 80.4 | 512 |
 | C_WINDOW | 8856 | 13.6 | 411.1 | 768 |
 
-All 6 combinations scored (percent except MRR and tokens):
+All 18 combinations scored (percent except MRR and tokens):
 
 | strategy | method | query | facts | hit@1 | hit@3 | hit@5 | hit@10 | recall@5 | mrr | hit@512tok | hit@1024tok | hit@2048tok | tokens_to_hit |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | A_ROW | bm25 | name | 8196 | 42.5 | 60.0 | 63.6 | 67.2 | 62.4 | 0.519 | 69.8 | 70.7 | 71.2 | 5225 |
 | A_ROW | bm25 | register | 8196 | 50.8 | 68.7 | 73.8 | 76.2 | 72.5 | 0.606 | 77.1 | 77.7 | 77.8 | 4315 |
+| A_ROW | dense | name | 8196 | 47.0 | 62.9 | 66.9 | 70.0 | 65.6 | 0.559 | 71.6 | 73.1 | 75.5 | 4490 |
+| A_ROW | dense | register | 8196 | 50.8 | 66.1 | 70.8 | 73.1 | 69.5 | 0.594 | 75.2 | 76.6 | 78.0 | 3719 |
+| A_ROW | hybrid | name | 8196 | 43.9 | 60.4 | 64.7 | 69.2 | 63.4 | 0.534 | 73.4 | 75.0 | 76.3 | 4885 |
+| A_ROW | hybrid | register | 8196 | 51.5 | 68.7 | 72.0 | 74.4 | 70.7 | 0.607 | 77.3 | 79.0 | 79.7 | 4212 |
 | B_SECTION | bm25 | name | 8196 | 53.1 | 72.3 | 75.2 | 77.3 | 75.2 | 0.633 | 74.0 | 76.6 | 77.9 | 2951 |
 | B_SECTION | bm25 | register | 8196 | 62.1 | 78.8 | 81.9 | 83.6 | 81.9 | 0.710 | 81.0 | 83.2 | 84.5 | 2258 |
+| B_SECTION | dense | name | 8196 | 51.4 | 70.6 | 75.1 | 80.2 | 75.1 | 0.624 | 73.8 | 80.4 | 86.3 | 1267 |
+| B_SECTION | dense | register | 8196 | 55.2 | 75.8 | 80.1 | 85.3 | 80.1 | 0.666 | 79.1 | 85.2 | 89.3 | 1129 |
+| B_SECTION | hybrid | name | 8196 | 54.8 | 72.8 | 75.5 | 78.5 | 75.5 | 0.647 | 74.5 | 78.1 | 84.0 | 1665 |
+| B_SECTION | hybrid | register | 8196 | 58.9 | 77.5 | 80.8 | 83.6 | 80.8 | 0.691 | 80.0 | 83.1 | 88.1 | 1338 |
 | C_WINDOW | bm25 | name | 8196 | 71.5 | 84.1 | 85.1 | 86.8 | 82.8 | 0.783 | 70.0 | 80.8 | 84.7 | 2350 |
 | C_WINDOW | bm25 | register | 8196 | 77.4 | 89.1 | 90.0 | 91.0 | 88.1 | 0.834 | 75.8 | 85.8 | 89.6 | 1770 |
+| C_WINDOW | dense | name | 8196 | 58.8 | 75.8 | 80.4 | 86.5 | 75.8 | 0.691 | 57.6 | 71.2 | 78.7 | 2216 |
+| C_WINDOW | dense | register | 8196 | 57.6 | 74.3 | 78.5 | 84.2 | 73.4 | 0.676 | 56.5 | 69.3 | 76.8 | 2605 |
+| C_WINDOW | hybrid | name | 8196 | 65.6 | 79.6 | 82.6 | 87.2 | 79.2 | 0.739 | 64.0 | 75.5 | 81.3 | 2027 |
+| C_WINDOW | hybrid | register | 8196 | 67.8 | 80.5 | 83.9 | 88.6 | 80.6 | 0.756 | 66.1 | 76.8 | 82.7 | 1838 |
 
 Slices, `register` queries, hit within 1,024 context tokens (percent); `name`-query slices and every other metric are in the JSON file.
 
@@ -373,53 +391,95 @@ Slices, `register` queries, hit within 1,024 context tokens (percent); `name`-qu
 | strategy | method | CONFLICT (n=25) | DELEGATED (n=1948) | PLACEHOLDER (n=7) | STATED (n=6216) |
 |---|---|---:|---:|---:|---:|
 | A_ROW | bm25 | 100.0 | 18.4 | 100.0 | 96.2 |
+| A_ROW | dense | 100.0 | 6.7 | 100.0 | 98.5 |
+| A_ROW | hybrid | 100.0 | 18.2 | 100.0 | 98.0 |
 | B_SECTION | bm25 | 100.0 | 34.1 | 100.0 | 98.5 |
+| B_SECTION | dense | 100.0 | 55.3 | 100.0 | 94.4 |
+| B_SECTION | hybrid | 100.0 | 35.8 | 100.0 | 97.8 |
 | C_WINDOW | bm25 | 96.0 | 56.5 | 100.0 | 94.9 |
+| C_WINDOW | dense | 96.0 | 35.8 | 100.0 | 79.7 |
+| C_WINDOW | hybrid | 96.0 | 39.1 | 100.0 | 88.5 |
 
 **By pages**
 
 | strategy | method | 1-2 (n=1837) | 3-9 (n=632) | 10-19 (n=1327) | 20+ (n=4216) | unknown (n=184) |
 |---|---|---:|---:|---:|---:|---:|
 | A_ROW | bm25 | 100.0 | 93.8 | 81.0 | 63.6 | 100.0 |
+| A_ROW | dense | 100.0 | 98.9 | 83.9 | 59.8 | 100.0 |
+| A_ROW | hybrid | 100.0 | 96.4 | 83.5 | 64.9 | 100.0 |
 | B_SECTION | bm25 | 100.0 | 99.7 | 86.0 | 71.9 | 100.0 |
+| B_SECTION | dense | 100.0 | 97.3 | 85.3 | 76.2 | 100.0 |
+| B_SECTION | hybrid | 100.0 | 99.2 | 84.9 | 72.0 | 100.0 |
 | C_WINDOW | bm25 | 100.0 | 92.7 | 83.4 | 78.7 | 100.0 |
+| C_WINDOW | dense | 98.3 | 88.6 | 69.9 | 52.5 | 96.7 |
+| C_WINDOW | hybrid | 100.0 | 94.0 | 78.5 | 62.6 | 99.5 |
 
 **By pages_stated**
 
 | strategy | method | 1-2 (n=1794) | 3-9 (n=631) | 10-19 (n=1108) | 20+ (n=2499) | unknown (n=184) |
 |---|---|---:|---:|---:|---:|---:|
 | A_ROW | bm25 | 100.0 | 93.8 | 92.9 | 95.2 | 100.0 |
+| A_ROW | dense | 100.0 | 98.9 | 98.0 | 97.3 | 100.0 |
+| A_ROW | hybrid | 100.0 | 96.4 | 95.9 | 97.7 | 100.0 |
 | B_SECTION | bm25 | 100.0 | 99.7 | 95.1 | 98.6 | 100.0 |
+| B_SECTION | dense | 100.0 | 97.3 | 88.8 | 91.8 | 100.0 |
+| B_SECTION | hybrid | 100.0 | 99.2 | 93.0 | 97.8 | 100.0 |
 | C_WINDOW | bm25 | 100.0 | 92.9 | 88.0 | 94.4 | 100.0 |
+| C_WINDOW | dense | 98.3 | 88.8 | 74.0 | 65.4 | 96.7 |
+| C_WINDOW | hybrid | 100.0 | 94.1 | 84.6 | 79.8 | 99.5 |
 
 **By gold**
 
 | strategy | method | alias (n=76) | label (n=5625) | value (n=2495) |
 |---|---|---:|---:|---:|
 | A_ROW | bm25 | 100.0 | 95.8 | 36.3 |
+| A_ROW | dense | 100.0 | 98.3 | 27.1 |
+| A_ROW | hybrid | 100.0 | 97.7 | 36.1 |
 | B_SECTION | bm25 | 100.0 | 98.4 | 48.5 |
+| B_SECTION | dense | 93.4 | 94.6 | 63.6 |
+| B_SECTION | hybrid | 100.0 | 97.8 | 49.4 |
 | C_WINDOW | bm25 | 98.7 | 94.4 | 65.9 |
+| C_WINDOW | dense | 40.8 | 78.8 | 48.9 |
+| C_WINDOW | hybrid | 65.8 | 88.2 | 51.5 |
 
 **By format**
 
 | strategy | method | pdf (n=8012) | xlsx (n=184) |
 |---|---|---:|---:|
 | A_ROW | bm25 | 77.2 | 100.0 |
+| A_ROW | dense | 76.1 | 100.0 |
+| A_ROW | hybrid | 78.5 | 100.0 |
 | B_SECTION | bm25 | 82.8 | 100.0 |
+| B_SECTION | dense | 84.8 | 100.0 |
+| B_SECTION | hybrid | 82.7 | 100.0 |
 | C_WINDOW | bm25 | 85.5 | 100.0 |
+| C_WINDOW | dense | 68.7 | 96.7 |
+| C_WINDOW | hybrid | 76.3 | 99.5 |
 
 **By anchor**
 
 | strategy | method | checklist (n=18) | clause (n=897) | drawing (n=169) | note (n=20) | paragraph (n=2384) | table_row (n=4708) |
 |---|---|---:|---:|---:|---:|---:|---:|
 | A_ROW | bm25 | 100.0 | 76.2 | 100.0 | 100.0 | 33.4 | 99.5 |
+| A_ROW | dense | 100.0 | 92.4 | 100.0 | 100.0 | 23.7 | 99.4 |
+| A_ROW | hybrid | 100.0 | 86.4 | 100.0 | 100.0 | 33.2 | 99.9 |
 | B_SECTION | bm25 | 100.0 | 98.0 | 100.0 | 100.0 | 46.1 | 98.5 |
+| B_SECTION | dense | 100.0 | 94.1 | 100.0 | 90.0 | 61.7 | 94.8 |
+| B_SECTION | hybrid | 100.0 | 98.3 | 100.0 | 100.0 | 47.0 | 97.7 |
 | C_WINDOW | bm25 | 100.0 | 86.2 | 100.0 | 100.0 | 64.3 | 95.9 |
+| C_WINDOW | dense | 94.4 | 69.0 | 100.0 | 100.0 | 44.7 | 80.6 |
+| C_WINDOW | hybrid | 100.0 | 80.0 | 100.0 | 100.0 | 48.2 | 89.7 |
 
 **By genre**
 
 | strategy | method | AMENDMENT_NOTICE (n=238) | BUYER_IQC_STANDARD (n=453) | BUYER_MODULE_SPEC (n=3676) | BUYER_PURCHASE_SPEC (n=736) | COA_OR_CERT (n=383) | DRAWING_SHEET (n=169) | STANDARD_REFERENCE (n=606) | SUPPLIER_CATALOGUE (n=649) | SUPPLIER_DATASHEET (n=568) | SUPPLIER_QUALITY_SPEC (n=718) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | A_ROW | bm25 | 100.0 | 99.3 | 56.5 | 98.9 | 100.0 | 100.0 | 66.7 | 99.5 | 100.0 | 98.8 |
+| A_ROW | dense | 100.0 | 99.8 | 49.8 | 99.9 | 100.0 | 100.0 | 89.1 | 100.0 | 100.0 | 100.0 |
+| A_ROW | hybrid | 100.0 | 99.8 | 56.6 | 99.7 | 100.0 | 100.0 | 80.2 | 100.0 | 100.0 | 100.0 |
 | B_SECTION | bm25 | 100.0 | 99.6 | 64.7 | 98.8 | 100.0 | 100.0 | 98.0 | 92.5 | 100.0 | 99.2 |
+| B_SECTION | dense | 100.0 | 99.6 | 71.9 | 95.5 | 100.0 | 100.0 | 95.5 | 84.9 | 100.0 | 96.8 |
+| B_SECTION | hybrid | 100.0 | 100.0 | 65.1 | 98.6 | 100.0 | 100.0 | 98.2 | 87.7 | 100.0 | 99.3 |
 | C_WINDOW | bm25 | 100.0 | 84.8 | 74.8 | 91.6 | 100.0 | 100.0 | 99.2 | 85.0 | 100.0 | 99.2 |
+| C_WINDOW | dense | 87.8 | 83.4 | 46.0 | 78.4 | 100.0 | 100.0 | 89.1 | 79.7 | 100.0 | 90.5 |
+| C_WINDOW | hybrid | 100.0 | 88.3 | 56.2 | 87.4 | 100.0 | 100.0 | 96.5 | 85.7 | 100.0 | 95.5 |
