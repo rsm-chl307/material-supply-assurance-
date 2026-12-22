@@ -7,7 +7,9 @@ row) and every other location involved (``references``):
 * ``POINTER``: text that sends the reader to the value ("see clause 1.4.2", "see Note 2",
   "shall comply with Table A.3 of Annex A");
 * ``SUPERSEDED``: a stale value that a later section replaces (annex override);
-* ``CONTEXT``: a row that carries the value's conditions elsewhere (split method table).
+* ``CONTEXT``: a row that carries the value's conditions elsewhere (split method table);
+* ``COMPETING``: another number for the same characteristic that never counts for this product,
+  lot or contract (holdout5: sister type, enquiry, lot history, void test).
 
 References carry their own pages (PDF) or cells (XLSX) from the renderer. Nothing here changes
 the rendered document. Cross-document links stay at document level (``amends``, ``delegated_to``).
