@@ -128,7 +128,8 @@ def choose_again() -> dict[str, list[dict[str, Any]]]:
     todo = [known[str(ROOT / c), doc] for v in names.values() for c, doc in v]
     with ProcessPoolExecutor(min(10, os.cpu_count() or 2)) as pool:
         ready = iter(list(pool.map(prepare, todo, chunksize=2)))
-    return {group: [next(ready) for _ in v] for group, v in names.items()}
+    out = {group: [next(ready) for _ in v] for group, v in names.items()}
+    return {group: [d for d in v if d["open"]] for group, v in out.items()}  # scans are not sent
 
 
 def prepare_all() -> dict[str, list[dict[str, Any]]]:

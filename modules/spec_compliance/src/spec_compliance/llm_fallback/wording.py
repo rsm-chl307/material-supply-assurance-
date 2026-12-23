@@ -81,6 +81,19 @@ LEFT_CUT = re.compile(
     r"|[不小大低高]于|[不约])\s*$",
     re.I,
 )
+# "We keep to min. 25.4 %" is not a range. "10 mm to", "up to" and a bare number stay cut.
+_TO = re.compile(r"\bto\s*$", re.I)
+_TO_OF_RANGE = re.compile(r"(?:\bup|\d\S*(?:\s+\S+){0,3})\s+to\s*$", re.I)
+_BARE_NUMBER = re.compile(r"[-+−]?\d[\d.,]*(?:\s*E[-+]?\d+)?\s*\S*", re.I)  # noqa: RUF001
+
+
+def plain_to(left: str, value: str) -> bool:
+    """The word before the value is a "to" that is not part of a range or a limit."""
+    return bool(
+        _TO.search(left) and not _TO_OF_RANGE.search(left) and not _BARE_NUMBER.fullmatch(value)
+    )
+
+
 LEFT_CUT_NUMBER = re.compile(r"[–—−-]\s*$")  # a sign or range dash before a bare number  # noqa: RUF001
 RIGHT_CUT = re.compile(
     r"^(?:[\w²³^/·]|\s*(?:[≥≤<>±~–—−^×*+%°℃Ωμ]|-\s*\d|/\s*[-+\d]|x\s*10|E[-+]?\d"  # noqa: RUF001

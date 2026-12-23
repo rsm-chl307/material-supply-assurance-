@@ -115,6 +115,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-082 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC AI 版：修正 `to` 誤判、第一版排除掃描檔 | Completed with limitations（尚未盲測） | 本次 commit |
 | CA-081 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC AI 版：核對分成「擋下」與「警告」兩級 | Completed with limitations（未達 50% 目標） | 本次 commit |
 | CA-080 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC AI 版：V7／V8 與 60 份試驗（首次真實呼叫） | Completed；未達停止條件 | 本次 commit |
 | CA-079 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC AI 版：OpenAI 連接程式、網站後端、試驗工具（stage 29） | Completed with limitations（離線；未呼叫模型） | 本次 commit |
@@ -228,6 +229,17 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-082 — SPEC AI 版：`to` 誤判與掃描檔
+
+- 日期：2026-12-23；依據：Owner「同意修正 to 的誤判，並先排除掃描檔」
+- 完成：完整限值前的 `to` 不再當成範圍；「10 to max. 20」、「up to」、`to` 後只有數字仍擋下。掃描檔（OCR 文字層）整份不送模型
+- **計分範圍改變（Owner 同意）**：50% 目標只計非掃描檔
+- 結果（已看過的文件，**非正式成績**）：可回答 113 項，顯示 76 項且全部正確（67%）；全部不看就採用時錯誤 PASS 0、錯誤 FAIL 0
+- 查證：`gpt-6-luna` 官方標示可輸入圖片；本專案未實作，官方圖片指南沒有此模型的計費規則
+- 測試：`spec_compliance` 884 passed、2 skipped；後端 171 passed、14 skipped；ruff、mypy、匯入規則通過；其他元件未改動，未重跑
+- 費用：US$0。報告：`docs/validation/SPEC_LLM_PILOT_CA080.md` §10
+- 待 Owner 決策：是否委派子代理撰寫全新版面做盲測。最終狀態：Completed with limitations
 
 ### CA-081 — SPEC AI 版：兩級核對
 
@@ -1336,7 +1348,7 @@
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
 
-> CA-077 已在本機完成規則版與 AI 版預覽。Owner 檢視並調整需求後，才準備部署（容器映像、Cloud Run、Cloudflare 設定、費用上限），每一步都須核准。AI 版（步驟 5，stage 29）離線部分已完成；V7／V8 通過，60 份試驗未達停止條件（CA-080）；核對已改為兩級（CA-081），仍未達 50%；待 Owner 決定後續修正，再以全新文件重測。擷取器 0.4.0 維持凍結（ADR-039）。
+> CA-077 已在本機完成規則版與 AI 版預覽。Owner 檢視並調整需求後，才準備部署（容器映像、Cloud Run、Cloudflare 設定、費用上限），每一步都須核准。AI 版（步驟 5，stage 29）離線部分已完成；V7／V8 通過，60 份試驗未達停止條件（CA-080）；核對已改為兩級並排除掃描檔（CA-081、CA-082），已知文件上達標；待以全新文件盲測。擷取器 0.4.0 維持凍結（ADR-039）。
 
 ## E. 每次 Agent 結束時的標準回報
 1. 實際完成與未完成項目。

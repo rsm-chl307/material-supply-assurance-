@@ -81,3 +81,20 @@ The Owner approved two levels: a refusal when the answer is not what the documen
 - Values that pass without a warning are the same six as before.
 - **The goal of 50 % is still not met.** Section 6 estimated 45 %. The difference: a doubt no longer hides a later refusal, and values next to another product's code stay refused.
 - Still refused on new layouts: value seems cut (16; partly a false alarm, "keep to min. 25.4 %" is read like the range "10 to 25.4"), no limit direction (12), another product or lot (6), role (5). On scans the damaged OCR text dominates.
+
+## 10. The word "to", and scans left out (CA-082, same replies)
+
+The Owner approved two changes on 2026-12-23. **Again development on known documents, not a test result.** No call was made; cost US$0.
+
+- "to" before a complete limit ("we keep to min. 25.4 %") no longer counts as part of a range. "10 to max. 20", "up to" and a bare number after "to" stay refused.
+- Documents with an OCR text layer are not sent (`SCANNED_DOCUMENT`). A person reads them. **This changes the basis of the 50 % goal: it now counts digital documents only.** With the 80 scan items still in the denominator the share would be 39 %.
+
+| Group | Answerable | Shown | Right | Wrong |
+|---|---:|---:|---:|---:|
+| New layout | 113 | 76 | 76 (67 %) | 0 |
+| Mostly not stated | 0 | 0 | 0 | 0 |
+
+71 of the 76 carry a warning. Accepting all of them unread would give 0 false PASS and 0 false FAIL.
+On this basis the rule (0 false PASS, 0 wrong basis, 50 %) is met, but the changes were made after looking at these very documents. Only a new blind set can confirm it.
+
+**Page images:** the model page of `gpt-6-luna` lists text and image as input (developers.openai.com/api/docs/models/gpt-6-luna, read 2026-12-23). Our adapter sends text only. The image guide (developers.openai.com/api/docs/guides/images-vision) gives no token rule for this model, so its cost per page is not known, and it warns about small and rotated text. The present checks compare a quote with the text layer; for a scan that text is the damaged one, so image reading also needs another way of checking.

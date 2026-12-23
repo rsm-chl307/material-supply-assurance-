@@ -58,6 +58,10 @@ def rules_view(doc: Document, register: Path, query: Query) -> RulesView | str:
         return "NOT_SUPPLIER_EVIDENCE"
     if not doc.text_layer:
         return "NO_TEXT_LAYER"
+    if doc.ocr_layer:
+        # The OCR text has lost signs ("≥" reads "="), and no check can see that. A person reads
+        # scans until the model gets the page image (Owner decision of 2026-12-23).
+        return "SCANNED_DOCUMENT"
     if len(query.families) != 1:
         return "SEVERAL_MATERIALS"  # the checks do not follow component sections
     if not (query.target_product or "").strip():

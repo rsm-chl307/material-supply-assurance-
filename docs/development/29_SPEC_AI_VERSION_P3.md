@@ -55,17 +55,18 @@ The worst case the gateway would reserve for the whole pilot is US$0.37.
 
 ## 6. Limitations and open items
 
-- With two levels, right values are shown for 38 % of the answerable items on the documents already seen (57 % on new layouts, 11 % on scans); goal 50 %. Report section 9.
+- On the digital documents already seen, right values are shown for 67 % of the answerable items (goal 50 %). Not a blind result. Report sections 9 and 10.
+- Scans are not sent (`SCANNED_DOCUMENT`, Owner decision of 2026-12-23). Page images: possible with this model, not built; needs its own cost check and another way to verify a value.
 - Website ledger, unlock state and failure counters live in one instance. On Cloud Run they start again after a restart, so the total limit there is not durable. A dedicated OpenAI project with its own hard limit must be the final barrier.
 - Holdouts 4001-scan and 10 are used for the pilot. They are not new for the rules, but the model and prompt have never seen them. A pass still needs a new blind set.
 - Synthetic documents only.
 
 ## 7. Handover notes
 
-- Next: Owner decision on the false alarm of the cut check and on scans, then a new blind set. The rule stays: 0 false PASS, 0 wrong basis, right value shown for at least 50 %. `pilot --stored` scores the known replies in seconds.
+- Next: a new blind set by a separate author (needs Owner agreement on the delegation), then a paid run with its own approval. The rule stays: 0 false PASS, 0 wrong basis, right value shown for at least 50 %. `pilot --stored` scores the known replies in seconds.
 - Then connect the page `/specguard/ai` to the routes. On 2026-12-23 another agent was changing the website files in `feat/specguard`; check `git status` there first.
 - Change `PROMPT_VERSION` with every prompt change; stored replies depend on it.
 
 ## 8. Commits
 
-CA-079 to CA-081: see `git log`.
+CA-079 to CA-082: see `git log`.

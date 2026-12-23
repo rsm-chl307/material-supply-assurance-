@@ -95,6 +95,7 @@ class DryRun:
     open_items: int
     reserve_micro_usd: int  # sum of the gateway's worst-case reserve per request
     refused: tuple[str, ...]  # requests the gateway would refuse, with the reason
+    not_sent: tuple[str, ...] = ()  # why a whole document stays with a person
 
 
 def _prepare(
@@ -117,10 +118,14 @@ def dry_run(
     """What a run would need. Calls nothing and reserves nothing."""
     requests = stored = items = reserve = 0
     refused: list[str] = []
+    not_sent: list[str] = []
     seen: set[str] = set()
     for job in jobs:
         prepared = _prepare(job, register, config)
-        if isinstance(prepared, str) or prepared[3] is None:
+        if isinstance(prepared, str):
+            not_sent.append(prepared)
+            continue
+        if prepared[3] is None:
             continue
         built = prepared[3]
         items += len(prepared[1])
@@ -134,7 +139,7 @@ def dry_run(
             continue
         seen.add(built.key)
         requests += 1
-    return DryRun(requests, stored, items, reserve, tuple(refused))
+    return DryRun(requests, stored, items, reserve, tuple(refused), tuple(not_sent))
 
 
 def _problem(err: Exception) -> str:

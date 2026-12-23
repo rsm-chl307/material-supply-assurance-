@@ -204,6 +204,7 @@ class AiService:
             "calls": need.requests,
             "max_usd": round(need.reserve_micro_usd / 1e6, 4),
             "refused": bool(need.refused),
+            "not_sent": need.not_sent[0] if need.not_sent else None,
             "result": _load(env, case_id, state),
         }
 

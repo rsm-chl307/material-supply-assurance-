@@ -571,6 +571,32 @@ def test_a_doubt_does_not_hide_a_refusal(
     assert reject(text(line), value, line) == code
 
 
+@pytest.mark.parametrize(
+    ("line", "value", "cut"),
+    [
+        ("We commit to min. 93.6 % Solar transmittance", "min. 93.6 %", False),
+        ("Does it keep to not less than 93.6 % Solar transmittance", "not less than 93.6 %", False),
+        ("We commit to 93.6 % min as Solar transmittance", "93.6 % min", False),
+        # ranges, limits and bare numbers stay cut
+        ("From 90 to max. 93.6 % Solar transmittance", "max. 93.6 %", True),
+        ("From 90 % to max. 93.6 % Solar transmittance", "max. 93.6 %", True),
+        ("From min. 90 per cent to max. 93.6 % Solar transmittance", "max. 93.6 %", True),
+        ("Up to max. 93.6 % Solar transmittance", "max. 93.6 %", True),
+        ("Up to 93.6 % Solar transmittance", "93.6 %", True),
+        ("Limited to 93.6 % Solar transmittance", "93.6 %", True),
+        ("We commit to not less than 93.6 % Solar transmittance", "less than 93.6 %", True),
+    ],
+)
+def test_the_word_to_before_a_value(
+    gateway: LLMGateway, model: FakeModel, register: Path, line: str, value: str, cut: bool
+) -> None:
+    fresh = {"status": "NOT_STATED", "value": None, "authority": None, "citation": None}
+    j = altered(job(text(line), register), TRANS, **fresh, reason="")
+    result = ask(gateway, model, j, register, said(TRANS, value, line))
+    assert (failed(result, TRANS) == "VALUE_CUT") is cut
+    assert (TRANS in result.suggestions) is not cut, result.audit.items
+
+
 def test_note_inside_another_products_part(reject: Callable[..., str]) -> None:
     value = "min. 93.6 %"
     ours, both = (
@@ -897,6 +923,7 @@ def test_unreadable_wording_is_sent_and_attestations_are_not(
         ({"genre": COA, "lot": "L2603"}, text("Lot No.: L2601"), "LOT_MISMATCH"),
         ({"genre": COA, "lot": "L2603"}, text("Results"), "LOT_NOT_FOUND"),
         ({}, Document("x", "pdf", text_layer=False), "NO_TEXT_LAYER"),
+        ({}, Document("x", "pdf", ocr_layer=True), "SCANNED_DOCUMENT"),
     ],
 )
 def test_closed_documents_are_not_sent(
@@ -913,7 +940,8 @@ def test_closed_documents_are_not_sent(
     result = run_fallback(gateway, j, register, CONFIG)
     assert set(result.audit.not_sent.values()) == {why}
     assert model.calls == [] and result.extractions == tuple(j.extractions)
-    assert dry_run(gateway, [j], register, CONFIG).requests == 0
+    need = dry_run(gateway, [j], register, CONFIG)
+    assert (need.requests, need.not_sent) == (0, (why,))
 
 
 # -- store and dry run -------------------------------------------------------------------------

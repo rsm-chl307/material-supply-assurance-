@@ -28,6 +28,7 @@ from spec_compliance.llm_fallback.wording import (
     negated,
     not_a_promise,
     number_count,
+    plain_to,
     unit_forms,
     unknown_word,
     written_units,
@@ -209,7 +210,7 @@ def _check_cut(names: Names, p: _Place, numeric: bool) -> None:
     left, right = text[: p.start], text[p.end :]
     starts_with_number = bool(re.match(r"[-+−.\d]", p.value))  # noqa: RUF001
     if (
-        LEFT_CUT.search(left)
+        (LEFT_CUT.search(left) and not plain_to(left, p.value))
         or re.search(r"[\w.,/-]$", left)
         or (starts_with_number and LEFT_CUT_NUMBER.search(left))
     ):
