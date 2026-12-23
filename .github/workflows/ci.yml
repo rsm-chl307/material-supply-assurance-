@@ -19,8 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Only the LLM gateway may import a provider SDK
         run: uv run --no-project --python 3.12 python scripts/check_llm_imports.py
 
@@ -50,11 +50,12 @@ jobs:
       # Belt and braces: even if a future test reached a real client, live calls stay disabled.
       MSA_LLM_KILL_SWITCH: "1"
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
           cache-dependency-glob: ${{ matrix.component }}/uv.lock
+          prune-cache: true # default became false in v9; keep the cache small
       - name: Install (locked)
         run: uv sync --locked --python 3.12
       - name: Lint
