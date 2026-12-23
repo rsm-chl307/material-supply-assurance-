@@ -8,7 +8,7 @@
 ``connect`` and ``pilot`` cost money. Run them only with the Owner's approval of that run, and
 give the approved cap: the run stops there, whatever the general budget still allows. They need
 OPENAI_API_KEY, optionally OPENAI_PROJECT, and MSA_LLM_KILL_SWITCH=0 for this one command.
-Replies are stored, so repeating a run with unchanged prompts and rules is free.
+Replies are stored: ``pilot --stored`` scores changed checks again without any call.
 """
 
 from __future__ import annotations
@@ -261,6 +261,7 @@ def pilot(gw: LLMGateway) -> int:
                 details.append(
                     {
                         "group": group,
+                        "corpus": Path(d["corpus"]).name,
                         "doc": rec["doc_id"],
                         "item": item.ctq_id,
                         "result": item.result,
@@ -293,9 +294,12 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("what", choices=("estimate", "connect", "pilot"))
     ap.add_argument("--approved-cap-usd", type=Decimal, help="the cap the Owner approved")
+    ap.add_argument("--stored", action="store_true", help="pilot from stored replies: free")
     args = ap.parse_args()
     if args.what == "estimate":
         return estimate()
+    if args.what == "pilot" and args.stored:
+        return pilot(gateway(None))
     if args.approved_cap_usd is None or not 0 < args.approved_cap_usd <= Decimal("4.5"):
         ap.error("a paid run needs the cap the Owner approved")
     if gateway(None).kill_switch_active():

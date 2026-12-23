@@ -115,6 +115,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-080 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC AI 版：V7／V8 與 60 份試驗（首次真實呼叫） | Completed；未達停止條件 | 本次 commit |
 | CA-079 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC AI 版：OpenAI 連接程式、網站後端、試驗工具（stage 29） | Completed with limitations（離線；未呼叫模型） | 本次 commit |
 | CA-078 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC 網站版本機開啟問題與頁面影像錯誤修正 | Completed | 本次 commit；網站 `779396d`（未推送） |
 | CA-077 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC 網站版：規則版服務與頁面、AI 版設計預覽（ADR-040，stage 28） | Completed with limitations（僅本機，待 Owner 檢視） | 本次 commit；網站 `feat/specguard`（未推送） |
@@ -226,6 +227,16 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-080 — SPEC AI 版：連線測試與 60 份試驗
+
+- 日期：2026-12-23；依據：Owner「核准執行連線測試和 60 份試驗」（上限 US$0.03、US$0.40）
+- 結果：V7、V8 通過。試驗 60 份全部成功（59 次新呼叫，1 份沿用連線測試的回覆）；可回答的 193 項只採用 6 項（3%），錯誤 PASS 0、用錯依據 0。**未達「至少 50%」，不繼續花費**
+- 原因：模型在新版面 113 項中 97 項完全正確，但程式核對（項目名稱、句子用語）擋下 92 項；掃描檔另有 OCR 文字損壞問題
+- 變更：`scripts/spec_llm_pilot.py` 新增 `--stored`（用已存回覆免費重新評分）。核對規則未修改
+- 測試：`--stored` 重新評分結果與付費執行一致；ruff 通過。產品程式未改動，未重跑元件測試
+- 費用：約 US$0.06。報告：`docs/validation/SPEC_LLM_PILOT_CA080.md`
+- 待 Owner 決策：是否把核對分成「硬性擋下」與「提醒人確認」。最終狀態：Completed，試驗未通過
 
 ### CA-079 — SPEC AI 版：離線部分
 
@@ -1314,7 +1325,7 @@
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
 
-> CA-077 已在本機完成規則版與 AI 版預覽。Owner 檢視並調整需求後，才準備部署（容器映像、Cloud Run、Cloudflare 設定、費用上限），每一步都須核准。AI 版（步驟 5，stage 29）離線部分已完成；另需 V7／V8 與 60 份試驗的核准，之後串接 AI 頁面。擷取器 0.4.0 維持凍結（ADR-039）。
+> CA-077 已在本機完成規則版與 AI 版預覽。Owner 檢視並調整需求後，才準備部署（容器映像、Cloud Run、Cloudflare 設定、費用上限），每一步都須核准。AI 版（步驟 5，stage 29）離線部分已完成；V7／V8 通過，60 份試驗未達停止條件（CA-080）；待 Owner 決定是否調整核對方式，再以全新文件重測。擷取器 0.4.0 維持凍結（ADR-039）。
 
 ## E. 每次 Agent 結束時的標準回報
 1. 實際完成與未完成項目。

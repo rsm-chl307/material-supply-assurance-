@@ -2,7 +2,7 @@
 
 ## 1. Status and scope
 
-- **Status:** backend, OpenAI adapter and pilot tool built and tested offline (CA-079, 2026-12-23). **No real model call has been made; cost US$0.** The website page is still the preview of stage 28.
+- **Status:** backend, OpenAI adapter and pilot tool built and tested offline (CA-079, 2026-12-23). The first real run (CA-080, 60 documents, US$0.06) **did not meet the stop rule**: only 3 % of the answerable items were filled, although the model was mostly right on new layouts. The website page is still the preview of stage 28.
 - **Source:** Owner request of 2026-12-23 to start the LLM version; ADR-034 step 5, ADR-040, ADR-002 (model), ADR-023 (budget).
 
 ## 2. What was built
@@ -50,19 +50,21 @@ Paid, only with Owner approval of the run (`MSA_LLM_KILL_SWITCH=0` for that comm
 
 The worst case the gateway would reserve for the whole pilot is US$0.37.
 
+**Real run (CA-080):** V7 and V8 passed. Pilot: 6 of 193 filled, 0 false PASS, 0 wrong basis. Report: `docs/validation/SPEC_LLM_PILOT_CA080.md`.
+
 ## 6. Limitations and open items
 
-- Request and reply format are confirmed only by the documentation until V7 and V8.
+- The checks refuse most right answers (item name and wording rules).
 - Website ledger, unlock state and failure counters live in one instance. On Cloud Run they start again after a restart, so the total limit there is not durable. A dedicated OpenAI project with its own hard limit must be the final barrier.
 - Holdouts 4001-scan and 10 are used for the pilot. They are not new for the rules, but the model and prompt have never seen them. A pass still needs a new blind set.
 - Synthetic documents only.
 
 ## 7. Handover notes
 
-- Next: V7 and V8, then the pilot. Continue only with 0 false PASS, 0 wrong basis and at least 50 % of the answerable items filled.
+- Next: Owner decision on splitting the checks into hard refusals and warnings for the person (report section 6). Develop it free with `pilot --stored`, then test on a new blind set. The stop rule stays: 0 false PASS, 0 wrong basis, at least 50 % filled.
 - Then connect the page `/specguard/ai` to the routes. On 2026-12-23 another agent was changing the website files in `feat/specguard`; check `git status` there first.
 - Change `PROMPT_VERSION` with every prompt change; stored replies depend on it.
 
 ## 8. Commits
 
-CA-079: see `git log`.
+CA-079, CA-080: see `git log`.
