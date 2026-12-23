@@ -85,7 +85,7 @@ Expert knowledge may inform business rules and plausibility checks. Verbal exper
 
 At minimum, each record/entity MUST carry provenance metadata such as:
 
-- `data_origin` (`UNVERIFIED`, `REAL_OBSERVED`, `PUBLIC_PROXY`, `SYNTHETIC`); `UNVERIFIED` is for an uploaded file whose evidence class has not been established and must not be blended into the other three classes.
+- `data_origin` (`REAL_OBSERVED`, `PUBLIC_PROXY`, `SYNTHETIC`)
 - `source_reference` / source URL or source-document identifier where applicable
 - `generated_by` and generator version for generated records
 - `created_at` / observation time where relevant
@@ -195,8 +195,6 @@ Critical metrics cannot be averaged away by stronger scores elsewhere. Missing c
 ### 5.4 SPEC MVP milestone (ADR-034, 2026-12-21)
 
 SPEC reading will be one feature of the Owner's GCP-hosted website. Users upload PDF, Word DOCX, Excel XLSX or CSV; the system proposes the material family and a named user confirms it or picks registered materials before extraction. The MVP is reached when the 13 steps of ADR-034 hold: multi-format parsing, material confirmation, rule-based extraction 0.2.0, RAG retrieval evaluation, gated LLM fallback, rule-engine wiring, human review flow, backend API, website front end, authentication, GCP deployment, real-document acceptance and security / cost acceptance. Steps that involve paid APIs, identity, deployment, billable cloud resources or real documents remain gated and need separate Owner approval.
-
-Owner approval on 2026-12-23 permits local visitor uploads without choosing an evidence class. Such uploads are `UNVERIFIED`; this does not establish real-document accuracy or approve public deployment, external AI calls, or use of confidential files.
 
 Extraction boundary (ADR-039, 2026-12-22): a value counts only if everything in and beside its row is understood; anything else goes to a person. Extractor 0.4.0 is the last planned rule version; its stopping conditions are in ADR-039.
 

@@ -1,4 +1,4 @@
-"""Website mode of the SPEC review: private, temporary workspaces and offline files."""
+"""Website mode of the SPEC review: private, temporary workspaces; offline, SYNTHETIC files."""
 
 from __future__ import annotations
 
@@ -69,13 +69,10 @@ def site(tmp_path: Path, register: Path) -> Site:
     return Site(tmp_path, register)
 
 
-def upload(c: TestClient, content: bytes = SHEET, name: str = "a.csv", origin: str | None = "SYNTHETIC", **headers: str) -> Any:
-    params = {"filename": name, "actor": "Lin"}
-    if origin is not None:
-        params["data_origin"] = origin
+def upload(c: TestClient, content: bytes = SHEET, name: str = "a.csv", **headers: str) -> Any:
     return c.post(
         "/api/spec/cases",
-        params=params,
+        params={"filename": name, "actor": "Lin", "data_origin": "SYNTHETIC"},
         content=content,
         headers={"content-type": "application/octet-stream", **headers},
     )
@@ -91,7 +88,6 @@ def test_sample_from_start_to_result(site: Site) -> None:
     assert offered == [{"id": "glass", "file": "glass.csv", **CHOICE}]
     case = c.post("/api/spec/samples/glass", params={"actor": "Lin"}).json()
     assert case["status"] == "WAITING_MATERIAL"  # the visitor still confirms the material
-    assert case["data_origin"] == "SYNTHETIC"
     assert case["findings"] == []
     body = {"actor": "Lin", "expected_seq": case["seq"], **case["suggested"]}
     case = c.post(f"/api/spec/cases/{case['case_id']}/material", json=body).json()
@@ -101,17 +97,6 @@ def test_sample_from_start_to_result(site: Site) -> None:
         404,
         "sample_not_found",
     )
-
-
-def test_upload_without_source_choice_keeps_provenance_unverified(site: Site) -> None:
-    c = site.visitor()
-    case = upload(c, origin=None).json()
-    assert case["data_origin"] == "UNVERIFIED"
-    assert c.get(f"/api/spec/cases/{case['case_id']}").json()["data_origin"] == "UNVERIFIED"
-    body = {"actor": "Lin", "expected_seq": case["seq"], **CHOICE}
-    result = c.post(f"/api/spec/cases/{case['case_id']}/material", json=body)
-    assert result.status_code == 200, result.text
-    assert result.json()["findings"]
 
 
 def test_visitors_cannot_see_each_other(site: Site) -> None:

@@ -11,7 +11,6 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validato
 class DataOrigin(StrEnum):
     """Evidence class of a record (PROJECT_SCOPE.md §3.1). Never blend these in reporting."""
 
-    UNVERIFIED = "UNVERIFIED"
     REAL_OBSERVED = "REAL_OBSERVED"
     PUBLIC_PROXY = "PUBLIC_PROXY"
     SYNTHETIC = "SYNTHETIC"

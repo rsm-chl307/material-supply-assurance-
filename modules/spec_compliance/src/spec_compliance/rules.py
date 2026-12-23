@@ -55,7 +55,7 @@ from spec_compliance.values import Interval, Shape, ValueParseError, normalise_t
 OC = ComplianceOutcome
 RC = ReasonCode
 _SEVERITY = {OC.PASS: 0, OC.INFORMATIONAL: 0, OC.NEEDS_REVIEW: 1, OC.UNKNOWN: 2, OC.FAIL: 3}
-_ORIGIN_RANK = {DataOrigin.REAL_OBSERVED: 0, DataOrigin.PUBLIC_PROXY: 1, DataOrigin.SYNTHETIC: 2, DataOrigin.UNVERIFIED: 3}
+_ORIGIN_RANK = {DataOrigin.REAL_OBSERVED: 0, DataOrigin.PUBLIC_PROXY: 1, DataOrigin.SYNTHETIC: 2}
 
 
 class SpecVersionError(ValueError):

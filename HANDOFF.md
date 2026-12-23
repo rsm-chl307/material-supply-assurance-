@@ -8,7 +8,7 @@ Read after `AGENTS.md`. This file holds only current state, active gates and nex
 | Last full regression | 1,624 passed, 19 skips across 11 components at `37df2fc`. CA-079 reran only the changed components (backend, spec_compliance, llm-gateway): all pass. Run components in parallel. |
 | Synthetic SPEC | v2: seven draft profiles, 168 linked COAs, three-mode benchmark (CA-051); v1 is historical only; v3.1 corpus is current (stage 26). All limits are assumptions. Domain contracts 0.7.0. |
 | Current work | **SPEC on the website (ADR-040, stage 28): built locally, waiting for the Owner's review, not deployed.** Rules version works; AI version is a preview. Website code: branch `feat/specguard` in `/workspace/SupplyChain_Control_Tower_DataCo_specguard`, committed locally, not pushed. SPEC MVP = 13 steps (ADR-034; stage 27). **AI version (stage 29): adapter, website backend and pilot tool done offline; no real call made; its page is not connected yet.** |
-| Working tree | Clean after the CA-079 commit. The website worktree has uncommitted changes of another agent (2026-12-23): do not overwrite. |
+| Working tree | Clean after the CA-079 commit. **Another agent works in both repositories (2026-12-23):** uncommitted `UNVERIFIED` upload class (contracts 0.8.0) here, page changes in the website worktree. Do not overwrite; stage files by name, never `git add -A`. |
 
 ## 3. Completed observation and local artifacts
 
