@@ -115,7 +115,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
-| CA-092 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC 網站正式公開 | Completed with limitations（雲端範例為舊版；AI 密碼流程未測；舊網址未更新） | 本次 commit；網站 `main` `094af43` |
+| CA-092 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC 網站正式公開 | Completed with limitations（AI 密碼流程未測；舊網址未更新） | 本次 commit；網站 `main` `094af43` |
 | CA-091 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | 標準範例改為 8～9 頁；GCP 驗收通過 | Completed with limitations（網站未公開） | 本次 commit；網站 `feat/specguard`（本機） |
 | CA-090 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | 規則讀一半、AI 補一半的標準範例；GCP 首次部署結果 | Completed with limitations（網站未公開） | 本次 commit；網站 `feat/specguard`（本機） |
 | CA-089 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | Cloud Shell 部署包、範例說明 | Completed with limitations（未部署） | `791997d`＋本次 commit；網站 `feat/specguard`（本機） |
@@ -247,7 +247,7 @@
 - 上線前測試：網站 82 passed，lint、型別檢查、build 通過
 - 驗收：`scripts/accept_spec_web.py` 於主網址 **17／17 通過**，5 人同時 20 份文件，最慢 6.4 秒；瀏覽器 1440px 與 390px 走到結果頁（12 項），無錯誤
 - 第二個網址 `supplychain-control-tower-dataco.pages.dev`：驗收**失敗**（`/api/spec/*` 回 404，腳本中止）；該網址仍是沒有產品入口頁的舊版，非本次推送造成，原因待 Owner 於 Cloudflare 確認
-- **雲端版本過舊**：五份標準範例在雲端只有 1 頁（CA-090），網站標示 8～9 頁（CA-091）；本機部署包內容正確，待 Owner 重新部署。驗收腳本不比對頁數，因此未擋下
+- 雲端版本修正：首次重新部署誤用 Cloud Shell 內的舊部署包（範例只有 1 頁，驗收腳本不比對頁數，因此未擋下）；Owner 改用 `68e709bfa710` 的部署包後，五份標準範例為 8、9、8、9、9 頁，主網址驗收再次 **17／17 通過**（最慢 4.6 秒）。修正前曾有一次 16／17，5 人同時使用未通過，推測為自身測試超過每小時 20 個工作區的上限
 - 未執行：AI 密碼流程（agent 沒有密碼）、實體手機；重新部署後的 `check.sh` 未收到結果；backend 程式未變更，未重跑測試
 - 費用：付費 AI 呼叫 0 次；雲端用量未查帳單
 
@@ -1455,7 +1455,7 @@
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
 
-> CA-092（2026-12-23）：網站已公開。下一步由 Owner 以目前的部署包重新部署、測試 AI 密碼流程，並決定舊網址的處理方式（stage 30 §7）。以下為上線前的紀錄。
+> CA-092（2026-12-23）：網站已公開。下一步由 Owner 測試 AI 密碼流程，並決定舊網址的處理方式（stage 30 §7）。以下為上線前的紀錄。
 
 > CA-077 已在本機完成規則版與 AI 版預覽。Owner 檢視並調整需求後，才準備部署（容器映像、Cloud Run、Cloudflare 設定、費用上限），每一步都須核准。AI 版（步驟 5，stage 29）離線部分已完成；V7／V8 通過，60 份試驗未達停止條件（CA-080）；核對已改為兩級並排除掃描檔（CA-081、CA-082），盲測已通過（CA-083），AI 頁面已在本機以重播模式串接（CA-084），待 Owner 檢視。擷取器 0.4.0 維持凍結（ADR-039）。
 
