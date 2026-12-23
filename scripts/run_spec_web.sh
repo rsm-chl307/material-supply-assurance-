@@ -5,6 +5,10 @@
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 port="${1:-8770}"
+if curl -fs -m 3 "http://127.0.0.1:$port/api/spec/health" 2>/dev/null | grep -q spec-assessment; then
+  echo "The SPEC service is already running on port $port. Nothing to start; open http://localhost:5173/specguard"
+  exit 0
+fi
 samples="$root/data/processed/spec-web/samples"
 if [ ! -f "$samples/samples.json" ]; then
   python3 "$root/scripts/build_spec_samples.py" "$root/data/synthetic/spec-corpus-v3-small-3.2.0" "$samples"

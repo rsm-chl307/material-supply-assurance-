@@ -115,6 +115,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-078 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC 網站版本機開啟問題與頁面影像錯誤修正 | Completed | 本次 commit；網站 `779396d`（未推送） |
 | CA-077 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC 網站版：規則版服務與頁面、AI 版設計預覽（ADR-040，stage 28） | Completed with limitations（僅本機，待 Owner 檢視） | 本次 commit；網站 `feat/specguard`（未推送） |
 | CA-076 | 2026-12-22 | 子代理（新版面）＋Claude Code（主 agent，Opus 5.6；驗收與評分） | 第六代保留集版面；0.4.0 新種子評分一次（ADR-039 盲測第 1 輪） | Completed with limitations（安全目標達標） | `7de61ed`＋本次 commit |
 | CA-075 | 2026-12-22 | Claude Code（主 agent，Opus 5.6） | 擷取器 0.4.0（看不懂就轉人工）、試片規則；ADR-039 | Completed | `37df2fc` |
@@ -224,6 +225,14 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-078 — SPEC 網站版：本機開啟問題修正
+
+- 日期：2026-12-23；依據：Owner 回報無法開啟（ADR-040）
+- 網站開發伺服器原本只聽 IPv6（`::1`），`127.0.0.1` 連不到；改聽 `127.0.0.1`。啟動腳本在服務已執行時直接說明並結束
+- 頁面影像：產生途中文件被刪除時由 500 改為 404；PDFium 不支援多執行緒同時使用，改為排隊
+- 測試：後端 160 passed、14 skipped；網站 76 passed；瀏覽器流程重跑，無 500。未改動 `spec_compliance`，未重跑
+- 限制：未能從 Owner 的瀏覽器確認，待 Owner 回報。最終狀態：Completed
 
 ### CA-077 — SPEC 網站版：規則版與 AI 版預覽
 

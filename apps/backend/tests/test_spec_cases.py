@@ -228,7 +228,9 @@ def test_changed_source_is_detected(tmp_path: Path) -> None:
     assert path.stat().st_mode & 0o077 == 0  # readable by this user only
 
 
-def test_pdf_page_image_and_highlight(api: TestClient, tmp_path: Path, register: Path) -> None:
+def test_pdf_page_image_and_highlight(
+    api: TestClient, tmp_path: Path, register: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from synthetic_data.spec_v3.build import build_corpus
 
     corpus = tmp_path / "corpus"
@@ -244,6 +246,14 @@ def test_pdf_page_image_and_highlight(api: TestClient, tmp_path: Path, register:
     assert image.headers["content-type"] == "image/png"
     assert image.content.startswith(b"\x89PNG")
     assert error(api.get(f"/spec/cases/{case['case_id']}/pages/999.png")) == (404, "page_not_found")
+
+    def deleted_meanwhile(*_: object) -> None:
+        raise FileNotFoundError
+
+    monkeypatch.setattr("msa_backend.routers.spec_cases.save_page_image", deleted_meanwhile)
+    (made,) = tmp_path.rglob("[0-9]*.png")
+    made.unlink()
+    assert error(api.get(str(image.url.path))) == (404, "page_not_found")
 
 
 def test_api_gives_the_same_results_as_the_assessment(

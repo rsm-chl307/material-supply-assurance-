@@ -14,6 +14,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
+from threading import Lock
 from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit
 
@@ -398,6 +399,9 @@ def sign_off(env: Env, case_id: str, body: Command) -> dict[str, Any]:
     return _guard(run)
 
 
+_RENDER = Lock()  # PDFium must not be used by two threads at once
+
+
 @router.get("/cases/{case_id}/pages/{number}.png")
 def page_image(env: Env, case_id: str, number: int) -> FileResponse:
     def run() -> Path:
@@ -407,8 +411,12 @@ def page_image(env: Env, case_id: str, number: int) -> FileResponse:
         out = env.store.page_image(case_id, number)
         if not out.is_file():
             part = out.with_suffix(f".{os.getpid()}-{id(events)}.part")
-            save_page_image(env.store.source(case_id, events), number, part)
-            part.replace(out)
+            try:
+                with _RENDER:
+                    save_page_image(env.store.source(case_id, events), number, part)
+                part.replace(out)
+            except FileNotFoundError as error:  # the documents were deleted meanwhile
+                raise StoreError(404, "page_not_found", "No such page image") from error
         return out
 
     return FileResponse(_guard(run), media_type="image/png")

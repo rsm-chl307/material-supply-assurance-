@@ -55,9 +55,10 @@ cd /workspace/SupplyChain_Control_Tower_DataCo_specguard/web && npm test && npm 
 
 - Do not deploy, push `feat/specguard` or merge it without Owner approval.
 - The website's other folders contain unfinished work of the Owner; do not touch them.
+- The page does not open: check that both ports answer on `127.0.0.1` (8770 and 5173) and that VS Code forwards 5173. "Address already in use" means the service is already running.
 - Texts are in `web/src/locales/specguard.*.json`; a test checks that both languages have the same keys.
 - The website fixture `web/src/test/fixtures/specguard.json` holds real answers of the service; renew it when the API changes.
 
 ## 8. Commits
 
-CA-077: see `git log`; website commit on `feat/specguard` (local only).
+CA-077, CA-078: see `git log`; website commit on `feat/specguard` (local only).
