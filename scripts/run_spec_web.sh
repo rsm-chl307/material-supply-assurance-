@@ -11,7 +11,7 @@ if curl -fs -m 3 "http://127.0.0.1:$port/api/spec/health" 2>/dev/null | grep -q 
   exit 0
 fi
 samples="$root/data/processed/spec-web/samples"
-if ! grep -qs '"std-junction-box-catalogue"' "$samples/samples.json"; then
+if [ "$root/scripts/build_spec_samples.py" -nt "$samples/samples.json" ]; then  # new or changed list
   python3 "$root/scripts/build_spec_samples.py" "$root/data/synthetic" "$samples"
 fi
 export MSA_SPEC_WEB_ROOT="$root/data/processed/spec-web/visitors${1:+-$1}"  # one service, one folder

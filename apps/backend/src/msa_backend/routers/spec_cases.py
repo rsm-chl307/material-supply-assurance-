@@ -78,7 +78,7 @@ class Sample:
 
     path: Path
     choice: Choice
-    group: str = "basic"  # basic: rules version only; standard | new: both versions
+    group: str = "basic"  # basic: rules version only; standard: both versions
 
 
 @dataclass(frozen=True, slots=True)

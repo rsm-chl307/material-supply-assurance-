@@ -115,6 +115,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-086 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | 標準範例合併為一組；取消文件來源檢查（ADR-042） | Completed | 本次 commit；網站 `feat/specguard`（本機） |
 | CA-085 | 2026-12-23 | Claude Code（主 agent，Opus 5.6）；ADR-041 部分由另一 agent 撰寫 | 原文放大檢視、兩版共用範例、提交 ADR-041 | Completed with limitations | 本次 2 個 commit；網站 `feat/specguard`（本機） |
 | CA-084 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC AI 頁面串接（重播模式）、兩版 STANDARD 範例 | Completed with limitations | 本次 commit；網站 `feat/specguard`（本機） |
 | CA-083 | 2026-12-23 | 子代理（新版面）＋Claude Code（主 agent，Opus 5.6；驗收與測試） | SPEC AI 版盲測：第七代版面、90 份付費測試 | Completed with limitations（通過停止條件） | `b03398d`、`96d5770`＋本次 commit |
@@ -232,6 +233,14 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-086 — 標準範例合併、取消來源檢查
+
+- 日期：2026-12-23；依據：Owner 三點指示（合併範例、不寫細節、取消真實文件檢查）
+- 範例：10 份合併為「標準範例」，只顯示文件類型、格式與頁數；判讀結果與 CA-085 相同（API 逐份實測）
+- 決策：ADR-042，不檢查文件來源，只提醒機密文件不得上傳；CA-085 提出的「恢復拒絕」不執行
+- 測試：網站 81 passed；後端 SPEC 三個測試檔通過；瀏覽器走查無錯誤
+- 費用：US$0
 
 ### CA-085 — 原文放大檢視、兩版共用範例、提交 ADR-041
 

@@ -6,11 +6,12 @@ DATA holds the generated corpora (``data/synthetic``; stage 26 has the commands)
 files, the register, ``samples.json`` with their hashes and ``ai_replies/``; it is git-ignored
 under ``data/processed/`` and goes into the service image at build time. REPLIES holds the paid
 replies of the blind test CA-083 (default ``data/processed/spec-llm/replies``). With them the
-``new`` samples show what the model really answered, without a new call.
+AI version shows what the model really answered, without a new call.
 
-Three groups with one document per material. The reasons are in stage 29, section 9:
-``standard`` and ``new`` (layouts the rules cannot read) appear in both versions, so that they can
-be compared on the same document; ``basic`` only in the rules version.
+Two groups. ``standard`` has two documents per material and is offered in both versions, so that
+they can be compared: one the rules can read and one in a layout they cannot read, which has a
+stored AI reply. ``basic`` has one short document per material, in the rules version only. The
+reasons for the choice are in stage 29, section 9.
 """
 
 from __future__ import annotations
@@ -29,26 +30,26 @@ SAMPLES = {  # id: (group, corpus, document)
     "encapsulant-certificate": ("basic", SMALL, "V3-EN-COA-02-S02"),  # Excel certificate
     "glass-quality-spec": ("basic", SMALL, "V3-GL-QS-03-S03"),  # one statement to judge
     "cell-catalogue": ("basic", SMALL, "V3-CE-CAT-02-S02"),  # ten pages, several products
-    "std-glass-catalogue": ("standard", STANDARD, "V3-GL-CAT-05-S05"),
-    "std-encapsulant-catalogue": ("standard", STANDARD, "V3-EN-CAT-13-S01"),
-    "std-frame-catalogue": ("standard", STANDARD, "V3-AF-CAT-03-S03"),
-    "std-cell-quality-spec": ("standard", STANDARD, "V3-CE-QS-09-S03"),
-    "std-junction-box-catalogue": ("standard", STANDARD, "V3-JB-CAT-03-S03"),
-    "new-glass-catalogue": ("new", BLIND_2, "V3-GL-CAT-03-S03"),
-    "new-encapsulant-certificate": ("new", BLIND_1, "V3-EN-COA-03-S03"),
-    "new-frame-quality-spec": ("new", BLIND_2, "V3-AF-QS-09-S03"),
-    "new-cell-quality-spec": ("new", BLIND_2, "V3-CE-QS-11-S05"),
-    "new-junction-box-catalogue": ("new", BLIND_2, "V3-JB-CAT-11-S05"),
+    "glass-catalogue-9p": ("standard", STANDARD, "V3-GL-CAT-05-S05"),
+    "glass-catalogue-6p": ("standard", BLIND_2, "V3-GL-CAT-03-S03"),
+    "encapsulant-catalogue-22p": ("standard", STANDARD, "V3-EN-CAT-13-S01"),
+    "encapsulant-certificate-1p": ("standard", BLIND_1, "V3-EN-COA-03-S03"),
+    "frame-catalogue-13p": ("standard", STANDARD, "V3-AF-CAT-03-S03"),
+    "frame-quality-spec-2p": ("standard", BLIND_2, "V3-AF-QS-09-S03"),
+    "cell-quality-spec-11p": ("standard", STANDARD, "V3-CE-QS-09-S03"),
+    "cell-quality-spec-6p": ("standard", BLIND_2, "V3-CE-QS-11-S05"),
+    "junction-box-catalogue-10p": ("standard", STANDARD, "V3-JB-CAT-03-S03"),
+    "junction-box-catalogue-6p": ("standard", BLIND_2, "V3-JB-CAT-11-S05"),
 }
-# Reply for each sample in a new layout; the key covers document, prompt, schema and model.
+# Reply for each document the rules cannot read; the key covers document, prompt, schema and model.
 REPLY_KEYS = {
-    "new-glass-catalogue": "8466463f46bd1b0c0f37523f2bfc5e2ea1b0ca4407a4210791a0b48eca11940c",
-    "new-encapsulant-certificate": (
+    "glass-catalogue-6p": "8466463f46bd1b0c0f37523f2bfc5e2ea1b0ca4407a4210791a0b48eca11940c",
+    "encapsulant-certificate-1p": (
         "c77bdeafcb24d257163cd9e5e9733ce3add94d8fea0a8fb68e688d2b3b7aaf6e"
     ),
-    "new-frame-quality-spec": "12cb0245df3afd2df7e3bf7fde0ee57ba0123c2aa523570053c484b73d986e6c",
-    "new-cell-quality-spec": "3a958310abc327b2c074ba7bbed6cec1d7a70d1baf5d66d81df93df1a3f87fc4",
-    "new-junction-box-catalogue": (
+    "frame-quality-spec-2p": "12cb0245df3afd2df7e3bf7fde0ee57ba0123c2aa523570053c484b73d986e6c",
+    "cell-quality-spec-6p": "3a958310abc327b2c074ba7bbed6cec1d7a70d1baf5d66d81df93df1a3f87fc4",
+    "junction-box-catalogue-6p": (
         "f2c22fe3b4ab822d8b377a20530ddba5279d4a428f47c6556f888fb6f0bb5f04"
     ),
 }
@@ -68,7 +69,7 @@ def main() -> int:
     samples, skipped = [], []
     for sample_id, (group, name, doc_id) in SAMPLES.items():
         corpus = data / f"spec-corpus-v3-{name}-3.2.0"
-        reply = replies / f"{REPLY_KEYS[sample_id]}.json" if group == "new" else None
+        reply = replies / f"{REPLY_KEYS[sample_id]}.json" if sample_id in REPLY_KEYS else None
         if not corpus.is_dir() or (reply and not reply.is_file()):
             skipped.append(sample_id)
             continue
