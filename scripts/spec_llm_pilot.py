@@ -3,7 +3,7 @@
     cd modules/spec_compliance
     uv run --no-sync python ../../scripts/spec_llm_pilot.py estimate          # free, no network
     uv run --no-sync python ../../scripts/spec_llm_pilot.py connect --approved-cap-usd 0.03
-    uv run --no-sync python ../../scripts/spec_llm_pilot.py pilot --approved-cap-usd <cap>
+    uv run --no-sync python ../../scripts/spec_llm_pilot.py pilot --set blind --approved-cap-usd N
 
 ``connect`` and ``pilot`` cost money. Run them only with the Owner's approval of that run, and
 give the approved cap: the run stops there, whatever the general budget still allows. They need
@@ -20,7 +20,7 @@ import os
 import sys
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -54,10 +54,32 @@ from spec_compliance.v3.score import value_ok  # noqa: E402
 
 REGISTER = ROOT / "data/synthetic/spec-corpus-v3-small-3.2.0/truth/ctq_register.json"
 CONFIG = ModelConfig(model="gpt-6-luna")
-SCAN = ("small-holdout-s4001-scan",)
-NEW = ("standard-holdout6-s8401", "standard-holdout6-s8402")
-KNOWN = ("standard",)
-SIZE = 20  # documents per group
+
+
+@dataclass(frozen=True)
+class DocumentSet:
+    new: tuple[str, ...]  # corpora in layouts the rules do not know
+    absent: tuple[str, ...]  # corpora for documents where every open item is "not stated"
+    new_size: int
+    absent_size: int
+    absent_from: int = 0  # skip the ones an earlier run has used
+    scan: tuple[str, ...] = ()
+
+
+SETS = {
+    # CA-080. Seen since then: use it for development only.
+    "known": DocumentSet(
+        ("standard-holdout6-s8401", "standard-holdout6-s8402"),
+        ("standard",),
+        20,
+        20,
+        scan=("small-holdout-s4001-scan",),
+    ),
+    # New layouts by a separate author. One paid run, with frozen checks and prompt.
+    "blind": DocumentSet(
+        ("standard-holdout7-s8501", "standard-holdout7-s8502"), ("standard",), 64, 26, 20
+    ),
+}
 # Share of characters per token; hidden reasoning tokens per document: low / likely / high.
 LATIN, CJK, REASONING = 3.2, 0.77, (300, 1000, 3000)
 ANSWER = 60
@@ -104,27 +126,33 @@ def prepare(item: tuple[str, dict[str, Any]]) -> dict[str, Any]:
     return out
 
 
-def choose(prepared: dict[str, list[dict[str, Any]]]) -> dict[str, list[dict[str, Any]]]:
-    """20 scans, 20 in layouts the rules do not know, 20 where the answer is "not stated"."""
-    scans = [d for d in prepared["scan"] if d["open"]]
+def choose(
+    prepared: dict[str, list[dict[str, Any]]], spec: DocumentSet
+) -> dict[str, list[dict[str, Any]]]:
+    """Documents in layouts the rules do not know, and some where the answer is "not stated"."""
     new = [d for d in prepared["new"] if d.get("stated")]
-    absent = [d for d in prepared["known"] if d["open"] and not d["stated"]]
+    absent = [d for d in prepared["absent"] if d["open"] and not d["stated"]]
     by_layout: dict[str, list[dict[str, Any]]] = {}
     for d in new:
         by_layout.setdefault(d["rec"]["layout"], []).append(d)
-    mixed = []  # the layouts take turns
-    while by_layout and len(mixed) < SIZE:
+    mixed: list[dict[str, Any]] = []  # the layouts take turns
+    while by_layout and len(mixed) < spec.new_size:
         for key in sorted(by_layout):
             mixed.append(by_layout[key].pop(0))
             if not by_layout[key]:
                 del by_layout[key]
-    return {"scan": scans[:SIZE], "new_layout": mixed[:SIZE], "not_stated": absent[:SIZE]}
+    return {
+        "new_layout": mixed[: spec.new_size],
+        "not_stated": absent[spec.absent_from :][: spec.absent_size],
+    }
 
 
-def choose_again() -> dict[str, list[dict[str, Any]]]:
+def choose_again(name: str) -> dict[str, list[dict[str, Any]]]:
     """The documents of the last paid run, without reading all the others first."""
-    names = json.loads((WORK / "chosen.json").read_text("utf-8"))
-    known = {(c, r["doc_id"]): (c, r) for c, r in documents((*SCAN, *NEW, *KNOWN))}
+    spec = SETS[name]
+    names = json.loads((WORK / f"chosen-{name}.json").read_text("utf-8"))
+    corpora = (*spec.scan, *spec.new, *spec.absent)
+    known = {(c, r["doc_id"]): (c, r) for c, r in documents(corpora)}
     todo = [known[str(ROOT / c), doc] for v in names.values() for c, doc in v]
     with ProcessPoolExecutor(min(10, os.cpu_count() or 2)) as pool:
         ready = iter(list(pool.map(prepare, todo, chunksize=2)))
@@ -132,13 +160,12 @@ def choose_again() -> dict[str, list[dict[str, Any]]]:
     return {group: [d for d in v if d["open"]] for group, v in out.items()}  # scans are not sent
 
 
-def prepare_all() -> dict[str, list[dict[str, Any]]]:
-    out = {}
+def prepare_all(spec: DocumentSet) -> dict[str, list[dict[str, Any]]]:
     with ProcessPoolExecutor(min(10, os.cpu_count() or 2)) as pool:
-        for key, names in (("scan", SCAN), ("new", NEW), ("known", KNOWN)):
-            docs = documents(names)
-            out[key] = list(pool.map(prepare, docs, chunksize=4))
-    return out
+        return {
+            key: list(pool.map(prepare, documents(names), chunksize=4))
+            for key, names in (("new", spec.new), ("absent", spec.absent))
+        }
 
 
 def gateway(cap: Decimal | None) -> LLMGateway:
@@ -205,9 +232,9 @@ def cost(docs: list[dict[str, Any]], gw: LLMGateway) -> dict[str, Any]:
     }
 
 
-def estimate() -> int:
-    prepared = prepare_all()
-    chosen = choose(prepared)
+def estimate(name: str) -> int:
+    prepared = prepare_all(SETS[name])
+    chosen = choose(prepared, SETS[name])
     gw = gateway(None)
     out = {k: cost(v, gw) for k, v in chosen.items()}
     out["pilot"] = cost([d for v in chosen.values() for d in v], gw)
@@ -229,7 +256,7 @@ def connect(gw: LLMGateway) -> int:
     r = gw.call(LLMRequest(CONFIG.user_id, CONFIG.agent, CONFIG.model, text, payload, 300))
     print("V7", r.response.status.value, dict(r.response.raw_meta), r.response.usage)
     print("V7 cost USD", r.actual_micro / 1e6)
-    d = next(p for p in map(prepare, documents(NEW)) if p.get("stated"))
+    d = next(p for p in map(prepare, documents(SETS["known"].new)) if p.get("stated"))
     result = run_fallback(gw, d["job"], REGISTER, CONFIG, ReplyStore(WORK / "replies"))
     audit = result.audit
     print(
@@ -244,15 +271,15 @@ def right(d: dict[str, Any], item: str, res: FallbackResult) -> bool:
     return value_ok(fact, res.suggestions[item].value)
 
 
-def pilot(gw: LLMGateway, stored: bool = False) -> int:
-    chosen = choose_again() if stored else choose(prepare_all())
+def pilot(gw: LLMGateway, name: str, stored: bool = False) -> int:
+    chosen = choose_again(name) if stored else choose(prepare_all(SETS[name]), SETS[name])
     docs = [(group, d) for group, v in chosen.items() for d in v]
     if not stored:
         names = {
             g: [(str(Path(d["corpus"]).relative_to(ROOT)), d["rec"]["doc_id"]) for d in v]
             for g, v in chosen.items()
         }
-        (WORK / "chosen.json").write_text(json.dumps(names), "utf-8")
+        (WORK / f"chosen-{name}.json").write_text(json.dumps(names), "utf-8")
     store = ReplyStore(WORK / "replies")
     with ThreadPoolExecutor(4) as pool:
         results = list(
@@ -316,11 +343,14 @@ def pilot(gw: LLMGateway, stored: bool = False) -> int:
         "model": CONFIG.model,
         "effort": CONFIG.reasoning_effort,
         "prompt": PROMPT_VERSION,
+        "set": name,
         "groups": {k: dict(v) for k, v in report.items()},
         "total": dict(total),
     }
     WORK.mkdir(parents=True, exist_ok=True)
-    (WORK / "pilot.json").write_text(json.dumps(out | {"items": details}, indent=1), "utf-8")
+    (WORK / f"pilot-{name}.json").write_text(
+        json.dumps(out | {"items": details}, indent=1), "utf-8"
+    )
     print(json.dumps(out, indent=1))
     share = total["shown_right"] / max(total["answerable"], 1)
     ok = not total["false_pass"] and not total["wrong_basis"] and share >= 0.5
@@ -333,19 +363,20 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("what", choices=("estimate", "connect", "pilot"))
     ap.add_argument("--approved-cap-usd", type=Decimal, help="the cap the Owner approved")
+    ap.add_argument("--set", choices=tuple(SETS), default="known", help="which documents")
     ap.add_argument("--stored", action="store_true", help="pilot from stored replies: free")
     args = ap.parse_args()
     if args.what == "estimate":
-        return estimate()
+        return estimate(args.set)
     if args.what == "pilot" and args.stored:
-        return pilot(gateway(None), stored=True)
+        return pilot(gateway(None), args.set, stored=True)
     if args.approved_cap_usd is None or not 0 < args.approved_cap_usd <= Decimal("4.5"):
         ap.error("a paid run needs the cap the Owner approved")
     if gateway(None).kill_switch_active():
         print("The kill switch is on: nothing was sent.")
         return 2
     gw = gateway(args.approved_cap_usd)
-    return connect(gw) if args.what == "connect" else pilot(gw)
+    return connect(gw) if args.what == "connect" else pilot(gw, args.set)
 
 
 if __name__ == "__main__":
