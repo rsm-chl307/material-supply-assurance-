@@ -104,7 +104,16 @@ def main(argv: list[str] | None = None) -> int:
     v3.add_argument("--preset", choices=sorted(V3_PRESETS), default="small")
     v3.add_argument(
         "--split",
-        choices=("dev", "holdout", "holdout2", "holdout3", "holdout4", "holdout5", "holdout6"),
+        choices=(
+            "dev",
+            "holdout",
+            "holdout2",
+            "holdout3",
+            "holdout4",
+            "holdout5",
+            "holdout6",
+            "holdout7",
+        ),
         default="dev",
         help="holdout adds unseen layout families; keep it out of extractor development",
     )

@@ -64,6 +64,7 @@ class DocumentSet:
     absent_size: int
     absent_from: int = 0  # skip the ones an earlier run has used
     scan: tuple[str, ...] = ()
+    layouts: tuple[str, ...] = ()  # only these; the corpora also hold earlier layouts
 
 
 SETS = {
@@ -77,7 +78,21 @@ SETS = {
     ),
     # New layouts by a separate author. One paid run, with frozen checks and prompt.
     "blind": DocumentSet(
-        ("standard-holdout7-s8501", "standard-holdout7-s8502"), ("standard",), 64, 26, 20
+        ("standard-holdout7-s8501", "standard-holdout7-s8502"),
+        ("standard",),
+        64,
+        26,
+        20,
+        layouts=(
+            "DS-ORDERKEY",
+            "DS-CALCAID",
+            "CAT-ONREQUEST",
+            "CAT-FAQ",
+            "QS-SORTING",
+            "QS-CONCESSIONS",
+            "COA-FIELDCODES",
+            "COA-CORRECTION",
+        ),
     ),
 }
 # Share of characters per token; hidden reasoning tokens per document: low / likely / high.
@@ -131,6 +146,8 @@ def choose(
 ) -> dict[str, list[dict[str, Any]]]:
     """Documents in layouts the rules do not know, and some where the answer is "not stated"."""
     new = [d for d in prepared["new"] if d.get("stated")]
+    if spec.layouts:
+        new = [d for d in new if d["rec"]["layout"] in spec.layouts]
     absent = [d for d in prepared["absent"] if d["open"] and not d["stated"]]
     by_layout: dict[str, list[dict[str, Any]]] = {}
     for d in new:
