@@ -115,6 +115,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-093 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC 即時 AI（本機完成） | Completed with limitations（未部署） | 本次 commit；網站 `feat/specguard`（本機） |
 | CA-092 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC 網站正式公開 | Completed with limitations（AI 密碼流程未測；舊網址未更新） | 本次 commit；網站 `main` `094af43` |
 | CA-091 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | 標準範例改為 8～9 頁；GCP 驗收通過 | Completed with limitations（網站未公開） | 本次 commit；網站 `feat/specguard`（本機） |
 | CA-090 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | 規則讀一半、AI 補一半的標準範例；GCP 首次部署結果 | Completed with limitations（網站未公開） | 本次 commit；網站 `feat/specguard`（本機） |
@@ -239,6 +240,14 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-093 — SPEC 即時 AI（本機完成）
+
+- 日期：2026-12-23；依據：Owner「我希望可以開放AI功能，不要只是把已經跑好的放到DEMO」、「同意以上方案」（ADR-043）
+- 完成：花費帳本改存雲端物件（重啟不歸零、讀不到就停用）；範例即時詢問、失敗才顯示存檔並標明；上傳文件須逐份同意，由後端強制；沒有可用答案時自動重問一次；`setup_ai.sh`、`deploy.sh ... live`；網站上傳、同意與說明
+- 付費實測：30 次呼叫，US$0.0122（核准上限 US$0.05）；其中 23 次以腳本用數字比對答案（未比對大於、小於符號），顯示的數值 0 項錯誤；電池片範例前 7 次有 5 次數值全部留空（被核對擋下），稍後 6 次皆正常；重問機制只在假模型上驗證
+- 測試：llm-gateway 69 passed；backend 190 passed、14 skipped（本機資料庫，需另行啟用）；spec_compliance 的 LLM 部分 155 passed（其餘未重跑，程式未變更）；網站 84 passed；瀏覽器桌機與手機尺寸無錯誤
+- 限制：帳本未在真實 Cloud Storage 測試；真實供應商文件準確率未知；未部署、未公開
 
 ### CA-092 — SPEC 網站正式公開
 
@@ -1455,6 +1464,8 @@
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
 
+> CA-093（2026-12-23）：即時 AI 已在本機完成，下一步依 stage 31 §5 部署（須核准）。
+>
 > CA-092（2026-12-23）：網站已公開。下一步由 Owner 測試 AI 密碼流程，並決定舊網址的處理方式（stage 30 §7）。以下為上線前的紀錄。
 
 > CA-077 已在本機完成規則版與 AI 版預覽。Owner 檢視並調整需求後，才準備部署（容器映像、Cloud Run、Cloudflare 設定、費用上限），每一步都須核准。AI 版（步驟 5，stage 29）離線部分已完成；V7／V8 通過，60 份試驗未達停止條件（CA-080）；核對已改為兩級並排除掃描檔（CA-081、CA-082），盲測已通過（CA-083），AI 頁面已在本機以重播模式串接（CA-084），待 Owner 檢視。擷取器 0.4.0 維持凍結（ADR-039）。

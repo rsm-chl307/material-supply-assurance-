@@ -2,7 +2,7 @@
 
 The **single choke point** for every paid LLM or embedding call (V10 application-level spend guard; P1-WP5 of `docs/planning/DEVELOPMENT_PLAN.md`).
 
-> **Status (2026-12-23):** the adapter for the OpenAI Responses API exists (`providers/openai_responses.py`, plain HTTPS, no SDK) and is tested against a local server. **No real call has been made.** Every paid run needs Owner approval; the kill switch stays on otherwise.
+> **Status (2026-12-23):** the adapter for the OpenAI Responses API exists (`providers/openai_responses.py`, plain HTTPS, no SDK) and is tested against a local server. Real runs: CA-080, CA-083, CA-090, CA-091, CA-093. Every paid run needs Owner approval; the kill switch stays on otherwise.
 >
 > API facts read on 2026-12-23 from developers.openai.com: model page `gpt-6-luna`, pricing, and the guides on structured outputs, reasoning, error codes and data controls. API data is not used for training by default; abuse-monitoring logs are kept for up to 30 days, also with `store: false`. To be confirmed by V7/V8: the full request and response shape. Cache writes cost US$0.125 per million tokens (30-minute cache), more than normal input, and are now part of the cost.
 
@@ -25,7 +25,7 @@ After the call: settle the actual cost from response `usage`; on timeout/unknown
 
 ## Limitations
 
-- The SQLite ledger is the offline reference implementation; the production ledger (PostgreSQL) is not implemented.
+- `gcs_ledger.py` keeps the SQLite ledger as one Cloud Storage object for a service with a single instance (SPEC website, ADR-043). It refuses when the object is missing, unreadable or changed by someone else. A PostgreSQL ledger for several instances is not implemented.
 - The token estimator is a conservative heuristic, not the model tokenizer.
 - Possible regional-processing price uplift is not in the price table (UNVERIFIED); provider-side hard limits remain the final backstop.
 - "Deterministic endpoints keep working when the switch is on" can only be tested once the backend exists (P9); here it is guaranteed structurally (no other package depends on this one).

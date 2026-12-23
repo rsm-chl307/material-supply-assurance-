@@ -39,6 +39,7 @@ class Server(ThreadingHTTPServer):
     def __init__(self, port: int = 0) -> None:
         self.payloads: list[dict[str, Any]] = []
         self.fail: tuple[int, str] | None = None
+        self.blank = 0  # so many next answers name the passage but leave the value out
         super().__init__(("127.0.0.1", port), Handler)
 
     @property
@@ -58,7 +59,12 @@ class Handler(BaseHTTPRequestHandler):
             status, code = self.server.fail
             body = {"error": {"code": code}}
         else:
-            part = {"type": "output_text", "text": json.dumps(answer(payload))}
+            reply = answer(payload)
+            if self.server.blank > 0:
+                self.server.blank -= 1
+                for item in reply["items"]:
+                    item["value_text"] = None
+            part = {"type": "output_text", "text": json.dumps(reply)}
             body = {
                 "id": "resp_fake",
                 "status": "completed",

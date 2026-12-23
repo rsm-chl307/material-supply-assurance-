@@ -6,6 +6,9 @@ substitutions:
   _IMAGE: control-tower/spec-web
   _SERVICE: spec-web
   _RUNTIME_SA: spec-web-runtime
+  # Live AI: deploy.sh PROJECT_ID live sets both. Otherwise only stored replies are shown.
+  _KILL_SWITCH: '1'
+  _LIVE_SECRETS: ''
   _ORIGINS: https://operations-intelligence.pages.dev,https://supplychain-control-tower-dataco.pages.dev
 
 steps:
@@ -40,9 +43,9 @@ steps:
       - --ingress=all
       # Public address; the service itself refuses callers without the website's proxy key.
       - --allow-unauthenticated
-      # No OPENAI_API_KEY: the AI version only replays stored replies.
-      - --set-secrets=MSA_SPEC_WEB_PROXY_KEY=spec-web-proxy-key:latest,MSA_SPEC_AI_PASSWORD_SALT_HEX=web-ai-access-salt-hex:latest,MSA_SPEC_AI_PASSWORD_SCRYPT_HEX=web-ai-access-scrypt-hex:latest
-      - --set-env-vars=^@^MSA_SPEC_WEB_ORIGINS=${_ORIGINS}@MSA_SPEC_AI_ENABLED=true@MSA_SPEC_WEB_MAX_TOTAL_MB=200
+      # Without _LIVE_SECRETS there is no API key: the AI version only replays stored replies.
+      - --set-secrets=MSA_SPEC_WEB_PROXY_KEY=spec-web-proxy-key:latest,MSA_SPEC_AI_PASSWORD_SALT_HEX=web-ai-access-salt-hex:latest,MSA_SPEC_AI_PASSWORD_SCRYPT_HEX=web-ai-access-scrypt-hex:latest${_LIVE_SECRETS}
+      - --set-env-vars=^@^MSA_SPEC_WEB_ORIGINS=${_ORIGINS}@MSA_SPEC_AI_ENABLED=true@MSA_SPEC_WEB_MAX_TOTAL_MB=200@MSA_LLM_KILL_SWITCH=${_KILL_SWITCH}@MSA_SPEC_AI_LEDGER_OBJECT=gs://$PROJECT_ID-spec-ledger/spec-ai/ledger.sqlite3@MSA_SPEC_AI_VISITOR_DAILY_USD=0.03@MSA_SPEC_AI_DAILY_USD=0.10@MSA_SPEC_AI_TOTAL_USD=0.50
 
 serviceAccount: projects/$PROJECT_ID/serviceAccounts/web-api-deployer@$PROJECT_ID.iam.gserviceaccount.com
 options:

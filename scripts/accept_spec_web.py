@@ -4,7 +4,8 @@
     SPEC_PROXY_KEY=... python3 scripts/accept_spec_web.py URL --origin https://site [--direct]
 
 --direct: URL is the service itself (the key is sent). Without it, URL is the website, whose proxy
-adds the key. Set SPEC_AI_PASSWORD to check the AI version as well. Exit status 1 if a check fails.
+adds the key. --live: the AI version must be ready to call the model; this script still makes no
+paid call. Set SPEC_AI_PASSWORD to check the AI version as well. Exit status 1 if a check fails.
 """
 
 from __future__ import annotations
@@ -96,6 +97,7 @@ def main() -> int:
     p.add_argument("url")
     p.add_argument("--origin", required=True)
     p.add_argument("--direct", action="store_true")
+    p.add_argument("--live", action="store_true", help="the AI version is meant to be live")
     p.add_argument("--visitors", type=int, default=5, help="visitors at the same time")
     a = p.parse_args()
     key = os.environ.get("SPEC_PROXY_KEY", "") if a.direct else ""
@@ -147,11 +149,17 @@ def main() -> int:
     check("page image", status == 200 and image[:4] == b"\x89PNG", f"{len(image) // 1024} KB")
 
     ai = v.call("GET", "/ai")[1]
-    check("AI never calls a provider", ai["mode"] in ("replay", None), ai["mode"])
+    if a.live:  # "available" also needs a readable spend ledger
+        check("AI is live and the ledger is readable", ai["mode"] == "live" and ai["available"])
+    else:
+        check("AI never calls a provider", ai["mode"] in ("replay", None), ai["mode"])
     got = code(v.call("GET", f"/cases/{case['case_id']}/ai"))
     check("AI is locked without the password", got[1] in ("ai_locked", "ai_not_configured"), got)
     password = os.environ.get("SPEC_AI_PASSWORD", "")
-    if password:
+    if password and a.live:  # no run: it would cost money
+        status, _ = v.call("POST", "/ai/unlock", {"password": password})
+        check("password opens the AI", status == 200)
+    elif password:
         got = code(v.call("POST", "/ai/unlock", {"password": "wrong"}))
         check("wrong password is refused", got == (401, "ai_wrong_password"), got)
         check(

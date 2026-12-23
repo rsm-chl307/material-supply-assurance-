@@ -4,11 +4,11 @@ Read after `AGENTS.md`. This file holds only current state, active gates and nex
 
 | Field | Current state |
 |---|---|
-| Branch / last verified code | `dev/foundation`; CA-092 (check `git log`). Extractor 0.4.0 and assessment 0.3.0 frozen at `37df2fc`. |
+| Branch / last verified code | `dev/foundation`; CA-093 (check `git log`). Extractor 0.4.0 and assessment 0.3.0 frozen at `37df2fc`. |
 | Last full regression | 1,767 passed, 19 skips across 11 components at CA-085. CA-087 reran the backend: 184 passed, 14 skips. Run components in parallel. |
 | Synthetic SPEC | v2: seven draft profiles, 168 linked COAs, three-mode benchmark (CA-051); v1 is historical only; v3.1 corpus is current (stage 26). All limits are assumptions. Domain contracts 0.7.0. |
-| Current work | **SPEC on the website (ADR-040, stage 28): public since 2026-12-23 at `operations-intelligence.pages.dev/specguard` (stage 30 §6).** Both versions work locally; the AI version replays stored replies (CA-084) on the same five standard documents (CA-091, 8 or 9 pages, split `demo`, a demonstration only), local password `local-demo`. Website code: `main` of the website repository at `094af43`; worktree `/workspace/SupplyChain_Control_Tower_DataCo_specguard` (`feat/specguard`). A push to that `main` publishes the site and needs Owner approval. SPEC MVP = 13 steps (ADR-034; stage 27). **AI version (stage 29): blind test passed (CA-083, `docs/validation/SPEC_LLM_BLIND_CA083.md`): right value shown for 85 % of the items sent, 0 false PASS. A person accepts every value. Scans and conflicts are not sent. Uploads are not sent.** |
-| Working tree | Clean after CA-092. Website uploads are stored as `UNVERIFIED` (ADR-041; contracts stay 0.7.0). Other agents edit the same trees: stage files by name, never `git add -A`. |
+| Current work | **SPEC on the website (ADR-040, stage 28): public since 2026-12-23 at `operations-intelligence.pages.dev/specguard` (stage 30 §6).** Both versions work locally; the AI version replays stored replies (CA-084) on the same five standard documents (CA-091, 8 or 9 pages, split `demo`, a demonstration only), local password `local-demo`. Website code: `main` of the website repository at `094af43`; worktree `/workspace/SupplyChain_Control_Tower_DataCo_specguard` (`feat/specguard`). A push to that `main` publishes the site and needs Owner approval. SPEC MVP = 13 steps (ADR-034; stage 27). **AI version (stage 29): blind test passed (CA-083, `docs/validation/SPEC_LLM_BLIND_CA083.md`): right value shown for 85 % of the items sent, 0 false PASS. A person accepts every value. Scans and conflicts are not sent. Live AI, also for uploads with consent, is built and tested locally (ADR-043, stage 31), not deployed; the website still replays.** |
+| Working tree | Clean after CA-093. Website uploads are stored as `UNVERIFIED` (ADR-041; contracts stay 0.7.0). Other agents edit the same trees: stage files by name, never `git add -A`. |
 
 ## 3. Completed observation and local artifacts
 
@@ -55,9 +55,9 @@ Details and pitfalls: `docs/development/25_SPEC_V2_COA_BENCHMARK_P3.md` §§3, 7
 
 - **Do not tune the extractor.** Rules change only for an error found in a real document or a new Owner-approved scope (ADR-039). `v3/vocabulary.py` is a safety list: adding a word weakens the check.
 - **Owner decisions open:** changes after the review of stage 28; whether a checked LLM value may decide PASS / FAIL (recommend: a person first). In a real-document trial a person confirms every PASS.
-- **LLM version (step 5):** the Owner reviews `/specguard/ai` and the samples (stage 29 §9). A live run from the page needs its own approval. Checks and prompt stay frozen; a change needs a new blind set.
+- **Live AI (first):** follow stage 31 §5. The Owner prepares the OpenAI project and deploys; then publish the website branch `feat/specguard` (local commit, needs approval). Checks and prompt stay frozen; a change needs a new blind set.
 - **SPEC website:** live, 17 of 17 checks on the public address (stage 30 §6). Service version `68e709bfa710` with the 8 or 9 page samples. Open: the Owner tests the AI password flow on the site; decide what to do with `supplychain-control-tower-dataco.pages.dev`, which serves an older version without SPEC; personal accounts (recommended: not for the demo). A new service version is deployed by the Owner in Cloud Shell (stage 30 §5). Local start: stage 28 §4.
-- **Gated MVP steps** (ADR-034): 5 live LLM run from the page, 12 real documents.
+- **Gated MVP steps** (ADR-034): 5 live LLM run on the public site (stage 31), 12 real documents.
 - **v2 follow-ups** (stage 25 §6): shared v2 contract, backend approval/persistence of v2 requirements (P8-WP2), linked COA in replay `document_check`. Each needs its own scope and gate review; limits stay `SYNTHETIC` / `DRAFT_SYNTHETIC_NOT_APPROVED`.
 - Other candidates: `docs/development/23_READY_WORK_AUDIT.md`.
 

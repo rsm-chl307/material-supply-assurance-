@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import shutil
 import threading
 from collections.abc import Iterator
@@ -76,8 +77,26 @@ def url(case: dict[str, Any], more: str = "") -> str:
     return f"/api/spec/cases/{case['case_id']}/ai{more}"
 
 
-def ask(c: TestClient, case: dict[str, Any]) -> Any:
-    return c.post(url(case), json={"actor": "Lin", "expected_seq": case["seq"]})
+def ask(c: TestClient, case: dict[str, Any], consent: bool = True) -> Any:
+    body = {"actor": "Lin", "expected_seq": case["seq"], "consent": consent}
+    return c.post(url(case), json=body)
+
+
+def own_sample(site: Site, doc: bytes = DOC) -> None:
+    """Ship ``doc`` as the sample "glass"; call before ``switch_on``."""
+    folder = site.settings.samples_dir
+    assert folder is not None
+    (folder / "glass.csv").write_bytes(doc)
+    entry = {"id": "glass", "file": "glass.csv", "choice": CHOICE}
+    entry["sha256"] = hashlib.sha256(doc).hexdigest()
+    (folder / "samples.json").write_text(json.dumps({"samples": [entry]}))
+
+
+def sample(c: TestClient) -> dict[str, Any]:
+    case = c.post("/api/spec/samples/glass", params={"actor": "Lin"}).json()
+    body = {"actor": "Lin", "expected_seq": case["seq"], **CHOICE}
+    out: dict[str, Any] = c.post(f"/api/spec/cases/{case['case_id']}/material", json=body).json()
+    return out
 
 
 def outcome(case: dict[str, Any], item: str = TRANS) -> str:
@@ -237,21 +256,128 @@ def test_off_unless_everything_is_set(site: Site, model: Server, missing: str) -
     assert error(ask(c, confirmed(c))) == (403, "ai_locked")
 
 
-def test_a_document_of_unknown_origin_is_never_sent(site: Site, model: Server) -> None:
-    """ADR-041: a visitor's upload is UNVERIFIED; that is no approval for an external call."""
+def test_an_upload_is_sent_only_after_the_visitor_agreed(site: Site, model: Server) -> None:
+    """ADR-043. The service itself refuses; a declared origin or the page cannot replace it."""
     switch_on(site, model)
     c = site.visitor()
     unlock(c)
-    assert MAY_BE_SENT == ("SYNTHETIC",)
-    params = {"filename": "a.csv", "actor": "Lin", "data_origin": "PUBLIC_PROXY"}
-    headers = {"content-type": "application/octet-stream"}
-    case = c.post("/api/spec/cases", params=params, content=DOC, headers=headers).json()
+    for origin in (None, "SYNTHETIC", "PUBLIC_PROXY"):
+        case = upload(c, DOC, origin=origin).json()
+        body = {"actor": "Lin", "expected_seq": case["seq"], **CHOICE}
+        case = c.post(f"/api/spec/cases/{case['case_id']}/material", json=body).json()
+        plan = c.get(url(case)).json()
+        assert (plan["not_sent"], plan["calls"], plan["consent_required"]) == (None, 1, True)
+        assert error(ask(c, case, consent=False)) == (403, "ai_consent_required")
+        assert error(c.post(url(case), json={"actor": "Lin", "expected_seq": case["seq"]})) == (
+            403,
+            "ai_consent_required",
+        )
+    assert model.payloads == []
+    result = ask(c, case).json()
+    assert result["consent"]["actor"] == "Lin"
+    assert len(model.payloads) == 1
+    body = {"actor": "Lin", "expected_seq": case["seq"], "ctq_id": TRANS, "reason": "checked"}
+    done = c.post(url(case, "/accept"), json=body).json()
+    assert done["reviews"][TRANS]["origin"]["consent"] == result["consent"]
+
+
+def test_a_document_declared_as_real_data_is_never_sent(site: Site, model: Server) -> None:
+    switch_on(site, model)
+    c = site.visitor()
+    unlock(c)
+    assert "REAL_OBSERVED" not in MAY_BE_SENT
+    case = upload(c, DOC, origin="REAL_OBSERVED").json()
     body = {"actor": "Lin", "expected_seq": case["seq"], **CHOICE}
     case = c.post(f"/api/spec/cases/{case['case_id']}/material", json=body).json()
     plan = c.get(url(case)).json()
     assert (plan["not_sent"], plan["calls"]) == ("ORIGIN_NOT_APPROVED", 0)
     assert error(ask(c, case)) == (403, "ai_origin_not_approved")
     assert model.payloads == []
+
+
+def test_a_sample_is_asked_live_and_the_stored_reply_is_the_way_out(
+    site: Site, model: Server, tmp_path: Path
+) -> None:
+    own_sample(site)
+    switch_on(site, model)
+    c = site.visitor()
+    unlock(c)
+    assert ask(c, sample(c), consent=False).json()["source"] == "CALL"  # no consent needed
+    shipped = tmp_path / "ai_replies"
+    shutil.copytree(next(site.root.glob("*/cases/*/replies")), shipped)
+
+    switch_on(site, model, replies=shipped)
+    c = site.visitor()
+    unlock(c)
+    case = sample(c)
+    plan = c.get(url(case)).json()
+    assert (plan["calls"], plan["stored_sample"], plan["consent_required"]) == (1, True, False)
+    live = ask(c, case, consent=False).json()
+    assert (live["source"], live["stored_because"]) == ("CALL", None)
+    assert live["usd"] > 0
+    assert len(model.payloads) == 2
+
+    model.fail = (400, "invalid_request")
+    case = sample(c)
+    stored = ask(c, case, consent=False).json()
+    assert (stored["source"], stored["usd"]) == ("STORE", 0)
+    assert stored["stored_because"].startswith("CALL_FAILED")
+    assert stored["items"] == live["items"]
+    # A visitor's own document never gets the stored reply of a sample.
+    assert error(ask(c, confirmed(c))) == (502, "ai_failed")
+
+
+def test_answers_without_values_are_asked_once_more(
+    site: Site, model: Server, tmp_path: Path
+) -> None:
+    own_sample(site)
+    switch_on(site, model)
+    c = site.visitor()
+    unlock(c)
+    one = ask(c, sample(c)).json()
+    shipped = tmp_path / "ai_replies"
+    shutil.copytree(next(site.root.glob("*/cases/*/replies")), shipped)
+    switch_on(site, model, replies=shipped)
+    c = site.visitor()
+    unlock(c)
+
+    model.payloads.clear()
+    model.blank = 1
+    case = confirmed(c)
+    again = ask(c, case).json()
+    assert (len(model.payloads), again["stored_because"]) == (2, None)
+    assert again["usd"] == pytest.approx(2 * one["usd"])  # both calls are shown
+    assert again["usd"] <= c.get(url(confirmed(c, DOC + b"x\n"))).json()["max_usd"]
+    assert {i["ctq_id"]: i for i in again["items"]}[TRANS]["result"] == "FILLED"
+
+    model.payloads.clear()
+    model.blank = 99  # never more than two calls
+    own = ask(c, confirmed(c)).json()
+    assert {i["ctq_id"]: i for i in own["items"]}[TRANS]["check"] == "ANSWER_INCOMPLETE"
+    assert (len(model.payloads), own["stored_because"]) == (2, None)
+    shown = ask(c, sample(c)).json()
+    assert (shown["source"], shown["stored_because"]) == ("STORE", "NO_USABLE_ANSWER")
+    assert (shown["usd"] > 0, len(model.payloads)) == (True, 4)
+    assert shown["items"] == one["items"]
+
+
+def test_a_document_that_costs_too_much_is_not_offered(site: Site, model: Server) -> None:
+    switch_on(site, model, visitor_daily_usd=Decimal("0.0001"))
+    c = site.visitor()
+    unlock(c)
+    plan = c.get(url(confirmed(c))).json()
+    assert (plan["not_sent"], plan["calls"], plan["max_usd"]) == ("TOO_LONG", 0, 0)
+
+
+def test_live_on_cloud_run_needs_the_durable_ledger(tmp_path: Path) -> None:
+    cloud = {"K_SERVICE": "spec-web", "OPENAI_API_KEY": "not-a-key"}
+    on: dict[str, Any] = {"enabled": True, "password_salt_hex": "00", "password_scrypt_hex": "00"}
+    with pytest.raises(ValueError, match="durable"):
+        AiService(AiSettings(**on, ledger=tmp_path / "x.sqlite3"), environ=cloud)
+    name = "gs://bucket/spec-ai/ledger.sqlite3"
+    service = AiService(AiSettings(**on, ledger_object=name), environ=cloud)
+    # No metadata server here: the ledger cannot be read, so the AI is off.
+    assert service.gateway is not None and service.gateway.kill_switch_active()
 
 
 def test_replay_without_a_key(site: Site, model: Server, tmp_path: Path) -> None:

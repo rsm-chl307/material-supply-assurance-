@@ -7,9 +7,12 @@ the rule engine decides. A suggestion therefore never changes a result by itself
 
 Off by default. It needs ``MSA_SPEC_AI_ENABLED`` and a password verifier. With an API key and
 the LLM kill switch off it is "live". Without a key it is "replay": it can only show the stored
-replies that ship with the samples, and never calls a provider. Only SYNTHETIC documents may be
-sent; the origin of a visitor's upload is not known (ADR-041). Everything about the password and
-the use is kept in memory for one service instance.
+replies that ship with the samples, and never calls a provider. In live mode a sample is asked
+again; its stored reply is shown only if the model gives no usable answer, and is marked.
+
+A visitor's own document is sent only after the visitor agreed to that for this document
+(ADR-043); its origin is not known (ADR-041). On Cloud Run the spend ledger must be durable, or
+a restart would reset the limits. The password state is kept in memory for one instance.
 """
 
 from __future__ import annotations
@@ -18,6 +21,7 @@ import hashlib
 import hmac
 import json
 import os
+import tempfile
 import threading
 import time
 from collections import deque
@@ -30,9 +34,10 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Request
 from llm_gateway import LLMGateway, PriceTable
 from llm_gateway.budget import BudgetConfig
-from llm_gateway.gateway import KILL_SWITCH_ENV
+from llm_gateway.gateway import KILL_SWITCH_ENV, Ledger
+from llm_gateway.gcs_ledger import GcsLedger
 from llm_gateway.ledger import SqliteLedger
-from llm_gateway.pricing import default_price_table_path
+from llm_gateway.pricing import default_price_table_path, usd_to_micro_ceil
 from llm_gateway.provider import ProviderRequest, ProviderResponse
 from llm_gateway.providers.openai_responses import OPENAI_URL, OpenAIResponsesClient
 from pydantic import BaseModel, ConfigDict, Field
@@ -49,7 +54,14 @@ from spec_compliance.assessment.review import (
     fold,
 )
 from spec_compliance.assessment.view import add_page_boxes
-from spec_compliance.llm_fallback import Job, ModelConfig, ReplyStore, dry_run, run_fallback
+from spec_compliance.llm_fallback import (
+    FallbackResult,
+    Job,
+    ModelConfig,
+    ReplyStore,
+    dry_run,
+    run_fallback,
+)
 
 from msa_backend.errors import ApiError
 from msa_backend.routers.spec_cases import (
@@ -66,7 +78,9 @@ from msa_backend.spec_cases import StoreError
 SCRYPT = {"n": 2**14, "r": 8, "p": 1, "dklen": 32}  # the same as the Control Tower's Copilot
 RESULT = "ai.json"
 SUGGESTED = ("FILLED", "WARNED")
-MAY_BE_SENT = ("SYNTHETIC",)  # data origins; more only after an Owner decision
+MAX_CALLS = 2  # per run: the question, and once more if no answer is usable
+# Declared origins that may be sent; everything except a shipped sample also needs consent.
+MAY_BE_SENT = ("SYNTHETIC", "PUBLIC_PROXY", "UNVERIFIED")
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,6 +110,7 @@ class AiSettings(BaseSettings):
     password_salt_hex: str = Field(default="", repr=False)
     password_scrypt_hex: str = Field(default="", repr=False)
     ledger: Path | None = None
+    ledger_object: str = ""  # gs://bucket/object; used instead of ``ledger``, survives a restart
     model: str = "gpt-6-luna"
     api_url: str = OPENAI_URL  # another address only for a local test server
     total_usd: Decimal = Field(default=Decimal("0.50"), gt=0, le=Decimal("4.50"))
@@ -110,8 +125,23 @@ class AiSettings(BaseSettings):
     @property
     def complete(self) -> bool:
         return bool(
-            self.enabled and self.password_salt_hex and self.password_scrypt_hex and self.ledger
+            self.enabled
+            and self.password_salt_hex
+            and self.password_scrypt_hex
+            and (self.ledger or self.ledger_object)
         )
+
+    @property
+    def per_request_usd(self) -> Decimal:
+        return min(self.visitor_daily_usd, self.daily_usd)
+
+
+def _ledger(settings: AiSettings, live: bool) -> Ledger:
+    if live and settings.ledger_object:
+        return GcsLedger(settings.ledger_object)
+    path = settings.ledger or Path(tempfile.mkdtemp(prefix="spec-ai-")) / "ledger.sqlite3"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return SqliteLedger(path)
 
 
 class AiService:
@@ -134,8 +164,9 @@ class AiService:
         self.gateway: LLMGateway | None = None
         key = environ.get("OPENAI_API_KEY", "")
         self.live = bool(key)
-        if settings.complete and (key or self.shipped) and settings.ledger is not None:
-            settings.ledger.parent.mkdir(parents=True, exist_ok=True)
+        if self.live and environ.get("K_SERVICE") and not settings.ledger_object:
+            raise ValueError("on Cloud Run a live AI needs the durable ledger")
+        if settings.complete and (key or self.shipped):
             self.gateway = LLMGateway(
                 OpenAIResponsesClient(
                     key,
@@ -145,14 +176,14 @@ class AiService:
                 )
                 if key
                 else _NoProvider(),
-                SqliteLedger(settings.ledger),
+                _ledger(settings, self.live),
                 PriceTable.from_toml(default_price_table_path()),
                 BudgetConfig(
                     global_lifetime_usd=settings.total_usd,
                     global_daily_usd=min(settings.daily_usd, settings.total_usd),
                     per_user_daily_usd=settings.visitor_daily_usd,
                     per_agent_daily_usd=settings.daily_usd,
-                    per_request_max_usd=min(settings.visitor_daily_usd, settings.daily_usd),
+                    per_request_max_usd=settings.per_request_usd,
                     max_output_tokens_cap=8000,
                     max_attempts=1,  # the visitor is waiting; they can try again
                 ),
@@ -228,51 +259,96 @@ class AiService:
     def plan(self, env: Configured, visitor: str, case_id: str) -> dict[str, Any]:
         """What a run would send and cost at most, and the last result. Free."""
         gw = self._ready(visitor)
-        job, _, state, may_send = _job(env, case_id)
-        if not may_send:
-            return {"open_items": 0, "calls": 0, "max_usd": 0, "refused": False} | {
-                "not_sent": "ORIGIN_NOT_APPROVED",
-                "result": None,
-            }
-        store = self._replies(env, case_id)
-        need = dry_run(gw, [job], env.register, self._config(visitor), store)
+        job, _, state, origin = _job(env, case_id)
+        nothing = {"open_items": 0, "calls": 0, "max_usd": 0, "refused": False, "result": None}
+        nothing |= {"consent_required": False, "stored_sample": False}
+        if origin.refused:
+            return nothing | {"not_sent": "ORIGIN_NOT_APPROVED"}
+        config = self._config(visitor)
+        need = dry_run(gw, [job], env.register, config, self._replies(env, case_id))
+        limit = usd_to_micro_ceil(self.settings.per_request_usd)
+        if need.refused or need.reserve_micro_usd > limit:
+            return nothing | {"not_sent": "TOO_LONG"}
+        shipped = need.requests > 0 and self.shipped is not None and origin.sample
+        if shipped and self.shipped is not None:
+            store = ReplyStore(self.shipped)
+            shipped = dry_run(gw, [job], env.register, config, store).requests == 0
         return {
             "open_items": need.open_items,
             "calls": need.requests,
-            "max_usd": round(need.reserve_micro_usd / 1e6, 4),
-            "refused": bool(need.refused),
+            "max_usd": round(MAX_CALLS * need.reserve_micro_usd / 1e6, 4),
+            "refused": False,
             "not_sent": need.not_sent[0] if need.not_sent else None,
+            "consent_required": need.requests > 0 and not origin.sample,
+            "stored_sample": shipped,  # shown if the model cannot answer now
             "result": _load(env, case_id, state),
         }
 
     def _replies(self, env: Configured, case_id: str) -> ReplyStore:
-        return _Replies(env.store.folder(case_id) / "replies", self.shipped)
+        """Live: only what this document was already answered. Replay: the shipped ones too."""
+        folder = env.store.folder(case_id) / "replies"
+        return ReplyStore(folder) if self.live else _Replies(folder, self.shipped)
 
-    def run(self, env: Configured, visitor: str, case_id: str, expected_seq: int) -> dict[str, Any]:
+    def run(
+        self,
+        env: Configured,
+        visitor: str,
+        case_id: str,
+        expected_seq: int,
+        actor: str = "",
+        consent: bool = False,
+    ) -> dict[str, Any]:
         gw = self._ready(visitor)
         if not self._running.acquire(blocking=False):
             raise ApiError(503, "busy", "Other documents are being read; try again shortly")
         try:
             with env.store.locked(case_id):  # a second click waits and then finds the reply
-                job, seq, state, may_send = _job(env, case_id)
+                job, seq, state, origin = _job(env, case_id)
                 if seq != expected_seq:
                     raise StoreError(409, "state_changed", "Someone changed this document")
-                if not may_send:
+                if origin.refused:
                     raise StoreError(
                         403, "ai_origin_not_approved", "This document may not be sent to the AI"
                     )
+                if self.live and not origin.sample and not consent:
+                    raise StoreError(
+                        403, "ai_consent_required", "Agree first that the text goes to the AI"
+                    )
                 folder = env.store.folder(case_id)
-                replies = self._replies(env, case_id)
-                done = run_fallback(gw, job, env.register, self._config(visitor), replies)
+                config, own = self._config(visitor), self._replies(env, case_id)
+                done = run_fallback(gw, job, env.register, config, own)
+                spent, stored_because = done.audit.actual_micro_usd, None
+                if done.audit.source == "CALL" and _unusable(done):  # ask once more
+                    own.path(str(done.audit.request_key)).unlink(missing_ok=True)
+                    second = run_fallback(gw, job, env.register, config, own)
+                    spent += second.audit.actual_micro_usd
+                    done = done if second.audit.problem else second
+                problem = done.audit.problem or ("NO_USABLE_ANSWER" if _unusable(done) else "")
+                if problem and self.live and origin.sample and self.shipped is not None:
+                    stored = ReplyStore(self.shipped)
+                    if dry_run(gw, [job], env.register, config, stored).requests == 0:
+                        done = run_fallback(gw, job, env.register, config, stored)
+                        stored_because = problem
                 if done.audit.problem:
                     raise ApiError(*_failure(done.audit.problem))
                 result = _result(env, state, done, Path(job.doc.path))
+                result["usd"] = round(spent / 1e6, 6)  # every call of this run
+                result["stored_because"] = stored_because
+                if self.live and not origin.sample:
+                    result["consent"] = {"actor": actor, "at": self.clock()}
                 part = folder / f"{RESULT}.part"
                 part.write_text(json.dumps(result, ensure_ascii=False), "utf-8")
                 part.replace(folder / RESULT)
                 return result
         finally:
             self._running.release()
+
+
+def _unusable(done: FallbackResult) -> bool:
+    """The model found passages but left the values out, and nothing can be suggested (CA-093)."""
+    return not done.suggestions and any(
+        i.failed_check == "ANSWER_INCOMPLETE" for i in done.audit.items
+    )
 
 
 def _failure(problem: str) -> tuple[int, str, str]:
@@ -283,7 +359,13 @@ def _failure(problem: str) -> tuple[int, str, str]:
     return 502, "ai_failed", "The AI gave no usable answer; nothing was changed"
 
 
-def _job(env: Configured, case_id: str) -> tuple[Job, int, CaseState, bool]:
+@dataclass(frozen=True, slots=True)
+class _Origin:
+    sample: bool  # shipped with the service
+    refused: bool
+
+
+def _job(env: Configured, case_id: str) -> tuple[Job, int, CaseState, _Origin]:
     events = env.store.events(case_id)
     state = fold(events)
     if state.choice is None or state.confirmed_at is None:
@@ -292,8 +374,9 @@ def _job(env: Configured, case_id: str) -> tuple[Job, int, CaseState, bool]:
         raise ReviewError("SIGNED_OFF", "the document is signed off")
     path = env.store.source(case_id, events)
     query, found = extractions(path, env.register, state.choice)
-    may_send = events[0]["data"]["data_origin"] in MAY_BE_SENT
-    return Job(cached_document(path), query, found), state.seq, state, may_send
+    data = events[0]["data"]
+    origin = _Origin(data.get("sample") in env.samples, data["data_origin"] not in MAY_BE_SENT)
+    return Job(cached_document(path), query, found), state.seq, state, origin
 
 
 def _result(env: Configured, state: CaseState, done: Any, path: Path) -> dict[str, Any]:
@@ -386,6 +469,10 @@ class PasswordIn(BaseModel):
     password: str = Field(min_length=1, max_length=200, repr=False)
 
 
+class RunIn(Command):
+    consent: bool = False  # the text of the visitor's own document may go to the AI
+
+
 class AcceptIn(Command):
     ctq_id: str = Field(max_length=64)
     reason: str = Field(max_length=500)
@@ -417,8 +504,10 @@ def ai_plan(env: Env, ai: Ai, visitor: Visitor, case_id: str) -> dict[str, Any]:
 
 
 @ai_router.post("/cases/{case_id}/ai")
-def ai_run(env: Env, ai: Ai, visitor: Visitor, case_id: str, body: Command) -> dict[str, Any]:
-    return _guard(lambda: ai.run(env, visitor, case_id, body.expected_seq))
+def ai_run(env: Env, ai: Ai, visitor: Visitor, case_id: str, body: RunIn) -> dict[str, Any]:
+    return _guard(
+        lambda: ai.run(env, visitor, case_id, body.expected_seq, body.actor, body.consent)
+    )
 
 
 @ai_router.post("/cases/{case_id}/ai/accept")
@@ -455,4 +544,6 @@ def ai_accept(env: Env, case_id: str, body: AcceptIn) -> dict[str, Any]:
     keys = ("model", "prompt_version", "reply_sha256", "attempt_id")
     origin = {"kind": "AI_SUGGESTION", **{k: result[k] for k in keys}}
     origin["confirmed_warnings"] = sorted(body.confirmed_warnings)
+    if consent := result.get("consent"):
+        origin["consent"] = consent
     return save_review(env, case_id, review, origin)
