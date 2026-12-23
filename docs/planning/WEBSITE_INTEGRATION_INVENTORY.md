@@ -48,3 +48,7 @@ or the scope, before SpecGuard is marked as available.
 - Cloudflare and Google Cloud console settings, cost and quotas (no access used).
 - Which Pages project builds from which branch. Inferred only from the differing builds.
 - Whether the uncommitted drafts are still wanted.
+
+## 5. Update 2026-12-23 (CA-077)
+
+Built locally on the website branch `feat/specguard` (from `2ffe1d5`) with a separate SPEC service: issues 3, 4, 5 and 6 are handled, and the portal wording of section 3 is corrected. Issue 2 is avoided for the demo by temporary workspaces. Open: 1 (accounts), 7 (publishing needs approval). See `docs/development/28_SPEC_WEB_P9.md`.

@@ -115,6 +115,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-077 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC 網站版：規則版服務與頁面、AI 版設計預覽（ADR-040，stage 28） | Completed with limitations（僅本機，待 Owner 檢視） | 本次 commit；網站 `feat/specguard`（未推送） |
 | CA-076 | 2026-12-22 | 子代理（新版面）＋Claude Code（主 agent，Opus 5.6；驗收與評分） | 第六代保留集版面；0.4.0 新種子評分一次（ADR-039 盲測第 1 輪） | Completed with limitations（安全目標達標） | `7de61ed`＋本次 commit |
 | CA-075 | 2026-12-22 | Claude Code（主 agent，Opus 5.6） | 擷取器 0.4.0（看不懂就轉人工）、試片規則；ADR-039 | Completed | `37df2fc` |
 | CA-074 | 2026-12-22 | 子代理（新版面）＋Claude Code（主 agent，Opus 5.6；驗收與評分） | 第五代保留集版面；0.3.5 新種子評分一次 | Completed（**評分未達標**） | `5d1eccb`＋本次 commit |
@@ -223,6 +224,15 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-077 — SPEC 網站版：規則版與 AI 版預覽
+
+- 日期：2026-12-23；依據：Owner 指示（ADR-040）；未部署、未推送網站分支、未呼叫 LLM，費用零
+- 後端：新增獨立服務 `spec_web`（訪客各自的暫存區、CSRF、來源檢查、大小／頁數／份數上限、閒置 4 小時清除）與受限子程序試讀 `spec_probe`；審查路由與本機版共用
+- 網站：獨立分支與工作目錄，`/specguard` 規則版可操作，`/specguard/ai` 只有標明「開發中」的預覽；入口頁文字移除未使用的 RAG 說法
+- 測試：後端 160 passed、14 skipped（本機資料庫選用測試）；`spec_compliance` 867 passed、2 skipped；網站 76 passed，型別、lint、build 無誤；瀏覽器實際走完流程（桌面與手機寬度）。其他元件未改動，未重跑
+- 限制：確認材料後的規則運算沒有獨立時間上限；覆核人未驗證身分；雲端速度與費用未量測；容器映像尚未製作
+- 待 Owner 決策：檢視後的調整、是否部署。最終狀態：Completed with limitations
 
 ### CA-075～CA-076 — 擷取器 0.4.0 與 holdout 10（盲測第 1 輪）
 
@@ -1283,9 +1293,9 @@
 
 ---
 
-## D. 下一個預定任務：由 Owner 選擇方向（stage 27）
+## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
 
-> 擷取器 0.4.0 已依 ADR-039 凍結（CA-075／CA-076）：盲測沒有錯誤判定，但沒看過的版面幾乎都轉人工。規則只因真實文件的錯誤或 Owner 新核准的範圍而修改。可選方向：LLM 備援試驗（步驟 5）、接上網站（步驟 9–11）、真實文件試用（步驟 12，每個 PASS 由人確認）。三者都受閘門限制，開始前須 Owner 核准。
+> CA-077 已在本機完成規則版與 AI 版預覽。Owner 檢視並調整需求後，才準備部署（容器映像、Cloud Run、Cloudflare 設定、費用上限），每一步都須核准。AI 版（步驟 5）另需：OpenAI 連接程式、V7／V8、重新估價與核准。擷取器 0.4.0 維持凍結（ADR-039）。
 
 ## E. 每次 Agent 結束時的標準回報
 1. 實際完成與未完成項目。

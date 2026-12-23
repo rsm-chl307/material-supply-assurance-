@@ -4,11 +4,11 @@ Read after `AGENTS.md`. This file holds only current state, active gates and nex
 
 | Field | Current state |
 |---|---|
-| Branch / last verified code | `dev/foundation`; CA-076 (check `git log`; extractor 0.4.0 and assessment 0.3.0 frozen at `37df2fc`). |
-| Last full regression | **1,624 passed, 19 skips, 0 failed** across 11 components at `37df2fc`; the new layout tests (40) were added afterwards and pass. Run components in parallel; `check_all.sh` in sequence takes over 9 minutes. |
+| Branch / last verified code | `dev/foundation`; CA-077 (check `git log`). Extractor 0.4.0 and assessment 0.3.0 frozen at `37df2fc`. |
+| Last full regression | 1,624 passed, 19 skips across 11 components at `37df2fc`. CA-077 reran only the changed components (backend, spec_compliance): all pass. Run components in parallel. |
 | Synthetic SPEC | v2: seven draft profiles, 168 linked COAs, three-mode benchmark (CA-051); v1 is historical only; v3.1 corpus is current (stage 26). All limits are assumptions. Domain contracts 0.7.0. |
-| Current work | SPEC MVP = 13 steps (ADR-034; stage 27); it becomes a feature of the Owner's GCP website. Steps 1–4 and 6 done, 7–8 done as a local version (`scripts/run_spec_review.sh`). **Extractor 0.4.0 is frozen (ADR-039):** holdout 10 has no wrong decision, but on unseen layouts only 5.4 % of the items are decided and the rest go to a person (`docs/validation/SPEC_EXTRACTOR_0_4_0_SYNTHETIC.md`). LLM fallback, offline part: built in `llm_fallback/` (CA-073), no provider adapter, no call made, not wired in. |
-| Working tree | Clean after the CA-076 commit; recheck after checkout. |
+| Current work | **SPEC on the website (ADR-040, stage 28): built locally, waiting for the Owner's review, not deployed.** Rules version works; AI version is a preview. Website code: branch `feat/specguard` in `/workspace/SupplyChain_Control_Tower_DataCo_specguard`, committed locally, not pushed. SPEC MVP = 13 steps (ADR-034; stage 27). LLM fallback: offline part in `llm_fallback/`, no provider adapter, no call made. |
+| Working tree | Clean after the CA-077 commit; recheck after checkout. |
 
 ## 3. Completed observation and local artifacts
 
@@ -54,9 +54,9 @@ Details and pitfalls: `docs/development/25_SPEC_V2_COA_BENCHMARK_P3.md` §§3, 7
 ### Next candidates (need Owner scope review)
 
 - **Do not tune the extractor.** Rules change only for an error found in a real document or a new Owner-approved scope (ADR-039). `v3/vocabulary.py` is a safety list: adding a word weakens the check.
-- **Owner decisions open:** which direction comes next (LLM pilot, website, real-document trial); whether a checked LLM value may decide PASS / FAIL (recommend: a person first). In a real-document trial a person confirms every PASS.
+- **Owner decisions open:** changes after the review of stage 28; deployment; whether a checked LLM value may decide PASS / FAIL (recommend: a person first). In a real-document trial a person confirms every PASS.
 - **LLM pilot (gated, step 5):** the safety condition is met since holdout 10. Still needed: a provider adapter, V7 and V8, a new volume and cost estimate (more items are open than before; the old US$0.07 / cap US$0.25 are out of date), and explicit Owner approval.
-- **Page:** the Owner's site front end is a React / MUI app served by Cloudflare Pages; the API is FastAPI on Cloud Run. Facts and merge issues: `docs/planning/WEBSITE_INTEGRATION_INVENTORY.md`. That repository is read-only for us; connect only after the Owner confirms the local version.
+- **SPEC website version (first):** the Owner reviews `http://localhost:5173/specguard` (start commands: stage 28 §4). Apply the feedback on `feat/specguard`. Then, only with approval, the steps of stage 28 §6 "Before going live". The Owner's other website folders are read-only.
 - **Gated MVP steps** (ADR-034): 5 LLM fallback (V8, per-run approval), 9 front end (needs site details), 10 auth, 11 GCP deployment, 12 real documents, 13 security / cost acceptance.
 - **v2 follow-ups** (stage 25 §6): shared v2 contract, backend approval/persistence of v2 requirements (P8-WP2), linked COA in replay `document_check`. Each needs its own scope and gate review; limits stay `SYNTHETIC` / `DRAFT_SYNTHETIC_NOT_APPROVED`.
 - Other candidates: `docs/development/23_READY_WORK_AUDIT.md`.

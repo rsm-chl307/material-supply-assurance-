@@ -87,6 +87,8 @@ Local state (checked for SET / UNSET only): `OPENAI_API_KEY` is set, `OPENAI_PRO
 
 **Update (CA-075 / CA-076):** 0.4.0 made no wrong decision on holdout 10, so the safety condition for stage C is now met (`docs/validation/SPEC_EXTRACTOR_0_4_0_SYNTHETIC.md`). Far more items stay open than before (94.6 % of the decidable items on new layouts), so volumes and costs above are too low and must be estimated again. The other conditions are unchanged: provider adapter, V7 / V8, a cap, and Owner approval of the run.
 
+**Input format (Owner question, 2026-12-23):** the model gets the text of the document as numbered rows, not the file and not vectors. A generative model reads text; vectors only serve to search for passages. No embedding model is needed while the whole document is sent. If long documents become too expensive, select sections first with BM25, which needs no embedding model and was the choice for stated values in ADR-035. An embedding model would only be reconsidered if BM25 misses passages.
+
 ## 9. Sources
 
 - OpenAI pricing: https://developers.openai.com/api/docs/pricing (accessed 2026-12-22). Regional processing may add 10 %.

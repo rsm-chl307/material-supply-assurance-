@@ -1,21 +1,24 @@
-"""Local SPEC review API (MVP steps 7-8): upload, confirm material, review, sign off.
+"""SPEC review API (MVP steps 7-8): upload, confirm material, review, sign off.
 
-There is no authentication yet, so the routes work only when explicitly configured and only for
-requests from this computer. They write local review records, never the authoritative tables.
+There is no authentication yet. By default the routes work only when explicitly configured and
+only for requests from this computer. ``msa_backend.spec_web`` replaces that access rule by one
+private, temporary workspace per website visitor (``app.state.spec_access``). The routes write
+review records, never the authoritative tables.
 """
 
 from __future__ import annotations
 
 import hashlib
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit
 
 import pdfplumber
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from spec_compliance.assessment import ASSESSMENT_VERSION
@@ -40,7 +43,6 @@ from spec_compliance.v3.material import detect_material
 from spec_compliance.v3.register import load_register
 
 from domain_contracts.provenance import DataOrigin
-from msa_backend.dependencies import SettingsDep
 from msa_backend.errors import ApiError
 from msa_backend.spec_cases import (
     MAX_PAGES,
@@ -69,17 +71,47 @@ def local_only(request: Request) -> None:
         raise ApiError(403, "local_only", "Requests from other websites are refused")
 
 
+@dataclass(frozen=True, slots=True)
+class Sample:
+    """A SYNTHETIC document that ships with the service, with the choice a user would confirm."""
+
+    path: Path
+    choice: Choice
+
+
+@dataclass(frozen=True, slots=True)
 class Configured:
-    def __init__(self, settings: SettingsDep) -> None:
-        if settings.spec_data_dir is None or settings.spec_register is None:
-            raise ApiError(503, "spec_review_disabled", "The SPEC review is not configured")
-        self.store = CaseStore(settings.spec_data_dir)
-        self.register: Path = settings.spec_register
-        self.four_eyes = settings.four_eyes
+    """What one request may use: whose documents, which limits, which register."""
+
+    store: CaseStore
+    register: Path
+    four_eyes: bool = True
+    base: str = "/spec"
+    max_bytes: int = MAX_UPLOAD_BYTES
+    max_pages: int = MAX_PAGES
+    samples: Mapping[str, Sample] = field(default_factory=dict)
+    before_upload: Callable[[int], None] | None = None  # raises when no more room
+    probe: Callable[[Path], None] | None = None  # trial read of an untrusted file
 
 
-Env = Annotated[Configured, Depends()]
-router = APIRouter(prefix="/spec", tags=["spec-review"], dependencies=[Depends(local_only)])
+def local_access(request: Request, _: Response) -> Configured:
+    local_only(request)
+    settings = request.app.state.settings
+    if settings.spec_data_dir is None or settings.spec_register is None:
+        raise ApiError(503, "spec_review_disabled", "The SPEC review is not configured")
+    return Configured(CaseStore(settings.spec_data_dir), settings.spec_register, settings.four_eyes)
+
+
+def access(request: Request, response: Response) -> Configured:
+    """Every route depends on this; without an explicit rule only this computer is served."""
+    rule = getattr(request.app.state, "spec_access", None) or local_access
+    env: Configured = rule(request, response)
+    return env
+
+
+Env = Annotated[Configured, Depends(access)]
+# The router-level dependency also protects a future route that forgets to ask for ``Env``.
+router = APIRouter(prefix="/spec", tags=["spec-review"], dependencies=[Depends(access)])
 
 
 class Command(BaseModel):
@@ -136,10 +168,12 @@ def _summary(case_id: str, events: list[dict[str, Any]], state: CaseState) -> di
 def _detail(env: Configured, case_id: str, events: list[dict[str, Any]]) -> dict[str, Any]:
     state = fold(events)
     data = events[0]["data"]
+    sample = env.samples.get(data.get("sample", ""))
     out = _summary(case_id, events, state) | {
         "pages": data["pages"],
         "text_layer": data["text_layer"],
         "material_guess": data["material_guess"],
+        "suggested": sample.choice.as_dict() if sample else None,
         "confirmed_by": state.confirmed_by,
         "reviews": state.reviews,
         "outcome": None,
@@ -159,7 +193,7 @@ def _detail(env: Configured, case_id: str, events: list[dict[str, Any]]) -> dict
         ]
     images = add_page_boxes(path, findings)
     for number, image in images.items():
-        image["src"] = f"/spec/cases/{case_id}/pages/{number}.png"
+        image["src"] = f"{env.base}/cases/{case_id}/pages/{number}.png"
     return out | {
         "outcome": result.outcome.value,
         "findings": findings,
@@ -188,6 +222,11 @@ def config(env: Env) -> dict[str, Any]:
         "assessment_version": ASSESSMENT_VERSION,
         "limits_status": "DRAFT_SYNTHETIC_NOT_APPROVED",
         "four_eyes": env.four_eyes,
+        "max_mb": env.max_bytes // (1024 * 1024),
+        "max_pages": env.max_pages,
+        "samples": [
+            {"id": k, "file": v.path.name, **v.choice.as_dict()} for k, v in env.samples.items()
+        ],
         "genres": sorted(SUPPLIER_GENRES),
         "families": {
             k: {"label": f.label, "label_zh": f.label_zh, "variants": f.variants}
@@ -208,15 +247,15 @@ def list_cases(env: Env) -> list[dict[str, Any]]:
     return out
 
 
-async def _body(request: Request) -> bytes:
+async def _body(request: Request, env: Env) -> bytes:
     """Raw body with a hard limit; a browser must preflight this content type."""
     if request.headers.get("content-type") != "application/octet-stream":
         raise ApiError(415, "unsupported_type", "Send the file as application/octet-stream")
     content = bytearray()
     async for chunk in request.stream():
         content += chunk
-        if len(content) > MAX_UPLOAD_BYTES:
-            raise ApiError(413, "file_too_large", "The file is larger than 20 MB")
+        if len(content) > env.max_bytes:
+            raise ApiError(413, "file_too_large", "The file is too large")
     return bytes(content)
 
 
@@ -229,36 +268,60 @@ def upload(
     data_origin: Annotated[Literal["SYNTHETIC", "PUBLIC_PROXY"], Query()],
 ) -> dict[str, Any]:
     """Real supplier documents are not accepted until MVP step 12 is approved."""
-
-    def run() -> dict[str, Any]:
-        suffix = check_upload(filename, content)
-        case_id, path = env.store.stage(suffix, content)
-        try:
-            data = _inspect(env, path) | {
-                "filename": Path(filename.replace("\\", "/")).name,
-                "suffix": suffix,
-                "sha256": hashlib.sha256(content).hexdigest(),
-                "data_origin": data_origin,
-            }
-            env.store.create(case_id, actor, data)
-        except BaseException:
-            env.store.discard(case_id)
-            raise
-        return _detail(env, case_id, env.store.events(case_id))
-
-    return _guard(run)
+    return _guard(lambda: _create(env, filename, content, actor, {"data_origin": data_origin}))
 
 
-def _inspect(env: Configured, path: Path) -> dict[str, Any]:
+@router.post("/samples/{sample_id}", status_code=201)
+def add_sample(env: Env, sample_id: str, actor: Annotated[Name, Query()]) -> dict[str, Any]:
+    """Add one of the shipped SYNTHETIC documents, as if the user had uploaded it."""
+    sample = env.samples.get(sample_id)
+    if sample is None:
+        raise ApiError(404, "sample_not_found", "No such sample")
+    more = {"data_origin": "SYNTHETIC", "sample": sample_id}
+    return _guard(
+        lambda: _create(env, sample.path.name, sample.path.read_bytes(), actor, more, trusted=True)
+    )
+
+
+def _create(
+    env: Configured,
+    filename: str,
+    content: bytes,
+    actor: str,
+    more: dict[str, Any],
+    *,
+    trusted: bool = False,
+) -> dict[str, Any]:
+    suffix = check_upload(filename, content)
+    if env.before_upload is not None:
+        env.before_upload(len(content))
+    case_id, path = env.store.stage(suffix, content)
+    try:
+        data = _inspect(env, path, trusted) | {
+            "filename": Path(filename.replace("\\", "/")).name,
+            "suffix": suffix,
+            "sha256": hashlib.sha256(content).hexdigest(),
+            **more,
+        }
+        env.store.create(case_id, actor, data)
+    except BaseException:
+        env.store.discard(case_id)
+        raise
+    return _detail(env, case_id, env.store.events(case_id))
+
+
+def _inspect(env: Configured, path: Path, trusted: bool) -> dict[str, Any]:
     check_archive(path)
+    if env.probe is not None and not trusted:
+        env.probe(path)
     if path.suffix == ".pdf":
         try:
             with pdfplumber.open(path) as pdf:
                 pages = len(pdf.pages)
         except Exception as exc:  # third-party parser on untrusted input
             raise StoreError(422, "unreadable_file", "The PDF cannot be opened") from exc
-        if pages > MAX_PAGES:
-            raise StoreError(413, "too_many_pages", f"The PDF has more than {MAX_PAGES} pages")
+        if pages > env.max_pages:
+            raise StoreError(413, "too_many_pages", f"The PDF has more than {env.max_pages} pages")
     doc = cached_document(path)
     if doc.errors:
         raise StoreError(422, "unreadable_file", "The file cannot be read")

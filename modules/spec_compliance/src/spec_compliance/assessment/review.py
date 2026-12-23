@@ -149,6 +149,12 @@ def _extract(path: Path, register: Path, choice: Choice) -> tuple[Extraction, ..
     return tuple(extract_own(cached_document(path), register, query))
 
 
+def forget_documents() -> None:
+    """Drop every document kept in memory, for a caller that deletes the files."""
+    cached_document.cache_clear()
+    _extract.cache_clear()
+
+
 @lru_cache(maxsize=32)
 def _spec(
     register: Path, family: str, variant: str, at: datetime

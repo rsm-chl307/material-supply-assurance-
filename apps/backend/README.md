@@ -42,6 +42,7 @@ Errors use one JSON shape: `{"error": {"code", "message", "request_id"[, "detail
 | `MSA_DB_CONNECT_TIMEOUT_S` | `2.0` | Readiness probe connect / statement timeout, `0 < t ≤ 10`. libpq rounds the connect timeout up to at least 2 s. |
 | `MSA_LOG_LEVEL` | `INFO` | `DEBUG` / `INFO` / `WARNING` / `ERROR` / `CRITICAL`. |
 | `MSA_SPEC_DATA_DIR`, `MSA_SPEC_REGISTER` | unset | Local SPEC review storage and CTQ register. Both are needed, otherwise `/spec` returns `503 spec_review_disabled`. |
+| `MSA_SPEC_WEB_*` | unset | Separate website service `msa_backend.spec_web` (`ROOT`, `REGISTER_FILE`, `SAMPLES_DIR`, `ORIGINS`, `COOKIE_SECURE` and limits); stage 28, `scripts/run_spec_web.sh`. |
 | `MSA_SPEC_PAGE_DIR` | unset | Serves the review page at `/spec-review/`. |
 
 Logs are JSON lines on stderr (`msa_backend` logger), each request logged with method, path, status, duration and request id.
