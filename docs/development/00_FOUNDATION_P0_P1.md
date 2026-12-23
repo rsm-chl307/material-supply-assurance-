@@ -58,7 +58,7 @@ cd packages/domain-contracts && uv run python -m domain_contracts.schema_export 
 ## 5. Results and evidence
 
 - **TFR:** official sources with access dates. Claims are classified as VERIFIED / PARTIALLY_VERIFIED / UNVERIFIED.
-- **CI:** green on every push of `dev/foundation`. Run IDs are in the plan progress log.
+- **CI:** P1 run IDs are in the plan progress log. Runs #111 to #116 failed on a type error in a test added by CA-090; fixed in CA-095, run #119 green.
 
 ## 6. Limitations and open items
 
@@ -75,8 +75,9 @@ cd packages/domain-contracts && uv run python -m domain_contracts.schema_export 
   - Make additive changes where possible and bump `SCHEMA_VERSION`.
   - Regenerate schemas, then run every consumer's tests.
   - A breaking change must update all producers and consumers in one change (AGENTS.md §12.2).
+- **CI actions (CA-095):** `actions/checkout@v7` and `astral-sh/setup-uv` v10.4.2, both on Node.js 24. setup-uv has had no major tags since v8, so it is pinned by commit SHA; update the SHA and the version comment together. `prune-cache: true` is explicit because the default became `false` in v9.
 - **New components:** add the component to the CI matrix and to `scripts/check_all.sh` in the same change.
 
 ## 8. Commits
 
-`05dc63d` (TFR), `3a860e4` (monorepo), `971e970` and `631c6f7` (plan, ADR-018), `5763d7b` (contracts), `a378734` (gateway), `2e3315f` (CI, docs), `aacf3d1` (P1 log).
+`05dc63d` (TFR), `3a860e4` (monorepo), `971e970` and `631c6f7` (plan, ADR-018), `5763d7b` (contracts), `a378734` (gateway), `2e3315f` (CI, docs), `aacf3d1` (P1 log), `0566380` (CA-095, CI fix).

@@ -116,6 +116,7 @@
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
 | CA-096 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | 獨立測試集：公開文件下載與樣品審查 | 進行中 | 本次 commit |
+| CA-095 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | 修復 CI 型別檢查；Actions 改用 Node.js 24 | Completed | `0566380`＋本次 commit |
 | CA-094 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC 即時 AI 正式公開；獨立測試集指令 | Completed with limitations | 本次 commit；網站 `main` `49e845a` |
 | CA-093 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC 即時 AI（本機完成） | Completed with limitations（未部署） | 本次 commit；網站 `feat/specguard`（本機） |
 | CA-092 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC 網站正式公開 | Completed with limitations（AI 密碼流程未測；舊網址未更新） | 本次 commit；網站 `main` `094af43` |
@@ -255,6 +256,15 @@
 - 網頁轉 PDF：19 個可轉、3 個待確認，指令已備妥
 - Codex 合成樣品第二版：內容通過，版面須修正（`FEEDBACK-2.md`）。評分者看過六份樣品與 Codex 回報的統計，未讀答案檔與設計文件；樣品不得進入正式組
 - 未執行：標註、評分、付費呼叫；程式未變更，未跑測試
+
+### CA-095 — 修復 CI 型別檢查；Actions 改用 Node.js 24
+
+- 日期：2026-12-23；依據：Owner「全面診斷並修復 GitHub Actions CI 失敗問題」
+- 根因：CA-090 新增的 `packages/synthetic-data/tests/test_spec_v3_demo.py` 有 3 處未寫型別參數的 `dict`，mypy strict 報 `type-arg`；run #111～#116 因此失敗，該元件的測試在 CI 被略過。本機與 CI 結果相同，不是環境差異；CA-090、CA-091 的紀錄只列出測試結果，未列型別檢查
+- 修正：改為 `dict[str, Any]`（與 `build_corpus` 宣告的回傳型別一致）；`actions/checkout` v4→v7；`astral-sh/setup-uv` v6→v10.4.2（v8 起沒有主版本標籤，故以 commit SHA 固定），並明確設定 `prune-cache: true` 維持原行為。產品程式、依賴與 lock 檔未變更
+- 測試：`scripts/check_all.sh` 逐一執行 11 個元件，1,795 passed、19 skipped、0 failed；CI run #119（`e9d6cbd`，含本修正）12 個 job 全部成功，無 Node.js 20 警告；run #117、#118 因後續推送而自動取消，不是失敗
+- 未執行：需本機資料庫的選用測試與掃描檔測試（共 19 項略過，CI 也略過）
+- 費用：付費 API 0 次
 
 ### CA-094 — SPEC 即時 AI 正式公開；獨立測試集指令
 
