@@ -115,6 +115,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-094 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC 即時 AI 正式公開；獨立測試集指令 | Completed with limitations | 本次 commit；網站 `main` `49e845a` |
 | CA-093 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC 即時 AI（本機完成） | Completed with limitations（未部署） | 本次 commit；網站 `feat/specguard`（本機） |
 | CA-092 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC 網站正式公開 | Completed with limitations（AI 密碼流程未測；舊網址未更新） | 本次 commit；網站 `main` `094af43` |
 | CA-091 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | 標準範例改為 8～9 頁；GCP 驗收通過 | Completed with limitations（網站未公開） | 本次 commit；網站 `feat/specguard`（本機） |
@@ -240,6 +241,15 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-094 — SPEC 即時 AI 正式公開；獨立測試集指令
+
+- 日期：2026-12-23；依據：Owner「同意發布網頁並進行驗收…連同ai頁面一起驗收」、「幫我寫PROMPT給CODEX」
+- 部署：Owner 部署 `dcaf133e7924`（live），`check.sh` 19／19；網站 `main` 由 `094af43` 快轉至 `49e845a`
+- 驗收：正式網址 18／18（含密碼解鎖）；瀏覽器桌機尺寸跑範例、手機尺寸跑上傳文件，皆無錯誤；付費執行 2 次，共 US$0.0024；雲端帳本可寫入
+- 獨立測試集：在 repo 外建立三份 Codex 指令與答案檢查程式；Codex 首批 5 份樣品經審查退回（只有逐行文字、寫出答案標記、照抄項目名稱與界限值），意見在 `1-author/FEEDBACK-1.md`；評分者未讀設計文件與答案
+- 免費診斷：holdout 7 新版面 280 份、2,388 個有寫明的數值，規則讀出 202、交給 AI 893、交給人 1,293（其中數值衝突 943）；目前網站判讀流程不使用 chunking 或 BM25
+- 未執行：服務重啟後帳本是否保留、實體手機；程式未變更，未重跑單元測試
 
 ### CA-093 — SPEC 即時 AI（本機完成）
 
@@ -1464,7 +1474,7 @@
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
 
-> CA-093（2026-12-23）：即時 AI 已在本機完成，下一步依 stage 31 §5 部署（須核准）。
+> CA-094（2026-12-23）：即時 AI 已公開。下一步：Codex 重做獨立測試集樣品，審查通過後製作，再評估凍結的現行版本（付費須核准）。
 >
 > CA-092（2026-12-23）：網站已公開。下一步由 Owner 測試 AI 密碼流程，並決定舊網址的處理方式（stage 30 §7）。以下為上線前的紀錄。
 

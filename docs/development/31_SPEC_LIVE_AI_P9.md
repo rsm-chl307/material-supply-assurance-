@@ -2,7 +2,7 @@
 
 ## 1. Status and scope
 
-- **Built and tested locally, also with real calls (CA-093, 2026-12-23). Not deployed.** Deployment and publishing need Owner approval (section 5).
+- **Live since 2026-12-23 (CA-094)** at https://operations-intelligence.pages.dev/specguard/ai, behind the password. Built in CA-093.
 - Source: ADR-043 (Owner approval of 2026-12-23), ADR-034 step 5, ADR-023 (budget). Prompt, schema, checks and model are unchanged (stage 29).
 
 ## 2. What was built
@@ -51,11 +51,12 @@ Service before website: the old page works with the new service for samples, but
 - A script compared 23 runs with the answer key by their numbers (not by comparator): 0 wrong values shown. The other seven were only looked at.
 - **The answers vary.** The cell sample came back with all values empty in 5 of the first 7 runs and in 0 of 6 a few minutes later. The repeat was therefore only tested with the fake model.
 - Three documents of holdout 7, uploaded like a visitor's file: refused without consent, answered with it. Browser at 1440 px and 390 px: sample and upload without errors.
+- **Public site (CA-094).** The Owner deployed `dcaf133e7924` with `live`; `check.sh` 19 of 19. After Owner approval the website `main` moved from `094af43` to `49e845a`. On the public address: acceptance with `--live` and the password **18 of 18**; browser at 1440 px (sample, 5 suggestions, US$0.0009) and 390 px (uploaded SYNTHETIC document, run possible only after consent, 8 suggestions, 1 refused, US$0.0015), no errors. These two runs also show that the ledger in Cloud Storage can be written, because no call happens without a stored reservation.
 - These are checks of the function, not a measurement of accuracy. For that see `docs/validation/SPEC_LLM_BLIND_CA083.md`.
 
 ## 7. Limitations and open items
 
-- The ledger was tested against a local stand-in for Cloud Storage, not the real service. If access fails, the AI is off.
+- That the limits survive a restart was tested only against a local stand-in for Cloud Storage. The Owner has not yet confirmed the enforced limit of the OpenAI project.
 - **Real supplier documents were never measured.** The service cannot tell whether a file is confidential; it relies on the visitor.
 - The visitor limit belongs to a cookie, so a new workspace gets a new one. The daily and total limits hold for everybody.
 - When US$0.50 is used up, the AI stops until the Owner raises the limit.
@@ -68,4 +69,4 @@ Service before website: the old page works with the new service for samples, but
 
 ## 9. Commits
 
-CA-093: see `git log`. Website: `feat/specguard`, local until published.
+CA-093 and CA-094: see `git log`. Website: `49e845a` on `main`.
