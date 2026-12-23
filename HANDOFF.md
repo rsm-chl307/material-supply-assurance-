@@ -4,7 +4,7 @@ Read after `AGENTS.md`. This file holds only current state, active gates and nex
 
 | Field | Current state |
 |---|---|
-| Branch / last verified code | `dev/foundation`; CA-095 (check `git log`). Extractor 0.4.0 and assessment 0.3.0 frozen at `37df2fc`. |
+| Branch / last verified code | `dev/foundation`; CA-096 (check `git log`). Extractor 0.4.0 and assessment 0.3.0 frozen at `37df2fc`. |
 | Last full regression | 1,767 passed, 19 skips across 11 components at CA-085. CA-087 reran the backend: 184 passed, 14 skips. Run components in parallel. |
 | Synthetic SPEC | v2: seven draft profiles, 168 linked COAs, three-mode benchmark (CA-051); v1 is historical only; v3.1 corpus is current (stage 26). All limits are assumptions. Domain contracts 0.7.0. |
 | Current work | **SPEC on the website (ADR-040, stage 28): public since 2026-12-23 at `operations-intelligence.pages.dev/specguard` (stage 30 §6).** Both versions work locally; the AI version replays stored replies (CA-084) on the same five standard documents (CA-091, 8 or 9 pages, split `demo`, a demonstration only), local password `local-demo`. Website code: `main` of the website repository at `49e845a`; worktree `/workspace/SupplyChain_Control_Tower_DataCo_specguard` (`feat/specguard`). A push to that `main` publishes the site and needs Owner approval. SPEC MVP = 13 steps (ADR-034; stage 27). **AI version (stage 29): blind test passed (CA-083, `docs/validation/SPEC_LLM_BLIND_CA083.md`): right value shown for 85 % of the items sent, 0 false PASS. A person accepts every value. Scans and conflicts are not sent. Live AI is on the public site behind the password, also for uploads with consent (ADR-043, stage 31).** |

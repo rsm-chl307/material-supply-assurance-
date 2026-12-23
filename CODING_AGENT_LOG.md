@@ -115,7 +115,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
-| CA-095 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | 獨立測試集：公開文件下載與樣品審查 | 進行中 | 本次 commit |
+| CA-096 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | 獨立測試集：公開文件下載與樣品審查 | 進行中 | 本次 commit |
 | CA-094 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC 即時 AI 正式公開；獨立測試集指令 | Completed with limitations | 本次 commit；網站 `main` `49e845a` |
 | CA-093 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC 即時 AI（本機完成） | Completed with limitations（未部署） | 本次 commit；網站 `feat/specguard`（本機） |
 | CA-092 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC 網站正式公開 | Completed with limitations（AI 密碼流程未測；舊網址未更新） | 本次 commit；網站 `main` `094af43` |
@@ -243,7 +243,9 @@
 
 ## C2. 執行紀錄（新紀錄加在最上方）
 
-### CA-095 — 獨立測試集：公開文件下載與樣品審查（進行中）
+### CA-096 — 獨立測試集：公開文件下載與樣品審查（進行中）
+
+- 編號說明：commit `4ae06a7` 誤標為 CA-095；CA-095 屬於另一工作階段的 CI 修正 `0566380`
 
 - 日期：2026-12-23；依據：Owner「把沒有禁止條款的原始 PDF下載到本機，等所有檔案都準備好後再交給codex和claude標註答案」、「把適合的網頁型錄請codex自行轉為pdf或word」
 - Codex 清單 40 份：14 份標為檔案、26 份為網頁；條款全為 UNCLEAR
