@@ -115,6 +115,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-083 | 2026-12-23 | 子代理（新版面）＋Claude Code（主 agent，Opus 5.6；驗收與測試） | SPEC AI 版盲測：第七代版面、90 份付費測試 | Completed with limitations（通過停止條件） | `b03398d`、`96d5770`＋本次 commit |
 | CA-082 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC AI 版：修正 `to` 誤判、第一版排除掃描檔 | Completed with limitations（尚未盲測） | 本次 commit |
 | CA-081 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC AI 版：核對分成「擋下」與「警告」兩級 | Completed with limitations（未達 50% 目標） | 本次 commit |
 | CA-080 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC AI 版：V7／V8 與 60 份試驗（首次真實呼叫） | Completed；未達停止條件 | 本次 commit |
@@ -229,6 +230,17 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-083 — SPEC AI 版盲測
+
+- 日期：2026-12-23；依據：Owner「同意委派一個子代理撰寫全新版面」、「我核准本次測試，產生完測試文件後直接測試」
+- 委派：子代理在獨立 worktree 撰寫 8 種版面（holdout7）；主 agent 檢查 diff、逐版面對照答案卷、重跑測試。**非完全盲測**：子代理的環境自動載入 HANDOFF 與 commit 標題
+- 核對規則與提示詞在出題前凍結於 `b8f5cbf`，測試後未修改；只付費執行一次
+- 結果：可回答 472 項，顯示正確 400 項（85%，目標 50%）；錯誤 PASS 0、用錯依據 0；顯示錯誤 1 項。模型自行編造 8 項，1 項帶警告顯示、其餘擋下
+- 限制：8 種版面中 4 種因數字衝突或多批號直接轉人工，未送模型；全新版面 2,388 個數值中只有 893 個（37%）會送 AI。每個顯示值都帶警告。規則本身讀錯 0 項
+- 測試：synthetic-data `test_spec_v3*.py` 188 passed、1 skipped（掃描測試檔整份略過，需另裝套件）；該元件其他測試與其他元件未重跑
+- 費用：US$0.097（上限 0.20）；累計 US$0.156。報告：`docs/validation/SPEC_LLM_BLIND_CA083.md`
+- 待 Owner 決策：串接 AI 頁面（網站資料夾有另一 agent 未提交的修改）。最終狀態：Completed with limitations
 
 ### CA-082 — SPEC AI 版：`to` 誤判與掃描檔
 
@@ -1348,7 +1360,7 @@
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
 
-> CA-077 已在本機完成規則版與 AI 版預覽。Owner 檢視並調整需求後，才準備部署（容器映像、Cloud Run、Cloudflare 設定、費用上限），每一步都須核准。AI 版（步驟 5，stage 29）離線部分已完成；V7／V8 通過，60 份試驗未達停止條件（CA-080）；核對已改為兩級並排除掃描檔（CA-081、CA-082），已知文件上達標；待以全新文件盲測。擷取器 0.4.0 維持凍結（ADR-039）。
+> CA-077 已在本機完成規則版與 AI 版預覽。Owner 檢視並調整需求後，才準備部署（容器映像、Cloud Run、Cloudflare 設定、費用上限），每一步都須核准。AI 版（步驟 5，stage 29）離線部分已完成；V7／V8 通過，60 份試驗未達停止條件（CA-080）；核對已改為兩級並排除掃描檔（CA-081、CA-082），盲測已通過（CA-083）；下一步串接 AI 頁面。擷取器 0.4.0 維持凍結（ADR-039）。
 
 ## E. 每次 Agent 結束時的標準回報
 1. 實際完成與未完成項目。

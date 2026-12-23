@@ -2,7 +2,7 @@
 
 ## 1. Status and scope
 
-- **Status:** backend, OpenAI adapter and pilot tool built and tested offline (CA-079, 2026-12-23). The first real run (CA-080, 60 documents, US$0.06) **did not meet the stop rule**: only 3 % of the answerable items were filled, although the model was mostly right on new layouts. The website page is still the preview of stage 28.
+- **Status:** backend, OpenAI adapter and pilot tool built and tested offline (CA-079, 2026-12-23). The first real run (CA-080) did not meet the stop rule; after two changes of the checks the **blind test (CA-083, 90 new documents, US$0.10) met it**: right value shown for 85 % of the answerable items, 0 false PASS. The website page is still the preview of stage 28.
 - **Source:** Owner request of 2026-12-23 to start the LLM version; ADR-034 step 5, ADR-040, ADR-002 (model), ADR-023 (budget).
 
 ## 2. What was built
@@ -56,6 +56,7 @@ The worst case the gateway would reserve for the whole pilot is US$0.37.
 ## 6. Limitations and open items
 
 - On the digital documents already seen, right values are shown for 67 % of the answerable items (goal 50 %). Not a blind result. Report sections 9 and 10.
+- **Blind test:** `docs/validation/SPEC_LLM_BLIND_CA083.md`. 85 % counts only items sent to the model, about a third of the values in new layouts; conflicts go straight to a person. Every shown value carries a warning.
 - Scans are not sent (`SCANNED_DOCUMENT`, Owner decision of 2026-12-23). Page images: possible with this model, not built; needs its own cost check and another way to verify a value.
 - Website ledger, unlock state and failure counters live in one instance. On Cloud Run they start again after a restart, so the total limit there is not durable. A dedicated OpenAI project with its own hard limit must be the final barrier.
 - Holdouts 4001-scan and 10 are used for the pilot. They are not new for the rules, but the model and prompt have never seen them. A pass still needs a new blind set.
@@ -63,10 +64,10 @@ The worst case the gateway would reserve for the whole pilot is US$0.37.
 
 ## 7. Handover notes
 
-- Next: a new blind set by a separate author (needs Owner agreement on the delegation), then a paid run with its own approval. The rule stays: 0 false PASS, 0 wrong basis, right value shown for at least 50 %. `pilot --stored` scores the known replies in seconds.
+- Next: connect the page (unlock, maximum cost, run, suggestion with quote and warnings, accept), first with `tests/fake_openai.py`. The rule stays: 0 false PASS, 0 wrong basis, right value shown for at least 50 %. `pilot --stored` scores the known replies in seconds.
 - Then connect the page `/specguard/ai` to the routes. On 2026-12-23 another agent was changing the website files in `feat/specguard`; check `git status` there first.
 - Change `PROMPT_VERSION` with every prompt change; stored replies depend on it.
 
 ## 8. Commits
 
-CA-079 to CA-082: see `git log`.
+CA-079 to CA-083: see `git log`.
