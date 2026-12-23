@@ -8,10 +8,10 @@ under ``data/processed/`` and goes into the service image at build time. REPLIES
 replies of the blind test CA-083 (default ``data/processed/spec-llm/replies``). With them the
 AI version shows what the model really answered, without a new call.
 
-Two groups. ``standard`` has two documents per material and is offered in both versions, so that
-they can be compared: one the rules can read and one in a layout they cannot read, which has a
-stored AI reply. ``basic`` has one short document per material, in the rules version only. The
-reasons for the choice are in stage 29, section 9.
+Two groups with one document per material. ``standard`` is offered in both versions, so that they
+can be compared: its layouts cannot be read by the rules, and a stored AI reply exists. ``basic``
+is short and readable by the rules; it is in the rules version only. The reasons for the choice
+are in stage 29, section 9.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ import shutil
 import sys
 from pathlib import Path
 
-SMALL, STANDARD = "small", "standard"
+SMALL = "small"
 BLIND_1, BLIND_2 = "standard-holdout7-s8501", "standard-holdout7-s8502"
 SAMPLES = {  # id: (group, corpus, document)
     "frame-quality-spec": ("basic", SMALL, "V3-AF-QS-03-S03"),  # everything passes
@@ -30,15 +30,10 @@ SAMPLES = {  # id: (group, corpus, document)
     "encapsulant-certificate": ("basic", SMALL, "V3-EN-COA-02-S02"),  # Excel certificate
     "glass-quality-spec": ("basic", SMALL, "V3-GL-QS-03-S03"),  # one statement to judge
     "cell-catalogue": ("basic", SMALL, "V3-CE-CAT-02-S02"),  # ten pages, several products
-    "glass-catalogue-9p": ("standard", STANDARD, "V3-GL-CAT-05-S05"),
     "glass-catalogue-6p": ("standard", BLIND_2, "V3-GL-CAT-03-S03"),
-    "encapsulant-catalogue-22p": ("standard", STANDARD, "V3-EN-CAT-13-S01"),
     "encapsulant-certificate-1p": ("standard", BLIND_1, "V3-EN-COA-03-S03"),
-    "frame-catalogue-13p": ("standard", STANDARD, "V3-AF-CAT-03-S03"),
     "frame-quality-spec-2p": ("standard", BLIND_2, "V3-AF-QS-09-S03"),
-    "cell-quality-spec-11p": ("standard", STANDARD, "V3-CE-QS-09-S03"),
     "cell-quality-spec-6p": ("standard", BLIND_2, "V3-CE-QS-11-S05"),
-    "junction-box-catalogue-10p": ("standard", STANDARD, "V3-JB-CAT-03-S03"),
     "junction-box-catalogue-6p": ("standard", BLIND_2, "V3-JB-CAT-11-S05"),
 }
 # Reply for each document the rules cannot read; the key covers document, prompt, schema and model.

@@ -115,6 +115,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-088 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | 標準範例改為每種原物料一份 | Completed | 本次 commit；網站 `feat/specguard`（本機） |
 | CA-087 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC 上線準備（步驟 10、11、13）：存取控制、部署檔、驗收腳本 | Completed with limitations（未部署） | `050686a`＋本次 commit；網站 `feat/specguard`（本機） |
 | CA-086 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | 標準範例合併為一組；取消文件來源檢查（ADR-042） | Completed | 本次 commit；網站 `feat/specguard`（本機） |
 | CA-085 | 2026-12-23 | Claude Code（主 agent，Opus 5.6）；ADR-041 部分由另一 agent 撰寫 | 原文放大檢視、兩版共用範例、提交 ADR-041 | Completed with limitations | 本次 2 個 commit；網站 `feat/specguard`（本機） |
@@ -234,6 +235,13 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-088 — 標準範例每種原物料只留一份
+
+- 日期：2026-12-23；依據：Owner「我希望的是只各選一個當範例」（更正 CA-086 的理解）
+- 保留規則讀不懂、有預存 AI 回答的 5 份，兩版共用；移除兩版結果相同的 5 份（含 Owner 先前選的 9 頁玻璃與 10 頁接線盒型錄，可再加回）
+- 測試：網站 82 passed；10 份範例逐份 API 實測結果不變；瀏覽器走查無錯誤；驗收腳本改為 10 份範例，在本機預覽上重跑
+- 費用：US$0
 
 ### CA-087 — SPEC 上線準備（步驟 10、11、13）
 

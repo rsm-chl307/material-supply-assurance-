@@ -109,7 +109,7 @@ def main() -> int:
     }
     check("security headers", all(v.last.get(k) == x for k, x in want.items()))
     samples = v.call("GET", "/config")[1]["samples"]
-    check("15 samples", len(samples) == 15, len(samples))
+    check("10 samples", len(samples) == 10, len(samples))
     up = "/cases?filename=a.csv&actor=Check"
     got = code(v.call("POST", up, b"a,b\n1,2\n", Origin="https://evil.example"))
     check("other website is refused", got == (403, "origin_not_allowed"), got)
@@ -152,7 +152,7 @@ def main() -> int:
 
     crowd = [visitor(10 + n) for n in range(a.visitors)]
     ids = [s["id"] for s in samples]
-    ids.sort(key=lambda i: i != "encapsulant-catalogue-22p")  # the largest one first, for everyone
+    ids.sort(key=lambda i: i != "cell-catalogue")  # the largest one first, for everyone
 
     def busy(n: int) -> list[tuple[float, int]]:
         crowd[n].start()

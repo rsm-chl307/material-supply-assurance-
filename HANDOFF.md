@@ -4,10 +4,10 @@ Read after `AGENTS.md`. This file holds only current state, active gates and nex
 
 | Field | Current state |
 |---|---|
-| Branch / last verified code | `dev/foundation`; CA-087 (check `git log`). Extractor 0.4.0 and assessment 0.3.0 frozen at `37df2fc`. |
+| Branch / last verified code | `dev/foundation`; CA-088 (check `git log`). Extractor 0.4.0 and assessment 0.3.0 frozen at `37df2fc`. |
 | Last full regression | 1,767 passed, 19 skips across 11 components at CA-085. CA-087 reran the backend: 184 passed, 14 skips. Run components in parallel. |
 | Synthetic SPEC | v2: seven draft profiles, 168 linked COAs, three-mode benchmark (CA-051); v1 is historical only; v3.1 corpus is current (stage 26). All limits are assumptions. Domain contracts 0.7.0. |
-| Current work | **SPEC on the website (ADR-040, stage 28): built locally, waiting for the Owner's review, not deployed.** Both versions work locally; the AI version replays stored replies (CA-084) on the same ten standard documents (CA-085), local password `local-demo`. Website code: branch `feat/specguard` in `/workspace/SupplyChain_Control_Tower_DataCo_specguard`, committed locally, not pushed. SPEC MVP = 13 steps (ADR-034; stage 27). **AI version (stage 29): blind test passed (CA-083, `docs/validation/SPEC_LLM_BLIND_CA083.md`): right value shown for 85 % of the items sent, 0 false PASS. A person accepts every value. Scans and conflicts are not sent. Uploads are not sent.** |
+| Current work | **SPEC on the website (ADR-040, stage 28): built locally, waiting for the Owner's review, not deployed.** Both versions work locally; the AI version replays stored replies (CA-084) on the same five standard documents (CA-088), local password `local-demo`. Website code: branch `feat/specguard` in `/workspace/SupplyChain_Control_Tower_DataCo_specguard`, committed locally, not pushed. SPEC MVP = 13 steps (ADR-034; stage 27). **AI version (stage 29): blind test passed (CA-083, `docs/validation/SPEC_LLM_BLIND_CA083.md`): right value shown for 85 % of the items sent, 0 false PASS. A person accepts every value. Scans and conflicts are not sent. Uploads are not sent.** |
 | Working tree | Clean after CA-087. Website uploads are stored as `UNVERIFIED` (ADR-041; contracts stay 0.7.0). Other agents edit the same trees: stage files by name, never `git add -A`. |
 
 ## 3. Completed observation and local artifacts
