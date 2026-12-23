@@ -31,18 +31,20 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, Request, Response
+from fastapi.responses import JSONResponse
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from spec_compliance.assessment import ASSESSMENT_VERSION
 from spec_compliance.assessment.review import Choice, forget_documents
 
-from msa_backend.errors import ApiError, install_error_handlers
+from msa_backend.errors import ApiError, error_body, install_error_handlers
 from msa_backend.logging_config import configure_logging
 from msa_backend.middleware import RequestIdMiddleware
 from msa_backend.routers import spec_cases
 from msa_backend.routers.spec_cases import Configured, Sample
 from msa_backend.spec_ai import AiService, AiSettings, ai_router
 from msa_backend.spec_cases import CaseStore, StoreError
+from msa_backend.spec_gate import CLIENT_HEADER, KEY_HEADER, Gate
 
 BASE = "/api/spec"
 COOKIE = "spec_session"
@@ -59,7 +61,7 @@ logger = logging.getLogger("msa_backend.spec_web")
 
 
 class WebSettings(BaseSettings):
-    """``MSA_SPEC_WEB_*`` environment variables. No secret is needed."""
+    """``MSA_SPEC_WEB_*`` environment variables. Only the proxy key is a secret."""
 
     model_config = SettingsConfigDict(env_prefix="MSA_SPEC_WEB_", extra="ignore", frozen=True)
 
@@ -75,6 +77,9 @@ class WebSettings(BaseSettings):
     max_pages: int = Field(default=60, gt=0, le=200)
     max_total_mb: int = Field(default=400, gt=0)  # Cloud Run keeps /tmp in memory
     read_timeout_s: float = Field(default=60, gt=0)
+    proxy_key: str = Field(default="", repr=False)  # required on Cloud Run (spec_gate)
+    new_per_hour: int = Field(default=20, gt=0)  # new workspaces per visitor address
+    work_per_10_min: int = Field(default=200, gt=0)  # changes per visitor address
 
     @property
     def allowed_origins(self) -> frozenset[str]:
@@ -178,6 +183,11 @@ def create_app(
 ) -> FastAPI:
     settings = settings or WebSettings()  # from the environment
     configure_logging("INFO")
+    if os.environ.get("K_SERVICE") and not (settings.proxy_key and settings.cookie_secure):
+        raise ValueError("on Cloud Run the proxy key and secure cookies are required")
+    gate = None
+    if settings.proxy_key:
+        gate = Gate(settings.proxy_key, settings.new_per_hour, settings.work_per_10_min, clock)
     samples = load_samples(settings.samples_dir)
     spaces = Workspaces(settings, clock)
     spaces.sweep()
@@ -276,7 +286,19 @@ def create_app(
     async def headers(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
-        response = await call_next(request)
+        try:
+            if gate is not None and request.url.path != f"{BASE}/health":
+                creates = request.url.path == f"{BASE}/session" and request.method == "GET"
+                token = request.cookies.get(COOKIE)
+                if creates and token:
+                    creates = await asyncio.to_thread(spaces.find, token) is None
+                sent = request.headers
+                gate.check(
+                    sent.get(KEY_HEADER, ""), sent.get(CLIENT_HEADER, ""), request.method, creates
+                )
+            response = await call_next(request)
+        except ApiError as exc:
+            response = JSONResponse(error_body(exc.code, exc.message), exc.status_code)
         for k, v in _HEADERS.items():
             response.headers.setdefault(k, v)
         return response

@@ -1,0 +1,50 @@
+# Build the SPEC service, push it and deploy it to Cloud Run. Started by hand (deploy.sh), no trigger.
+# Same project, region, registry and build account as the website's API (control-tower-api).
+substitutions:
+  _COMMIT: unset
+  _REGION: asia-east1
+  _IMAGE: control-tower/spec-web
+  _SERVICE: spec-web
+  _RUNTIME_SA: spec-web-runtime
+  _ORIGINS: https://operations-intelligence.pages.dev,https://supplychain-control-tower-dataco.pages.dev
+
+steps:
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    env: [DOCKER_BUILDKIT=1]
+    args: [build, '--tag=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_IMAGE}:${_COMMIT}', .]
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    args: [push, '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_IMAGE}:${_COMMIT}']
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE}
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_IMAGE}:${_COMMIT}
+      - --region=${_REGION}
+      - --service-account=${_RUNTIME_SA}@$PROJECT_ID.iam.gserviceaccount.com
+      - --port=8080
+      - --execution-environment=gen2
+      - --cpu=1
+      - --memory=2Gi
+      - --cpu-throttling
+      - --cpu-boost
+      - --min-instances=0
+      # One instance: workspaces and limits live in its memory. It is also the ceiling of the cost.
+      - --max-instances=1
+      - --concurrency=20
+      - --timeout=120
+      - --ingress=all
+      # Public address; the service itself refuses callers without the website's proxy key.
+      - --allow-unauthenticated
+      # No OPENAI_API_KEY: the AI version only replays stored replies.
+      - --set-secrets=MSA_SPEC_WEB_PROXY_KEY=spec-web-proxy-key:latest,MSA_SPEC_AI_PASSWORD_SALT_HEX=web-ai-access-salt-hex:latest,MSA_SPEC_AI_PASSWORD_SCRYPT_HEX=web-ai-access-scrypt-hex:latest
+      - --set-env-vars=^@^MSA_SPEC_WEB_ORIGINS=${_ORIGINS}@MSA_SPEC_AI_ENABLED=true@MSA_SPEC_WEB_MAX_TOTAL_MB=200
+
+serviceAccount: projects/$PROJECT_ID/serviceAccounts/web-api-deployer@$PROJECT_ID.iam.gserviceaccount.com
+options:
+  logging: CLOUD_LOGGING_ONLY
+timeout: 1200s
