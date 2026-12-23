@@ -2,7 +2,7 @@
 
 ## 1. Status and scope
 
-- **Prepared and checked locally (CA-087). Nothing is deployed and no cloud resource exists.** Source: Owner instruction of 2026-12-23, ADR-034 steps 10, 11 and 13, ADR-040.
+- **Public since 2026-12-23 (CA-092) at https://operations-intelligence.pages.dev/specguard.** Open: the older address (section 7) and the AI password flow on the cloud. Source: Owner instruction of 2026-12-23, ADR-034 steps 10, 11 and 13, ADR-040.
 - Each action in the cloud needs Owner approval: section 5.
 
 ## 2. What was built
@@ -57,13 +57,16 @@ SPEC_PROXY_KEY=... SPEC_AI_PASSWORD=... python3 scripts/accept_spec_web.py URL -
 ## 6. Results and evidence (SYNTHETIC documents only)
 
 - Staged service in a clean environment on one CPU core: **22 of 22 checks passed**, start in about 3 s, memory peak 881 MB with 5 visitors at once. The slowest document in that case took 26 s (22-page catalogue); alone it takes about 4 s.
-- **Deployed on Google Cloud by the Owner on 2026-12-23** (version `e7d7468`, build about 2 min). `setup.sh` and `deploy.sh` worked at the first attempt. `check.sh`: at the first attempt Cloud Shell could not look up the address and the script stopped after 17 checks; it now repeats a failed lookup (CA-090). The second run, reported by the Owner: **19 of 19 checks passed**, 5 visitors at once with 20 documents, slowest 2.5 s. The AI password was not part of it. The website does not use the service yet (steps 5 to 7).
+- **Deployed on Google Cloud by the Owner on 2026-12-23** (version `e7d7468`, build about 2 min). `setup.sh` and `deploy.sh` worked at the first attempt. `check.sh`: at the first attempt Cloud Shell could not look up the address and the script stopped after 17 checks; it now repeats a failed lookup (CA-090). The second run, reported by the Owner: **19 of 19 checks passed**, 5 visitors at once with 20 documents, slowest 2.5 s. The AI password was not part of it.
+- **Steps 4 (again) to 7 on 2026-12-23 (CA-092).** The Owner reported the new deployment and the Cloudflare values, then approved step 6. Website `main` moved from `2ffe1d5` to `094af43` (fast-forward); Cloudflare served it about a minute later. `accept_spec_web.py` on the website address: **17 of 17 checks passed**, 5 visitors at once with 20 documents, slowest 6.4 s. Browser at 1440 px and 390 px wide: a sample was followed to its 12 results, with no page error or failed request; no sideways scrolling on the start, confirm and AI pages. Not tested: a real phone, the AI password flow, a second `check.sh` (no result reported).
 - Known vulnerabilities (2026-12-23): website 0. Python: one, `pillow` 13.0.0, CVE-2026-137940 (crash in `ImageMath`), without a fixed version in PyPI's data. Neither our code nor an installed package calls `ImageMath`. Check again before each deployment (`pip-audit`).
 - **Cost.** Request billing in Tier 1 regions: US$0.000024 per vCPU-second and US$0.0000025 per GiB-second after 180,000 vCPU-seconds and 360,000 GiB-seconds free per month and billing account ([price list](https://cloud.google.com/run/pricing), read 2026-12-23; the figures are for us-central1, asia-east1 is in the same tier). A visit with a few documents uses well under a minute, so a demo should stay within the free part. **Upper bound:** one instance busy all month costs about US$70. A budget alert does not stop this; removing the service does.
 
 ## 7. Limitations and open items
 
 - There is no Docker and no `gcloud` here: only the Owner can run `setup.sh`, `deploy.sh` and `check.sh`, in Cloud Shell.
+- `supplychain-control-tower-dataco.pages.dev` serves an older website version without the product portal and without SPEC (`/api/spec/*` answers 404). It was not changed by step 6. Why it is not updated is unknown; the Owner can see it in Cloudflare.
+- **The cloud runs an older service version than the website expects** (found 2026-12-23, CA-092). The five standard samples have 1 page there (CA-090), while the website says 8 or 9 pages (CA-091). The local bundle holds the right files, so step 4 must be repeated with it; check `context/COMMIT` first. The acceptance script does not compare page counts.
 - A restart of the instance deletes all workspaces and resets the limits and the AI password lockout.
 - Visitors behind one company address share the limits.
 - Free amounts for builds, image storage and secrets are shared with the website's API and not yet checked for this project.
@@ -75,4 +78,4 @@ SPEC_PROXY_KEY=... SPEC_AI_PASSWORD=... python3 scripts/accept_spec_web.py URL -
 
 ## 9. Commits
 
-CA-087 and CA-089 to CA-091: see `git log`. Website: `feat/specguard`, local only.
+CA-087 and CA-089 to CA-092: see `git log`. Website: `094af43` on `main`.
