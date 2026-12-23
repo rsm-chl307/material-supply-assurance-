@@ -115,6 +115,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-089 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | Cloud Shell 部署包、範例說明 | Completed with limitations（未部署） | `791997d`＋本次 commit；網站 `feat/specguard`（本機） |
 | CA-088 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | 標準範例改為每種原物料一份 | Completed | 本次 commit；網站 `feat/specguard`（本機） |
 | CA-087 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC 上線準備（步驟 10、11、13）：存取控制、部署檔、驗收腳本 | Completed with limitations（未部署） | `050686a`＋本次 commit；網站 `feat/specguard`（本機） |
 | CA-086 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | 標準範例合併為一組；取消文件來源檢查（ADR-042） | Completed | 本次 commit；網站 `feat/specguard`（本機） |
@@ -235,6 +236,13 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-089 — Cloud Shell 部署包、範例說明
+
+- 日期：2026-12-23；依據：Owner「決定在google cloud shell執行即可」、「為何標準範例大部分的都是系統找不到相關規格」
+- 部署包：`bundle.sh` 產生一個壓縮檔（程式、範例、腳本，不含機密），由 Owner 在 Cloud Shell 執行；以假的 gcloud 演練準備與部署流程，**未實際部署**
+- 範例：說明文字寫明標準範例為何多半讀不到；一般版先列精簡範例。查 86 份有預存回答的文件，沒有適合「規則讀一半、AI 補一半」的五種原物料組合
+- 測試：網站 82 passed；部署設定測試 4 passed；費用 US$0
 
 ### CA-088 — 標準範例每種原物料只留一份
 

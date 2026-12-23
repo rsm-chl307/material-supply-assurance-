@@ -11,7 +11,7 @@
 |---|---|---|
 | Access gate | `apps/backend/src/msa_backend/spec_gate.py` | website only, limits per visitor |
 | Proxy side | website `web/src/proxy/apiProxy.ts` | adds the key and the visitor's address; drops such headers from browsers |
-| Image and deployment | `apps/backend/deploy/spec_web/` | `Dockerfile`, `cloudbuild.yaml`, `stage.sh`, `setup.sh` (once), `deploy.sh` |
+| Image and deployment | `apps/backend/deploy/spec_web/` | `Dockerfile`, `cloudbuild.yaml`, `stage.sh`, `bundle.sh`, `setup.sh` (once), `deploy.sh`, `check.sh` |
 | Acceptance | `scripts/accept_spec_web.py` | 22 security and load checks, locally or on the real address |
 
 ## 3. Methods and decisions
@@ -47,9 +47,9 @@ SPEC_PROXY_KEY=... SPEC_AI_PASSWORD=... python3 scripts/accept_spec_web.py URL -
 | # | Who | Action | Undo |
 |---|---|---|---|
 | 1 | Owner | approve the deployment and its cost limit | |
-| 2 | Owner | install the `gcloud` tool and sign in, or run steps 3 and 4 elsewhere | sign out |
-| 3 | after approval | `setup.sh PROJECT_ID` | delete the account, secret and bucket |
-| 4 | after approval | `deploy.sh PROJECT_ID`, then the acceptance script with `--direct` | `gcloud run services delete spec-web` |
+| 2 | Owner | upload `tmp/spec-web-cloudshell.tar.gz` (made by `bundle.sh`) to Cloud Shell and unpack it. Owner decision of 2026-12-23: steps 2 to 4 run in Cloud Shell, so no credential reaches the agent | delete the folder |
+| 3 | Owner, Cloud Shell | `./setup.sh PROJECT_ID` | delete the account, secret and bucket |
+| 4 | Owner, Cloud Shell | `./deploy.sh PROJECT_ID`, then `./check.sh PROJECT_ID` | `gcloud run services delete spec-web` |
 | 5 | Owner | Cloudflare Pages, production: `SPEC_API_ORIGIN` (service address) and secret `SPEC_PROXY_KEY` (value of `spec-web-proxy-key`) | remove both; the page then says the service is unreachable |
 | 6 | after a separate approval | merge `feat/specguard` into `main` of the website repository; this publishes the site | revert the merge |
 | 7 | after 6 | acceptance script on the website address, browser check on desktop and phone | |
@@ -62,7 +62,7 @@ SPEC_PROXY_KEY=... SPEC_AI_PASSWORD=... python3 scripts/accept_spec_web.py URL -
 
 ## 7. Limitations and open items
 
-- There is no Docker and no `gcloud` here: the image build, the `gcloud` flags and the scripts `setup.sh` and `deploy.sh` have not been run.
+- There is no Docker and no `gcloud` here: the image build, the `gcloud` flags and the scripts `setup.sh`, `deploy.sh` and `check.sh` have not been run against Google Cloud; `setup.sh` and `deploy.sh` were rehearsed with a stand-in for `gcloud`.
 - A restart of the instance deletes all workspaces and resets the limits and the AI password lockout.
 - Visitors behind one company address share the limits.
 - Free amounts for builds, image storage and secrets are shared with the website's API and not yet checked for this project.
@@ -74,4 +74,4 @@ SPEC_PROXY_KEY=... SPEC_AI_PASSWORD=... python3 scripts/accept_spec_web.py URL -
 
 ## 9. Commits
 
-CA-087: see `git log`. Website: `feat/specguard`, local only.
+CA-087 and CA-089: see `git log`. Website: `feat/specguard`, local only.
