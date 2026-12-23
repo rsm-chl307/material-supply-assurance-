@@ -20,5 +20,6 @@ git archive HEAD "${paths[@]}" | tar -x -C "$out/repo"
 find "$out/repo" -type d -name tests -prune -exec rm -r {} +
 cp -r "$samples" "$out/samples"
 cp apps/backend/deploy/spec_web/Dockerfile apps/backend/deploy/spec_web/cloudbuild.yaml "$out/"
+chmod -R a+rX "$out"  # the service runs as another user
 git rev-parse --short=12 HEAD > "$out/COMMIT"
 echo "staged $(cat "$out/COMMIT") in $out ($(du -sh "$out" | cut -f1))"

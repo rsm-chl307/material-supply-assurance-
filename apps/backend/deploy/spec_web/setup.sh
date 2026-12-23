@@ -8,6 +8,8 @@ runtime="spec-web-runtime@$project.iam.gserviceaccount.com"
 deployer="web-api-deployer@$project.iam.gserviceaccount.com"
 bucket="gs://$project-spec-source"
 g() { gcloud --project="$project" --quiet "$@"; }
+# A new account is not known everywhere at once.
+retry() { for _ in 1 2 3 4 5; do "$@" >/dev/null && return; sleep "${RETRY_S:-10}"; done; return 1; }
 
 g iam service-accounts describe "$runtime" >/dev/null 2>&1 ||
   g iam service-accounts create spec-web-runtime --display-name="SPEC web runtime"
@@ -17,11 +19,11 @@ if ! g secrets describe spec-web-proxy-key >/dev/null 2>&1; then
 fi
 # The password check values are the ones of the website's Copilot, so one password opens both.
 for name in spec-web-proxy-key web-ai-access-salt-hex web-ai-access-scrypt-hex; do
-  g secrets add-iam-policy-binding "$name" --member="serviceAccount:$runtime" \
-    --role=roles/secretmanager.secretAccessor >/dev/null
+  retry g secrets add-iam-policy-binding "$name" --member="serviceAccount:$runtime" \
+    --role=roles/secretmanager.secretAccessor
 done
-g iam service-accounts add-iam-policy-binding "$runtime" --member="serviceAccount:$deployer" \
-  --role=roles/iam.serviceAccountUser >/dev/null
+retry g iam service-accounts add-iam-policy-binding "$runtime" --member="serviceAccount:$deployer" \
+  --role=roles/iam.serviceAccountUser
 # Uploaded build contexts; deleted after one day.
 g storage buckets describe "$bucket" >/dev/null 2>&1 ||
   g storage buckets create "$bucket" --location="$region" --uniform-bucket-level-access --public-access-prevention

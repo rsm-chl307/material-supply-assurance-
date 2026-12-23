@@ -4,9 +4,14 @@
 set -euo pipefail
 project="${1:?usage: deploy.sh PROJECT_ID}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
-"$here/stage.sh" "$work/context"
-gcloud --project="$project" builds submit "$work/context" --config="$work/context/cloudbuild.yaml" \
+if [ -d "$here/context" ]; then  # unpacked from bundle.sh, for example in Cloud Shell
+  context="$here/context"
+else
+  work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
+  context="$work/context"
+  "$here/stage.sh" "$context"
+fi
+gcloud --project="$project" builds submit "$context" --config="$context/cloudbuild.yaml" \
   --gcs-source-staging-dir="gs://$project-spec-source/source" \
-  --substitutions="_COMMIT=$(cat "$work/context/COMMIT")"
+  --substitutions="_COMMIT=$(cat "$context/COMMIT")"
 gcloud --project="$project" run services describe spec-web --region=asia-east1 --format='value(status.url)'
