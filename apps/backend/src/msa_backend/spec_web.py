@@ -90,7 +90,7 @@ def load_samples(folder: Path | None) -> dict[str, Sample]:
         path = folder / s["file"]
         if hashlib.sha256(path.read_bytes()).hexdigest() != s["sha256"]:
             raise ValueError(f"sample {s['id']} does not match its hash")
-        out[s["id"]] = Sample(path, Choice(**s["choice"]))
+        out[s["id"]] = Sample(path, Choice(**s["choice"]), s.get("group", "basic"))
     return out
 
 
@@ -267,7 +267,8 @@ def create_app(
         lifespan=lifespan,
     )
     app.state.spec_access = access
-    app.state.spec_ai = ai or AiService(AiSettings(), clock)
+    replies = settings.samples_dir / "ai_replies" if settings.samples_dir else None
+    app.state.spec_ai = ai or AiService(AiSettings(), clock, replies=replies)
     install_error_handlers(app)
     app.add_middleware(RequestIdMiddleware)
 

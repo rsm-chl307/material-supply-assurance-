@@ -5,9 +5,11 @@ proposal against the document: it refuses what is not written there and warns wh
 is in doubt. A person must accept a proposal, and confirm its warnings one by one by name; then
 the rule engine decides. A suggestion therefore never changes a result by itself.
 
-Off by default. It needs all of: ``MSA_SPEC_AI_ENABLED``, a password verifier, an API key, and
-the LLM kill switch off. Everything about the password and the use is kept in memory for one
-service instance.
+Off by default. It needs ``MSA_SPEC_AI_ENABLED`` and a password verifier. With an API key and
+the LLM kill switch off it is "live". Without a key it is "replay": it can only show the stored
+replies that ship with the samples, and never calls a provider. Only SYNTHETIC documents may be
+sent; the origin of a visitor's upload is not known (ADR-041). Everything about the password and
+the use is kept in memory for one service instance.
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ import threading
 import time
 from collections import deque
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 from typing import Annotated, Any
@@ -27,8 +30,10 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Request
 from llm_gateway import LLMGateway, PriceTable
 from llm_gateway.budget import BudgetConfig
+from llm_gateway.gateway import KILL_SWITCH_ENV
 from llm_gateway.ledger import SqliteLedger
 from llm_gateway.pricing import default_price_table_path
+from llm_gateway.provider import ProviderRequest, ProviderResponse
 from llm_gateway.providers.openai_responses import OPENAI_URL, OpenAIResponsesClient
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -43,6 +48,7 @@ from spec_compliance.assessment.review import (
     extractions,
     fold,
 )
+from spec_compliance.assessment.view import add_page_boxes
 from spec_compliance.llm_fallback import Job, ModelConfig, ReplyStore, dry_run, run_fallback
 
 from msa_backend.errors import ApiError
@@ -60,6 +66,25 @@ from msa_backend.spec_cases import StoreError
 SCRYPT = {"n": 2**14, "r": 8, "p": 1, "dklen": 32}  # the same as the Control Tower's Copilot
 RESULT = "ai.json"
 SUGGESTED = ("FILLED", "WARNED")
+MAY_BE_SENT = ("SYNTHETIC",)  # data origins; more only after an Owner decision
+
+
+@dataclass(frozen=True, slots=True)
+class _Replies(ReplyStore):
+    """The document's own replies, then those that ship with the samples (read only)."""
+
+    shipped: Path | None = None
+
+    def load(self, key: str) -> tuple[str | None, str]:
+        text, problem = ReplyStore.load(self, key)
+        if text is None and self.shipped is not None:
+            return ReplyStore(self.shipped).load(key)
+        return text, problem
+
+
+class _NoProvider:
+    def send(self, request: ProviderRequest) -> ProviderResponse:
+        raise RuntimeError("replay mode never calls a provider")
 
 
 class AiSettings(BaseSettings):
@@ -95,8 +120,10 @@ class AiService:
         settings: AiSettings,
         clock: Callable[[], float] = time.time,
         environ: Mapping[str, str] | None = None,
+        replies: Path | None = None,
     ) -> None:
         self.settings, self.clock = settings, clock
+        self.shipped = replies if replies is not None and replies.is_dir() else None
         environ = os.environ if environ is None else environ
         self._lock = threading.Lock()
         self._hashing = threading.BoundedSemaphore(1)  # scrypt needs 16 MB
@@ -106,7 +133,8 @@ class AiService:
         self._failed_all: deque[float] = deque()
         self.gateway: LLMGateway | None = None
         key = environ.get("OPENAI_API_KEY", "")
-        if settings.complete and key and settings.ledger is not None:
+        self.live = bool(key)
+        if settings.complete and (key or self.shipped) and settings.ledger is not None:
             settings.ledger.parent.mkdir(parents=True, exist_ok=True)
             self.gateway = LLMGateway(
                 OpenAIResponsesClient(
@@ -114,7 +142,9 @@ class AiService:
                     environ.get("OPENAI_PROJECT") or None,
                     timeout_s=settings.timeout_s,
                     base_url=settings.api_url,
-                ),
+                )
+                if key
+                else _NoProvider(),
                 SqliteLedger(settings.ledger),
                 PriceTable.from_toml(default_price_table_path()),
                 BudgetConfig(
@@ -126,7 +156,7 @@ class AiService:
                     max_output_tokens_cap=8000,
                     max_attempts=1,  # the visitor is waiting; they can try again
                 ),
-                environ=environ,
+                environ=environ if key else {**environ, KILL_SWITCH_ENV: "1"},
             )
 
     # ------------------------------------------------------------------ password
@@ -152,6 +182,8 @@ class AiService:
             blocked = self._blocked(visitor)
         return {
             "configured": gw is not None,
+            # live: may call the provider; replay: stored replies of the samples only
+            "mode": None if gw is None else "live" if self.live else "replay",
             "available": gw is not None and not gw.kill_switch_active(),
             "unlocked": gw is not None and until > self.clock(),
             "until": until if until > self.clock() else None,
@@ -196,8 +228,13 @@ class AiService:
     def plan(self, env: Configured, visitor: str, case_id: str) -> dict[str, Any]:
         """What a run would send and cost at most, and the last result. Free."""
         gw = self._ready(visitor)
-        job, _, state = _job(env, case_id)
-        store = ReplyStore(env.store.folder(case_id) / "replies")
+        job, _, state, may_send = _job(env, case_id)
+        if not may_send:
+            return {"open_items": 0, "calls": 0, "max_usd": 0, "refused": False} | {
+                "not_sent": "ORIGIN_NOT_APPROVED",
+                "result": None,
+            }
+        store = self._replies(env, case_id)
         need = dry_run(gw, [job], env.register, self._config(visitor), store)
         return {
             "open_items": need.open_items,
@@ -208,22 +245,28 @@ class AiService:
             "result": _load(env, case_id, state),
         }
 
+    def _replies(self, env: Configured, case_id: str) -> ReplyStore:
+        return _Replies(env.store.folder(case_id) / "replies", self.shipped)
+
     def run(self, env: Configured, visitor: str, case_id: str, expected_seq: int) -> dict[str, Any]:
         gw = self._ready(visitor)
         if not self._running.acquire(blocking=False):
             raise ApiError(503, "busy", "Other documents are being read; try again shortly")
         try:
             with env.store.locked(case_id):  # a second click waits and then finds the reply
-                job, seq, state = _job(env, case_id)
+                job, seq, state, may_send = _job(env, case_id)
                 if seq != expected_seq:
                     raise StoreError(409, "state_changed", "Someone changed this document")
+                if not may_send:
+                    raise StoreError(
+                        403, "ai_origin_not_approved", "This document may not be sent to the AI"
+                    )
                 folder = env.store.folder(case_id)
-                done = run_fallback(
-                    gw, job, env.register, self._config(visitor), ReplyStore(folder / "replies")
-                )
+                replies = self._replies(env, case_id)
+                done = run_fallback(gw, job, env.register, self._config(visitor), replies)
                 if done.audit.problem:
                     raise ApiError(*_failure(done.audit.problem))
-                result = _result(env, state, done)
+                result = _result(env, state, done, Path(job.doc.path))
                 part = folder / f"{RESULT}.part"
                 part.write_text(json.dumps(result, ensure_ascii=False), "utf-8")
                 part.replace(folder / RESULT)
@@ -240,7 +283,7 @@ def _failure(problem: str) -> tuple[int, str, str]:
     return 502, "ai_failed", "The AI gave no usable answer; nothing was changed"
 
 
-def _job(env: Configured, case_id: str) -> tuple[Job, int, CaseState]:
+def _job(env: Configured, case_id: str) -> tuple[Job, int, CaseState, bool]:
     events = env.store.events(case_id)
     state = fold(events)
     if state.choice is None or state.confirmed_at is None:
@@ -249,10 +292,11 @@ def _job(env: Configured, case_id: str) -> tuple[Job, int, CaseState]:
         raise ReviewError("SIGNED_OFF", "the document is signed off")
     path = env.store.source(case_id, events)
     query, found = extractions(path, env.register, state.choice)
-    return Job(cached_document(path), query, found), state.seq, state
+    may_send = events[0]["data"]["data_origin"] in MAY_BE_SENT
+    return Job(cached_document(path), query, found), state.seq, state, may_send
 
 
-def _result(env: Configured, state: CaseState, done: Any) -> dict[str, Any]:
+def _result(env: Configured, state: CaseState, done: Any, path: Path) -> dict[str, Any]:
     assert state.choice is not None and state.confirmed_at is not None
     c, at = state.choice, state.confirmed_at
     reqs = {
@@ -288,7 +332,18 @@ def _result(env: Configured, state: CaseState, done: Any) -> dict[str, Any]:
         elif item.result == "REJECTED":
             out["said"] = said.get("value_text")
         items.append(out)
+    # The same marking on the page image as for a citation of the rules.
+    cited = {
+        i["ctq_id"]: {"pages": [i["page"]], "quote": i["quote"]} for i in items if i.get("page")
+    }
+    images = add_page_boxes(path, [{"extraction": {"citation": c}} for c in cited.values()])
+    for number, image in images.items():
+        image["src"] = f"{env.base}/cases/{path.parent.name}/pages/{number}.png"
+    for i in items:
+        i["box"] = cited.get(i["ctq_id"], {}).get("box")
     return {
+        "source": done.audit.source,  # CALL: just now; STORE: an earlier reply, no cost
+        "images": images,
         "confirmed_at": at.isoformat(),
         "model": done.audit.model,
         "prompt_version": done.audit.prompt_version,

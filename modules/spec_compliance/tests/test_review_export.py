@@ -56,3 +56,17 @@ def test_export_and_benchmark(corpus: Path, tmp_path: Path) -> None:
     assert report["documents"] == sum(r["genre"] == "SUPPLIER_DATASHEET" for r in records)
     assert total["false_pass"] == 0
     assert total["decided_correctly"] > 0
+
+
+def test_locate_tells_repeated_sentences_apart_by_their_number() -> None:
+    def line(top: float, text: str) -> list[dict[str, object]]:
+        return [
+            {"text": w, "x0": 10.0 * i, "x1": 10.0 * i + 8, "top": top, "bottom": top + 8}
+            for i, w in enumerate(text.split())
+        ]
+
+    rows = line(10, "We ship goods with 9 min.; goods with only min. 7 are put aside.")
+    rows += line(40, "We ship goods with 7% min.; goods with only min. 5% are put aside.")
+    for quote, top in (("We ship goods with 9 min.", 10), ("We ship goods with 7% min.", 40)):
+        box = locate(rows, quote)
+        assert box is not None and box[1] == top

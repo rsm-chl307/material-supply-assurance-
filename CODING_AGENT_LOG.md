@@ -115,6 +115,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-084 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC AI 頁面串接（重播模式）、兩版 STANDARD 範例 | Completed with limitations | 本次 commit；網站 `feat/specguard`（本機） |
 | CA-083 | 2026-12-23 | 子代理（新版面）＋Claude Code（主 agent，Opus 5.6；驗收與測試） | SPEC AI 版盲測：第七代版面、90 份付費測試 | Completed with limitations（通過停止條件） | `b03398d`、`96d5770`＋本次 commit |
 | CA-082 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC AI 版：修正 `to` 誤判、第一版排除掃描檔 | Completed with limitations（尚未盲測） | 本次 commit |
 | CA-081 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC AI 版：核對分成「擋下」與「警告」兩級 | Completed with limitations（未達 50% 目標） | 本次 commit |
@@ -230,6 +231,18 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-084 — SPEC AI 頁面串接與 STANDARD 範例
+
+- 日期：2026-12-23；依據：Owner「已完成，同意先提交到本機再接上 AI 頁面」、「把DEMO用的SPEC加上STANDARD版…五個原物料、兩種版本的判讀系統都要」
+- 網站：先將另一 agent 的 10 個檔案提交到本機（`372129c`），再接上 AI 頁面；未推送、未部署
+- 後端：新增重播模式（沒有 API key 時只顯示範例預存的真實回覆，不可能產生費用）；只有 SYNTHETIC 文件可送 AI（ADR-041）；AI 建議附頁面圖與標示框
+- 範例：規則版新增 5 份、AI 版 5 份；候選與理由見 stage 29 §9
+- 發現並修正：頁面標示框可能標到相似句子（`locate`）；切換項目時舊的 AI 建議殘留在畫面（重複的 React key）
+- 測試：spec_compliance 885 passed、2 skipped；backend 175 passed、14 skipped；網站 80 passed；瀏覽器走查（電腦與手機）逐項採用 9 項建議，無錯誤。其他元件未重跑
+- 費用：US$0（沒有呼叫 API）
+- 限制：頁面尚未以真實連線執行；結案仍需另一人；網站上傳功能依賴另一 agent 尚未提交的後端修改（ADR-041）
+- 待 Owner 決策：頁面與範例檢視；是否提交另一 agent 的後端修改
 
 ### CA-083 — SPEC AI 版盲測
 
@@ -1360,7 +1373,7 @@
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
 
-> CA-077 已在本機完成規則版與 AI 版預覽。Owner 檢視並調整需求後，才準備部署（容器映像、Cloud Run、Cloudflare 設定、費用上限），每一步都須核准。AI 版（步驟 5，stage 29）離線部分已完成；V7／V8 通過，60 份試驗未達停止條件（CA-080）；核對已改為兩級並排除掃描檔（CA-081、CA-082），盲測已通過（CA-083）；下一步串接 AI 頁面。擷取器 0.4.0 維持凍結（ADR-039）。
+> CA-077 已在本機完成規則版與 AI 版預覽。Owner 檢視並調整需求後，才準備部署（容器映像、Cloud Run、Cloudflare 設定、費用上限），每一步都須核准。AI 版（步驟 5，stage 29）離線部分已完成；V7／V8 通過，60 份試驗未達停止條件（CA-080）；核對已改為兩級並排除掃描檔（CA-081、CA-082），盲測已通過（CA-083），AI 頁面已在本機以重播模式串接（CA-084），待 Owner 檢視。擷取器 0.4.0 維持凍結（ADR-039）。
 
 ## E. 每次 Agent 結束時的標準回報
 1. 實際完成與未完成項目。

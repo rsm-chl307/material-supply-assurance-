@@ -2,7 +2,7 @@
 
 ## 1. Status and scope
 
-- **Status:** backend, OpenAI adapter and pilot tool built and tested offline (CA-079, 2026-12-23). The first real run (CA-080) did not meet the stop rule; after two changes of the checks the **blind test (CA-083, 90 new documents, US$0.10) met it**: right value shown for 85 % of the answerable items, 0 false PASS. The website page is still the preview of stage 28.
+- **Status:** backend, OpenAI adapter and pilot tool built and tested offline (CA-079, 2026-12-23). The first real run (CA-080) did not meet the stop rule; after two changes of the checks the **blind test (CA-083, 90 new documents, US$0.10) met it**: right value shown for 85 % of the answerable items, 0 false PASS. The page `/specguard/ai` works locally in replay mode (CA-084); not deployed, never run live from the page.
 - **Source:** Owner request of 2026-12-23 to start the LLM version; ADR-034 step 5, ADR-040, ADR-002 (model), ADR-023 (budget).
 
 ## 2. What was built
@@ -16,13 +16,18 @@
 | Password tool | `scripts/set_ai_password.py` | stores only a salted scrypt check value |
 | Fake model | `apps/backend/tests/fake_openai.py` | local server for tests and walk-throughs |
 
+| Page | website repository, `web/src/components/specguard/` (`Workspace`, `AiAccess`, `AiRun`, `AiSuggestion`) | password, maximum cost, suggestion beside its source, acceptance |
+
 Routes below `/api/spec`: `GET /ai`, `POST /ai/unlock`, `POST /ai/lock`, `GET` and `POST /cases/{id}/ai`, `POST /cases/{id}/ai/accept`.
 
 ## 3. Methods and decisions
 
 - **A suggestion changes nothing by itself.** A person accepts it; it then becomes a normal correction by that person, and the rule engine decides. The history records that the value came from an AI suggestion, with model, prompt version and reply hash. This is the careful choice while the open Owner decision (automatic use of checked values) stands.
 - **Two levels of checks (CA-081, Owner approval of 2026-12-23).** Refused: text or number not as written, wrong unit, cut or typical value, a limit offered as a result, another product or lot, implausible value. Warned: name not certain, second value nearby, words such as "example", negation, possible test condition (`WARNINGS` in `llm_fallback/checks.py`). A warned value is only in `FallbackResult.suggestions`; the rule engine never receives it directly. To accept it, the person must send the warning codes back (`confirmed_warnings`, else 409); the history keeps them.
-- **Off by default.** It needs the switch, a password, an API key and an open kill switch.
+- **Off by default.** It needs the switch and a password. With an API key and an open kill switch it is *live*. Without a key it is *replay*: the paid replies of CA-083 ship with the AI samples (`samples/ai_replies/`) and are shown again. No provider exists in that mode, so it cannot cost anything.
+- **Only SYNTHETIC documents may be sent** (`MAY_BE_SENT` in `spec_ai.py`). A visitor's upload is `UNVERIFIED`, and ADR-041 says that this does not approve external AI calls. The backend refuses it; the page explains it.
+- **Warnings on the page.** Each is a sentence the person confirms. The two frequent, weak ones (`NAME_NOT_FOUND`, `UNKNOWN_WORD`) stand last. The source stays visible after acceptance.
+- **Page marking.** `assessment/view.py: locate` prefers a line that holds the numbers of the quote. On 1,130 quotes of 150 documents the marked box holds all numbers in 1,070 cases (before 1,060, none worse); for the 45 AI suggestions of the samples in 45 (before 44).
 - **Password as in the Copilot** (scrypt, five attempts, then 15 minutes). Because a visitor can always get a new cookie, 30 wrong attempts by all visitors together also stop unlocking.
 - **Three spending limits** (defaults, open to change): US$0.03 per visitor and day, US$0.10 per day, US$0.50 in total. The worst case is reserved before each call.
 - **One document is paid once.** The reply is kept with the document and deleted with it.
@@ -32,6 +37,9 @@ Routes below `/api/spec`: `GET /ai`, `POST /ai/unlock`, `POST /ai/lock`, `GET` a
 ## 4. Run and verify
 
 ```bash
+scripts/run_spec_web.sh   # both versions; AI version in replay mode, local password: local-demo
+# website: stage 28, section 4; another port: SPECGUARD_ORIGIN=http://127.0.0.1:8772 npx vite --port 5174
+
 cd packages/llm-gateway && uv run --no-sync pytest -q
 cd apps/backend && uv run --no-sync pytest -q tests/test_spec_ai.py
 cd modules/spec_compliance && uv run --no-sync python ../../scripts/spec_llm_pilot.py estimate
@@ -64,10 +72,32 @@ The worst case the gateway would reserve for the whole pilot is US$0.37.
 
 ## 7. Handover notes
 
-- Next: connect the page (unlock, maximum cost, run, suggestion with quote and warnings, accept), first with `tests/fake_openai.py`. The rule stays: 0 false PASS, 0 wrong basis, right value shown for at least 50 %. `pilot --stored` scores the known replies in seconds.
-- Then connect the page `/specguard/ai` to the routes. On 2026-12-23 another agent was changing the website files in `feat/specguard`; check `git status` there first.
+- Next: Owner review of the page and the samples. A live run from the page needs its own approval, the password (`scripts/set_ai_password.py`) and a spending limit. The rule stays: 0 false PASS, 0 wrong basis, right value shown for at least 50 %. `pilot --stored` scores the known replies in seconds.
+- The page sends no `data_origin`; it needs the backend change of ADR-041, which another agent left uncommitted on 2026-12-23.
+- A change of prompt, schema, model or AI sample changes the reply key: update `REPLY_KEYS` in `scripts/build_spec_samples.py`, otherwise the page says that no stored reply exists.
 - Change `PROMPT_VERSION` with every prompt change; stored replies depend on it.
 
 ## 8. Commits
 
-CA-079 to CA-083: see `git log`.
+CA-079 to CA-084: see `git log`. Website: `feat/specguard`, local only.
+
+## 9. Demo samples and why they were chosen (CA-084)
+
+Owner request of 2026-12-23: standard documents for all five materials in both versions. Candidates: all 260 supplier documents of the standard corpus for the rules, and the 64 new-layout documents of the blind test for the AI (only they have paid replies). In every one of them each PASS and FAIL agrees with the answer key, for the AI also after accepting all suggestions; so the choice does not hide errors of the others. Criteria: one per material, different document types, at least one failure in most, and visible limits.
+
+Results as pass / fail / person / not found.
+
+| Version | Material | Chosen | Result | Reason | Other candidates |
+|---|---|---|---|---|---|
+| Rules | Glass | `GL-COA-01-S01`, certificate, 1 page | 4/1/0/7 | a failure, and many items a certificate does not state | `GL-CAT-05-S05` (9 pages, 11/0/0/1), `GL-QS-05-S05` (12/0/0/0) |
+| Rules | Encapsulant | `EN-CAT-13-S01`, matrix, 22 pages | 10/1/1/0 | long tables of many products, one failure | `EN-QS-01-S01` (6 pages, 10/1/1/0), `EN-DS-07-S01` (9/1/1/1) |
+| Rules | Frame | `AF-CAT-03-S03`, catalogue, 13 pages | 11/0/0/1 | finds the right product among many | `AF-DS-04-S04` (short side, 9/0/1/2), `AF-COA-02-S02` (7/0/1/4) |
+| Rules | Cell | `CE-QS-09-S03`, clauses, 11 pages | 4/1/5/0 | shows honestly that half goes to a person | `CE-CAT-06-S06` (8/1/0/1), `CE-QS-12-S06` (9/1/0/0) |
+| Rules | Junction box | `JB-DS-09-S03`, data sheet, 1 page | 9/2/0/1 | two failures on one page | `JB-CAT-03-S03` (10 pages, 9/2/0/1), `JB-QS-03-S03` (10/2/0/0) |
+| AI | Glass | s8502 `GL-CAT-03-S03`, questions and answers | 0/0/1/11 → 9/0/2/1 | ten suggestions, two results still need a person | s8501 `GL-QS-09-S03` (9/0/0/3), s8501 `GL-COA-01-S01` (5/0/0/7) |
+| AI | Encapsulant | s8501 `EN-COA-03-S03`, field codes | 0/0/0/12 → 7/1/0/4 | certificate with a failure and one refused answer | s8501 `EN-QS-03-S03` (10/1/1/0), s8502 `EN-QS-07-S01` (12/0/0/0) |
+| AI | Frame | s8502 `AF-QS-09-S03`, two grades in one sentence | 0/0/0/12 → 9/0/0/3 | the typical-value check refuses one answer | s8501 `AF-CAT-07-S01` (7/0/0/5, four refused), s8501 `AF-QS-05-S05` (9/0/1/2) |
+| AI | Cell | s8502 `CE-QS-11-S05`, two grades in one sentence | 0/0/0/10 → 8/1/0/1 | the AI finds a failure (18 instead of 16 busbars) | s8502 `CE-QS-03-S03` (7/0/2/1), s8502 `CE-CAT-01-S01` (6/0/2/2) |
+| AI | Junction box | s8502 `JB-CAT-11-S05`, questions and answers | 0/0/0/12 → 8/1/0/3 | a failure and two items that are not found | s8502 `JB-CAT-07-S01` (9/0/1/2), s8502 `JB-QS-09-S03` (8/0/3/1) |
+
+The AI samples show the AI where it helps. They are not a measure of its accuracy: that is the blind test, including the one wrong suggestion (`CE-DS-13-S01`, cell length), which is not among the samples.

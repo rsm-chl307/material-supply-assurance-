@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import shutil
 import threading
 from collections.abc import Iterator
 from decimal import Decimal
@@ -14,7 +15,7 @@ from fake_openai import Server
 from fastapi.testclient import TestClient
 from test_spec_web import CHOICE, Site, error, register, upload  # noqa: F401 - fixture
 
-from msa_backend.spec_ai import SCRYPT, AiService, AiSettings
+from msa_backend.spec_ai import MAY_BE_SENT, SCRYPT, AiService, AiSettings
 from msa_backend.spec_web import create_app
 
 PASSWORD = "only for this test"
@@ -40,7 +41,13 @@ def site(tmp_path: Path, register: Path) -> Site:  # noqa: F811
     return Site(tmp_path, register)
 
 
-def switch_on(site: Site, model: Server, environ: dict[str, str] | None = None, **kw: Any) -> None:
+def switch_on(
+    site: Site,
+    model: Server,
+    environ: dict[str, str] | None = None,
+    replies: Path | None = None,
+    **kw: Any,
+) -> None:
     salt = b"0123456789abcdef"
     settings = AiSettings(
         enabled=True,
@@ -51,7 +58,7 @@ def switch_on(site: Site, model: Server, environ: dict[str, str] | None = None, 
         **kw,
     )
     env = {"OPENAI_API_KEY": "not-a-key"} if environ is None else environ
-    site.app = create_app(site.settings, site.clock, AiService(settings, site.clock, env))
+    site.app = create_app(site.settings, site.clock, AiService(settings, site.clock, env, replies))
 
 
 def unlock(c: TestClient, password: str = PASSWORD) -> Any:
@@ -228,6 +235,50 @@ def test_off_unless_everything_is_set(site: Site, model: Server, missing: str) -
     assert (state["configured"], state["unlocked"]) == (False, False)
     assert error(unlock(c)) == (503, "ai_not_configured")
     assert error(ask(c, confirmed(c))) == (403, "ai_locked")
+
+
+def test_a_document_of_unknown_origin_is_never_sent(site: Site, model: Server) -> None:
+    """ADR-041: a visitor's upload is UNVERIFIED; that is no approval for an external call."""
+    switch_on(site, model)
+    c = site.visitor()
+    unlock(c)
+    assert MAY_BE_SENT == ("SYNTHETIC",)
+    params = {"filename": "a.csv", "actor": "Lin", "data_origin": "PUBLIC_PROXY"}
+    headers = {"content-type": "application/octet-stream"}
+    case = c.post("/api/spec/cases", params=params, content=DOC, headers=headers).json()
+    body = {"actor": "Lin", "expected_seq": case["seq"], **CHOICE}
+    case = c.post(f"/api/spec/cases/{case['case_id']}/material", json=body).json()
+    plan = c.get(url(case)).json()
+    assert (plan["not_sent"], plan["calls"]) == ("ORIGIN_NOT_APPROVED", 0)
+    assert error(ask(c, case)) == (403, "ai_origin_not_approved")
+    assert model.payloads == []
+
+
+def test_replay_without_a_key(site: Site, model: Server, tmp_path: Path) -> None:
+    """Stored replies of the samples are shown; anything else finds no provider."""
+    switch_on(site, model)
+    c = site.visitor()
+    unlock(c)
+    case = confirmed(c)
+    paid = ask(c, case).json()
+    assert (paid["source"], len(model.payloads)) == ("CALL", 1)
+    stored = next(site.root.glob("*/cases/*/replies"))
+    shipped = tmp_path / "ai_replies"
+    shutil.copytree(stored, shipped)
+
+    switch_on(site, model, {}, shipped)
+    c = site.visitor()
+    state = unlock(c).json()
+    assert (state["mode"], state["available"], state["unlocked"]) == ("replay", False, True)
+    case = confirmed(c)
+    assert c.get(url(case)).json()["calls"] == 0
+    again = ask(c, case).json()
+    assert (again["source"], again["usd"]) == ("STORE", 0)
+    assert again["items"] == paid["items"]
+    other = confirmed(c, DOC.replace(b"93.6", b"93.7"))
+    assert c.get(url(other)).json()["calls"] == 1
+    assert error(ask(c, other)) == (503, "ai_not_available")
+    assert len(model.payloads) == 1
 
 
 def test_kill_switch(site: Site, model: Server) -> None:

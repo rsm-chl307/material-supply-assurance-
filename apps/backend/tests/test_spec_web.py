@@ -85,7 +85,7 @@ def error(r: Any) -> tuple[int, str]:
 def test_sample_from_start_to_result(site: Site) -> None:
     c = site.visitor()
     offered = c.get("/api/spec/config").json()["samples"]
-    assert offered == [{"id": "glass", "file": "glass.csv", **CHOICE}]
+    assert offered == [{"id": "glass", "file": "glass.csv", "group": "basic", **CHOICE}]
     case = c.post("/api/spec/samples/glass", params={"actor": "Lin"}).json()
     assert case["status"] == "WAITING_MATERIAL"  # the visitor still confirms the material
     assert case["findings"] == []

@@ -78,6 +78,7 @@ class Sample:
 
     path: Path
     choice: Choice
+    group: str = "basic"  # basic | standard: for the rules version; ai: for the AI version
 
 
 @dataclass(frozen=True, slots=True)
@@ -226,7 +227,8 @@ def config(env: Env) -> dict[str, Any]:
         "max_mb": env.max_bytes // (1024 * 1024),
         "max_pages": env.max_pages,
         "samples": [
-            {"id": k, "file": v.path.name, **v.choice.as_dict()} for k, v in env.samples.items()
+            {"id": k, "file": v.path.name, "group": v.group, **v.choice.as_dict()}
+            for k, v in env.samples.items()
         ],
         "genres": sorted(SUPPLIER_GENRES),
         "families": {

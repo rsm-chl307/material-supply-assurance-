@@ -40,12 +40,18 @@ def finding_views(result: Assessment, register: Path, variant: str) -> list[dict
     return out
 
 
+_NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
+
+
 def _tokens(text: str) -> list[str]:
     return re.findall(r"[^\W_]+", unicodedata.normalize("NFKC", text).lower())
 
 
 def locate(words: Sequence[dict[str, Any]], quote: str) -> list[float] | None:
-    """Bounding box (x0, top, x1, bottom) of the text lines that best match ``quote``."""
+    """Bounding box (x0, top, x1, bottom) of the text lines that best match ``quote``.
+
+    A line with the numbers of the quote counts more: repeated sentences differ only in them.
+    """
     want = set(_tokens(quote))
     if not want:
         return None
@@ -56,11 +62,15 @@ def locate(words: Sequence[dict[str, Any]], quote: str) -> list[float] | None:
         else:
             lines.append([w])
     scored = []
+    rank = []
+    numbers = set(_NUMBER.findall(quote))
     for i, line in enumerate(lines):
         got = [t for w in line for t in _tokens(w["text"])]
         hits = sum(t in want for t in got)
         scored.append((hits * hits / len(got) if got else 0.0, i))
-    best, at = max(scored, default=(0.0, 0))
+        there = numbers & set(_NUMBER.findall(" ".join(w["text"] for w in line)))
+        rank.append((scored[i][0] * (1 + len(there) / max(1, len(numbers))), i))
+    best, at = max(rank, default=(0.0, 0))
     if best <= 0:
         return None
     keep = [at]

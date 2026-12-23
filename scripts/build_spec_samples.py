@@ -1,11 +1,15 @@
 """Copy the SYNTHETIC sample documents of the website's SPEC review into one folder.
 
-    python scripts/build_spec_samples.py CORPUS OUT
+    python scripts/build_spec_samples.py DATA OUT [REPLIES]
 
-CORPUS is the ``small`` v3.2 corpus (stage 26). OUT gets the files, the register and
-``samples.json`` with their hashes; it is git-ignored under ``data/processed/`` and goes into the
-service image at build time. One document per material, chosen so that a visitor sees every kind
-of result.
+DATA holds the generated corpora (``data/synthetic``; stage 26 has the commands). OUT gets the
+files, the register, ``samples.json`` with their hashes and ``ai_replies/``; it is git-ignored
+under ``data/processed/`` and goes into the service image at build time. REPLIES holds the paid
+replies of the blind test CA-083 (default ``data/processed/spec-llm/replies``). With them the AI
+samples show what the model really answered, without a new call.
+
+Three groups with one document per material. The reasons are in stage 29, section 9:
+``basic`` and ``standard`` for the rules version, ``ai`` for the AI-assisted version.
 """
 
 from __future__ import annotations
@@ -16,43 +20,89 @@ import shutil
 import sys
 from pathlib import Path
 
-SAMPLES = {
-    "frame-quality-spec": "V3-AF-QS-03-S03",  # everything passes
-    "junction-box-data-sheet": "V3-JB-DS-03-S03",  # one value outside the limit
-    "encapsulant-certificate": "V3-EN-COA-02-S02",  # Excel certificate
-    "glass-quality-spec": "V3-GL-QS-03-S03",  # one statement for a person to judge
-    "cell-catalogue": "V3-CE-CAT-02-S02",  # ten pages, several products
+SMALL, STANDARD = "small", "standard"
+BLIND_1, BLIND_2 = "standard-holdout7-s8501", "standard-holdout7-s8502"
+SAMPLES = {  # id: (group, corpus, document)
+    "frame-quality-spec": ("basic", SMALL, "V3-AF-QS-03-S03"),  # everything passes
+    "junction-box-data-sheet": ("basic", SMALL, "V3-JB-DS-03-S03"),  # one value outside the limit
+    "encapsulant-certificate": ("basic", SMALL, "V3-EN-COA-02-S02"),  # Excel certificate
+    "glass-quality-spec": ("basic", SMALL, "V3-GL-QS-03-S03"),  # one statement to judge
+    "cell-catalogue": ("basic", SMALL, "V3-CE-CAT-02-S02"),  # ten pages, several products
+    "std-glass-certificate": ("standard", STANDARD, "V3-GL-COA-01-S01"),
+    "std-encapsulant-catalogue": ("standard", STANDARD, "V3-EN-CAT-13-S01"),
+    "std-frame-catalogue": ("standard", STANDARD, "V3-AF-CAT-03-S03"),
+    "std-cell-quality-spec": ("standard", STANDARD, "V3-CE-QS-09-S03"),
+    "std-junction-box-data-sheet": ("standard", STANDARD, "V3-JB-DS-09-S03"),
+    "ai-glass-catalogue": ("ai", BLIND_2, "V3-GL-CAT-03-S03"),
+    "ai-encapsulant-certificate": ("ai", BLIND_1, "V3-EN-COA-03-S03"),
+    "ai-frame-quality-spec": ("ai", BLIND_2, "V3-AF-QS-09-S03"),
+    "ai-cell-quality-spec": ("ai", BLIND_2, "V3-CE-QS-11-S05"),
+    "ai-junction-box-catalogue": ("ai", BLIND_2, "V3-JB-CAT-11-S05"),
+}
+# Reply to the request for each AI sample; the key covers document, prompt, schema and model.
+REPLY_KEYS = {
+    "ai-glass-catalogue": "8466463f46bd1b0c0f37523f2bfc5e2ea1b0ca4407a4210791a0b48eca11940c",
+    "ai-encapsulant-certificate": (
+        "c77bdeafcb24d257163cd9e5e9733ce3add94d8fea0a8fb68e688d2b3b7aaf6e"
+    ),
+    "ai-frame-quality-spec": "12cb0245df3afd2df7e3bf7fde0ee57ba0123c2aa523570053c484b73d986e6c",
+    "ai-cell-quality-spec": "3a958310abc327b2c074ba7bbed6cec1d7a70d1baf5d66d81df93df1a3f87fc4",
+    "ai-junction-box-catalogue": (
+        "f2c22fe3b4ab822d8b377a20530ddba5279d4a428f47c6556f888fb6f0bb5f04"
+    ),
 }
 
 
 def main() -> int:
-    corpus, out = Path(sys.argv[1]), Path(sys.argv[2])
-    manifest = json.loads((corpus / "manifest.json").read_text("utf-8"))
-    if manifest["evidence_class"] != "SYNTHETIC":
-        raise SystemExit("only a SYNTHETIC corpus may be shown on the website")
-    lines = (corpus / "truth/documents.jsonl").read_text("utf-8").splitlines()
-    records = {r["doc_id"]: r for r in map(json.loads, lines)}
+    data, out = Path(sys.argv[1]), Path(sys.argv[2])
+    replies = Path(sys.argv[3]) if len(sys.argv) > 3 else data.parent / "processed/spec-llm/replies"
     out.mkdir(parents=True, exist_ok=True)
-    samples = []
-    for sample_id, doc_id in SAMPLES.items():
-        rec = records[doc_id]
+    (out / "ai_replies").mkdir(exist_ok=True)
+    records: dict[str, dict[str, dict]] = {}
+    seeds: dict[str, int] = {}
+    registers: dict[bytes, Path] = {}
+    samples, skipped = [], []
+    for sample_id, (group, name, doc_id) in SAMPLES.items():
+        corpus = data / f"spec-corpus-v3-{name}-3.2.0"
+        reply = replies / f"{REPLY_KEYS[sample_id]}.json" if group == "ai" else None
+        if not corpus.is_dir() or (reply and not reply.is_file()):
+            skipped.append(sample_id)
+            continue
+        if name not in records:
+            manifest = json.loads((corpus / "manifest.json").read_text("utf-8"))
+            if manifest["evidence_class"] != "SYNTHETIC":
+                raise SystemExit("only a SYNTHETIC corpus may be shown on the website")
+            seeds[name] = manifest["seed"]
+            lines = (corpus / "truth/documents.jsonl").read_text("utf-8").splitlines()
+            records[name] = {r["doc_id"]: r for r in map(json.loads, lines)}
+            register = corpus / "truth/ctq_register.json"
+            registers[register.read_bytes()] = register
+        rec = records[name][doc_id]
         ((family, variant),) = rec["target_variants"].items()
         source = corpus / rec["file"]
-        name = f"{sample_id}{source.suffix}"
-        shutil.copyfile(source, out / name)
+        file = f"{sample_id}{source.suffix}"
+        shutil.copyfile(source, out / file)
+        if reply:
+            shutil.copyfile(reply, out / "ai_replies" / reply.name)
         choice = {"family": family, "variant": variant, "genre": rec["genre"]}
         samples.append(
             {
                 "id": sample_id,
-                "file": name,
+                "group": group,
+                "file": file,
+                "source": f"{name}/{doc_id}",
                 "sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
                 "choice": choice | {"product": rec["target_product"], "lot": None},
             }
         )
-    shutil.copyfile(corpus / "truth/ctq_register.json", out / "ctq_register.json")
-    info = {"evidence_class": "SYNTHETIC", "corpus_seed": manifest["seed"], "samples": samples}
+    if len(registers) != 1:
+        raise SystemExit(f"the corpora need one and the same register, found {len(registers)}")
+    shutil.copyfile(next(iter(registers.values())), out / "ctq_register.json")
+    info = {"evidence_class": "SYNTHETIC", "corpus_seeds": seeds, "samples": samples}
     (out / "samples.json").write_text(json.dumps(info, indent=1) + "\n", "utf-8")
     print(f"{len(samples)} samples written to {out}")
+    if skipped:
+        print("left out, corpus or stored AI reply not found:", ", ".join(skipped))
     return 0
 
 
