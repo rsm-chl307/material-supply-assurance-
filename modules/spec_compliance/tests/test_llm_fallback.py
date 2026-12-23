@@ -42,6 +42,7 @@ from spec_compliance.llm_fallback import (
     dry_run,
     run_fallback,
 )
+from spec_compliance.llm_fallback.checks import WARNINGS
 from spec_compliance.llm_fallback.request import ANSWER_SCHEMA, PROMPT, Reply
 from spec_compliance.llm_fallback.runner import MARKER
 from spec_compliance.rules import Context
@@ -231,7 +232,9 @@ def reject(gateway: LLMGateway, model: FakeModel, register: Path) -> Callable[..
         assert (ext.status, ext.value) == ("NEEDS_REVIEW", None), ext
         assert decide(result, j, register, item) is OC.NEEDS_REVIEW
         code = failed(result, item)
-        assert ext.reason.endswith(f"LLM_REJECTED: {code}")
+        kind = "LLM_WARNING" if code in WARNINGS else "LLM_REJECTED"
+        assert ext.reason.endswith(f"{kind}: {code}")
+        assert (item in result.suggestions) == (code in WARNINGS)
         return code
 
     return run
@@ -531,6 +534,51 @@ def test_quote_must_be_in_the_cited_row(
 ) -> None:
     doc = text(GLASS_LINE.format("min. 93.6 %"), "Delivery in crates.")
     assert reject(doc, "min. 93.6 %", quote, row) == code
+
+
+# -- doubts are shown to a person, facts are not negotiable ------------------------------------
+
+
+def test_warned_value_is_offered_but_never_decided(
+    gateway: LLMGateway, model: FakeModel, register: Path
+) -> None:
+    line = "Example: 94 % is fine. We deliver with Solar transmittance min. 93.6 %."
+    fresh = {"status": "NOT_STATED", "value": None, "authority": None, "citation": None}
+    j = altered(job(text(line), register), TRANS, **fresh, reason="")
+    result = ask(gateway, model, j, register, said(TRANS, "min. 93.6 %", line))
+    item = next(i for i in result.audit.items if i.ctq_id == TRANS)
+    assert item.result == "WARNED"
+    assert "NOT_A_PROMISE" in {code for code, _ in item.warnings}
+    offered = result.suggestions[TRANS]
+    assert offered.value is not None and offered.value["lower"] == "93.6"
+    assert offered.citation is not None and "min. 93.6 %" in offered.citation.quote
+    assert one(result, TRANS).value is None
+    assert decide(result, j, register, TRANS) is OC.NEEDS_REVIEW
+
+
+@pytest.mark.parametrize(
+    ("line", "value", "code"),
+    [  # every line also raises a doubt first; the later refusal must still win
+        ("Example: we never promise 93.6 % Haze", "93.6 %", "NOT_A_LIMIT"),
+        ("Example: min. 93.6 % Haze is typical", "min. 93.6 %", "TYPICAL_VALUE"),
+        ("Example: min. 9.36 % Haze", "min. 9.36 %", "IMPLAUSIBLE_VALUE"),
+        ("Example: SG-211AR has min. 93.6 % Haze", "min. 93.6 %", "OTHER_PRODUCT_OR_LOT"),
+    ],
+)
+def test_a_doubt_does_not_hide_a_refusal(
+    reject: Callable[..., str], line: str, value: str, code: str
+) -> None:
+    assert reject(text(line), value, line) == code
+
+
+def test_note_inside_another_products_part(reject: Callable[..., str]) -> None:
+    value = "min. 93.6 %"
+    ours, both = (
+        f"For {PRODUCT} the value is {value}",
+        f"For {PRODUCT} and SG-211AR the value is {value}",
+    )
+    for line, code in ((ours, "PRODUCT_NOT_CERTAIN"), (both, "OTHER_PRODUCT_OR_LOT")):
+        assert reject(text("SG-211AR", line), value, line, "R1") == code
 
 
 def test_spacing_and_unicode_form_of_the_quote_do_not_matter(

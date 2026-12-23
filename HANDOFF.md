@@ -4,10 +4,10 @@ Read after `AGENTS.md`. This file holds only current state, active gates and nex
 
 | Field | Current state |
 |---|---|
-| Branch / last verified code | `dev/foundation`; CA-080 (check `git log`). Extractor 0.4.0 and assessment 0.3.0 frozen at `37df2fc`. |
+| Branch / last verified code | `dev/foundation`; CA-081 (check `git log`). Extractor 0.4.0 and assessment 0.3.0 frozen at `37df2fc`. |
 | Last full regression | 1,624 passed, 19 skips across 11 components at `37df2fc`. CA-079 reran only the changed components (backend, spec_compliance, llm-gateway): all pass. Run components in parallel. |
 | Synthetic SPEC | v2: seven draft profiles, 168 linked COAs, three-mode benchmark (CA-051); v1 is historical only; v3.1 corpus is current (stage 26). All limits are assumptions. Domain contracts 0.7.0. |
-| Current work | **SPEC on the website (ADR-040, stage 28): built locally, waiting for the Owner's review, not deployed.** Rules version works; AI version is a preview. Website code: branch `feat/specguard` in `/workspace/SupplyChain_Control_Tower_DataCo_specguard`, committed locally, not pushed. SPEC MVP = 13 steps (ADR-034; stage 27). **AI version (stage 29): first real pilot (CA-080) did not meet the stop rule (3 % filled; checks too strict, model mostly right). Its page is not connected.** |
+| Current work | **SPEC on the website (ADR-040, stage 28): built locally, waiting for the Owner's review, not deployed.** Rules version works; AI version is a preview. Website code: branch `feat/specguard` in `/workspace/SupplyChain_Control_Tower_DataCo_specguard`, committed locally, not pushed. SPEC MVP = 13 steps (ADR-034; stage 27). **AI version (stage 29): first real pilot (CA-080) did not meet the stop rule; checks now refuse or warn (CA-081): right value shown for 38 % on known documents, goal 50 %. Its page is not connected.** |
 | Working tree |  **Another agent works in both repositories (2026-12-23):** uncommitted `UNVERIFIED` upload class (contracts 0.8.0) here, page changes in the website worktree. Do not overwrite; stage files by name, never `git add -A`. |
 
 ## 3. Completed observation and local artifacts
@@ -55,7 +55,7 @@ Details and pitfalls: `docs/development/25_SPEC_V2_COA_BENCHMARK_P3.md` §§3, 7
 
 - **Do not tune the extractor.** Rules change only for an error found in a real document or a new Owner-approved scope (ADR-039). `v3/vocabulary.py` is a safety list: adding a word weakens the check.
 - **Owner decisions open:** changes after the review of stage 28; deployment; whether a checked LLM value may decide PASS / FAIL (recommend: a person first). In a real-document trial a person confirms every PASS.
-- **LLM version (step 5):** Owner decides whether name / wording checks become warnings for the person instead of refusals (`docs/validation/SPEC_LLM_PILOT_CA080.md` §6). Develop free with `scripts/spec_llm_pilot.py pilot --stored`; a further paid run needs a new blind set and a new approval. Connect `/specguard/ai` only after a pass (stage 29 §7).
+- **LLM version (step 5):** Owner decides on the false alarm of the cut check ("keep to min. 25.4 %") and whether scans are out of the first AI version (`docs/validation/SPEC_LLM_PILOT_CA080.md` §9). Then a new blind set with a new approval; about US$0.06–0.09. Connect `/specguard/ai` only after a pass (stage 29 §7).
 - **SPEC website version (first):** the Owner reviews `http://localhost:5173/specguard` (start commands: stage 28 §4). Apply the feedback on `feat/specguard`. Then, only with approval, the steps of stage 28 §6 "Before going live". The Owner's other website folders are read-only.
 - **Gated MVP steps** (ADR-034): 5 LLM fallback (V8, per-run approval), 9 front end (needs site details), 10 auth, 11 GCP deployment, 12 real documents, 13 security / cost acceptance.
 - **v2 follow-ups** (stage 25 §6): shared v2 contract, backend approval/persistence of v2 requirements (P8-WP2), linked COA in replay `document_check`. Each needs its own scope and gate review; limits stay `SYNTHETIC` / `DRAFT_SYNTHETIC_NOT_APPROVED`.

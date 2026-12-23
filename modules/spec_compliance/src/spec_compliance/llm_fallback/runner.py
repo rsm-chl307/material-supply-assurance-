@@ -52,10 +52,11 @@ class Job:
 @dataclass(frozen=True, slots=True)
 class ItemOutcome:
     ctq_id: str
-    result: str  # FILLED | NOT_STATED | UNCLEAR | REJECTED | NO_REPLY
+    result: str  # FILLED | WARNED | NOT_STATED | UNCLEAR | REJECTED | NO_REPLY
     failed_check: str = ""
     detail: str = ""
     answer: dict[str, Any] | None = None  # what the model said; never used as evidence
+    warnings: tuple[tuple[str, str], ...] = ()  # (code, detail); only for WARNED
 
 
 @dataclass(slots=True)
@@ -82,6 +83,9 @@ class Audit:
 class FallbackResult:
     extractions: tuple[Extraction, ...]  # same items and order as the input
     audit: Audit
+    # FILLED and WARNED values by item, for a person to accept. Never feed WARNED ones to the
+    # rule engine directly: ``extractions`` leaves those items at NEEDS_REVIEW.
+    suggestions: dict[str, Extraction] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
@@ -206,11 +210,14 @@ def _judge(
             return ItemOutcome(ctq.ctq_id, "REJECTED", "ANSWER_CONTRADICTS_ITSELF", "", said), None
         return ItemOutcome(ctq.ctq_id, ans.answer, answer=said), None
     try:
-        ext = check_answer(view, names, ctq, ans, ranges, forms, marker)
+        ext, warnings = check_answer(view, names, ctq, ans, ranges, forms, marker)
     except CheckFailed as why:
         return ItemOutcome(ctq.ctq_id, "REJECTED", why.code, why.detail, said), None
     except Exception as err:  # an unforeseen text must never become a value or stop the review
         return ItemOutcome(ctq.ctq_id, "REJECTED", "CHECK_ERROR", type(err).__name__, said), None
+    if warnings:
+        code, detail = warnings[0]
+        return ItemOutcome(ctq.ctq_id, "WARNED", code, detail, said, tuple(warnings)), ext
     return ItemOutcome(ctq.ctq_id, "FILLED", answer=said), ext
 
 
@@ -223,8 +230,9 @@ def run_fallback(
 ) -> FallbackResult:
     """Ask the model for the open items and keep only answers that pass every check.
 
-    Items the model does not fill keep the rules' extraction. A rejected value turns into
-    NEEDS_REVIEW, because the document may state something a person should read.
+    Items the model does not fill keep the rules' extraction. A rejected value or one with a
+    warning turns into NEEDS_REVIEW, because the document may state something a person should
+    read. Values with a warning are only in ``suggestions``.
     """
     audit = Audit(PROMPT_VERSION, SCHEMA_VERSION, config.model)
     unchanged = tuple(job.extractions)
@@ -246,13 +254,17 @@ def run_fallback(
     names = Names(view.family.ctqs)
     ranges, forms = load_ranges(), load_category_forms()
     filled: dict[str, Extraction] = {}
+    warned: dict[str, Extraction] = {}
     rejected: dict[str, str] = {}
     for c in items:
         answers = [a for a in reply.items if a.item_id == c.ctq_id]
         outcome, ext = _judge(view, names, c, answers, ranges, forms, marker)
         audit.items.append(outcome)
-        if ext is not None:
+        if ext is not None and outcome.result == "FILLED":
             filled[c.ctq_id] = ext
+        elif ext is not None:
+            warned[c.ctq_id] = ext
+            rejected[c.ctq_id] = f"LLM_WARNING: {outcome.failed_check}"
         elif outcome.result == "REJECTED":
             rejected[c.ctq_id] = f"LLM_REJECTED: {outcome.failed_check}"
     out = []
@@ -263,4 +275,4 @@ def run_fallback(
             reason = f"{e.reason}; {why}" if e.reason else why
             e = replace(e, status="NEEDS_REVIEW", reason=reason)
         out.append(e)
-    return FallbackResult(tuple(out), audit)
+    return FallbackResult(tuple(out), audit, filled | warned)

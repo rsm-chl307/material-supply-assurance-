@@ -40,6 +40,7 @@ from spec_compliance.assessment.benchmark import SUPPLIER_GENRES, judge  # noqa:
 from spec_compliance.assessment.products import extract_own  # noqa: E402
 from spec_compliance.llm_fallback import (  # noqa: E402
     PROMPT_VERSION,
+    FallbackResult,
     Job,
     ModelConfig,
     ReplyStore,
@@ -49,6 +50,7 @@ from spec_compliance.llm_fallback.request import build_request  # noqa: E402
 from spec_compliance.llm_fallback.select import rules_view, select  # noqa: E402
 from spec_compliance.v3.benchmark import _query  # noqa: E402
 from spec_compliance.v3.read_cache import read_for_benchmark  # noqa: E402
+from spec_compliance.v3.score import value_ok  # noqa: E402
 
 REGISTER = ROOT / "data/synthetic/spec-corpus-v3-small-3.2.0/truth/ctq_register.json"
 CONFIG = ModelConfig(model="gpt-6-luna")
@@ -117,6 +119,16 @@ def choose(prepared: dict[str, list[dict[str, Any]]]) -> dict[str, list[dict[str
             if not by_layout[key]:
                 del by_layout[key]
     return {"scan": scans[:SIZE], "new_layout": mixed[:SIZE], "not_stated": absent[:SIZE]}
+
+
+def choose_again() -> dict[str, list[dict[str, Any]]]:
+    """The documents of the last paid run, without reading all the others first."""
+    names = json.loads((WORK / "chosen.json").read_text("utf-8"))
+    known = {(c, r["doc_id"]): (c, r) for c, r in documents((*SCAN, *NEW, *KNOWN))}
+    todo = [known[str(ROOT / c), doc] for v in names.values() for c, doc in v]
+    with ProcessPoolExecutor(min(10, os.cpu_count() or 2)) as pool:
+        ready = iter(list(pool.map(prepare, todo, chunksize=2)))
+    return {group: [next(ready) for _ in v] for group, v in names.items()}
 
 
 def prepare_all() -> dict[str, list[dict[str, Any]]]:
@@ -226,9 +238,20 @@ def connect(gw: LLMGateway) -> int:
     return 1 if audit.problem else 0
 
 
-def pilot(gw: LLMGateway) -> int:
-    chosen = choose(prepare_all())
+def right(d: dict[str, Any], item: str, res: FallbackResult) -> bool:
+    fact = next(f for f in d["rec"]["facts"] if f["ctq_id"] == item)
+    return value_ok(fact, res.suggestions[item].value)
+
+
+def pilot(gw: LLMGateway, stored: bool = False) -> int:
+    chosen = choose_again() if stored else choose(prepare_all())
     docs = [(group, d) for group, v in chosen.items() for d in v]
+    if not stored:
+        names = {
+            g: [(str(Path(d["corpus"]).relative_to(ROOT)), d["rec"]["doc_id"]) for d in v]
+            for g, v in chosen.items()
+        }
+        (WORK / "chosen.json").write_text(json.dumps(names), "utf-8")
     store = ReplyStore(WORK / "replies")
     with ThreadPoolExecutor(4) as pool:
         results = list(
@@ -240,6 +263,8 @@ def pilot(gw: LLMGateway) -> int:
         c, rec = report[group], d["rec"]
         before = {r["ctq_id"]: r for r in judge(rec, str(REGISTER), d["job"].extractions)["rows"]}
         after = {r["ctq_id"]: r for r in judge(rec, str(REGISTER), res.extractions)["rows"]}
+        offered = [res.suggestions.get(e.ctq_id, e) for e in res.extractions]
+        blind = {r["ctq_id"]: r for r in judge(rec, str(REGISTER), offered)["rows"]}
         c["documents"] += 1
         c["cost_micro_usd"] += res.audit.actual_micro_usd
         c["calls_failed"] += bool(res.audit.problem)
@@ -252,6 +277,14 @@ def pilot(gw: LLMGateway) -> int:
             c["invented_by_model"] += claimed and not stated
             c["invented_and_accepted"] += item.result == "FILLED" and not stated
             c["accepted"] += item.result == "FILLED"
+            # What the person would see, and what happens if they accept everything unread.
+            if item.ctq_id in res.suggestions:
+                s = blind[item.ctq_id]
+                c["shown"] += 1
+                c["shown_right"] += stated and right(d, item.ctq_id, res)
+                c["shown_wrong"] += not (stated and right(d, item.ctq_id, res))
+                c["unread_false_pass"] += s["got"] == "PASS" != s["want"]
+                c["unread_false_fail"] += s["got"] == "FAIL" != s["want"]
             c["answerable_accepted"] += item.result == "FILLED" and stated
             c["wrong_basis"] += a["wrong_basis"]
             c["false_pass"] += a["got"] == "PASS" != a["want"]
@@ -266,6 +299,10 @@ def pilot(gw: LLMGateway) -> int:
                         "item": item.ctq_id,
                         "result": item.result,
                         "check": item.failed_check,
+                        "warnings": item.warnings,
+                        "shown_right": item.ctq_id in res.suggestions
+                        and stated
+                        and right(d, item.ctq_id, res),
                         "want": a["want"],
                         "got": a["got"],
                         "stated": stated,
@@ -284,9 +321,10 @@ def pilot(gw: LLMGateway) -> int:
     WORK.mkdir(parents=True, exist_ok=True)
     (WORK / "pilot.json").write_text(json.dumps(out | {"items": details}, indent=1), "utf-8")
     print(json.dumps(out, indent=1))
-    filled = total["answerable_accepted"] / max(total["answerable"], 1)
-    ok = not total["false_pass"] and not total["wrong_basis"] and filled >= 0.5
-    print(f"filled {filled:.0%} of the answerable items; stop rule {'met' if ok else 'NOT met'}")
+    share = total["shown_right"] / max(total["answerable"], 1)
+    ok = not total["false_pass"] and not total["wrong_basis"] and share >= 0.5
+    print(f"right value shown for {share:.0%} of the answerable items (goal 50%)")
+    print(f"stop rule {'met' if ok else 'NOT met'}")
     return 0 if ok else 1
 
 
@@ -299,7 +337,7 @@ def main() -> int:
     if args.what == "estimate":
         return estimate()
     if args.what == "pilot" and args.stored:
-        return pilot(gateway(None))
+        return pilot(gateway(None), stored=True)
     if args.approved_cap_usd is None or not 0 < args.approved_cap_usd <= Decimal("4.5"):
         ap.error("a paid run needs the cap the Owner approved")
     if gateway(None).kill_switch_active():

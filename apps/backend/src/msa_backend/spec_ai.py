@@ -1,8 +1,9 @@
 """AI-assisted version of the SPEC website: password, spending limits, suggestions (ADR-040).
 
 The model only proposes values for items the rules could not read. The program checks each
-proposal against the document, and a person must accept it; then the rule engine decides. A
-suggestion therefore never changes a result by itself.
+proposal against the document: it refuses what is not written there and warns where the meaning
+is in doubt. A person must accept a proposal, and confirm its warnings one by one by name; then
+the rule engine decides. A suggestion therefore never changes a result by itself.
 
 Off by default. It needs all of: ``MSA_SPEC_AI_ENABLED``, a password verifier, an API key, and
 the LLM kill switch off. Everything about the password and the use is kept in memory for one
@@ -58,6 +59,7 @@ from msa_backend.spec_cases import StoreError
 
 SCRYPT = {"n": 2**14, "r": 8, "p": 1, "dklen": 32}  # the same as the Control Tower's Copilot
 RESULT = "ai.json"
+SUGGESTED = ("FILLED", "WARNED")
 
 
 class AiSettings(BaseSettings):
@@ -256,18 +258,18 @@ def _result(env: Configured, state: CaseState, done: Any) -> dict[str, Any]:
         r.parameter: r
         for r in approve_demo(register_spec(env.register, c.family, c.variant, at), at)
     }
-    values = {e.ctq_id: e for e in done.extractions}
     items = []
     for item in done.audit.items:
         out: dict[str, Any] = {
             "ctq_id": item.ctq_id,
             "result": item.result,
             "check": item.failed_check,
+            "warnings": [{"code": code, "detail": detail} for code, detail in item.warnings],
         }
         said = item.answer or {}
         out["quote"] = said.get("quote")
-        if item.result == "FILLED":
-            ext, req = values[item.ctq_id], reqs.get(item.ctq_id)
+        if item.result in SUGGESTED:
+            ext, req = done.suggestions[item.ctq_id], reqs.get(item.ctq_id)
             text = req and written_value(ext, req.unit.value if req.unit else None)
             where = ext.citation.where if ext.citation else {}
             page = next(iter(where.get("pages") or []), None)
@@ -277,7 +279,8 @@ def _result(env: Configured, state: CaseState, done: Any) -> dict[str, Any]:
                     raise ReviewError("NO_FORM", "")
                 check_value(req, c.genre, text, implausible_ok=False)
             except ReviewError:
-                out |= {"result": "REJECTED", "check": "NOT_COMPARABLE"}
+                out |= {"result": "REJECTED", "check": "NOT_COMPARABLE", "warnings": []}
+                out["said"] = said.get("value_text")
             else:
                 out |= {"value": text, "page": page, "cell": cell}
                 out["quote"] = ext.citation.quote if ext.citation else None
@@ -330,6 +333,9 @@ class PasswordIn(BaseModel):
 class AcceptIn(Command):
     ctq_id: str = Field(max_length=64)
     reason: str = Field(max_length=500)
+    confirmed_warnings: list[Annotated[str, Field(max_length=64)]] = Field(
+        default_factory=list, max_length=20
+    )
 
 
 @ai_router.get("/ai")
@@ -369,9 +375,13 @@ def ai_accept(env: Env, case_id: str, body: AcceptIn) -> dict[str, Any]:
         item = next(
             (i for i in (result or {}).get("items", []) if i["ctq_id"] == body.ctq_id), None
         )
-        if result is None or item is None or item["result"] != "FILLED":
+        if result is None or item is None or item["result"] not in SUGGESTED:
             raise StoreError(
                 404, "ai_no_suggestion", "There is no checked suggestion for this item"
+            )
+        if {w["code"] for w in item["warnings"]} != set(body.confirmed_warnings):
+            raise StoreError(
+                409, "ai_warnings_not_confirmed", "Confirm the warnings shown for this item"
             )
         return result, item
 
@@ -388,4 +398,5 @@ def ai_accept(env: Env, case_id: str, body: AcceptIn) -> dict[str, Any]:
     )
     keys = ("model", "prompt_version", "reply_sha256", "attempt_id")
     origin = {"kind": "AI_SUGGESTION", **{k: result[k] for k in keys}}
+    origin["confirmed_warnings"] = sorted(body.confirmed_warnings)
     return save_review(env, case_id, review, origin)

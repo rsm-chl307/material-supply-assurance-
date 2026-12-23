@@ -113,6 +113,32 @@ def test_from_password_to_a_decision_by_a_person(site: Site, model: Server) -> N
     assert error(refused) == (404, "ai_no_suggestion")
 
 
+def test_a_warning_must_be_confirmed_by_name(site: Site, model: Server) -> None:
+    switch_on(site, model)
+    c = site.visitor()
+    unlock(c)
+    line = (
+        b"Example: 94 % is fine. We promise that every sheet has min. 93.6 % Solar transmittance.\n"
+    )
+    case = confirmed(c, b"Solar glass SG-111AR data sheet\n" + line)
+    items = {i["ctq_id"]: i for i in ask(c, case).json()["items"]}
+    item = items[TRANS]
+    codes = [w["code"] for w in item["warnings"]]
+    assert item["result"] == "WARNED" and codes
+    assert item["value"].startswith("≥ 93.6")
+    assert "93.6 %" in item["quote"]
+    after = c.get(f"/api/spec/cases/{case['case_id']}").json()
+    assert (outcome(after), after["seq"]) == ("UNKNOWN", case["seq"])
+
+    body = {"actor": "Lin", "expected_seq": case["seq"], "ctq_id": TRANS, "reason": "read it"}
+    for wrong in ([], ["NEGATED"], [*codes, "NEGATED"]):
+        got = c.post(url(case, "/accept"), json={**body, "confirmed_warnings": wrong})
+        assert error(got) == (409, "ai_warnings_not_confirmed")
+    done = c.post(url(case, "/accept"), json={**body, "confirmed_warnings": codes}).json()
+    assert outcome(done) == "PASS"
+    assert done["reviews"][TRANS]["origin"]["confirmed_warnings"] == sorted(codes)
+
+
 def test_what_leaves_the_service(site: Site, model: Server) -> None:
     switch_on(site, model)
     c = site.visitor()

@@ -65,3 +65,19 @@ Small samples per group; synthetic layouts from one generator; one model, one pr
 ## 8. Reproduce
 
 `cd modules/spec_compliance && uv run --no-sync python ../../scripts/spec_llm_pilot.py pilot --stored` scores the stored replies again for free. Replies, ledger and items: git-ignored `data/processed/spec-llm/`.
+
+## 9. Two levels of checks, same replies (CA-081)
+
+The Owner approved two levels: a refusal when the answer is not what the document says, a warning when the meaning is in doubt. **This is development on documents already seen, not a test result.** No call was made; cost US$0.
+
+| Group | Answerable | Shown to the person | Right | Wrong | Before (accepted) |
+|---|---:|---:|---:|---:|---:|
+| Scan | 80 | 10 | 9 | 1 | 1 |
+| New layout | 113 | 64 | 64 (57 %) | 0 | 5 |
+| Mostly not stated | 0 | 0 | 0 | 0 | 0 |
+| **Total** | **193** | **74** | **73 (38 %)** | **1** | **6** |
+
+- If a person accepted every shown value without reading: 0 false PASS, 1 false FAIL against the expected outcome. The wrong one is "MC4-type" for "MC4". The three invented answers are all refused.
+- Values that pass without a warning are the same six as before.
+- **The goal of 50 % is still not met.** Section 6 estimated 45 %. The difference: a doubt no longer hides a later refusal, and values next to another product's code stay refused.
+- Still refused on new layouts: value seems cut (16; partly a false alarm, "keep to min. 25.4 %" is read like the range "10 to 25.4"), no limit direction (12), another product or lot (6), role (5). On scans the damaged OCR text dominates.

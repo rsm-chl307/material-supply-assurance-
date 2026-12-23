@@ -115,6 +115,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-081 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC AI 版：核對分成「擋下」與「警告」兩級 | Completed with limitations（未達 50% 目標） | 本次 commit |
 | CA-080 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC AI 版：V7／V8 與 60 份試驗（首次真實呼叫） | Completed；未達停止條件 | 本次 commit |
 | CA-079 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC AI 版：OpenAI 連接程式、網站後端、試驗工具（stage 29） | Completed with limitations（離線；未呼叫模型） | 本次 commit |
 | CA-078 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC 網站版本機開啟問題與頁面影像錯誤修正 | Completed | 本次 commit；網站 `779396d`（未推送） |
@@ -227,6 +228,16 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-081 — SPEC AI 版：兩級核對
+
+- 日期：2026-12-23；依據：Owner「同意改成兩級核對，開始修改」
+- 完成：文字、數值、單位不符等仍擋下；名稱或用語有疑問改為警告。警告項目不會直接進入規則引擎；人工採用時必須逐項確認警告，並寫入歷史紀錄
+- 從嚴處理：明確寫著別的產品或批號仍擋下
+- 結果（已看過的 60 份、已存回覆，**非正式成績**）：顯示 74 項，73 項正確；正確項目占可回答的 38%（原 3%；目標 50%）。全部不看就採用時，錯誤 PASS 0、錯誤 FAIL 1
+- 測試：`spec_compliance` 873 passed、2 skipped；後端 171 passed、14 skipped；ruff、mypy 通過；其他元件未改動，未重跑
+- 費用：US$0。報告：`docs/validation/SPEC_LLM_PILOT_CA080.md` §9
+- 待 Owner 決策：是否修正「數值被截斷」的誤判、掃描檔是否排除在 AI 版第一版之外。最終狀態：Completed with limitations
 
 ### CA-080 — SPEC AI 版：連線測試與 60 份試驗
 
@@ -1325,7 +1336,7 @@
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
 
-> CA-077 已在本機完成規則版與 AI 版預覽。Owner 檢視並調整需求後，才準備部署（容器映像、Cloud Run、Cloudflare 設定、費用上限），每一步都須核准。AI 版（步驟 5，stage 29）離線部分已完成；V7／V8 通過，60 份試驗未達停止條件（CA-080）；待 Owner 決定是否調整核對方式，再以全新文件重測。擷取器 0.4.0 維持凍結（ADR-039）。
+> CA-077 已在本機完成規則版與 AI 版預覽。Owner 檢視並調整需求後，才準備部署（容器映像、Cloud Run、Cloudflare 設定、費用上限），每一步都須核准。AI 版（步驟 5，stage 29）離線部分已完成；V7／V8 通過，60 份試驗未達停止條件（CA-080）；核對已改為兩級（CA-081），仍未達 50%；待 Owner 決定後續修正，再以全新文件重測。擷取器 0.4.0 維持凍結（ADR-039）。
 
 ## E. 每次 Agent 結束時的標準回報
 1. 實際完成與未完成項目。

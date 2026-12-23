@@ -69,6 +69,27 @@ _NUMBERS = re.compile(r"\d+(?:[.,]\d+)*(?:\s*E\s*[-+]?\d+)?")
 _COUNTS = {"MIN": (1,), "MAX": (1,), "POINT": (1,), "RANGE": (2,), "NOMINAL_TOL": (2, 3)}
 
 
+# Doubts about what the text means, not about what it says. A person who sees the quote can settle
+# them, so such an answer may be shown with the warning. It never counts without a person.
+# Everything else is a refusal: text or number not as written, wrong unit, typical value, a limit
+# offered as a result, a value of another product or lot, a value outside the plausible range.
+WARNINGS = frozenset(
+    {
+        "NAME_NOT_FOUND",
+        "NAME_OF_OTHER_ITEM",
+        "NEGATED",
+        "NOT_A_PROMISE",
+        "NOT_CALLED_A_RESULT",
+        "OTHER_VALUE_FOR_ITEM",
+        "PRODUCT_NOT_CERTAIN",
+        "ROW_NOT_CERTAIN",
+        "SECOND_VALUE",
+        "UNKNOWN_WORD",
+        "VALUE_FROM_CONDITION",
+    }
+)
+
+
 class CheckFailed(Exception):
     """``code`` is stable and machine-readable; ``detail`` helps a person."""
 
@@ -92,6 +113,13 @@ class _Place:
     parts: dict[int, str] = field(default_factory=dict)  # column -> text; value and names masked
     clause: str = ""  # value's cell or sentence, unmasked
     rest: str = ""  # other sentences of the same cell
+    warnings: list[tuple[str, str]] = field(default_factory=list)
+
+    def warn(self, code: str, detail: str = "") -> None:
+        """Note a doubt and go on, so that a later check can still refuse the answer."""
+        assert code in WARNINGS, code
+        if code not in {c for c, _ in self.warnings}:
+            self.warnings.append((code, detail))
 
 
 def _locate(view: RulesView, ans: ItemAnswer) -> _Place:
@@ -103,10 +131,9 @@ def _locate(view: RulesView, ans: ItemAnswer) -> _Place:
         raise CheckFailed("ROW_NOT_FOUND", str(ans.row_id))
     if row.is_header or row.kind == "heading":
         raise CheckFailed("ROW_IS_A_HEADING")
-    if row.index in view.excluded:
+    # A note such as "For <our product> the value is ..." inside another product's part.
+    if row.index in view.excluded and not _names_only_our_product(view, row):
         raise CheckFailed("OTHER_PRODUCT_OR_LOT")
-    if row.index in view.ambiguous:
-        raise CheckFailed("PRODUCT_NOT_CERTAIN")
     cells = [clean(c) for c in row.cells]
     text = " ".join(c for c in cells if c)
     # One row only. Wrapped lines are already joined in the view by the rules' own test; a quote
@@ -134,8 +161,19 @@ def _locate(view: RulesView, ans: ItemAnswer) -> _Place:
     if header is not None and len(header) != len(cells):
         raise CheckFailed("COLUMN_NOT_CERTAIN")
     p = _Place(row, cells, header, col, start - offset, start - offset + len(value), value)
+    if row.index in view.excluded | view.ambiguous:
+        p.warn("PRODUCT_NOT_CERTAIN")
     _statement(p)
     return p
+
+
+def _names_only_our_product(view: RulesView, row: Row) -> bool:
+    want = clean(view.product).upper()
+    prefix = _CODE.match(want)
+    if prefix is None or view.lots is not None:
+        return False
+    named = {m[0] for m in _CODE.finditer(clean(row.text).upper()) if m[1] == prefix[1]}
+    return named == {want}
 
 
 def _statement(p: _Place) -> None:
@@ -181,7 +219,7 @@ def _check_cut(names: Names, p: _Place, numeric: bool) -> None:
     if any(m.start() < p.end and p.start < m.end() for m in STANDARD_ID.finditer(p.clause)):
         raise CheckFailed("VALUE_IN_STANDARD_ID")
     if CONDITION_BEFORE.search(left):
-        raise CheckFailed("VALUE_FROM_CONDITION", left[-20:].strip())
+        p.warn("VALUE_FROM_CONDITION", left[-20:].strip())
     if any(m.start() < p.start and p.end < m.end() for m in PARENTHESES.finditer(p.clause)):
         raise CheckFailed("VALUE_IN_PARENTHESES")  # usually a condition or a remark
 
@@ -227,11 +265,11 @@ def _check_name(view: RulesView, names: Names, p: _Place, c: CtqSpec) -> Row | N
     for i, part in p.parts.items():
         p.parts[i], ids = names.mask(part)
         found |= ids
-    _only(found, c)
+    _only(p, found, c)
     head: set[frozenset[str]] = set()
     if p.header is not None:
         _, head = names.mask(p.header[p.col])
-        _only(head, c)
+        _only(p, head, c)
     if found:
         return None
     if head:
@@ -246,20 +284,22 @@ def _check_name(view: RulesView, names: Names, p: _Place, c: CtqSpec) -> Row | N
         or before.index in view.excluded | view.ambiguous
         or before.page != p.row.page
     ):
-        raise CheckFailed("NAME_NOT_FOUND")
+        p.warn("NAME_NOT_FOUND")
+        return None
     line, ids = names.mask(_strip_number(clean(before.cells[0])))
-    _only(ids, c)
+    _only(p, ids, c)
     if not ids or re.search(r"\w", line):  # the line must hold the name and nothing else
-        raise CheckFailed("NAME_NOT_FOUND")
+        p.warn("NAME_NOT_FOUND")
+        return None
     if p.rest:
-        raise CheckFailed("NAME_NOT_FOUND", "not the first sentence after the name line")
+        p.warn("NAME_NOT_FOUND", "not the first sentence after the name line")
     return before
 
 
-def _only(found: set[frozenset[str]], c: CtqSpec) -> None:
+def _only(p: _Place, found: set[frozenset[str]], c: CtqSpec) -> None:
     others = sorted({i for ids in found for i in ids} - {c.ctq_id})
     if others:
-        raise CheckFailed("NAME_OF_OTHER_ITEM", ", ".join(others))
+        p.warn("NAME_OF_OTHER_ITEM", ", ".join(others))
 
 
 def _check_column(view: RulesView, p: _Place) -> None:
@@ -273,7 +313,7 @@ def _check_column(view: RulesView, p: _Place) -> None:
     mine = of_target(p.cells)
     label = _mask_known(view, p.cells[0])
     if p.col and re.search(r"\d", label):
-        raise CheckFailed("ROW_NOT_CERTAIN", p.cells[0])
+        p.warn("ROW_NOT_CERTAIN", p.cells[0])
     p.parts = {i: t for i, t in p.parts.items() if i in (0, p.col) or not re.search(r"\d", t)}
     for r in view.doc.rows:
         if r.table != p.row.table or r.index in view.excluded or r.is_header or r is p.row:
@@ -281,7 +321,7 @@ def _check_column(view: RulesView, p: _Place) -> None:
         cells = [clean(x) for x in r.cells]
         same = len(cells) == len(p.cells) and cells[p.col] != p.cells[p.col]
         if same and re.search(r"\w", cells[p.col]) and (not mine or of_target(cells)):
-            raise CheckFailed("OTHER_VALUE_FOR_ITEM", f"{row_id(r)}: {cells[p.col]}")
+            p.warn("OTHER_VALUE_FOR_ITEM", f"{row_id(r)}: {cells[p.col]}")
 
 
 def _mask_known(view: RulesView, text: str) -> str:
@@ -328,18 +368,18 @@ def _check_wording(
     row_text = " ".join(names.mask(x)[0] for x in p.cells)  # "IF(AV)" is not an "if"
     head = p.header[p.col] if p.header else ""
     if negated(row_text, view.decimal_comma):
-        raise CheckFailed("NEGATED")
+        p.warn("NEGATED")
     around = [row_text, head, *p.row.section, p.row.caption or ""]
     for r in _neighbours(view, p.row):
         text = clean(r.text)
         # A remark on the value ("This is not guaranteed."), not the next item.
         if r is not name_row and not re.search(r"\d", text) and not names.find(text):
             if negated(text, view.decimal_comma):
-                raise CheckFailed("NEGATED", f"{row_id(r)}: {text[:60]}")
+                p.warn("NEGATED", f"{row_id(r)}: {text[:60]}")
             around.append(text)
     for text in around:
         if why := not_a_promise(text):
-            raise CheckFailed("NOT_A_PROMISE", why)
+            p.warn("NOT_A_PROMISE", why)
     for text in [*p.parts.values(), names.mask(head)[0], *p.row.section, p.row.caption or ""]:
         if m := TYPICAL.search(text):
             raise CheckFailed("TYPICAL_VALUE", m[0])
@@ -352,9 +392,9 @@ def _check_wording(
         text = written_units(CONDITION_NUMBER.sub(" ", text), c.unit, keep=True)[1]
         for m in PARENTHESES.finditer(text):
             if bad := unknown_word(m[0], words | WORDS_PARENTHESES, result):
-                raise CheckFailed("UNKNOWN_WORD", bad)
+                p.warn("UNKNOWN_WORD", bad)
         if bad := unknown_word(PARENTHESES.sub(" ", _BOUND.sub(" ", text)), words, result):
-            raise CheckFailed("UNKNOWN_WORD", bad)
+            p.warn("UNKNOWN_WORD", bad)
 
 
 def _neighbours(view: RulesView, row: Row) -> list[Row]:
@@ -370,24 +410,24 @@ def _check_guarantee(view: RulesView, p: _Place, c: CtqSpec, parsed: Parsed) -> 
         raise CheckFailed("NOT_A_LIMIT", parsed.comparator)
     head = p.header[p.col] if p.header else ""
     if _METHOD_COLUMN.search(head):
-        raise CheckFailed("VALUE_FROM_CONDITION", head)
+        p.warn("VALUE_FROM_CONDITION", head)
     if _OLD_COLUMN.search(head):
-        raise CheckFailed("NOT_A_PROMISE", head)
+        p.warn("NOT_A_PROMISE", head)
     for text in (head, *p.parts.values()):
         plain = re.sub(
             r"\b(?:tested|measured)\s+(?:per|acc|in accordance)\b", " ", text, flags=re.I
         )
         if m := _RESULT_WORD.search(plain):
-            raise CheckFailed("NOT_A_PROMISE", m[0].strip())
+            p.warn("NOT_A_PROMISE", m[0].strip())
     for i, text in p.parts.items():
         text = _strip_number(STANDARD_ID.sub(" ", _mask_known(view, text)))
         if _BOUND.search(text):
-            raise CheckFailed("SECOND_VALUE", _shown(text))
+            p.warn("SECOND_VALUE", _shown(text))
         if i == 0 and re.fullmatch(r"\d+(?:\.\d+)*", text):
             continue  # a clause number in its own cell
         text = PARENTHESES.sub(" ", _conditions_removed(text, c))
         if re.search(r"\d", text) and (i == p.col or p.header is None or NAME in text):
-            raise CheckFailed("SECOND_VALUE", _shown(text))
+            p.warn("SECOND_VALUE", _shown(text))
 
 
 def _shown(text: str) -> str:
@@ -426,7 +466,7 @@ def _check_result(view: RulesView, p: _Place, c: CtqSpec, parsed: Parsed) -> Non
     if p.header is not None:
         head = p.header[p.col]
         if _METHOD_COLUMN.search(head):
-            raise CheckFailed("VALUE_FROM_CONDITION", head)
+            p.warn("VALUE_FROM_CONDITION", head)
         if _LIMIT_WORD.search(head):
             raise CheckFailed("LIMIT_IS_NOT_A_RESULT", head)
         of_lot = view.lots is not None and lot_columns(view.lots, p.row)[0]
@@ -434,7 +474,7 @@ def _check_result(view: RulesView, p: _Place, c: CtqSpec, parsed: Parsed) -> Non
         for i, h in enumerate(p.header):
             rival = i != p.col and _RESULT_WORD.search(h) and not _LIMIT_WORD.search(h)
             if rival and re.search(r"\d", p.cells[i]) and p.cells[i] != p.cells[p.col]:
-                raise CheckFailed("SECOND_VALUE", f"{h}: {p.cells[i]}")
+                p.warn("SECOND_VALUE", f"{h}: {p.cells[i]}")
     # In a result column the other columns do not matter, except the item's name. Elsewhere
     # nothing but the words in the row says which number is the result.
     columns = [
@@ -453,12 +493,12 @@ def _check_result(view: RulesView, p: _Place, c: CtqSpec, parsed: Parsed) -> Non
     if "LIMIT" in own:
         raise CheckFailed("LIMIT_IS_NOT_A_RESULT", _shown(text))
     if any(o != {"LIMIT"} for o in others):
-        raise CheckFailed("SECOND_VALUE", _shown(text))
+        p.warn("SECOND_VALUE", _shown(text))
     if _LIMIT_WORD.search(text) and own != {"RESULT"}:
         raise CheckFailed("LIMIT_IS_NOT_A_RESULT", _shown(text))
     lot_row = view.lots is not None and p.row.table in view.lots.lot_tables
     if not (result_column or lot_row or any(_RESULT_WORD.search(t) for t in (text, *around))):
-        raise CheckFailed("NOT_CALLED_A_RESULT")
+        p.warn("NOT_CALLED_A_RESULT")
 
 
 def _check_elsewhere(view: RulesView, names: Names, p: _Place, c: CtqSpec) -> None:
@@ -482,7 +522,7 @@ def _check_elsewhere(view: RulesView, names: Names, p: _Place, c: CtqSpec) -> No
         for m in pattern.finditer(_strip_number(masked)):
             limit = "LIMIT" in _marks(_strip_number(masked), m.start(), m.end())
             if m[1] not in mine and not (view.genre == "COA_OR_CERT" and limit):
-                raise CheckFailed("OTHER_VALUE_FOR_ITEM", f"{row_id(r)}: {m[0].strip()}")
+                p.warn("OTHER_VALUE_FOR_ITEM", f"{row_id(r)}: {m[0].strip()}")
 
 
 def check_answer(
@@ -493,8 +533,11 @@ def check_answer(
     ranges: Mapping[str, PlausibleRange],
     forms: Mapping[str, re.Pattern[str]],
     marker: str,
-) -> Extraction:
-    """The answer as a STATED extraction, or ``CheckFailed``."""
+) -> tuple[Extraction, list[tuple[str, str]]]:
+    """The answer as a STATED extraction with its warnings, or ``CheckFailed``.
+
+    Only an answer without warnings passed every check.
+    """
     certificate = view.genre == "COA_OR_CERT"
     if ans.role != ("MEASURED_RESULT" if certificate else "GUARANTEE"):
         raise CheckFailed("ROLE_NOT_ACCEPTED", str(ans.role))
@@ -523,11 +566,11 @@ def check_answer(
         quote = quote[end - _MAX_QUOTE : end]
     context = _context(p.row, p.col)
     if numeric and (why := from_condition(value, quote, context)):
-        raise CheckFailed("VALUE_FROM_CONDITION", why)
+        p.warn("VALUE_FROM_CONDITION", why)
     if view.lots is not None and view.lots.multi:
         lot = f"lot {view.lots.selected} ({view.lots.how.lower()})"
         context = "; ".join(x for x in (context, lot) if x)
-    return Extraction(
+    ext = Extraction(
         c.ctq_id,
         "STATED",
         authority="MEASURED" if certificate else "GUARANTEED",
@@ -535,5 +578,6 @@ def check_answer(
         context=context,
         citation=Citation("VALUE", p.row.where(), list(p.row.section), _anchor(p.row), quote),
         chain=[_cite("POINTER", name_row, name_row.text)] if name_row else [],
-        reason=marker,
+        reason="; ".join([marker, *(f"LLM_WARNING: {code}" for code, _ in p.warnings)]),
     )
+    return ext, p.warnings

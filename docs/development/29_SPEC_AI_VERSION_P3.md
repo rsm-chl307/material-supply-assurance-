@@ -21,6 +21,7 @@ Routes below `/api/spec`: `GET /ai`, `POST /ai/unlock`, `POST /ai/lock`, `GET` a
 ## 3. Methods and decisions
 
 - **A suggestion changes nothing by itself.** A person accepts it; it then becomes a normal correction by that person, and the rule engine decides. The history records that the value came from an AI suggestion, with model, prompt version and reply hash. This is the careful choice while the open Owner decision (automatic use of checked values) stands.
+- **Two levels of checks (CA-081, Owner approval of 2026-12-23).** Refused: text or number not as written, wrong unit, cut or typical value, a limit offered as a result, another product or lot, implausible value. Warned: name not certain, second value nearby, words such as "example", negation, possible test condition (`WARNINGS` in `llm_fallback/checks.py`). A warned value is only in `FallbackResult.suggestions`; the rule engine never receives it directly. To accept it, the person must send the warning codes back (`confirmed_warnings`, else 409); the history keeps them.
 - **Off by default.** It needs the switch, a password, an API key and an open kill switch.
 - **Password as in the Copilot** (scrypt, five attempts, then 15 minutes). Because a visitor can always get a new cookie, 30 wrong attempts by all visitors together also stop unlocking.
 - **Three spending limits** (defaults, open to change): US$0.03 per visitor and day, US$0.10 per day, US$0.50 in total. The worst case is reserved before each call.
@@ -54,17 +55,17 @@ The worst case the gateway would reserve for the whole pilot is US$0.37.
 
 ## 6. Limitations and open items
 
-- The checks refuse most right answers (item name and wording rules).
+- With two levels, right values are shown for 38 % of the answerable items on the documents already seen (57 % on new layouts, 11 % on scans); goal 50 %. Report section 9.
 - Website ledger, unlock state and failure counters live in one instance. On Cloud Run they start again after a restart, so the total limit there is not durable. A dedicated OpenAI project with its own hard limit must be the final barrier.
 - Holdouts 4001-scan and 10 are used for the pilot. They are not new for the rules, but the model and prompt have never seen them. A pass still needs a new blind set.
 - Synthetic documents only.
 
 ## 7. Handover notes
 
-- Next: Owner decision on splitting the checks into hard refusals and warnings for the person (report section 6). Develop it free with `pilot --stored`, then test on a new blind set. The stop rule stays: 0 false PASS, 0 wrong basis, at least 50 % filled.
+- Next: Owner decision on the false alarm of the cut check and on scans, then a new blind set. The rule stays: 0 false PASS, 0 wrong basis, right value shown for at least 50 %. `pilot --stored` scores the known replies in seconds.
 - Then connect the page `/specguard/ai` to the routes. On 2026-12-23 another agent was changing the website files in `feat/specguard`; check `git status` there first.
 - Change `PROMPT_VERSION` with every prompt change; stored replies depend on it.
 
 ## 8. Commits
 
-CA-079, CA-080: see `git log`.
+CA-079 to CA-081: see `git log`.
