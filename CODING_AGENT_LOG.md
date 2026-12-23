@@ -115,6 +115,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-090 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | 規則讀一半、AI 補一半的標準範例；GCP 首次部署結果 | Completed with limitations（網站未公開） | 本次 commit；網站 `feat/specguard`（本機） |
 | CA-089 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | Cloud Shell 部署包、範例說明 | Completed with limitations（未部署） | `791997d`＋本次 commit；網站 `feat/specguard`（本機） |
 | CA-088 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | 標準範例改為每種原物料一份 | Completed | 本次 commit；網站 `feat/specguard`（本機） |
 | CA-087 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC 上線準備（步驟 10、11、13）：存取控制、部署檔、驗收腳本 | Completed with limitations（未部署） | `050686a`＋本次 commit；網站 `feat/specguard`（本機） |
@@ -236,6 +237,14 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-090 — 規則讀一半、AI 補一半的標準範例；GCP 首次部署結果
+
+- 日期：2026-12-23；依據：Owner「核准新做 5 份規則讀一半、AI 補一半的範例」
+- 範例：新增展示版面 `CAT-TABLEFAQ`（split `demo`，seed 9001），五種原物料各一份、一頁；先選定文件才詢問 AI。僅供展示，不得當成準確率
+- AI：詢問 24 項，22 項顯示正確值、2 項被核對擋下、0 項錯值；實際費用 US$0.0026（核准上限 US$0.05）；緊急停用開關維持開啟
+- 部署：Owner 在 Cloud Shell 執行 `setup.sh`、`deploy.sh` 成功（版本 `e7d7468`）；`check.sh` 前 17 項通過，之後 Cloud Shell 查詢網址失敗而中斷，「5 人同時使用」與「刪除工作區」**尚未在 GCP 驗證**；腳本已加上查詢網址失敗時重試
+- 測試：synthetic-data 310 passed、1 skipped；backend 184 passed、14 skipped；網站 82 passed；本機驗收 19/20（本機無 HTTPS，cookie 一項預期不通過）；瀏覽器桌機與手機流程無錯誤
 
 ### CA-089 — Cloud Shell 部署包、範例說明
 

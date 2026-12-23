@@ -36,6 +36,8 @@ from synthetic_data.spec_v3.diversity import diversity, page_bands
 from synthetic_data.spec_v3.genres import GENRES, TIERS
 from synthetic_data.spec_v3.ir import Doc
 from synthetic_data.spec_v3.layouts import HOLDOUT_LAYOUTS, LAYOUTS, SPLITS, pick_layout
+from synthetic_data.spec_v3.layouts_demo import DEMO_LAYOUTS, LAYOUTS_DEMO
+from synthetic_data.spec_v3.layouts_demo import SPLIT as DEMO
 from synthetic_data.spec_v3.layouts_holdout2 import (
     HOLDOUT2_LAYOUTS,
     LAYOUTS_2,
@@ -117,6 +119,8 @@ def _docs_for(world: World, fam: Family, genre: str, preset: Preset, split: str)
             layout, builder = pick_layout6(genre, i, fam_index)
         elif split == HOLDOUT7:
             layout, builder = pick_layout7(genre, i, fam_index)
+        elif split == DEMO:
+            ((layout, builder),) = LAYOUTS_DEMO[genre].items()
         else:
             layout = pick_layout(genre, split, i, fam_index)
             builder = LAYOUTS[genre][layout]
@@ -262,6 +266,7 @@ def build_corpus(
         HOLDOUT5: HOLDOUT5_LAYOUTS,
         HOLDOUT6: HOLDOUT6_LAYOUTS,
         HOLDOUT7: HOLDOUT7_LAYOUTS,
+        DEMO: DEMO_LAYOUTS,
     }
     if split not in (*SPLITS, *later):
         raise CorpusError(f"unknown split {split}; choose from {[*SPLITS, *later]}")
@@ -278,6 +283,8 @@ def build_corpus(
         genres = tuple(g for g in genres if g in LAYOUTS_6)
     elif split == HOLDOUT7:
         genres = tuple(g for g in genres if g in LAYOUTS_7)
+    elif split == DEMO:
+        genres = tuple(g for g in genres if g in LAYOUTS_DEMO)
     if out.exists():
         raise CorpusError(f"{out} already exists; choose a new directory")
     cfg = PRESETS[preset]

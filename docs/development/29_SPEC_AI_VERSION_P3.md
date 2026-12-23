@@ -101,6 +101,18 @@ Results as pass / fail / person / not found.
 | AI | Cell | s8502 `CE-QS-11-S05`, two grades in one sentence | 0/0/0/10 → 8/1/0/1 | the AI finds a failure (18 instead of 16 busbars) | s8502 `CE-QS-03-S03` (7/0/2/1), s8502 `CE-CAT-01-S01` (6/0/2/2) |
 | AI | Junction box | s8502 `JB-CAT-11-S05`, questions and answers | 0/0/0/12 → 8/1/0/3 | a failure and two items that are not found | s8502 `JB-CAT-07-S01` (9/0/1/2), s8502 `JB-QS-09-S03` (8/0/3/1) |
 
-**Shown since CA-088 (Owner request): one document per material, the same in both versions.** "Standard samples" are the five "AI" rows: the rules decide almost nothing there, so the difference made by the AI is visible. The table shows the result before and after all suggestions are accepted. The five "Rules" rows are no longer offered: no item was open for the AI (checked), so both versions gave the same result. They can come back by adding them to `scripts/build_spec_samples.py`. The basic samples stay in the rules version and show what the rules can read. The page shows only type, format and page count, and says why the rules find little in the standard samples. Looked for and not found (CA-089): documents that the rules read half and the AI completes. Of 86 documents with stored replies only 4 come close, with at most 2 more items decided, and none for glass or encapsulant.
+**Shown since CA-090 (Owner approval of 2026-12-23): five new documents that the rules read half and the AI completes.** Layout `CAT-TABLEFAQ`, split `demo`, seed 9001 (`layouts_demo.py`): every other value is in a table, the rest in answers to customer questions. One page each, the same in both versions. The five were fixed before the model was asked. One run, model and prompt unchanged: 24 items asked, 22 right values shown, 2 refused by the checks, 0 wrong, cost US$0.0026 (approved: at most US$0.05).
+
+| Material | Document | Rules alone | After all suggestions are accepted |
+|---|---|---|---|
+| Glass | `GL-CAT-03-S03` | 6/0/0/6 | 11/0/0/1 |
+| Encapsulant | `EN-CAT-04-S04` | 5/1/0/5 | 10/1/0/0 |
+| Frame | `AF-CAT-03-S03` | 6/0/0/6 | 10/0/0/2 |
+| Cell | `CE-CAT-13-S01` | 4/0/1/5 | 7/0/1/2 |
+| Junction box | `JB-CAT-10-S04` | 4/0/2/6 | 8/1/2/1 |
+
+**This is a demonstration, not a measurement.** The layout was written with the limits of the rules in mind, so these figures say nothing about accuracy. The blind test CA-083 does. To build again: `uv run msa-synthetic corpus-v3 --split demo --preset standard --seed 9001 --out ../../data/synthetic/spec-corpus-v3-demo-s9001-3.2.0` in `packages/synthetic-data`, then `scripts/build_spec_samples.py`.
+
+**Before that (CA-088, Owner request): one document per material, the same in both versions.** "Standard samples" are the five "AI" rows: the rules decide almost nothing there, so the difference made by the AI is visible. The table shows the result before and after all suggestions are accepted. The five "Rules" rows are no longer offered: no item was open for the AI (checked), so both versions gave the same result. They can come back by adding them to `scripts/build_spec_samples.py`. The basic samples stay in the rules version and show what the rules can read. The page shows only type, format and page count. Looked for and not found (CA-089): documents that the rules read half and the AI completes. Of 86 documents with stored replies only 4 come close, with at most 2 more items decided, and none for glass or encapsulant.
 
 The AI samples show the AI where it helps. They are not a measure of its accuracy: that is the blind test, including the one wrong suggestion (`CE-DS-13-S01`, cell length), which is not among the samples.

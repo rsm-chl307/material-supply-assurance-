@@ -113,6 +113,7 @@ def main(argv: list[str] | None = None) -> int:
             "holdout5",
             "holdout6",
             "holdout7",
+            "demo",
         ),
         default="dev",
         help="holdout adds unseen layout families; keep it out of extractor development",

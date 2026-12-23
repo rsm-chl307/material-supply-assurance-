@@ -65,6 +65,7 @@ class DocumentSet:
     absent_from: int = 0  # skip the ones an earlier run has used
     scan: tuple[str, ...] = ()
     layouts: tuple[str, ...] = ()  # only these; the corpora also hold earlier layouts
+    docs: tuple[str, ...] = ()  # only these documents
 
 
 SETS = {
@@ -92,6 +93,21 @@ SETS = {
             "QS-CONCESSIONS",
             "COA-FIELDCODES",
             "COA-CORRECTION",
+        ),
+    ),
+    # The website's standard samples, fixed before the model was asked. A demonstration, not a
+    # measurement: the layout was written with the limits of the rules in mind.
+    "demo": DocumentSet(
+        ("demo-s9001",),
+        (),
+        5,
+        0,
+        docs=(
+            "V3-GL-CAT-03-S03",
+            "V3-EN-CAT-04-S04",
+            "V3-AF-CAT-03-S03",
+            "V3-CE-CAT-13-S01",
+            "V3-JB-CAT-10-S04",
         ),
     ),
 }
@@ -148,6 +164,8 @@ def choose(
     new = [d for d in prepared["new"] if d.get("stated")]
     if spec.layouts:
         new = [d for d in new if d["rec"]["layout"] in spec.layouts]
+    if spec.docs:
+        new = [d for d in new if d["rec"]["doc_id"] in spec.docs]
     absent = [d for d in prepared["absent"] if d["open"] and not d["stated"]]
     by_layout: dict[str, list[dict[str, Any]]] = {}
     for d in new:

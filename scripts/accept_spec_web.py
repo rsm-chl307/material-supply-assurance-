@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import socket
 import sys
 import time
 import urllib.error
@@ -26,6 +27,18 @@ results: list[tuple[bool, str, str]] = []
 def check(name: str, ok: bool, detail: object = "") -> None:
     results.append((ok, name, str(detail)))
     print("PASS" if ok else "FAIL", name, detail, flush=True)
+
+
+def open_after_lookup(http: urllib.request.OpenerDirector, req: urllib.request.Request) -> Any:
+    """Try again only if the address could not be looked up: then nothing has been sent yet."""
+    for wait in (1, 2, 4, 8):
+        try:
+            return http.open(req, timeout=110)
+        except urllib.error.URLError as e:
+            if not isinstance(e.reason, socket.gaierror):
+                raise
+            time.sleep(wait)
+    return http.open(req, timeout=110)
 
 
 class Visitor:
@@ -49,7 +62,7 @@ class Visitor:
             head.setdefault("Cookie", cookies)
         req = urllib.request.Request(self.base + path, method=method, data=raw, headers=head)
         try:
-            with self.http.open(req, timeout=110) as r:
+            with open_after_lookup(self.http, req) as r:
                 self.last, status, data = r.headers, r.status, r.read()
         except urllib.error.HTTPError as e:
             self.last, status, data = e.headers, e.code, e.read()
@@ -144,7 +157,7 @@ def main() -> int:
         check(
             "password opens the AI", v.call("POST", "/ai/unlock", {"password": password})[0] == 200
         )
-        _, _, case = v.sample("frame-quality-spec-2p")
+        _, _, case = v.sample("frame-standard")
         ask = {"actor": "Check", "expected_seq": case["seq"]}
         status, reply = v.call("POST", f"/cases/{case['case_id']}/ai", ask)
         ok = status == 200 and reply["source"] == "STORE" and reply["usd"] == 0
