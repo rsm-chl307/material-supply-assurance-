@@ -57,7 +57,7 @@ SPEC_PROXY_KEY=... SPEC_AI_PASSWORD=... python3 scripts/accept_spec_web.py URL -
 ## 6. Results and evidence (SYNTHETIC documents only)
 
 - Staged service in a clean environment on one CPU core: **22 of 22 checks passed**, start in about 3 s, memory peak 881 MB with 5 visitors at once. The slowest document in that case took 26 s (22-page catalogue); alone it takes about 4 s.
-- **Deployed on Google Cloud by the Owner on 2026-12-23** (version `e7d7468`, build about 2 min). `setup.sh` and `deploy.sh` worked at the first attempt. `check.sh`: the first 17 checks passed; then Cloud Shell could not look up the address (`Temporary failure in name resolution`) and the script stopped. **Not verified there yet:** 5 visitors at once, deletion of the workspace. The script now repeats a failed address lookup (CA-090). The website does not use the service yet (steps 5 to 7).
+- **Deployed on Google Cloud by the Owner on 2026-12-23** (version `e7d7468`, build about 2 min). `setup.sh` and `deploy.sh` worked at the first attempt. `check.sh`: at the first attempt Cloud Shell could not look up the address and the script stopped after 17 checks; it now repeats a failed lookup (CA-090). The second run, reported by the Owner: **19 of 19 checks passed**, 5 visitors at once with 20 documents, slowest 2.5 s. The AI password was not part of it. The website does not use the service yet (steps 5 to 7).
 - Known vulnerabilities (2026-12-23): website 0. Python: one, `pillow` 13.0.0, CVE-2026-137940 (crash in `ImageMath`), without a fixed version in PyPI's data. Neither our code nor an installed package calls `ImageMath`. Check again before each deployment (`pip-audit`).
 - **Cost.** Request billing in Tier 1 regions: US$0.000024 per vCPU-second and US$0.0000025 per GiB-second after 180,000 vCPU-seconds and 360,000 GiB-seconds free per month and billing account ([price list](https://cloud.google.com/run/pricing), read 2026-12-23; the figures are for us-central1, asia-east1 is in the same tier). A visit with a few documents uses well under a minute, so a demo should stay within the free part. **Upper bound:** one instance busy all month costs about US$70. A budget alert does not stop this; removing the service does.
 
@@ -75,4 +75,4 @@ SPEC_PROXY_KEY=... SPEC_AI_PASSWORD=... python3 scripts/accept_spec_web.py URL -
 
 ## 9. Commits
 
-CA-087, CA-089 and CA-090: see `git log`. Website: `feat/specguard`, local only.
+CA-087 and CA-089 to CA-091: see `git log`. Website: `feat/specguard`, local only.

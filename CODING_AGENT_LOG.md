@@ -115,6 +115,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-091 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | 標準範例改為 8～9 頁；GCP 驗收通過 | Completed with limitations（網站未公開） | 本次 commit；網站 `feat/specguard`（本機） |
 | CA-090 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | 規則讀一半、AI 補一半的標準範例；GCP 首次部署結果 | Completed with limitations（網站未公開） | 本次 commit；網站 `feat/specguard`（本機） |
 | CA-089 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | Cloud Shell 部署包、範例說明 | Completed with limitations（未部署） | `791997d`＋本次 commit；網站 `feat/specguard`（本機） |
 | CA-088 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | 標準範例改為每種原物料一份 | Completed | 本次 commit；網站 `feat/specguard`（本機） |
@@ -237,6 +238,14 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-091 — 標準範例改為 8～9 頁；GCP 驗收通過
+
+- 日期：2026-12-23；依據：Owner「希望至少可以有6~10頁」
+- 範例：改為完整型錄（產品系列、其他型號、品質、包裝、使用、訂購），規格在第 3 頁；電池改用 `CE-CAT-10-S04`，詢問 AI 前已固定
+- AI：詢問 25 項（文件有寫 24 項），22 項顯示正確值、2 項被核對擋下、1 項正確回答未寫、0 項錯值；費用 US$0.0044，連同 CA-090 共 US$0.0070（核准上限 US$0.05，本次以剩餘額度執行）
+- 部署：Owner 重跑 `check.sh`，**19／19 通過**，包含先前未驗證的「5 人同時使用」與「刪除工作區」；AI 密碼流程未在 GCP 測試；8～9 頁範例尚未部署
+- 測試：synthetic-data 310 passed、1 skipped；網站 82 passed；本機驗收 19/20（本機無 HTTPS，cookie 一項預期不通過）；瀏覽器桌機與手機流程無錯誤；backend 程式未變更，未重跑
 
 ### CA-090 — 規則讀一半、AI 補一半的標準範例；GCP 首次部署結果
 

@@ -106,7 +106,7 @@ SETS = {
             "V3-GL-CAT-03-S03",
             "V3-EN-CAT-04-S04",
             "V3-AF-CAT-03-S03",
-            "V3-CE-CAT-13-S01",
+            "V3-CE-CAT-10-S04",
             "V3-JB-CAT-10-S04",
         ),
     ),

@@ -33,16 +33,16 @@ SAMPLES = {  # id: (group, corpus, document)
     "glass-standard": ("standard", DEMO, "V3-GL-CAT-03-S03"),
     "encapsulant-standard": ("standard", DEMO, "V3-EN-CAT-04-S04"),
     "frame-standard": ("standard", DEMO, "V3-AF-CAT-03-S03"),
-    "cell-standard": ("standard", DEMO, "V3-CE-CAT-13-S01"),
+    "cell-standard": ("standard", DEMO, "V3-CE-CAT-10-S04"),
     "junction-box-standard": ("standard", DEMO, "V3-JB-CAT-10-S04"),
 }
 # Reply for the items the rules leave open; the key covers document, prompt, schema and model.
 REPLY_KEYS = {
-    "glass-standard": "ebc0e184b2dc33b50dd3ab0e51a1b9b74b07692b79e4764ddd8a9b4140141819",
-    "encapsulant-standard": "fa030265042aca9c0e615c55303c62475974996dceaa38630de88188cf8f1e5b",
-    "frame-standard": "4fdb080dcd3dcde1faf65e989f9845d4d15f6d31a2c80205f4f8071418596093",
-    "cell-standard": "157c95e78fa8fa9fc8dff4565e149f7becb7f8f8f6cddca14fc2bc0127d837ad",
-    "junction-box-standard": "c94e5635bc9e4b6b19bf482a5231f370528cb8093cbcf89b5e344fcea32ec283",
+    "glass-standard": "d12a251478f65e93b74beb47c21a7a36ee6846d98ebea5ef5b7810517399e71a",
+    "encapsulant-standard": "eaa729ce09c0b18dd40bb2eaabd9684f60bdf9566a16aba4a40f64d93f7f96c8",
+    "frame-standard": "8decdfe5d8be978aeb837e218e04df3ef1ecc78bb6d9cc0d50cba908724318aa",
+    "cell-standard": "fb55d5e72cd24dc24e51b820744031ce156b7fd8c6b83fc928695cc34b2bcd62",
+    "junction-box-standard": "c6d60dfcab54b9f0b93fc21f8898fdd0d95c9eb3ec371da36378184cacd078e6",
 }
 
 
