@@ -15,7 +15,7 @@
 | Loader / validator | `packages/synthetic-data/src/synthetic_data/spec_v3/ctq.py` | `load_register`, `validate_register` (fail closed) |
 | Package marker | `packages/synthetic-data/src/synthetic_data/spec_v3/__init__.py` | `CORPUS_VERSION = "3.0.0"` |
 | Public document ledger | `docs/data/public_spec_document_ledger.json` | 22 documents, sha256, URL, access date, genre, text layer, terms, observed nuisances |
-| Local benchmark copy | `data/public/spec_documents/` (git-ignored) | `PDB-*.pdf` plus `ledger.json`; never committed |
+| Local benchmark copy | `data/public/spec_documents/` (git-ignored) | `PDB-*.pdf` plus `ledger.json`; never committed. Three files removed and one added on 2026-12-23 (CA-097, `docs/data/PUBLIC_SPEC_REFERENCE_NOTES.md`) |
 | Tests | `packages/synthetic-data/tests/test_spec_v3_ctq.py` | 6 tests |
 | World model (B) | `spec_v3/world.py` | suppliers, products, guaranteed / typical / lot values, weak guarantees (~12 %), amendments |
 | Document IR (B) | `spec_v3/ir.py` | `Doc`, `Block`, `Fact`; truth statuses and authorities |

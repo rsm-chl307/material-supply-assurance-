@@ -115,6 +115,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-097 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | 公開規格文件：整理筆記、改用原廠版本、刪除 3 份 | Completed | 本次 commit |
 | CA-096 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | 獨立測試集：公開文件下載與樣品審查 | 進行中 | 本次 commit |
 | CA-095 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | 修復 CI 型別檢查；Actions 改用 Node.js 24 | Completed | `0566380`＋本次 commit |
 | CA-094 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC 即時 AI 正式公開；獨立測試集指令 | Completed with limitations | 本次 commit；網站 `main` `49e845a` |
@@ -243,6 +244,15 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-097 — 公開規格文件：整理筆記、改用原廠版本、刪除 3 份
+
+- 日期：2026-12-23；依據：Owner「同意，整理筆記、找原廠版本後刪除這 3 份 PDF」；Jolywood 以個人非商用保留
+- 筆記：`docs/data/PUBLIC_SPEC_REFERENCE_NOTES.md`（自行整理的欄位、寫法與事實，不含原文段落或圖表）
+- 原廠版本：HY Solar 官網下載 PDB-CE-003，舊版的 107 個不同數字全部存在；取代 PDB-CE-001
+- 刪除前核對 SHA-256：PDB-GL-001、PDB-GL-002、PDB-CE-001；來源紀錄保留並註記。本機現有 20 份 PDF，來源紀錄 23 筆
+- 注意：HY Solar 的 robots.txt 要求間隔 60 秒；讀到之前已連續開啟數頁，之後改為遵守
+- 其餘 16 份標案、VDE 等文件的條款這次未逐一查核；程式未變更，未跑測試
 
 ### CA-096 — 獨立測試集：公開文件下載與樣品審查（進行中）
 
