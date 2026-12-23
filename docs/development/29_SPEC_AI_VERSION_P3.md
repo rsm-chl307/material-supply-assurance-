@@ -27,6 +27,7 @@ Routes below `/api/spec`: `GET /ai`, `POST /ai/unlock`, `POST /ai/lock`, `GET` a
 - **Off by default.** It needs the switch and a password. With an API key and an open kill switch it is *live*. Without a key it is *replay*: the paid replies of CA-083 ship with the AI samples (`samples/ai_replies/`) and are shown again. No provider exists in that mode, so it cannot cost anything.
 - **Only SYNTHETIC documents may be sent** (`MAY_BE_SENT` in `spec_ai.py`). A visitor's upload is `UNVERIFIED`, and ADR-041 says that this does not approve external AI calls. The backend refuses it; the page explains it.
 - **Warnings on the page.** Each is a sentence the person confirms. The two frequent, weak ones (`NAME_NOT_FOUND`, `UNKNOWN_WORD`) stand last. The source stays visible after acceptance.
+- **Enlarged source page (CA-085).** A click on the page or "放大原文" opens it large, 50 to 300 %, with the same mark and quote; one button goes back to the mark. Page images are 200 dpi for this (`view.py: DPI`), about 50 to 80 KB per page.
 - **Page marking.** `assessment/view.py: locate` prefers a line that holds the numbers of the quote. On 1,130 quotes of 150 documents the marked box holds all numbers in 1,070 cases (before 1,060, none worse); for the 45 AI suggestions of the samples in 45 (before 44).
 - **Password as in the Copilot** (scrypt, five attempts, then 15 minutes). Because a visitor can always get a new cookie, 30 wrong attempts by all visitors together also stop unlocking.
 - **Three spending limits** (defaults, open to change): US$0.03 per visitor and day, US$0.10 per day, US$0.50 in total. The worst case is reserved before each call.
@@ -73,13 +74,13 @@ The worst case the gateway would reserve for the whole pilot is US$0.37.
 ## 7. Handover notes
 
 - Next: Owner review of the page and the samples. A live run from the page needs its own approval, the password (`scripts/set_ai_password.py`) and a spending limit. The rule stays: 0 false PASS, 0 wrong basis, right value shown for at least 50 %. `pilot --stored` scores the known replies in seconds.
-- The page sends no `data_origin`; it needs the backend change of ADR-041, which another agent left uncommitted on 2026-12-23.
+- The page sends no `data_origin`; the backend stores such an upload as `UNVERIFIED` (ADR-041, committed with CA-085).
 - A change of prompt, schema, model or AI sample changes the reply key: update `REPLY_KEYS` in `scripts/build_spec_samples.py`, otherwise the page says that no stored reply exists.
 - Change `PROMPT_VERSION` with every prompt change; stored replies depend on it.
 
 ## 8. Commits
 
-CA-079 to CA-084: see `git log`. Website: `feat/specguard`, local only.
+CA-079 to CA-085: see `git log`. Website: `feat/specguard`, local only.
 
 ## 9. Demo samples and why they were chosen (CA-084)
 
@@ -89,15 +90,17 @@ Results as pass / fail / person / not found.
 
 | Version | Material | Chosen | Result | Reason | Other candidates |
 |---|---|---|---|---|---|
-| Rules | Glass | `GL-COA-01-S01`, certificate, 1 page | 4/1/0/7 | a failure, and many items a certificate does not state | `GL-CAT-05-S05` (9 pages, 11/0/0/1), `GL-QS-05-S05` (12/0/0/0) |
+| Rules | Glass | `GL-CAT-05-S05`, catalogue, 9 pages | 11/0/0/1 | Owner choice of 2026-12-23; finds the right product among many | `GL-COA-01-S01` (first pick; 1 page, 4/1/0/7), `GL-QS-05-S05` (12/0/0/0) |
 | Rules | Encapsulant | `EN-CAT-13-S01`, matrix, 22 pages | 10/1/1/0 | long tables of many products, one failure | `EN-QS-01-S01` (6 pages, 10/1/1/0), `EN-DS-07-S01` (9/1/1/1) |
 | Rules | Frame | `AF-CAT-03-S03`, catalogue, 13 pages | 11/0/0/1 | finds the right product among many | `AF-DS-04-S04` (short side, 9/0/1/2), `AF-COA-02-S02` (7/0/1/4) |
 | Rules | Cell | `CE-QS-09-S03`, clauses, 11 pages | 4/1/5/0 | shows honestly that half goes to a person | `CE-CAT-06-S06` (8/1/0/1), `CE-QS-12-S06` (9/1/0/0) |
-| Rules | Junction box | `JB-DS-09-S03`, data sheet, 1 page | 9/2/0/1 | two failures on one page | `JB-CAT-03-S03` (10 pages, 9/2/0/1), `JB-QS-03-S03` (10/2/0/0) |
+| Rules | Junction box | `JB-CAT-03-S03`, catalogue, 10 pages | 9/2/0/1 | Owner choice of 2026-12-23; two failures in a long document | `JB-DS-09-S03` (first pick; 1 page, 9/2/0/1), `JB-QS-03-S03` (10/2/0/0) |
 | AI | Glass | s8502 `GL-CAT-03-S03`, questions and answers | 0/0/1/11 → 9/0/2/1 | ten suggestions, two results still need a person | s8501 `GL-QS-09-S03` (9/0/0/3), s8501 `GL-COA-01-S01` (5/0/0/7) |
 | AI | Encapsulant | s8501 `EN-COA-03-S03`, field codes | 0/0/0/12 → 7/1/0/4 | certificate with a failure and one refused answer | s8501 `EN-QS-03-S03` (10/1/1/0), s8502 `EN-QS-07-S01` (12/0/0/0) |
 | AI | Frame | s8502 `AF-QS-09-S03`, two grades in one sentence | 0/0/0/12 → 9/0/0/3 | the typical-value check refuses one answer | s8501 `AF-CAT-07-S01` (7/0/0/5, four refused), s8501 `AF-QS-05-S05` (9/0/1/2) |
 | AI | Cell | s8502 `CE-QS-11-S05`, two grades in one sentence | 0/0/0/10 → 8/1/0/1 | the AI finds a failure (18 instead of 16 busbars) | s8502 `CE-QS-03-S03` (7/0/2/1), s8502 `CE-CAT-01-S01` (6/0/2/2) |
 | AI | Junction box | s8502 `JB-CAT-11-S05`, questions and answers | 0/0/0/12 → 8/1/0/3 | a failure and two items that are not found | s8502 `JB-CAT-07-S01` (9/0/1/2), s8502 `JB-QS-09-S03` (8/0/3/1) |
+
+**Same documents in both versions (CA-085, Owner request).** Both tabs offer the ten documents; the column "Version" above only says why a document was picked. In the five "Rules" documents no item is open for the AI (checked: 0 open items each; what is left is a text item, a conflict or an unclear value for a person), so both versions give the same result. In the five "AI" documents the first result is the rules version and the second one the AI version after all suggestions are accepted. A line on the AI page counts both. The basic samples stay in the rules version only.
 
 The AI samples show the AI where it helps. They are not a measure of its accuracy: that is the blind test, including the one wrong suggestion (`CE-DS-13-S01`, cell length), which is not among the samples.

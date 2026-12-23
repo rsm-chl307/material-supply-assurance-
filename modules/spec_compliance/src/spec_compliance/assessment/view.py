@@ -13,7 +13,7 @@ import pdfplumber
 
 from spec_compliance.assessment.bridge import Assessment
 
-DPI = 110
+DPI = 200  # sharp enough to enlarge; about 50 to 80 KB per page
 
 
 def finding_views(result: Assessment, register: Path, variant: str) -> list[dict[str, Any]]:

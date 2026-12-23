@@ -115,6 +115,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-085 | 2026-12-23 | Claude Code（主 agent，Opus 5.6）；ADR-041 部分由另一 agent 撰寫 | 原文放大檢視、兩版共用範例、提交 ADR-041 | Completed with limitations | 本次 2 個 commit；網站 `feat/specguard`（本機） |
 | CA-084 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC AI 頁面串接（重播模式）、兩版 STANDARD 範例 | Completed with limitations | 本次 commit；網站 `feat/specguard`（本機） |
 | CA-083 | 2026-12-23 | 子代理（新版面）＋Claude Code（主 agent，Opus 5.6；驗收與測試） | SPEC AI 版盲測：第七代版面、90 份付費測試 | Completed with limitations（通過停止條件） | `b03398d`、`96d5770`＋本次 commit |
 | CA-082 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC AI 版：修正 `to` 誤判、第一版排除掃描檔 | Completed with limitations（尚未盲測） | 本次 commit |
@@ -231,6 +232,18 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-085 — 原文放大檢視、兩版共用範例、提交 ADR-041
+
+- 日期：2026-12-23；依據：Owner 指示（原文可放大並保留標示框；STANDARD 玻璃與接線盒改用其他候選；兩版使用相同 SPEC；另一 agent 的相關修改測試通過後提交並推送）
+- 網站：點頁面圖或「放大原文」開啟大圖，50%–300%，保留標示框與引用文字；手機從 200% 開始
+- 範例：玻璃改 `GL-CAT-05-S05`、接線盒改 `JB-CAT-03-S03`；兩版共用 10 份文件。API 實測：原 STANDARD 5 份待詢問 AI 的項目為 0；新版面 5 份有預存回答
+- 頁面圖 110 → 200 dpi
+- ADR-041（另一 agent）：上傳檔記為 `UNVERIFIED`。補上其遺漏的 `logistics-contracts` schema（完整測試時發現 1 項失敗，重新產生後通過）與 `rules.py` 格式
+- 測試：11 個元件合計 1,767 passed、19 skipped；網站 81 passed；瀏覽器走查電腦與手機，無錯誤
+- 費用：US$0
+- 限制：API 現在也接受明確標示 `REAL_OBSERVED` 的上傳（原本會拒絕）；真實文件驗收仍未核准。頁面尚未以真實連線呼叫 AI
+- 待 Owner 決策：上述 `REAL_OBSERVED` 是否維持接受
 
 ### CA-084 — SPEC AI 頁面串接與 STANDARD 範例
 
