@@ -115,6 +115,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-095 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | 獨立測試集：公開文件下載與樣品審查 | 進行中 | 本次 commit |
 | CA-094 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC 即時 AI 正式公開；獨立測試集指令 | Completed with limitations | 本次 commit；網站 `main` `49e845a` |
 | CA-093 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC 即時 AI（本機完成） | Completed with limitations（未部署） | 本次 commit；網站 `feat/specguard`（本機） |
 | CA-092 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC 網站正式公開 | Completed with limitations（AI 密碼流程未測；舊網址未更新） | 本次 commit；網站 `main` `094af43` |
@@ -241,6 +242,17 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-095 — 獨立測試集：公開文件下載與樣品審查（進行中）
+
+- 日期：2026-12-23；依據：Owner「把沒有禁止條款的原始 PDF下載到本機，等所有檔案都準備好後再交給codex和claude標註答案」、「把適合的網頁型錄請codex自行轉為pdf或word」
+- Codex 清單 40 份：14 份標為檔案、26 份為網頁；條款全為 UNCLEAR
+- 已下載 7 份原始 PDF（膠膜 2、玻璃 1、電池片 2、接線盒 2），SHA-256 與條款查核在 repo 外 `4-originals/ledger.jsonl`；文件內未找到機密或禁止重製字樣（關鍵字搜尋）。T-001、J-008 的網站憑證無效，改由一般 http 下載，未略過憑證檢查
+- 未下載：A-001（網站故障，無法讀條款）、E-005（逾時）、E-007（憑證過期）、G-001／G-008（404）、G-002（條款禁止）、G-004（網頁）
+- 既有文件：Jolywood 條款限個人非商業使用，不納入；AGC 與 ENF 託管文件條款禁止複製，不納入；HY Solar、Amphenol 於 2026-12-19 已用於版面研究，不算未見過的文件。既有檔案未刪除，待 Owner 決定
+- 網頁轉 PDF：19 個可轉、3 個待確認，指令已備妥
+- Codex 合成樣品第二版：內容通過，版面須修正（`FEEDBACK-2.md`）。評分者看過六份樣品與 Codex 回報的統計，未讀答案檔與設計文件；樣品不得進入正式組
+- 未執行：標註、評分、付費呼叫；程式未變更，未跑測試
 
 ### CA-094 — SPEC 即時 AI 正式公開；獨立測試集指令
 
