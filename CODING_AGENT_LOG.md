@@ -115,6 +115,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-087 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC 上線準備（步驟 10、11、13）：存取控制、部署檔、驗收腳本 | Completed with limitations（未部署） | `050686a`＋本次 commit；網站 `feat/specguard`（本機） |
 | CA-086 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | 標準範例合併為一組；取消文件來源檢查（ADR-042） | Completed | 本次 commit；網站 `feat/specguard`（本機） |
 | CA-085 | 2026-12-23 | Claude Code（主 agent，Opus 5.6）；ADR-041 部分由另一 agent 撰寫 | 原文放大檢視、兩版共用範例、提交 ADR-041 | Completed with limitations | 本次 2 個 commit；網站 `feat/specguard`（本機） |
 | CA-084 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC AI 頁面串接（重播模式）、兩版 STANDARD 範例 | Completed with limitations | 本次 commit；網站 `feat/specguard`（本機） |
@@ -233,6 +234,19 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-087 — SPEC 上線準備（步驟 10、11、13）
+
+- 日期：2026-12-23；依據：Owner「開始10、11、13的規畫準備與執行」
+- 步驟 10：只接受經網站轉送的請求（代理金鑰）、每位訪客的次數上限；沒有金鑰時 Cloud Run 上拒絕啟動。個人帳號待 Owner 決定
+- 步驟 11：Dockerfile、cloudbuild、打包、一次性準備與部署腳本；**未部署、未建立任何雲端資源**
+- 步驟 13：驗收腳本；讀檔記憶體上限 1,500 → 900 MB
+- 驗收：打包後在乾淨環境、單核心啟動，22／22 通過；記憶體峰值 881 MB；5 人同時使用時最慢 26 秒
+- 漏洞掃描：網站 0；Python 1 個（pillow CVE-2026-137940，未使用該功能，尚無修正版）
+- 測試：backend 184 passed、14 skipped；網站 82 passed
+- 費用：US$0；估計 Demo 在免費額度內，整月滿載上限約 US$70
+- 限制：本機沒有 Docker 與 gcloud，映像檔建置與部署指令未實際執行
+- 待 Owner 決策：部署核准、是否需要個人帳號
 
 ### CA-086 — 標準範例合併、取消來源檢查
 

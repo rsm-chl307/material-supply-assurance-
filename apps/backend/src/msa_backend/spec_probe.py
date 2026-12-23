@@ -9,15 +9,17 @@ memory. Here that ends this process only, not the service. Exit status: 0 readab
 
 from __future__ import annotations
 
+import os
 import resource
 import sys
 from pathlib import Path
 
-MEMORY = 1_500 * 1024 * 1024
+MEMORY = 900 * 1024 * 1024  # normal files need under 500; the service has 2 GB in all
 CPU_SECONDS = 60
 
 
 def main() -> int:
+    os.environ["OPENBLAS_NUM_THREADS"] = "1"  # each thread would reserve memory of its own
     resource.setrlimit(resource.RLIMIT_AS, (MEMORY, MEMORY))
     resource.setrlimit(resource.RLIMIT_CPU, (CPU_SECONDS, CPU_SECONDS))
     import pdfplumber

@@ -1,0 +1,77 @@
+# Stage 30: SPEC website, going live (MVP steps 10, 11 and 13)
+
+## 1. Status and scope
+
+- **Prepared and checked locally (CA-087). Nothing is deployed and no cloud resource exists.** Source: Owner instruction of 2026-12-23, ADR-034 steps 10, 11 and 13, ADR-040.
+- Each action in the cloud needs Owner approval: section 5.
+
+## 2. What was built
+
+| Part | Path | Purpose |
+|---|---|---|
+| Access gate | `apps/backend/src/msa_backend/spec_gate.py` | website only, limits per visitor |
+| Proxy side | website `web/src/proxy/apiProxy.ts` | adds the key and the visitor's address; drops such headers from browsers |
+| Image and deployment | `apps/backend/deploy/spec_web/` | `Dockerfile`, `cloudbuild.yaml`, `stage.sh`, `setup.sh` (once), `deploy.sh` |
+| Acceptance | `scripts/accept_spec_web.py` | 22 security and load checks, locally or on the real address |
+
+## 3. Methods and decisions
+
+**Step 10, access**
+
+- The website has no accounts, so there is nothing to reuse. Built: anonymous visitors with a private temporary workspace, a password for the AI version (the same as the Copilot's, to keep one password), and a secret proxy key.
+- **Proxy key.** The Cloud Run address is public. Without the key every route except the health check answers 403. On Cloud Run the service does not start without the key and secure cookies.
+- **Limits per visitor address:** 20 new workspaces per hour, 200 changes per 10 minutes. The address is trusted only with the key and kept only in memory, as a salted hash.
+- **Open Owner decision:** personal accounts. Recommended: not for the public demo, because nothing is stored for longer than 4 hours. They are needed before results count as real QA decisions, since names are self-declared.
+
+**Step 11, deployment**
+
+- Same project, region, registry and build account as `control-tower-api`; a separate runtime account that can read three secrets only.
+- Started by hand (`deploy.sh`), no trigger. `stage.sh` takes committed code only and adds the samples, which are not in Git.
+- 1 vCPU, 2 GiB, 0 to 1 instance, billing per request. One instance because workspaces live in its memory; that also limits the cost.
+- No OpenAI key and the kill switch on: the AI version only replays stored replies.
+
+**Step 13, security and cost**
+
+- One file may use at most 900 MB while it is read (before: 1,500 MB). Normal files need under 500 MB, a 20 MB scan included. With the measured peak of 881 MB this stays below 2 GB.
+
+## 4. How to run and verify
+
+```bash
+cd apps/backend && uv run --no-sync pytest -q tests/test_spec_gate.py tests/test_spec_deploy.py
+apps/backend/deploy/spec_web/stage.sh /tmp/spec-context      # build context, local only
+SPEC_PROXY_KEY=... SPEC_AI_PASSWORD=... python3 scripts/accept_spec_web.py URL --origin https://SITE --direct
+```
+
+## 5. Going live, step by step
+
+| # | Who | Action | Undo |
+|---|---|---|---|
+| 1 | Owner | approve the deployment and its cost limit | |
+| 2 | Owner | install the `gcloud` tool and sign in, or run steps 3 and 4 elsewhere | sign out |
+| 3 | after approval | `setup.sh PROJECT_ID` | delete the account, secret and bucket |
+| 4 | after approval | `deploy.sh PROJECT_ID`, then the acceptance script with `--direct` | `gcloud run services delete spec-web` |
+| 5 | Owner | Cloudflare Pages, production: `SPEC_API_ORIGIN` (service address) and secret `SPEC_PROXY_KEY` (value of `spec-web-proxy-key`) | remove both; the page then says the service is unreachable |
+| 6 | after a separate approval | merge `feat/specguard` into `main` of the website repository; this publishes the site | revert the merge |
+| 7 | after 6 | acceptance script on the website address, browser check on desktop and phone | |
+
+## 6. Results and evidence (SYNTHETIC documents only)
+
+- Staged service in a clean environment on one CPU core: **22 of 22 checks passed**, start in about 3 s, memory peak 881 MB with 5 visitors at once. The slowest document in that case took 26 s (22-page catalogue); alone it takes about 4 s.
+- Known vulnerabilities (2026-12-23): website 0. Python: one, `pillow` 13.0.0, CVE-2026-137940 (crash in `ImageMath`), without a fixed version in PyPI's data. Neither our code nor an installed package calls `ImageMath`. Check again before each deployment (`pip-audit`).
+- **Cost.** Request billing in Tier 1 regions: US$0.000024 per vCPU-second and US$0.0000025 per GiB-second after 180,000 vCPU-seconds and 360,000 GiB-seconds free per month and billing account ([price list](https://cloud.google.com/run/pricing), read 2026-12-23; the figures are for us-central1, asia-east1 is in the same tier). A visit with a few documents uses well under a minute, so a demo should stay within the free part. **Upper bound:** one instance busy all month costs about US$70. A budget alert does not stop this; removing the service does.
+
+## 7. Limitations and open items
+
+- There is no Docker and no `gcloud` here: the image build, the `gcloud` flags and the scripts `setup.sh` and `deploy.sh` have not been run.
+- A restart of the instance deletes all workspaces and resets the limits and the AI password lockout.
+- Visitors behind one company address share the limits.
+- Free amounts for builds, image storage and secrets are shared with the website's API and not yet checked for this project.
+
+## 8. Handover notes
+
+- `stage.sh` refuses uncommitted changes. A new local package must be added to its list; a test checks this.
+- Live AI needs its own approval: key, kill switch off, and a hard limit at the provider.
+
+## 9. Commits
+
+CA-087: see `git log`. Website: `feat/specguard`, local only.
