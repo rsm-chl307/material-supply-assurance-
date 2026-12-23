@@ -115,6 +115,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-079 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC AI 版：OpenAI 連接程式、網站後端、試驗工具（stage 29） | Completed with limitations（離線；未呼叫模型） | 本次 commit |
 | CA-078 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC 網站版本機開啟問題與頁面影像錯誤修正 | Completed | 本次 commit；網站 `779396d`（未推送） |
 | CA-077 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | SPEC 網站版：規則版服務與頁面、AI 版設計預覽（ADR-040，stage 28） | Completed with limitations（僅本機，待 Owner 檢視） | 本次 commit；網站 `feat/specguard`（未推送） |
 | CA-076 | 2026-12-22 | 子代理（新版面）＋Claude Code（主 agent，Opus 5.6；驗收與評分） | 第六代保留集版面；0.4.0 新種子評分一次（ADR-039 盲測第 1 輪） | Completed with limitations（安全目標達標） | `7de61ed`＋本次 commit |
@@ -225,6 +226,15 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-079 — SPEC AI 版：離線部分
+
+- 日期：2026-12-23；依據：Owner 指示「開始開發引入llm的版本」（ADR-034 步驟 5、ADR-040）
+- 完成：OpenAI Responses API 連接程式；補上快取寫入單價（先前會少記費用）；網站後端的密碼解鎖、三層費用上限、AI 建議與人工採用；`estimate`／`connect`／`pilot` 工具；密碼設定工具
+- 測試：gateway 58 passed；後端 170 passed、14 skipped；`spec_compliance` 867 passed、2 skipped；其他元件未改動，未重跑
+- 估價：60 份試驗約 US$0.09（最壞預留 US$0.37）；完整一輪約 US$0.60
+- 未做：真實呼叫（待核准 V7／V8）；AI 頁面串接（另一個 agent 正在修改網站檔案，避免互相覆蓋）
+- 待 Owner 決策：OpenAI 專案與上限、V7／V8 及試驗的核准。最終狀態：Completed with limitations；費用 US$0
 
 ### CA-078 — SPEC 網站版：本機開啟問題修正
 
@@ -1304,7 +1314,7 @@
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
 
-> CA-077 已在本機完成規則版與 AI 版預覽。Owner 檢視並調整需求後，才準備部署（容器映像、Cloud Run、Cloudflare 設定、費用上限），每一步都須核准。AI 版（步驟 5）另需：OpenAI 連接程式、V7／V8、重新估價與核准。擷取器 0.4.0 維持凍結（ADR-039）。
+> CA-077 已在本機完成規則版與 AI 版預覽。Owner 檢視並調整需求後，才準備部署（容器映像、Cloud Run、Cloudflare 設定、費用上限），每一步都須核准。AI 版（步驟 5，stage 29）離線部分已完成；另需 V7／V8 與 60 份試驗的核准，之後串接 AI 頁面。擷取器 0.4.0 維持凍結（ADR-039）。
 
 ## E. 每次 Agent 結束時的標準回報
 1. 實際完成與未完成項目。

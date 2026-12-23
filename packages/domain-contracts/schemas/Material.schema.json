@@ -1,9 +1,10 @@
 {
-  "$comment": "domain-contracts schema_version 0.7.0; generated",
+  "$comment": "domain-contracts schema_version 0.8.0; generated",
   "$defs": {
     "DataOrigin": {
       "description": "Evidence class of a record (PROJECT_SCOPE.md \u00a73.1). Never blend these in reporting.",
       "enum": [
+        "UNVERIFIED",
         "REAL_OBSERVED",
         "PUBLIC_PROXY",
         "SYNTHETIC"
@@ -220,7 +221,7 @@
       "$ref": "#/$defs/Provenance"
     },
     "schema_version": {
-      "default": "0.7.0",
+      "default": "0.8.0",
       "title": "Schema Version",
       "type": "string"
     }

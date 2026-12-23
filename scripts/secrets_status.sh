@@ -10,11 +10,11 @@ case "$(realpath "$FILE")" in
 esac
 MODE=$(stat -c '%a' "$FILE")
 [[ "$MODE" == "600" ]] || echo "WARNING: $FILE has mode $MODE; expected 600 (chmod 600 '$FILE')"
-for VAR in OPENAI_API_KEY OPENAI_PROJECT MSA_LLM_KILL_SWITCH MSA_DATABASE_URL MSA_MIGRATOR_DATABASE_URL MSA_INDEXER_DATABASE_URL; do
+for VAR in OPENAI_API_KEY OPENAI_PROJECT MSA_LLM_KILL_SWITCH MSA_SPEC_AI_PASSWORD_SCRYPT_HEX MSA_DATABASE_URL MSA_MIGRATOR_DATABASE_URL MSA_INDEXER_DATABASE_URL; do
   VALUE=$(grep -E "^${VAR}=" "$FILE" | tail -1 | cut -d= -f2- || true)
   if [[ -z "$VALUE" ]]; then STATE="UNSET"; else STATE="SET"; fi
   if [[ "$VAR" == "MSA_LLM_KILL_SWITCH" && -n "$VALUE" ]]; then
     [[ "$VALUE" == "0" ]] && STATE="SET (0 = live calls ALLOWED)" || STATE="SET (live calls refused)"
   fi
-  printf '%-20s %s\n' "$VAR" "$STATE"
+  printf '%-32s %s\n' "$VAR" "$STATE"
 done

@@ -1,4 +1,6 @@
-"""SPEC review for anonymous website visitors: rules only, no LLM, nothing kept (ADR-040).
+"""SPEC review for anonymous website visitors: temporary workspaces, nothing kept (ADR-040).
+
+The rules version needs no LLM. The AI-assisted version (``spec_ai``) is off unless configured.
 
 A separate small application, so the website's planning API is not slowed down and nothing else
 of this backend is reachable. The browser sees it under ``/api/spec`` on the site's own address.
@@ -39,6 +41,7 @@ from msa_backend.logging_config import configure_logging
 from msa_backend.middleware import RequestIdMiddleware
 from msa_backend.routers import spec_cases
 from msa_backend.routers.spec_cases import Configured, Sample
+from msa_backend.spec_ai import AiService, AiSettings, ai_router
 from msa_backend.spec_cases import CaseStore, StoreError
 
 BASE = "/api/spec"
@@ -169,7 +172,9 @@ def csrf_token(token: str) -> str:
 
 
 def create_app(
-    settings: WebSettings | None = None, clock: Callable[[], float] = time.time
+    settings: WebSettings | None = None,
+    clock: Callable[[], float] = time.time,
+    ai: AiService | None = None,
 ) -> FastAPI:
     settings = settings or WebSettings()  # from the environment
     configure_logging("INFO")
@@ -262,6 +267,7 @@ def create_app(
         lifespan=lifespan,
     )
     app.state.spec_access = access
+    app.state.spec_ai = ai or AiService(AiSettings(), clock)
     install_error_handlers(app)
     app.add_middleware(RequestIdMiddleware)
 
@@ -303,5 +309,6 @@ def create_app(
         return {"deleted": True}
 
     app.include_router(spec_cases.router, prefix="/api")
+    app.include_router(ai_router, prefix="/api")
     logger.info("spec web app created", extra={"samples": len(samples)})
     return app

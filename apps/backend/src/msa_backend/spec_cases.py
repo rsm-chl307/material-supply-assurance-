@@ -121,6 +121,10 @@ class CaseStore:
         found.sort(key=lambda p: (p / f"source{_suffix(p)}").stat().st_mtime, reverse=True)
         return [p.name for p in found if _CASE_ID.fullmatch(p.name)]
 
+    def folder(self, case_id: str) -> Path:
+        """For files that belong to the document and are deleted with it."""
+        return self._dir(case_id)
+
     def page_image(self, case_id: str, number: int) -> Path:
         folder = self._dir(case_id) / "pages"
         folder.mkdir(mode=0o700, exist_ok=True)

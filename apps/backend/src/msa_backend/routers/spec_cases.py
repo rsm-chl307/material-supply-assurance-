@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from threading import Lock
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any
 from urllib.parse import urlsplit
 
 import pdfplumber
@@ -266,10 +266,10 @@ def upload(
     content: Annotated[bytes, Depends(_body)],
     filename: Annotated[str, Query(min_length=1, max_length=200)],
     actor: Annotated[Name, Query()],
-    data_origin: Annotated[Literal["SYNTHETIC", "PUBLIC_PROXY"], Query()],
+    data_origin: Annotated[DataOrigin, Query()] = DataOrigin.UNVERIFIED,
 ) -> dict[str, Any]:
-    """Real supplier documents are not accepted until MVP step 12 is approved."""
-    return _guard(lambda: _create(env, filename, content, actor, {"data_origin": data_origin}))
+    """Keep visitor uploads unverified unless a client supplies a known provenance class."""
+    return _guard(lambda: _create(env, filename, content, actor, {"data_origin": data_origin.value}))
 
 
 @router.post("/samples/{sample_id}", status_code=201)
@@ -363,6 +363,14 @@ def confirm_material(env: Env, case_id: str, body: MaterialIn) -> dict[str, Any]
 
 @router.post("/cases/{case_id}/reviews")
 def review(env: Env, case_id: str, body: ReviewIn) -> dict[str, Any]:
+    return save_review(env, case_id, body)
+
+
+def save_review(
+    env: Configured, case_id: str, body: ReviewIn, origin: Mapping[str, Any] | None = None
+) -> dict[str, Any]:
+    """``origin`` says where the reviewer got the value from, for the history."""
+
     def run() -> dict[str, Any]:
         with env.store.locked(case_id):
             events = _current(env, case_id, body.expected_seq)
@@ -375,6 +383,8 @@ def review(env: Env, case_id: str, body: ReviewIn) -> dict[str, Any]:
                 pages=events[0]["data"]["pages"],
                 **body.model_dump(exclude={"actor", "expected_seq"}),
             )
+            if origin:
+                data["origin"] = dict(origin)
             at = datetime.now(UTC)
             # The new state must be assessable before it becomes part of the history.
             _assess(env, case_id, path, events, with_review(state, data, body.actor, at))

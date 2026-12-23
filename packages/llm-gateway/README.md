@@ -2,7 +2,9 @@
 
 The **single choke point** for every paid LLM or embedding call (V10 application-level spend guard; P1-WP5 of `docs/planning/DEVELOPMENT_PLAN.md`).
 
-> **Status (2026-12-15): offline only.** No provider SDK is installed and no real API call is possible. A concrete OpenAI Responses API client is added only with the Owner-authorized V7 access test.
+> **Status (2026-12-23):** the adapter for the OpenAI Responses API exists (`providers/openai_responses.py`, plain HTTPS, no SDK) and is tested against a local server. **No real call has been made.** Every paid run needs Owner approval; the kill switch stays on otherwise.
+>
+> API facts read on 2026-12-23 from developers.openai.com: model page `gpt-6-luna`, pricing, and the guides on structured outputs, reasoning, error codes and data controls. API data is not used for training by default; abuse-monitoring logs are kept for up to 30 days, also with `store: false`. To be confirmed by V7/V8: the full request and response shape. Cache writes cost US$0.125 per million tokens (30-minute cache), more than normal input, and are now part of the cost.
 
 ## What it enforces (in order, before any provider call)
 
@@ -18,7 +20,7 @@ After the call: settle the actual cost from response `usage`; on timeout/unknown
 
 | File | Content |
 |---|---|
-| `config/price_table.toml` | Official list prices (USD / 1M tokens) for `gpt-6-luna` and `text-embedding-3-small`, source URL, check date 2026-12-15. Re-verify before any paid run. |
+| `config/price_table.toml` | Official list prices (USD / 1M tokens) for `gpt-6-luna` and `text-embedding-3-small`, source URL, check dates 2026-12-15 / 2026-12-23. Re-verify before any paid run. |
 | `config/budget.example.toml` | Example caps. **ADR-023 (D5):** LLM and embedding calls share one US$5 ceiling; application global cap US$4.50. Daily / per-user / per-agent / per-request sub-caps are proposals. |
 
 ## Limitations

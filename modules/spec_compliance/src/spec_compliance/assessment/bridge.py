@@ -205,6 +205,22 @@ def _payloads(
     return [{"text_value": text, "unit_text": req.unit.value}]
 
 
+def written_value(ext: Extraction, unit: str | None) -> str | None:
+    """A checked extraction as the text a reviewer would type, or None if it has no such form."""
+    if ext.status != "STATED" or ext.value is None or ext.authority == "TYPICAL":
+        return None
+    value = ext.value
+    stated = [str(a) for a in value.get("allowed", [])] or [str(value.get("text") or "")]
+    if unit is None:
+        return stated[0] if len(stated) == 1 and stated[0] else None
+    if value.get("comparator") == "POINT":
+        return f"{value['value']}{f' {unit}' if unit != '1' else ''}"
+    try:
+        return _text(value, unit, False)[0]
+    except (_Withheld, KeyError):
+        return None
+
+
 def assess(
     document_id: str,
     genre: str,

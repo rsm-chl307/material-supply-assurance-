@@ -144,7 +144,8 @@ class LLMGateway:
             raise InvalidRequestError(f"estimated input {est_in} exceeds model limit")
         if price.is_long_context(est_in) and not self._budget.allow_long_context:
             raise InvalidRequestError("long-context requests are disabled by budget policy")
-        base = price.cost_micro(est_in, max_out or 0)
+        # Worst case: the provider writes the whole input to its cache, at a higher price.
+        base = price.cost_micro(est_in, max_out or 0, cache_write_input_tokens=est_in)
         return usd_to_micro_ceil((base * self._budget.reservation_safety_multiplier) / 1_000_000)
 
     # --- call ----------------------------------------------------------------------------
@@ -203,7 +204,10 @@ class LLMGateway:
             usage = response.usage
             try:
                 actual = price.cost_micro(
-                    usage.input_tokens, usage.output_tokens, usage.cached_input_tokens
+                    usage.input_tokens,
+                    usage.output_tokens,
+                    usage.cached_input_tokens,
+                    usage.cache_write_input_tokens,
                 )
             except ValueError as err:
                 self._ledger.settle_unknown(attempt_id, self._clock(), f"bad usage: {err}")

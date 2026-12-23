@@ -378,8 +378,8 @@ def test_11b_long_context_priced_at_long_rates_when_allowed(
         per_user_daily_usd=Decimal("0.20"),
     )
     reserve = gw.preflight_reserve_micro(req(text="a" * 900_000, max_out=1000))
-    # est 300,000 * 1.15 = 345,000 tokens > 272,000 → long rates 0.20 / 0.75
-    expected_base = (Decimal(345_000) * Decimal("0.20") + Decimal(1000) * Decimal("0.75")) / 10**6
+    # est 300,000 * 1.15 = 345,000 tokens > 272,000 → long rates 0.25 (cache write) / 0.75
+    expected_base = (Decimal(345_000) * Decimal("0.25") + Decimal(1000) * Decimal("0.75")) / 10**6
     assert reserve == int(
         (expected_base * Decimal("1.25") * 10**6).to_integral_value("ROUND_CEILING")
     )

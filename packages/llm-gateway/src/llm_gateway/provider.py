@@ -1,5 +1,4 @@
-"""Provider client interface. No concrete provider (e.g. OpenAI SDK) is implemented here yet:
-a real adapter is added only with the authorized V7 access test."""
+"""Provider client interface. Concrete adapters live in ``llm_gateway.providers``."""
 
 from __future__ import annotations
 
@@ -43,6 +42,7 @@ class Usage:
     input_tokens: int
     output_tokens: int
     cached_input_tokens: int = 0
+    cache_write_input_tokens: int = 0
 
 
 @dataclass(frozen=True, slots=True)

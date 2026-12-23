@@ -13,6 +13,7 @@ import hashlib
 import json
 import os
 from collections import Counter, defaultdict
+from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -35,6 +36,7 @@ from spec_compliance.assessment.requirements import (
 from spec_compliance.rules import Context
 from spec_compliance.v3 import V3_EXTRACTOR_VERSION
 from spec_compliance.v3.benchmark import _query
+from spec_compliance.v3.extract import Extraction
 from spec_compliance.v3.read_cache import read_for_benchmark
 from spec_compliance.v3.score import value_ok
 
@@ -92,14 +94,18 @@ def oracle(fact: dict[str, Any], ctq: dict[str, Any], variant: str) -> str:
 
 def _one(job: tuple[str, str, dict[str, Any]]) -> dict[str, Any]:
     corpus, register, rec = job
+    doc = read_for_benchmark(Path(corpus) / rec["file"])
+    return judge(rec, register, extract_own(doc, Path(register), _query(rec)))
+
+
+def judge(rec: dict[str, Any], register: str, exts: Sequence[Extraction]) -> dict[str, Any]:
+    """Outcomes of these extractions next to the answer key, whoever produced them."""
     query = _query(rec)
     (family, variant), *more = query.families.items()
     if more or variant is None:
         raise ValueError(f"{rec['doc_id']}: a supplier document needs one family and variant")
     spec = register_spec(Path(register), family, variant, AT)
     approved = approve(spec)
-    doc = read_for_benchmark(Path(corpus) / rec["file"])
-    exts = extract_own(doc, Path(register), query)
     result = assess(
         rec["doc_id"],
         rec["genre"],

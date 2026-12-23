@@ -37,6 +37,8 @@ class ModelPrice:
     long_input_per_mtok: Decimal | None = None
     long_cached_input_per_mtok: Decimal | None = None
     long_output_per_mtok: Decimal | None = None
+    cache_write_per_mtok: Decimal | None = None  # None: writes cost the same as other input
+    long_cache_write_per_mtok: Decimal | None = None
 
     def is_long_context(self, input_tokens: int) -> bool:
         t = self.long_context_threshold_tokens
@@ -61,16 +63,28 @@ class ModelPrice:
         )
 
     def cost_micro(
-        self, input_tokens: int, output_tokens: int, cached_input_tokens: int = 0
+        self,
+        input_tokens: int,
+        output_tokens: int,
+        cached_input_tokens: int = 0,
+        cache_write_input_tokens: int = 0,
     ) -> int:
-        """Cost of a call. ``input_tokens`` includes cached tokens; output includes reasoning."""
-        if min(input_tokens, output_tokens, cached_input_tokens) < 0:
+        """Cost of a call. ``input_tokens`` includes cache reads and writes; output includes
+        reasoning."""
+        if min(input_tokens, output_tokens, cached_input_tokens, cache_write_input_tokens) < 0:
             raise ValueError("token counts must be non-negative")
-        if cached_input_tokens > input_tokens:
-            raise ValueError("cached_input_tokens cannot exceed input_tokens")
+        plain = input_tokens - cached_input_tokens - cache_write_input_tokens
+        if plain < 0:
+            raise ValueError("cached and written tokens cannot exceed input_tokens")
         p_in, p_cached, p_out = self.rates(input_tokens)
+        p_write = (
+            self.long_cache_write_per_mtok
+            if self.is_long_context(input_tokens)
+            else self.cache_write_per_mtok
+        )
         usd = (
-            Decimal(input_tokens - cached_input_tokens) * p_in
+            Decimal(plain) * p_in
+            + Decimal(cache_write_input_tokens) * (p_in if p_write is None else p_write)
             + Decimal(cached_input_tokens) * p_cached
             + Decimal(output_tokens) * p_out
         ) / MTOK
@@ -111,6 +125,8 @@ class PriceTable:
                 long_input_per_mtok=dec("long_input_per_mtok"),
                 long_cached_input_per_mtok=dec("long_cached_input_per_mtok"),
                 long_output_per_mtok=dec("long_output_per_mtok"),
+                cache_write_per_mtok=dec("cache_write_per_mtok"),
+                long_cache_write_per_mtok=dec("long_cache_write_per_mtok"),
                 source=raw["source"],
             )
             if kind is ModelKind.TEXT and (

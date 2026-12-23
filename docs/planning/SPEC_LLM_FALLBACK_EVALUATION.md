@@ -89,6 +89,8 @@ Local state (checked for SET / UNSET only): `OPENAI_API_KEY` is set, `OPENAI_PRO
 
 **Input format (Owner question, 2026-12-23):** the model gets the text of the document as numbered rows, not the file and not vectors. A generative model reads text; vectors only serve to search for passages. No embedding model is needed while the whole document is sent. If long documents become too expensive, select sections first with BM25, which needs no embedding model and was the choice for stated values in ADR-035. An embedding model would only be reconsidered if BM25 misses passages.
 
+**Update (CA-079):** adapter built, estimate renewed: pilot US$0.067 / 0.088 / 0.148, proposed cap US$0.40 (worst-case reserve US$0.37); full round US$0.45 / 0.60 / 1.02. This replaces the amounts in sections 1, 3 and 4 for `gpt-6-luna`. See `docs/development/29_SPEC_AI_VERSION_P3.md`.
+
 ## 9. Sources
 
 - OpenAI pricing: https://developers.openai.com/api/docs/pricing (accessed 2026-12-22). Regional processing may add 10 %.

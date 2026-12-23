@@ -149,6 +149,12 @@ def _extract(path: Path, register: Path, choice: Choice) -> tuple[Extraction, ..
     return tuple(extract_own(cached_document(path), register, query))
 
 
+def extractions(path: Path, register: Path, choice: Choice) -> tuple[Query, tuple[Extraction, ...]]:
+    """What the rules read, before any review."""
+    query = Query({choice.family: choice.variant}, choice.product, choice.genre, choice.lot)
+    return query, _extract(path, register, choice)
+
+
 def forget_documents() -> None:
     """Drop every document kept in memory, for a caller that deletes the files."""
     cached_document.cache_clear()

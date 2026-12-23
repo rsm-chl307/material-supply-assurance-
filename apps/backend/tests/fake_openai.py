@@ -1,0 +1,78 @@
+"""A local stand-in for the model service: no network, no key, no cost.
+
+It understands one kind of sentence, "... has <limit> <item name>", and answers NOT_STATED for
+every other item. For a manual walk-through: python tests/fake_openai.py [port]
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any
+
+SENTENCE = re.compile(r"has ((?:min\.|max\.|typically) [\d.]+ \S+) ([^.]+)\.")
+
+
+def answer(payload: dict[str, Any]) -> dict[str, Any]:
+    text = payload["input"][0]["content"][0]["text"]
+    task = json.loads(text.split("Task:\n", 1)[1].split("\n\n<<<DOCUMENT", 1)[0])
+    rows = [json.loads(x) for x in text.splitlines() if x.startswith('{"') and '"cells"' in x]
+    items = []
+    for item in task["items"]:
+        out = {"item_id": item["id"], "answer": "NOT_STATED"}
+        out |= dict.fromkeys(("role", "value_text", "quote", "row_id"))
+        for row in rows:
+            cell = " ".join(row["cells"])
+            m = SENTENCE.search(cell)
+            if m and m[2].casefold() in {n.casefold() for n in item["names"]}:
+                out |= {"answer": "STATED", "role": "GUARANTEE", "value_text": m[1]}
+                out |= {"quote": cell, "row_id": row["id"]}
+        items.append(out)
+    return {"items": items}
+
+
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def __init__(self, port: int = 0) -> None:
+        self.payloads: list[dict[str, Any]] = []
+        self.fail: tuple[int, str] | None = None
+        super().__init__(("127.0.0.1", port), Handler)
+
+    @property
+    def url(self) -> str:
+        return f"http://127.0.0.1:{self.server_port}/v1"
+
+
+class Handler(BaseHTTPRequestHandler):
+    server: Server
+
+    def do_POST(self) -> None:
+        payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        self.server.payloads.append(payload)
+        status = 200
+        body: dict[str, Any]
+        if self.server.fail:
+            status, code = self.server.fail
+            body = {"error": {"code": code}}
+        else:
+            part = {"type": "output_text", "text": json.dumps(answer(payload))}
+            body = {
+                "id": "resp_fake",
+                "status": "completed",
+                "output": [{"type": "message", "content": [part]}],
+                "usage": {"input_tokens": 2000, "output_tokens": 300},
+            }
+        raw = json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def log_message(self, *_: object) -> None: ...
+
+
+if __name__ == "__main__":
+    Server(int(sys.argv[1]) if len(sys.argv) > 1 else 8771).serve_forever()

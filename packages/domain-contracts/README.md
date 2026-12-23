@@ -8,7 +8,7 @@ Pydantic v2 models are the source of truth; JSON Schema files in `schemas/` are 
 
 | Module | Contracts |
 |---|---|
-| `provenance` | `DataOrigin` (`REAL_OBSERVED` / `PUBLIC_PROXY` / `SYNTHETIC`), `Provenance` (record level), `FieldLineage` (field level) |
+| `provenance` | `DataOrigin` (`UNVERIFIED` / `REAL_OBSERVED` / `PUBLIC_PROXY` / `SYNTHETIC`), `Provenance` (record level), `FieldLineage` (field level) |
 | `base` | `Record` base (provenance + schema version + required field lineage), `EntityId`, `UnLocode`, `Unit`, `Quantity` |
 | `master` | `Supplier`, `Plant`, `Material` (five families; POE/EPE/EVA distinct), `SupplierMaterial`, `MaterialSpecification`, `SpecificationVersion` (applicability by plant/date) |
 | `procurement` | `PurchaseOrder`, `PurchaseOrderLine` |
@@ -23,6 +23,7 @@ Pydantic v2 models are the source of truth; JSON Schema files in `schemas/` are 
 ## Rules enforced by validation
 
 - Every record carries provenance; `SYNTHETIC` needs generator identity/version, other origins need a source reference.
+- `UNVERIFIED` (0.8.0) identifies a visitor upload whose evidence class has not been established; it must not be reported as real, public, or synthetic evidence.
 - Important label fields (`GoodsReceipt.received_at`, `IqcInspection.completed_at`, `QaRelease.released_at`) need field-level lineage.
 - Timestamps must be timezone-aware; quantities are non-negative decimals with an explicit unit; units are never converted or mixed implicitly.
 - A shipment may name a vessel only with a document-backed `vessel_link_reference` (**Vessel ≠ Shipment**).

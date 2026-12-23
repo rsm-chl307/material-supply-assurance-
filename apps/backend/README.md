@@ -43,6 +43,7 @@ Errors use one JSON shape: `{"error": {"code", "message", "request_id"[, "detail
 | `MSA_LOG_LEVEL` | `INFO` | `DEBUG` / `INFO` / `WARNING` / `ERROR` / `CRITICAL`. |
 | `MSA_SPEC_DATA_DIR`, `MSA_SPEC_REGISTER` | unset | Local SPEC review storage and CTQ register. Both are needed, otherwise `/spec` returns `503 spec_review_disabled`. |
 | `MSA_SPEC_WEB_*` | unset | Separate website service `msa_backend.spec_web` (`ROOT`, `REGISTER_FILE`, `SAMPLES_DIR`, `ORIGINS`, `COOKIE_SECURE` and limits); stage 28, `scripts/run_spec_web.sh`. |
+| `MSA_SPEC_AI_*` | off | AI-assisted version of the website service (`ENABLED`, `PASSWORD_SALT_HEX`, `PASSWORD_SCRYPT_HEX`, `LEDGER`, limits in US$); also needs `OPENAI_API_KEY`. Stage 29. |
 | `MSA_SPEC_PAGE_DIR` | unset | Serves the review page at `/spec-review/`. |
 
 Logs are JSON lines on stderr (`msa_backend` logger), each request logged with method, path, status, duration and request id.
