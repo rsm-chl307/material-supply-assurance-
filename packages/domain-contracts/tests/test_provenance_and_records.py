@@ -25,7 +25,9 @@ class TestProvenance:
         with pytest.raises(ValidationError, match="generated_by and generator_version"):
             Provenance(data_origin=DataOrigin.SYNTHETIC, recorded_at=T0)
 
-    @pytest.mark.parametrize("origin", [DataOrigin.REAL_OBSERVED, DataOrigin.PUBLIC_PROXY])
+    @pytest.mark.parametrize(
+        "origin", [DataOrigin.UNVERIFIED, DataOrigin.REAL_OBSERVED, DataOrigin.PUBLIC_PROXY]
+    )
     def test_non_synthetic_requires_source_reference(self, origin: DataOrigin) -> None:
         with pytest.raises(ValidationError, match="needs source_reference"):
             Provenance(data_origin=origin, recorded_at=T0)

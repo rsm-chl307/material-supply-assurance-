@@ -15,6 +15,7 @@
     "DataOrigin": {
       "description": "Evidence class of a record (PROJECT_SCOPE.md \u00a73.1). Never blend these in reporting.",
       "enum": [
+        "UNVERIFIED",
         "REAL_OBSERVED",
         "PUBLIC_PROXY",
         "SYNTHETIC"

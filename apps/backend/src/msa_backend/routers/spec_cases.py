@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from threading import Lock
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any
 from urllib.parse import urlsplit
 
 import pdfplumber
@@ -268,10 +268,12 @@ def upload(
     content: Annotated[bytes, Depends(_body)],
     filename: Annotated[str, Query(min_length=1, max_length=200)],
     actor: Annotated[Name, Query()],
-    data_origin: Annotated[Literal["SYNTHETIC", "PUBLIC_PROXY"], Query()],
+    data_origin: Annotated[DataOrigin, Query()] = DataOrigin.UNVERIFIED,
 ) -> dict[str, Any]:
-    """Real supplier documents are not accepted until MVP step 12 is approved."""
-    return _guard(lambda: _create(env, filename, content, actor, {"data_origin": data_origin}))
+    """Keep visitor uploads unverified unless a client supplies a known provenance class."""
+    return _guard(
+        lambda: _create(env, filename, content, actor, {"data_origin": data_origin.value})
+    )
 
 
 @router.post("/samples/{sample_id}", status_code=201)

@@ -4,7 +4,7 @@
 
 - **Status:** built and tested locally (CA-077, 2026-12-23). **Not deployed.** The Owner reviews it first.
 - **Source:** ADR-040; ADR-034 steps 9 and 11 (preparation only).
-- **Two versions:** the rules version works without an LLM and without a password. The AI version is a design preview marked "in development"; later it needs a password, like the Control Tower's Copilot.
+- **Two versions:** "Specification check" works without an LLM and without a password. "AI-assisted specification check" is a design preview marked "in development"; later it needs a password, like the Control Tower's Copilot.
 
 ## 2. What was built
 
@@ -22,7 +22,7 @@
 - **Separate service.** A large PDF must not slow down the planning tool, and the two repositories stay independent.
 - **No accounts, no permanent storage.** A random cookie names a workspace; only its hash is stored. The workspace is deleted on request, after 4 hours without activity, or when the service restarts. This avoids a database and its cost, but nothing is kept.
 - **Protection of an open address:** HttpOnly cookie limited to `/api/spec`, CSRF token, allowed origins, 10 MB and 60 pages per file, 10 documents per visitor, 50 visitors, 400 MB in total, one untrusted file read at a time.
-- **No real supplier documents.** The page asks for a confirmation and the API only accepts `SYNTHETIC` and `PUBLIC_PROXY`. This is a statement by the visitor, not a technical check.
+- **Visitor uploads after Owner review (2026-12-23):** the page no longer asks visitors to classify their file. The API records a missing source choice as `UNVERIFIED`, while bundled samples remain `SYNTHETIC`. The page still asks visitors to confirm that a file is not confidential. `UNVERIFIED` is not a claim of real, public, or synthetic provenance.
 - **The AI page calls nothing.** All controls are disabled and the example values are marked as invented.
 - **LLM input:** text rows, not vectors; no embedding model (`docs/planning/SPEC_LLM_FALLBACK_EVALUATION.md` §4).
 
@@ -46,6 +46,8 @@ cd /workspace/SupplyChain_Control_Tower_DataCo_specguard/web && npm test && npm 
 ## 6. Limitations and open items
 
 - The extractor is unchanged (0.4.0): documents in an unknown layout mostly go to a person.
+- Local review of visitor files does not establish real-document acceptance or a formal QA verdict. The real-document benchmark, identity, deployment, and security gates remain open.
+- `UNVERIFIED` is confined to temporary review workspaces for this local version. Any future database persistence needs a matching provenance constraint and migration before it stores this class.
 - After the material is confirmed, the rules run inside the service without a time limit of their own.
 - Reviewer names are self-declared, so the second-person rule is only a demonstration.
 - **Before going live** (each needs Owner approval): container image for the service, a Cloud Run service with its own limits, `SPEC_API_ORIGIN` in Cloudflare Pages, `MSA_SPEC_WEB_ORIGINS`, a cost limit, a test on the real address, merge of `feat/specguard`. A push to that repository's `main` publishes the site.

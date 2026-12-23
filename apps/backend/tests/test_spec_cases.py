@@ -165,8 +165,9 @@ def test_bad_uploads(
     assert not root.exists() or not list(root.iterdir())  # nothing is left behind
 
 
-def test_real_supplier_documents_are_refused(api: TestClient) -> None:
-    assert error(upload(api, data_origin="REAL_OBSERVED")) == (422, "validation_error")
+def test_real_observed_origin_is_accepted_locally(api: TestClient) -> None:
+    case = upload(api, data_origin="REAL_OBSERVED").json()
+    assert case["data_origin"] == "REAL_OBSERVED"
 
 
 def test_file_name_cannot_escape(api: TestClient, tmp_path: Path) -> None:
