@@ -268,7 +268,8 @@
 - 預覽（8771）改為 AI 開啟；帳本沿用 `ai-ledger-live.sqlite3`，總額上限含先前花費
 - 測試：`scripts/check_all.sh apps/backend` 251 passed、15 skipped（本機資料庫選用測試）
 - 未執行：Owner 以真實帳號試用、部署
-- 費用：US$0.000745；委派：無
+- 追加（Owner 試用後）：Owner 未上傳文件而得到 15 個項目，查證為設計行為（送出 0 份文件、要求數值全部留空，US$0.000823）。依 Owner 要求在按鈕下方加一行說明，沒有文件時才顯示；網站 `feat/specguard` 本機提交 `14de711`，未推送。網站測試 104 passed，lint、型別檢查、建置通過
+- 費用：主 agent US$0.000745，Owner 試用 US$0.000823；委派：無
 
 ### CA-109 — 真實登入、開啟登入的 Cloud Shell 腳本
 
