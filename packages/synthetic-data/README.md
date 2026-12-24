@@ -131,6 +131,10 @@ Splits v3.0.0 (CA-062) pin a new holdout built with new seeds (4001, challenge 5
 
 `uv run msa-synthetic corpus-v3-formats --source <corpus-v3 dir> --out <new dir>` rebuilds every document from the source seed, checks it against the source SHA-256, and writes DOCX twins (every PDF except drawings) and CSV twins (COA, datasheet, catalogue, IQC and every XLSX; cp950 / UTF-8 BOM / UTF-8 by tier) with recomputed truth (`twin_of`, `source_sha256`, `encoding`). The package sets `OPENPYXL_LXML=False` so that lxml (pulled in by python-docx) does not change XLSX bytes.
 
+## Internal specification library (`spec-library`, ADR-044)
+
+`uv run msa-synthetic spec-library --seed 1 --out DIR` writes 100 parts with 200 specification revisions, 40 shared standards, 120 supplier reports (PDF), search questions in three splits and the answer key. The finished files are read again and every answer is recomputed before the directory gets its name. Details: `docs/development/32_RAG_SPEC_REVIEW_P3.md`.
+
 ## Historical synthetic SPEC / COA benchmark (`documents` subcommand)
 
 ADR-006 / DEVELOPMENT_PLAN P4-WP2: digital PDF and XLSX specification sheets and Certificates of Analysis with **injected, known defects** and ground truth, for parser and rule-engine tests (P3-WP2). The interface is `docs/data/SYNTHETIC_SPEC_DOCUMENTS.md` (v1); code is in `src/synthetic_data/documents/`.

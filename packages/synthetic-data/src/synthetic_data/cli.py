@@ -151,7 +151,30 @@ def main(argv: list[str] | None = None) -> int:
     v3p.add_argument("--holdout-scan", type=Path, default=None)
     v3p.add_argument("--holdout-formats", type=Path, default=None)
     v3p.add_argument("--out", type=Path, required=True)
+    lib = sub.add_parser(
+        "spec-library",
+        help="generate the synthetic internal specification library with supplier documents, "
+        "questions and answer key (ADR-044)",
+    )
+    lib.add_argument("--seed", type=int, default=1)
+    lib.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
+
+    if args.command == "spec-library":
+        from synthetic_data.spec_library.build import LibraryError, build
+
+        try:
+            lm = build(args.out, seed=args.seed)
+        except (LibraryError, ValueError, FileExistsError) as exc:
+            print(f"refused: {exc}", file=sys.stderr)
+            return 2
+        lc = lm["counts"]
+        print(
+            f"wrote {lc['parts']} parts, {lc['specification_revisions']} specification revisions, "
+            f"{lc['standards']} standards ({lc['clauses']} clauses) and "
+            f"{lc['supplier_documents']} supplier documents to {args.out}"
+        )
+        return 0
 
     if args.command == "corpus-v3-challenge":
         from synthetic_data.spec_v3.challenge import build_challenge

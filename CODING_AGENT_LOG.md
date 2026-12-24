@@ -17,6 +17,7 @@
 ## A. 開發流程檢查清單
 
 > **流程調整紀錄（2026-12-15）：** 實際執行順序依 `docs/planning/DEVELOPMENT_PLAN.md`（P0–P9）及授權閘門而定，與下列 Stage 編號不完全一致：
+> - 2026-12-24：Stage 3B 新增「RAG 規格審查」項目（ADR-044）。原因：範圍 §5.1 第 2 項的條款檢索尚未實作，流程需要延伸。
 > - Stage 3A 的物流資料來源（XML／99641／Collector）因授權閘門 **Blocked**。ETA Baseline 與 Monte Carlo 已先在合成資料上完成，Collector 授權後只需替換輸入 adapter。
 > - Stage 4 的 Shortage Risk Engine 只依賴 ETA 與合成資料，因此提前於 Event Intelligence 完成。
 > - 新增 Stage 2 項目「LLM 支出防護」（`packages/llm-gateway`，CA-004），對應 AGENTS.md §7 的 app-level quota／kill switch。
@@ -84,6 +85,7 @@
 - [x] 建立材料與文件測試集（CA-009：歷史 v1 合成 SPEC／COA benchmark 與正確答案；CA-048：七組英文 v2 SPEC 草案；CA-051：v2 SPEC parser 與連結 COA benchmark；CA-053～CA-059：SPEC 語料 v3 與引用真值，僅 SYNTHETIC）
 - [x] 實作 PDF／Excel Parsing（CA-010；CA-061 增加 DOCX／CSV 讀取與原物料偵測確認）
 - [x] 評估 chunking 與 Hybrid Retrieval（CA-017；CA-063／CA-064 SPEC v3 共 54 組，僅 SYNTHETIC；V9 付費模型比較仍屬授權閘門）
+- [ ] RAG 規格審查（ADR-044；R1 規格庫完成於 CA-100，R2 檢索評估進行中，R3 之後未核准）
 - [x] 實作規格欄位擷取與單位正規化（CA-008A 單位正規化；CA-010 從文件擷取欄位；CA-060／CA-062 SPEC v3 CTQ 抽取器 0.1.0／0.2.0，僅 SYNTHETIC）
 - [x] 實作 Deterministic Rule Engine（CA-008A）
 - [x] 建立人工覆核、評估與 Audit Trail（CA-008A 審核流程；CA-012 合成資料端到端評估；CA-015 資料庫雜湊鏈稽核表；CA-066 本機版文件覆核流程）
@@ -115,6 +117,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-100 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | RAG R1：合成內部規格庫與評估規則 | Completed | 本次 commit |
 | CA-099 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | RAG 規格審查範圍提案 | 待 Owner 審核 | 本次 commit |
 | CA-098 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 履歷能力盤點 | Completed | 本次 commit |
 | CA-097 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | 公開規格文件：整理筆記、改用原廠版本、刪除 3 份 | Completed | 本次 commit |
@@ -246,6 +249,15 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-100 — RAG R1：合成內部規格庫與評估規則
+
+- 日期：2026-12-24；依據：ADR-044（Owner「同意照建議，先做免費的規格庫與檢索評估」）、ADR-045（Owner 指定 context relevance、groundedness、answer relevance 為評估依據）
+- 新增：`packages/synthetic-data/src/synthetic_data/spec_library/`、`tests/test_spec_library.py`、CLI `spec-library`、`docs/validation/RAG_EVALUATION_PROTOCOL.md`（看到分數前先定稿）、階段文件 32
+- 產物：`data/synthetic/spec-library-1.0.0`（不進 Git；manifest SHA-256 `493ebcb6…`）：100 料號、200 份規格版本、40 份共用規範、120 份廠商文件；寫出後重新讀檔驗證答案
+- 測試：synthetic-data 各測試檔分開平行執行，另有 ruff、mypy strict。結果：1 項失敗，其餘通過，1 個檔案略過（未安裝 scan 套件）；失敗項修正後重跑該檔 6 passed
+- **發現並修正：CI 從 CA-097 起失敗**，原因是公開文件清冊的 PDB-CE-003 註記缺少「not expert-reviewed」；只補註記，未改測試。先前推送後沒有檢查 CI，是我的疏漏
+- 限制：全部 SYNTHETIC，規格庫與題目出自同一產生器；付費 API：0
 
 ### CA-099 — RAG 規格審查範圍提案（待 Owner 審核）
 
@@ -1538,6 +1550,8 @@
 ---
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
+
+> CA-100（2026-12-24）：RAG 規格審查 R1 完成，下一步是 R2 本機檢索評估（stage 32）。R3、R4 付費，須另行核准。
 
 > CA-094（2026-12-23）：即時 AI 已公開。下一步：Codex 重做獨立測試集樣品，審查通過後製作，再評估凍結的現行版本（付費須核准）。
 >
