@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 
-from spec_compliance.v3.register import CtqSpec, skeleton
+from spec_compliance.v3.register import SCRIPT_CHANGE, CtqSpec, skeleton
 
 NAME = "\x01"  # stands for the name of an item in a masked text
 
@@ -23,6 +23,10 @@ def raw_end(text: str, sk_end: int) -> int:
                 sk += 1
             prev_sep = True
         else:
+            if not prev_sep and SCRIPT_CHANGE.match(text, i):  # the skeleton has a space here
+                sk += 1
+                if sk >= sk_end:
+                    break
             if text[i : i + 2].lower() == "rn":
                 i += 1
             sk += 1

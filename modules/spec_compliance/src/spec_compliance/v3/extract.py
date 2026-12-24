@@ -93,6 +93,10 @@ VALUE_HEADERS = (
     "value",
     "limit",
     "guaranteed",
+    "数值",
+    "指标",
+    "技术要求",
+    "保证值",
     "result",
     "acceptance",
     "criteria",
@@ -123,6 +127,19 @@ SKIP_HEADERS = (
     "bidder",
     "offer",
     "judgement",
+    "引用标准",
+    "测试标准",
+    "检测标准",
+    "检验标准",
+    "试验标准",
+    "测试方法",
+    "检测方法",
+    "检验方法",
+    "试验方法",
+    "测试条件",
+    "单位",
+    "备注",
+    "序号",
 )
 AUTHORITY = {
     "BUYER_PURCHASE_SPEC": "REQUIREMENT",
@@ -347,7 +364,9 @@ def _value_columns(
             target_names.append(skeleton(query.target_product))
         variant = query.families.get(fam.code)
         if variant:
-            target_names += [skeleton(variant), skeleton(fam.variants[variant].split(",")[0])]
+            names = [skeleton(variant), skeleton(fam.variants[variant].split(",")[0])]
+            # A variant called "STANDARD" is not the column "Reference standard" (0.5.0).
+            target_names += [x for x in names if x not in {skeleton(s) for s in SKIP_HEADERS}]
         if option:
             target_names.append(skeleton(f"{option[0]} {option[1]}"))
         targeted = [
@@ -407,9 +426,17 @@ def _head_role(head: str) -> tuple[str | None, str | None]:
     return role, unit[1].strip() if unit else None
 
 
+def _only_standard(cell: str) -> bool:
+    """The cell holds the number of a standard and nothing else."""
+    rest = STANDARD_ID.sub(" ", cell)
+    return rest != cell and not re.search(r"\w", rest)
+
+
 def _unit_hint(row: Row, col: int | None = None) -> str | None:
     if not row.header or len(row.header) != len(row.cells):
-        return None
+        # A table goes on without its header: the cell that is nothing but a unit (0.5.0).
+        units = [x for x in row.cells if is_unit(x)] if row.kind == "table" else []
+        return units[0] if len(units) == 1 else None
     if col is not None and (unit := _head_role(row.header[col])[1]):
         return unit
     for h, c in zip(row.header, row.cells, strict=True):
@@ -448,6 +475,7 @@ class Extractor:
                 )
                 for c in ctqs
             ]
+        doc = replace(doc, rows=_directions([_tidy_header(r) for r in doc.rows]))
         doc, card_excluded, self.ambiguous = product_view(doc, query.target_product)
         doc = replace(doc, rows=_named_rows(_paragraphs(doc), ctqs))
         self.doc = doc
@@ -665,6 +693,13 @@ class Extractor:
                 ticked = [j for j, x in enumerate(row.cells) if x.startswith("■")]
                 if self.query.genre == "COA_OR_CERT" and c.kind == "NUMERIC":
                     columns = _result_columns(row, columns)
+                if c.kind == "NUMERIC":  # the standard and the unit in columns of their own
+                    columns = [
+                        j
+                        for j in columns
+                        if j >= len(row.cells)
+                        or not (_only_standard(row.cells[j]) or is_unit(row.cells[j]))
+                    ]
                 if ticked and any(x.startswith("□") for x in row.cells):
                     columns = ticked  # checkbox options in separate cells: the ticked one
                 elif not (row.header and len(row.header) == len(row.cells)):
@@ -1484,6 +1519,41 @@ _SUPPLIER = ("SUPPLIER_DATASHEET", "SUPPLIER_CATALOGUE", "SUPPLIER_QUALITY_SPEC"
 
 def _statements(text: str) -> list[str]:
     return [c for item in _items(text) for part in _leader_items(item) for c in _clauses(part)]
+
+
+def _tidy_header(row: Row) -> Row:
+    """ "单 位 Unit" is "单位 Unit": blanks that only spread out a column head (0.5.0)."""
+    if row.kind != "table" or not row.header:
+        return row
+    head = [re.sub(r"(?<=[\u3400-\u9fff]) (?=[\u3400-\u9fff])", "", h) for h in row.header]
+    return row if head == row.header else replace(row, header=head)
+
+
+_DIRECTION = r"(?:MD|TD|CD|纵向|横向)"
+
+
+def _directions(rows: list[Row]) -> list[Row]:
+    """ "Tensile strength | MD ≥100, TD ≥80" is two items: one row for each direction (0.5.0).
+
+    Only for table rows whose value cell holds exactly two directions with a number each."""
+    out: list[Row] = []
+    for r in rows:
+        cells = r.cells if r.kind == "table" and not r.is_header and r.cells[0].strip() else []
+        for col, cell in enumerate(cells[1:], start=1):
+            split = re.split(rf"(?:\s*[,;、/]\s*|\s+)(?={_DIRECTION})", cell.strip())
+            found = [re.fullmatch(rf"({_DIRECTION})\s*[:=]?\s*(\D*\d.*)", x) for x in split]
+            parts = [p for p in found if p]
+            if len(split) == len(parts) == 2 and parts[0][1] != parts[1][1]:
+                for p in parts:
+                    own = [f"{cells[0]} ({p[1]})", *cells[1:]]
+                    own[col] = p[2]
+                    out.append(replace(r, cells=own))
+                break
+        else:
+            out.append(r)
+    if len(out) == len(rows):
+        return rows
+    return [replace(r, index=i) for i, r in enumerate(out)]
 
 
 def _named_rows(rows: list[Row], ctqs: list[CtqSpec]) -> list[Row]:

@@ -44,11 +44,14 @@ class FamilySpec:
 
 
 _FOLD = str.maketrans("lc0", "ieo")
+_CJK = r"[\u3400-\u9fff]"
+# "拉伸强度Tensile strength": the names in two languages touch (0.5.0).
+SCRIPT_CHANGE = re.compile(rf"(?<={_CJK})(?=[A-Za-z])|(?<=[A-Za-z])(?={_CJK})")
 
 
 def skeleton(text: str) -> str:
     """Comparison key folding common OCR confusions (l/i, c/e, 0/o, rn/m) and punctuation."""
-    t = unicodedata.normalize("NFKC", text).lower()
+    t = SCRIPT_CHANGE.sub(" ", unicodedata.normalize("NFKC", text)).lower()
     t = t.replace("rn", "m").translate(_FOLD)
     t = re.sub(r"[\s\-_.:;,()/\[\]]+", " ", t)
     return t.strip()

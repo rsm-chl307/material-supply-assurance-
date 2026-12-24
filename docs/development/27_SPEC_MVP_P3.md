@@ -9,7 +9,7 @@
 - **Done:** CA-066, MVP steps 7–8 as a local version (ADR-036): review rules, file-backed API and connected page; units month and %/degC.
 - **Done:** CA-067, extractor 0.3.0 (ADR-037) and a read-only inventory of the website (`docs/planning/WEBSITE_INTEGRATION_INVENTORY.md`).
 - **Done:** CA-068, extractor 0.3.1 / 0.3.2 (ADR-038), one-command development scoring, and an evaluation of the LLM fallback (`docs/planning/SPEC_LLM_FALLBACK_EVALUATION.md`, proposal only).
-- **Done:** CA-069 to CA-076, extractors 0.3.3 to 0.4.0. **0.4.0 is the last planned rule version (ADR-039) and is frozen.**
+- **Done:** CA-069 to CA-076, extractors 0.3.3 to 0.4.0. **0.4.0 was the last planned rule version (ADR-039).** CA-108: 0.5.0 corrects errors found in real documents (ADR-048).
 - **Next in this stage:** Owner chooses between the LLM pilot, the website and a real-document trial (`HANDOFF.md` §5). Steps 5 and 9–13 are gated (ADR-034).
 - Builds on stage 26 (corpus v3, Phase D baseline). Everything is SYNTHETIC.
 
@@ -42,6 +42,7 @@
 | Extractor 0.3.3 (CA-069) | `v3/extract.py` (`_result_part`, `_result_columns`, `_repeated_columns`, `_SUB_ITEM`); `tests/test_v3_extract_033.py` | a limit is never a result; sub-items; two items per table row |
 | Wrong-basis metric (CA-069) | `assessment/benchmark.py`, `scripts/score_spec_dev.py` | counts decisions made on a wrongly read value even when the outcome is right |
 | Extractor 0.4.0 (CA-075) | `v3/explained.py`, `v3/vocabulary.py`, `v3/names.py`; `tests/test_v3_extract_040.py` | a value counts only if everything around it is understood |
+| Extractor 0.5.0 (CA-108) | `v3/extract.py` (`_tidy_header`, `_directions`, `_only_standard`), `v3/values.py`, `v3/register.py`; `tests/test_v3_extract_050.py` | layouts and units of real sheets; `docs/validation/SPEC_EXTRACTOR_0_5_0.md` |
 | Specimen rule (CA-075) | `Extraction.singles`, `assessment/bridge.py` | a passing mean with one failing specimen goes to a person |
 | Layouts 6 (CA-076) | `spec_v3/layouts_holdout6.py`; CLI `--split holdout6` | eight further families, six with a competing number |
 | Layouts 5 (CA-074) | `spec_v3/layouts_holdout5.py`; CLI `--split holdout5` | eight further families, seven with a competing number |
@@ -182,5 +183,6 @@ SYNTHETIC; details in `docs/validation/SPEC_V3_FORMATS_MATERIAL_SYNTHETIC.md`.
 - CA-069: one commit with extractor 0.3.3, the metric and the documents.
 - CA-071: `de3f83b` (0.3.4), `988d535` (report). CA-072: `78f8155` (0.3.5). CA-073: `f5a70e8` (LLM fallback). CA-074: `5d1eccb` (layouts), then the holdout 9 report.
 - CA-075: `37df2fc` (frozen 0.4.0). CA-076: `7de61ed` (layouts), then the holdout 10 report.
+- CA-108: extractor 0.5.0 (check `git log`).
 - CA-070: `dc191c9` (layouts by a blind author), then the holdout 8 report.
 - CA-063: `9a0249e` (tooling), `bf700f5` (partial results). CA-064: completion commit (check `git log`).

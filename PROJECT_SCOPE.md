@@ -200,7 +200,7 @@ SPEC reading will be one feature of the Owner's GCP-hosted website. Users upload
 
 Owner approval on 2026-12-23 permits local visitor uploads without choosing an evidence class. Such uploads are `UNVERIFIED`; this does not establish real-document accuracy or approve public deployment, external AI calls, or use of confidential files.
 
-Extraction boundary (ADR-039, 2026-12-22): a value counts only if everything in and beside its row is understood; anything else goes to a person. Extractor 0.4.0 is the last planned rule version; its stopping conditions are in ADR-039.
+Extraction boundary (ADR-039, 2026-12-22): a value counts only if everything in and beside its row is understood; anything else goes to a person. Extractor 0.4.0 was the last planned rule version; its stopping conditions are in ADR-039. Extractor 0.5.0 (ADR-048, 2026-12-24) corrects errors found in real documents.
 
 ## 6. Inbound ETA Intelligence
 

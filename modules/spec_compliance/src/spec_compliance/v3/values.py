@@ -34,7 +34,7 @@ UNIT_FORMS: dict[str, tuple[str, ...]] = {
     "mm2": ("mm²", "mm2"),
     "mohm": ("mΩ",),
     "Mohm": ("MΩ",),
-    "V": ("V",),
+    "V": ("V", "VDC", "Vdc"),
     "A": ("A",),
     "W": ("W",),
     "%/degC": ("%/°C", "%/K"),
@@ -43,9 +43,10 @@ ALT: dict[str, tuple[tuple[str, ...], Decimal]] = {
     "mm": (("µm", "μm", "um"), Decimal("0.001")),
     "um": (("mm",), Decimal(1000)),
     "ppm": (("%",), Decimal(10000)),
-    "MPa": (("N/mm²", "N/mm2"), Decimal(1)),
+    "MPa": (("N/mm²", "N/mm2", "Mpa", "MPA"), Decimal(1)),
+    "N/cm": (("N/10mm", "N/10 mm"), Decimal(1)),
     "mohm": (("Ω",), Decimal(1000)),
-    "V": (("kV",), Decimal(1000)),
+    "V": (("kV", "KV", "Kv"), Decimal(1000)),
 }
 _NUM = r"(?<![A-Za-z\d.])[-−]?\d+(?:\.\d+)?(?:E[-+]?\d+)?"  # not inside "MC4" or "A50"  # noqa: RUF001
 _SIGNS = str.maketrans({"≧": "≥", "≦": "≤", "−": "-", "～": "~", "〜": "~", "—": "–"})  # noqa: RUF001
@@ -166,8 +167,11 @@ def _d(s: str) -> Decimal:
 
 # Units this register does not use; a number followed by one must not be read as canonical.
 _OTHER_UNIT = re.compile(
-    r"(?:ksi|psi|kPa|GPa|bar|kgf|lbf?|kN|inch(?:es)?|in|mil|ft|yd|oz|kV|mV|mA|kW|K|°F|degF)"
-    r"(?![A-Za-z0-9])"
+    r"(?:ksi|psi|kPa|GPa|bar|kgf|lbf?|kN|inch(?:es)?|in|mil|ft|yd|oz|[kK][vV]|mV|mA|kW|K|°F|degF"
+    r"|V ?AC|Vac)(?![A-Za-z0-9])"
+    # "60 N/1.5cm", "18 kV/mm", "2.5 g/m²": a quotient that no known form covers (0.5.0)
+    r"|(?:[kmcM]?N|kgf|[mk]?g|[kmM]?V|[mk]?W|[mkµμ]?A|[kM]?Pa|[kM]?J|[mcµμ]?m|%)[²³\d]?"
+    r"/(?:\d[\d.]*\s*)?(?:[mcµμ]?m|inch|in|[mk]?g|min|h|day|d|s|K|°C|roll|year)(?![A-Za-z])"
 )
 
 
@@ -176,7 +180,10 @@ def is_unit(text: str) -> bool:
     known = {f for forms in UNIT_FORMS.values() for f in forms} | {
         f for forms, _ in ALT.values() for f in forms
     }
-    return text.strip() in known or _OTHER_UNIT.fullmatch(text.strip()) is not None
+    text = text.strip()
+    if text in known or _OTHER_UNIT.fullmatch(text):
+        return True
+    return bool(_OTHER_UNIT.match(text) and re.fullmatch(r"[^\s/]+/\S{1,10}", text))
 
 
 def _unit_factor(rest: str, unit: str, hint: str | None) -> tuple[Decimal | None, str | None]:
@@ -193,9 +200,11 @@ def _unit_factor(rest: str, unit: str, hint: str | None) -> tuple[Decimal | None
         if alt:
             forms += [(f, alt[1]) for f in alt[0]]
         for form, factor in sorted(forms, key=lambda x: -len(x[0])):
-            if cand.startswith(form) or re.match(rf"^[^\d]{{0,12}}{re.escape(form)}", cand):
-                if form in ("A", "V", "W") and re.match(rf"^{form}[a-zA-Z]", cand):
-                    continue
+            # The whole unit: not the V of "KV", the N/cm of "N/cm²" or the ° of "°C" (0.5.0).
+            if re.match(
+                rf"(?:[^\d]{{0,12}}(?<![A-Za-zµμ]))?{re.escape(form)}(?![A-Za-z²³]|/[A-Za-zµμ])",
+                cand,
+            ):
                 return factor, form
     return None, None
 

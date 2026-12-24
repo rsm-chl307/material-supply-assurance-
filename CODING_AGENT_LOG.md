@@ -117,6 +117,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-108 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 擷取器 0.5.0（修正真實背板文件的讀取錯誤）；登入設定接上預覽；公開文件標記材料 | Completed；未看過的真實文件尚未評分 | 本次 commit |
 | CA-107 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | Google 登入與個人設定（M4，本機）、修改視窗改版、M3 背板實測、刪除 `ZZ_TEST` | Completed（本機，未公開）；M3 讀取未達標 | 本次 commit |
 | CA-106 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | SpecGuard 移除示範提示、新增材料入口、改寫試用說法；Google 登入提案 | Completed（畫面，本機）；提案待審；M3 等真實文件 | 本次 commit |
 | CA-105 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 管理員材料設定 M2：四步驟新增材料、試用模式、待確認名稱 | Completed（M2，本機） | 本次 commit |
@@ -256,6 +257,19 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-108 — 擷取器 0.5.0、登入設定、標記材料
+
+- 日期：2026-12-24；依據：Owner 選 1A（修改凍結的讀取規則並重新驗證）、2B（示範提示等登入測試後一起公開）；ADR-048。Owner 另要求給 Codex 省 token 的標記 Prompt
+- 擷取器 0.5.0：「引用標準」欄被當成數值（真正原因：新材料的類型代碼 `STANDARD` 與欄名相同）、第二頁無表頭的表格、欄名中間有空格、中英文名稱相連、一格兩個方向、只讀到單位的一部分（`KV` 讀成 V）
+- 結果：三份已知真實文件 30 個值，正確 0 → 21，錯誤接受 0；既有 4,954 份合成文件 56,146 項，變好 0、變差 0；新種子 8601／8602（520 份、5,888 項，版面已知）0 誤判。見 `docs/validation/SPEC_EXTRACTOR_0_5_0.md`
+- 第一版曾使 5 項檢驗報告退回人工（「film/glass」被當成單位），已修正
+- 測試修改：`test_material_setup.py` 中 `N/10mm` 的預期由「不支援」改為 `N/cm`，因為本版刻意支援此單位；另加 `N/15mm` 不支援
+- 登入：Owner 已建立 OAuth client 並寫入本機設定檔（清掉結尾空白）；預覽的 Google 按鈕正常載入。真實帳號登入：等 Owner 測試
+- 標記材料（Git 以外的 `spec-independent-testset/3-label/`）：24 份公開文件、文字、頁面圖片、`PROMPT-LITE.md`、`build_truth.py`（以假答案測試）。主 agent 沒有看文件內容
+- 測試：spec_compliance 各測試檔分組執行，共 943 passed、2 skipped（本機資料庫選用測試），ruff、format、mypy 通過；`scripts/check_all.sh apps/backend` 246 passed、15 skipped
+- 限制：尚未在沒看過的真實文件上評分；M3 的付費 AI 測試沒有重跑
+- 費用：US$0；委派：無
 
 ### CA-107 — Google 登入（本機）、修改視窗、背板實測
 
@@ -1632,6 +1646,8 @@
 ---
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
+
+> CA-108（2026-12-24）：等 Owner 測試真實登入；Codex 標記 24 份公開文件後，經 Owner 核准用 0.5.0 評分一次。
 
 > CA-107（2026-12-24）：等 Owner 建立 Google 登入代號，並決定是否改進讀取規則（M3 發現）。
 

@@ -43,6 +43,8 @@ Why the values were withheld:
 4. `KV` in capitals is read as V, giving 20 V. The plausibility range caught it. The PET sheet also writes the thickness as "320 ± 20 mm" (surely µm); that was caught too.
 5. Edition E writes the item name without a space before "Tensile", so most names were not found.
 
+**Update (CA-108):** extractor 0.5.0 reads 21 of the 30 values, with no wrong value accepted (`SPEC_EXTRACTOR_0_5_0.md`). Cause 1 was more exact: the rules looked for a column with the name of the variant, `STANDARD`.
+
 ## 4. Meaning
 
 - The safety rule held: no value was judged without a person.

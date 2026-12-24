@@ -148,7 +148,14 @@ def test_the_unit_column_is_read_with_the_limit() -> None:
 
 @pytest.mark.parametrize(
     ("said", "unit"),
-    [("N/mm²", "MPa"), ("N/mm2", "MPa"), ("kV", "V"), ("N/10mm", "OTHER"), ("mW", "OTHER")],
+    [
+        ("N/mm²", "MPa"),
+        ("N/mm2", "MPa"),
+        ("kV", "V"),
+        ("N/10mm", "N/cm"),
+        ("N/15mm", "OTHER"),
+        ("mW", "OTHER"),
+    ],
 )
 def test_a_unit_the_program_converts_is_not_unknown(said: str, unit: str) -> None:
     got = proposal([], item(unit="OTHER", other_unit=said))["items"][0]

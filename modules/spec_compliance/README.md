@@ -200,6 +200,11 @@ Tests: `tests/test_v3_extract_030.py`. Results: `docs/validation/SPEC_EXTRACTOR_
 
 `llm_fallback/` selects items the rules leave open, builds the request and checks every answer against the document; replies are stored by request key. There is no provider adapter and no call has been made. A value it fills is marked `LLM_FALLBACK` in `reason`. It is not wired into the review flow.
 
+## Extractor 0.5.0 (CA-108, ADR-048)
+
+- Errors found in real backsheet sheets: quoted standard taken for the value, tables without a header on the next page, spread-out Chinese heads, touching names, two directions in one cell, part of a unit read as the unit.
+- Results: `docs/validation/SPEC_EXTRACTOR_0_5_0.md`. Tests: `tests/test_v3_extract_050.py`. The limits of 0.4.0 below still hold.
+
 ## Extractor 0.4.0 (CA-075, ADR-039)
 
 - A value counts only if everything in and beside its row is understood (`v3/explained.py`, `v3/vocabulary.py`); otherwise the item is `NEEDS_REVIEW` with `UNEXPLAINED: ...`. Adding a word to the vocabulary weakens this check: only add words that can never mark a value as void, requested or belonging to something else.
