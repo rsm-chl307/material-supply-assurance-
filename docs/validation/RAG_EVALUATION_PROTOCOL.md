@@ -93,4 +93,13 @@ A refusal where the context held the answer counts as not answered. A verdict of
 7. Synthetic and public-document results are never merged.
 8. At most one correction round (ADR-044).
 
+## 8. Additions of 2026-12-24 (after the R2 scores; no gate changed)
+
+Compared with <https://redis.io/blog/rag-system-evaluation/> (vendor article, accessed 2026-12-24) at the Owner's request.
+
+- **NDCG@5** with grades deciding = 2, supporting = 1 is reported. It has no gate, because it was added after scores were seen. The article asks for MRR > 0.8: description search passes on `check` in English (0.835) and is just short in Chinese (0.798); clause search has 0.730.
+- **Regression gate in CI:** `test_quality_gate_on_the_dev_questions` fails when the free BM25 search on `dev` falls below fixed floors. BGE-M3 is not in CI (model size); it is rerun by hand when search, chunking or library change.
+- **Answer relevance** stays rule-based (section 4). The article's method (a model writes questions from the answer, similarity to the original) suits free questions; ours is fixed.
+- **Operation, only if RAG is published:** log per call the model, tokens, cost, latency, number of clauses and rejected claims, without document text; review the trend and a sample by a person. No semantic cache: a similar question about another part or revision must not get a stored answer.
+
 Minimums and targets for recall, citations and the two safety counts are from ADR-044. Those for context precision, groundedness, answer relevance and right refusal are PROVISIONAL and were set here before any score was seen.

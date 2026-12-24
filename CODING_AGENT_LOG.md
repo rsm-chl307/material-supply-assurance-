@@ -85,7 +85,7 @@
 - [x] 建立材料與文件測試集（CA-009：歷史 v1 合成 SPEC／COA benchmark 與正確答案；CA-048：七組英文 v2 SPEC 草案；CA-051：v2 SPEC parser 與連結 COA benchmark；CA-053～CA-059：SPEC 語料 v3 與引用真值，僅 SYNTHETIC）
 - [x] 實作 PDF／Excel Parsing（CA-010；CA-061 增加 DOCX／CSV 讀取與原物料偵測確認）
 - [x] 評估 chunking 與 Hybrid Retrieval（CA-017；CA-063／CA-064 SPEC v3 共 54 組，僅 SYNTHETIC；V9 付費模型比較仍屬授權閘門）
-- [ ] RAG 規格審查（ADR-044；R1 規格庫完成於 CA-100，R2 檢索評估進行中，R3 之後未核准）
+- [ ] RAG 規格審查（ADR-044；R1 規格庫完成於 CA-100，R2 檢索評估完成於 CA-101，R3 之後未核准）
 - [x] 實作規格欄位擷取與單位正規化（CA-008A 單位正規化；CA-010 從文件擷取欄位；CA-060／CA-062 SPEC v3 CTQ 抽取器 0.1.0／0.2.0，僅 SYNTHETIC）
 - [x] 實作 Deterministic Rule Engine（CA-008A）
 - [x] 建立人工覆核、評估與 Audit Trail（CA-008A 審核流程；CA-012 合成資料端到端評估；CA-015 資料庫雜湊鏈稽核表；CA-066 本機版文件覆核流程）
@@ -117,6 +117,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-101 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | RAG R2：規格庫檢索評估；接手 SpecGuard UI/UX | Completed（UI 待 Owner 看畫面） | 本次 commit |
 | CA-100 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | RAG R1：合成內部規格庫與評估規則 | Completed | 本次 commit |
 | CA-099 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | RAG 規格審查範圍提案 | 待 Owner 審核 | 本次 commit |
 | CA-098 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 履歷能力盤點 | Completed | 本次 commit |
@@ -249,6 +250,15 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-101 — RAG R2：規格庫檢索評估；接手 SpecGuard UI/UX
+
+- 日期：2026-12-24；依據：ADR-044、ADR-045；Owner「ui/ux由你接手」、要求參考 Redis 的 RAG 評估文章
+- 新增：`retrieval/spec_library.py`、`spec_library_eval.py`、CLI `library-eval`（含 Kaggle 匯出與匯入）、`tests/test_spec_library_search.py`、報告 `docs/validation/SPEC_LIBRARY_RETRIEVAL_SYNTHETIC.md` 與結果 JSON；評估規則新增第 8 節（看到分數後才加，未改任何門檻）
+- 結果（SYNTHETIC，`check`）：料號查詢 540/540；描述搜尋 Recall@5 英文 95.0、中文 98.0；條款 Recall@5 91.8、context precision 70.9（`dev` 69.9，略低於 70 的下限）；`final` 未讀未評
+- 測試：spec_compliance 各測試檔平行執行，其中 2 檔逾時，改為逐項平行重跑後全部通過；另 2 項略過（既有）。之後新增 3 項測試，該檔重跑 17 passed。ruff、mypy strict 通過
+- UI/UX（網站 repo 工作區，未 commit）：審查 Codex 的改動並修正 4 點；SpecGuard 20 passed、其餘 71 passed，typecheck、lint、build 通過；瀏覽器完成自行上傳到結果頁（1440 與 390 px）
+- 限制：規格庫與題目出自同一產生器；本規格庫尚未在 Kaggle 實際跑過；付費 API：0
 
 ### CA-100 — RAG R1：合成內部規格庫與評估規則
 
@@ -1551,7 +1561,7 @@
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
 
-> CA-100（2026-12-24）：RAG 規格審查 R1 完成，下一步是 R2 本機檢索評估（stage 32）。R3、R4 付費，須另行核准。
+> CA-101（2026-12-24）：RAG R2 完成。下一步由 Owner 決定是否核准 R4（付費；建議先比「整份範圍直接讀」與「檢索」），並檢視 SpecGuard 新版畫面。
 
 > CA-094（2026-12-23）：即時 AI 已公開。下一步：Codex 重做獨立測試集樣品，審查通過後製作，再評估凍結的現行版本（付費須核准）。
 >

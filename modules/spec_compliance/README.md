@@ -236,6 +236,10 @@ Repeated benchmark runs can keep parsed documents with `MSA_SPEC_READ_CACHE=<loc
 
 `msa-spec v3-retrieval` scores row, section and window chunks with BM25, dense and RRF hybrid retrieval against the v3.2 truth locations, within the same document. `--embedder precomputed --vectors <dir>` reads vectors computed from a `v3-retrieval-export` directory; `--embedder hashing` is a test stub, and only its BM25 rows are meaningful. SYNTHETIC results and limits: `docs/validation/SPEC_RETRIEVAL_V3_SYNTHETIC.md`.
 
+## Specification library search (`retrieval/spec_library.py`, CA-101)
+
+`msa-spec library-eval` scores part lookup, description search and clause search on the synthetic library with BM25, BGE-M3 and their fusion. Vectors: local (`--embedder bge-m3 --cache`) or from Kaggle (`--export-texts`, then `--embedder precomputed --vectors`). `final` is refused without `--unlock-final`. Results: `docs/validation/SPEC_LIBRARY_RETRIEVAL_SYNTHETIC.md`.
+
 ## Extraction to rule engine (`assessment/`, CA-065, ADR-034 step 6)
 
 - `requirements.py`: CTQ register -> DRAFT `SpecRequirement` per family variant. Only the approval workflow makes them usable; CTQs with a unit outside the contract stay visible as NEEDS_REVIEW.

@@ -1,0 +1,8934 @@
+{
+ "dev": {
+  "eval_version": "spec-library-eval-0.4.0",
+  "evidence_class": "SYNTHETIC",
+  "split": "dev",
+  "model": "bge-m3@5617a9f61b02",
+  "manifest_sha256": "493ebcb6e2eea59521d84d53c8e1b275e154d9ef6b15604e3d3b9550008337fd",
+  "as_of": "2026-12-01",
+  "lookup": {
+   "questions": 540,
+   "accuracy": 1.0,
+   "by_form": {
+    "EXACT": "100/100",
+    "FULL_WIDTH": "100/100",
+    "LOWER_CASE": "100/100",
+    "NO_SEPARATOR": "100/100",
+    "SPACES": "100/100",
+    "UNKNOWN": "40/40"
+   },
+   "wrong": []
+  },
+  "specifications": [
+   {
+    "text": "CARD",
+    "method": "bm25",
+    "language": "en",
+    "questions": 111,
+    "recall@5": 0.9685,
+    "interval": [
+     0.9324,
+     0.9917
+    ],
+    "gate": "TARGET",
+    "hit@1": 0.8198,
+    "mrr": 0.8906,
+    "superseded": 0,
+    "superseded_without_filter": 298,
+    "missed": 4
+   },
+   {
+    "text": "CARD",
+    "method": "bm25",
+    "language": "zh",
+    "questions": 111,
+    "recall@5": 0.8664,
+    "interval": [
+     0.7,
+     0.9829
+    ],
+    "gate": "MINIMUM",
+    "hit@1": 0.5676,
+    "mrr": 0.7104,
+    "superseded": 0,
+    "superseded_without_filter": 304,
+    "missed": 16
+   },
+   {
+    "text": "CARD",
+    "method": "dense",
+    "language": "en",
+    "questions": 111,
+    "recall@5": 0.8934,
+    "interval": [
+     0.7917,
+     0.973
+    ],
+    "gate": "MINIMUM",
+    "hit@1": 0.7928,
+    "mrr": 0.8506,
+    "superseded": 0,
+    "superseded_without_filter": null,
+    "missed": 15
+   },
+   {
+    "text": "CARD",
+    "method": "dense",
+    "language": "zh",
+    "questions": 111,
+    "recall@5": 0.8438,
+    "interval": [
+     0.7149,
+     0.946
+    ],
+    "gate": "BELOW",
+    "hit@1": 0.6847,
+    "mrr": 0.7707,
+    "superseded": 0,
+    "superseded_without_filter": null,
+    "missed": 20
+   },
+   {
+    "text": "CARD",
+    "method": "hybrid",
+    "language": "en",
+    "questions": 111,
+    "recall@5": 0.976,
+    "interval": [
+     0.9414,
+     1.0
+    ],
+    "gate": "TARGET",
+    "hit@1": 0.8739,
+    "mrr": 0.9252,
+    "superseded": 0,
+    "superseded_without_filter": null,
+    "missed": 3
+   },
+   {
+    "text": "CARD",
+    "method": "hybrid",
+    "language": "zh",
+    "questions": 111,
+    "recall@5": 0.9354,
+    "interval": [
+     0.8524,
+     0.9915
+    ],
+    "gate": "MINIMUM",
+    "hit@1": 0.8288,
+    "mrr": 0.88,
+    "superseded": 0,
+    "superseded_without_filter": null,
+    "missed": 9
+   },
+   {
+    "text": "CLAUSES",
+    "method": "bm25",
+    "language": "en",
+    "questions": 111,
+    "recall@5": 0.9535,
+    "interval": [
+     0.9079,
+     0.9907
+    ],
+    "gate": "TARGET",
+    "hit@1": 0.7387,
+    "mrr": 0.8334,
+    "superseded": 0,
+    "superseded_without_filter": 300,
+    "missed": 6
+   },
+   {
+    "text": "CLAUSES",
+    "method": "bm25",
+    "language": "zh",
+    "questions": 111,
+    "recall@5": 0.8844,
+    "interval": [
+     0.7469,
+     0.9854
+    ],
+    "gate": "MINIMUM",
+    "hit@1": 0.5495,
+    "mrr": 0.6987,
+    "superseded": 0,
+    "superseded_without_filter": 316,
+    "missed": 17
+   },
+   {
+    "text": "CLAUSES",
+    "method": "dense",
+    "language": "en",
+    "questions": 111,
+    "recall@5": 0.8679,
+    "interval": [
+     0.8013,
+     0.9306
+    ],
+    "gate": "MINIMUM",
+    "hit@1": 0.5946,
+    "mrr": 0.7171,
+    "superseded": 0,
+    "superseded_without_filter": null,
+    "missed": 20
+   },
+   {
+    "text": "CLAUSES",
+    "method": "dense",
+    "language": "zh",
+    "questions": 111,
+    "recall@5": 0.7838,
+    "interval": [
+     0.6587,
+     0.8933
+    ],
+    "gate": "BELOW",
+    "hit@1": 0.4775,
+    "mrr": 0.6236,
+    "superseded": 0,
+    "superseded_without_filter": null,
+    "missed": 30
+   },
+   {
+    "text": "CLAUSES",
+    "method": "hybrid",
+    "language": "en",
+    "questions": 111,
+    "recall@5": 0.967,
+    "interval": [
+     0.9226,
+     1.0
+    ],
+    "gate": "TARGET",
+    "hit@1": 0.8018,
+    "mrr": 0.8846,
+    "superseded": 0,
+    "superseded_without_filter": null,
+    "missed": 5
+   },
+   {
+    "text": "CLAUSES",
+    "method": "hybrid",
+    "language": "zh",
+    "questions": 111,
+    "recall@5": 0.8964,
+    "interval": [
+     0.8102,
+     0.9615
+    ],
+    "gate": "MINIMUM",
+    "hit@1": 0.6306,
+    "mrr": 0.7394,
+    "superseded": 0,
+    "superseded_without_filter": null,
+    "missed": 14
+   }
+  ],
+  "clauses": {
+   "cases": 221,
+   "scored": 197,
+   "without_basis": 24,
+   "results": [
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "NAME",
+     "method": "bm25",
+     "cases": 197,
+     "recall@5": 0.4294,
+     "complete": 0.2487,
+     "precision@5": 0.8908,
+     "strict_precision@5": 0.3832,
+     "relevant_share": 0.4091,
+     "relevant_tokens": 0.3979,
+     "ndcg@5": 0.4431,
+     "mrr": 0.3919,
+     "tokens": 92.1371,
+     "pool": 129.2081,
+     "recall@5_interval": [
+      0.3904,
+      0.4775
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8614,
+      0.9135
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3426,
+       18
+      ],
+      "SPEC": [
+       0.9894,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.4071,
+       35
+      ],
+      "STANDARD": [
+       0.2417,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1667,
+       22
+      ]
+     },
+     "incomplete": 148
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "NAME",
+     "method": "dense",
+     "cases": 197,
+     "recall@5": 0.4306,
+     "complete": 0.2437,
+     "precision@5": 0.9095,
+     "strict_precision@5": 0.3252,
+     "relevant_share": 0.4071,
+     "relevant_tokens": 0.417,
+     "ndcg@5": 0.4329,
+     "mrr": 0.344,
+     "tokens": 80.731,
+     "pool": 129.2081,
+     "recall@5_interval": [
+      0.3913,
+      0.4766
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8892,
+      0.9282
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3241,
+       18
+      ],
+      "SPEC": [
+       0.9787,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.4333,
+       35
+      ],
+      "STANDARD": [
+       0.25,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1364,
+       22
+      ]
+     },
+     "incomplete": 149
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "NAME",
+     "method": "hybrid",
+     "cases": 197,
+     "recall@5": 0.4272,
+     "complete": 0.2487,
+     "precision@5": 0.9084,
+     "strict_precision@5": 0.3302,
+     "relevant_share": 0.4091,
+     "relevant_tokens": 0.3745,
+     "ndcg@5": 0.4296,
+     "mrr": 0.3397,
+     "tokens": 95.5533,
+     "pool": 129.2081,
+     "recall@5_interval": [
+      0.385,
+      0.477
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8908,
+      0.9244
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3056,
+       18
+      ],
+      "SPEC": [
+       0.9894,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.4238,
+       35
+      ],
+      "STANDARD": [
+       0.241,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1364,
+       22
+      ]
+     },
+     "incomplete": 148
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "INTENT",
+     "method": "bm25",
+     "cases": 197,
+     "recall@5": 0.2779,
+     "complete": 0.1117,
+     "precision@5": 0.7349,
+     "strict_precision@5": 0.241,
+     "relevant_share": 0.3239,
+     "relevant_tokens": 0.3127,
+     "ndcg@5": 0.3107,
+     "mrr": 0.2725,
+     "tokens": 83.8122,
+     "pool": 129.2081,
+     "recall@5_interval": [
+      0.2194,
+      0.3351
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.6614,
+      0.8011
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.25,
+       18
+      ],
+      "SPEC": [
+       0.6915,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.3024,
+       35
+      ],
+      "STANDARD": [
+       0.1404,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1364,
+       22
+      ]
+     },
+     "incomplete": 175
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "INTENT",
+     "method": "dense",
+     "cases": 197,
+     "recall@5": 0.4543,
+     "complete": 0.2589,
+     "precision@5": 0.9357,
+     "strict_precision@5": 0.408,
+     "relevant_share": 0.4213,
+     "relevant_tokens": 0.3929,
+     "ndcg@5": 0.4758,
+     "mrr": 0.4309,
+     "tokens": 94.7513,
+     "pool": 129.2081,
+     "recall@5_interval": [
+      0.4009,
+      0.5109
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.9132,
+      0.9605
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4537,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.4429,
+       35
+      ],
+      "STANDARD": [
+       0.2679,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.197,
+       22
+      ]
+     },
+     "incomplete": 146
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "INTENT",
+     "method": "hybrid",
+     "cases": 197,
+     "recall@5": 0.4226,
+     "complete": 0.2487,
+     "precision@5": 0.8846,
+     "strict_precision@5": 0.3338,
+     "relevant_share": 0.4051,
+     "relevant_tokens": 0.3785,
+     "ndcg@5": 0.4262,
+     "mrr": 0.3449,
+     "tokens": 92.3756,
+     "pool": 129.2081,
+     "recall@5_interval": [
+      0.362,
+      0.4875
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8509,
+      0.9117
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4537,
+       18
+      ],
+      "SPEC": [
+       0.9894,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.3929,
+       35
+      ],
+      "STANDARD": [
+       0.2301,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1818,
+       22
+      ]
+     },
+     "incomplete": 148
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "SPLIT",
+     "method": "bm25",
+     "cases": 197,
+     "recall@5": 0.431,
+     "complete": 0.2487,
+     "precision@5": 0.8796,
+     "strict_precision@5": 0.3682,
+     "relevant_share": 0.4071,
+     "relevant_tokens": 0.3504,
+     "ndcg@5": 0.4383,
+     "mrr": 0.3797,
+     "tokens": 103.4315,
+     "pool": 129.2081,
+     "recall@5_interval": [
+      0.3923,
+      0.478
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8513,
+      0.9046
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3426,
+       18
+      ],
+      "SPEC": [
+       0.9894,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.4167,
+       35
+      ],
+      "STANDARD": [
+       0.2442,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1667,
+       22
+      ]
+     },
+     "incomplete": 148
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "SPLIT",
+     "method": "dense",
+     "cases": 197,
+     "recall@5": 0.4602,
+     "complete": 0.2792,
+     "precision@5": 0.9366,
+     "strict_precision@5": 0.39,
+     "relevant_share": 0.4264,
+     "relevant_tokens": 0.4203,
+     "ndcg@5": 0.4753,
+     "mrr": 0.4244,
+     "tokens": 87.9543,
+     "pool": 129.2081,
+     "recall@5_interval": [
+      0.4237,
+      0.4927
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.9095,
+      0.9588
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4352,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.4476,
+       35
+      ],
+      "STANDARD": [
+       0.2731,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.197,
+       22
+      ]
+     },
+     "incomplete": 142
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "SPLIT",
+     "method": "hybrid",
+     "cases": 197,
+     "recall@5": 0.4535,
+     "complete": 0.2589,
+     "precision@5": 0.9236,
+     "strict_precision@5": 0.3652,
+     "relevant_share": 0.4254,
+     "relevant_tokens": 0.38,
+     "ndcg@5": 0.4559,
+     "mrr": 0.3624,
+     "tokens": 100.1777,
+     "pool": 129.2081,
+     "recall@5_interval": [
+      0.424,
+      0.4914
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.896,
+      0.9479
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4167,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.4714,
+       35
+      ],
+      "STANDARD": [
+       0.2667,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1667,
+       22
+      ]
+     },
+     "incomplete": 146
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "NAME",
+     "method": "bm25",
+     "cases": 197,
+     "recall@5": 0.4632,
+     "complete": 0.2487,
+     "precision@5": 0.835,
+     "strict_precision@5": 0.357,
+     "relevant_share": 0.4284,
+     "relevant_tokens": 0.4482,
+     "ndcg@5": 0.443,
+     "mrr": 0.3577,
+     "tokens": 76.0457,
+     "pool": 129.2081,
+     "recall@5_interval": [
+      0.4311,
+      0.5017
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8155,
+      0.8548
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3426,
+       18
+      ],
+      "SPEC": [
+       0.9894,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.3881,
+       35
+      ],
+      "STANDARD": [
+       0.2955,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1515,
+       22
+      ]
+     },
+     "incomplete": 148
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "NAME",
+     "method": "dense",
+     "cases": 197,
+     "recall@5": 0.5393,
+     "complete": 0.3096,
+     "precision@5": 0.8808,
+     "strict_precision@5": 0.3575,
+     "relevant_share": 0.4721,
+     "relevant_tokens": 0.4826,
+     "ndcg@5": 0.488,
+     "mrr": 0.3481,
+     "tokens": 80.6599,
+     "pool": 129.2081,
+     "recall@5_interval": [
+      0.4891,
+      0.5891
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8618,
+      0.8973
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3611,
+       18
+      ],
+      "SPEC": [
+       0.9787,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.5405,
+       35
+      ],
+      "STANDARD": [
+       0.3955,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.3788,
+       22
+      ]
+     },
+     "incomplete": 136
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "NAME",
+     "method": "hybrid",
+     "cases": 197,
+     "recall@5": 0.4865,
+     "complete": 0.2538,
+     "precision@5": 0.8682,
+     "strict_precision@5": 0.3401,
+     "relevant_share": 0.4518,
+     "relevant_tokens": 0.4387,
+     "ndcg@5": 0.4573,
+     "mrr": 0.3359,
+     "tokens": 80.6802,
+     "pool": 129.2081,
+     "recall@5_interval": [
+      0.4487,
+      0.536
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8432,
+      0.8894
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3426,
+       18
+      ],
+      "SPEC": [
+       0.9894,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.4571,
+       35
+      ],
+      "STANDARD": [
+       0.3218,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.2273,
+       22
+      ]
+     },
+     "incomplete": 147
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "INTENT",
+     "method": "bm25",
+     "cases": 197,
+     "recall@5": 0.4932,
+     "complete": 0.269,
+     "precision@5": 0.6876,
+     "strict_precision@5": 0.485,
+     "relevant_share": 0.3888,
+     "relevant_tokens": 0.3926,
+     "ndcg@5": 0.4641,
+     "mrr": 0.5339,
+     "tokens": 83.934,
+     "pool": 129.2081,
+     "recall@5_interval": [
+      0.441,
+      0.5417
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.6184,
+      0.7592
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3889,
+       18
+      ],
+      "SPEC": [
+       0.9468,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.4333,
+       35
+      ],
+      "STANDARD": [
+       0.3538,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.303,
+       22
+      ]
+     },
+     "incomplete": 144
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "INTENT",
+     "method": "dense",
+     "cases": 197,
+     "recall@5": 0.5499,
+     "complete": 0.3198,
+     "precision@5": 0.9055,
+     "strict_precision@5": 0.4931,
+     "relevant_share": 0.4751,
+     "relevant_tokens": 0.4747,
+     "ndcg@5": 0.5488,
+     "mrr": 0.535,
+     "tokens": 85.8883,
+     "pool": 129.2081,
+     "recall@5_interval": [
+      0.5156,
+      0.5866
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8479,
+      0.9552
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.5648,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.519,
+       35
+      ],
+      "STANDARD": [
+       0.3974,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.3636,
+       22
+      ]
+     },
+     "incomplete": 134
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "INTENT",
+     "method": "hybrid",
+     "cases": 197,
+     "recall@5": 0.6045,
+     "complete": 0.3198,
+     "precision@5": 0.8417,
+     "strict_precision@5": 0.5617,
+     "relevant_share": 0.4924,
+     "relevant_tokens": 0.4813,
+     "ndcg@5": 0.5816,
+     "mrr": 0.6097,
+     "tokens": 87.0558,
+     "pool": 129.2081,
+     "recall@5_interval": [
+      0.5692,
+      0.6476
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.7935,
+      0.8858
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.5741,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.6,
+       35
+      ],
+      "STANDARD": [
+       0.4763,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.4129,
+       22
+      ]
+     },
+     "incomplete": 134
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "SPLIT",
+     "method": "bm25",
+     "cases": 197,
+     "recall@5": 0.5279,
+     "complete": 0.3249,
+     "precision@5": 0.8847,
+     "strict_precision@5": 0.4281,
+     "relevant_share": 0.4629,
+     "relevant_tokens": 0.4388,
+     "ndcg@5": 0.5063,
+     "mrr": 0.4515,
+     "tokens": 84.3299,
+     "pool": 129.2081,
+     "recall@5_interval": [
+      0.4866,
+      0.57
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8623,
+      0.9067
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4676,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.4738,
+       35
+      ],
+      "STANDARD": [
+       0.3692,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.2348,
+       22
+      ]
+     },
+     "incomplete": 133
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "SPLIT",
+     "method": "dense",
+     "cases": 197,
+     "recall@5": 0.5829,
+     "complete": 0.3401,
+     "precision@5": 0.9324,
+     "strict_precision@5": 0.4627,
+     "relevant_share": 0.4904,
+     "relevant_tokens": 0.4944,
+     "ndcg@5": 0.5523,
+     "mrr": 0.4664,
+     "tokens": 85.132,
+     "pool": 129.2081,
+     "recall@5_interval": [
+      0.546,
+      0.6255
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.9178,
+      0.9485
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4352,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.6143,
+       35
+      ],
+      "STANDARD": [
+       0.4372,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.3939,
+       22
+      ]
+     },
+     "incomplete": 130
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "SPLIT",
+     "method": "hybrid",
+     "cases": 197,
+     "recall@5": 0.6024,
+     "complete": 0.3706,
+     "precision@5": 0.9008,
+     "strict_precision@5": 0.4313,
+     "relevant_share": 0.5096,
+     "relevant_tokens": 0.4918,
+     "ndcg@5": 0.5489,
+     "mrr": 0.4374,
+     "tokens": 86.2589,
+     "pool": 129.2081,
+     "recall@5_interval": [
+      0.5717,
+      0.6417
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.885,
+      0.917
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4491,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.6476,
+       35
+      ],
+      "STANDARD": [
+       0.4679,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.3598,
+       22
+      ]
+     },
+     "incomplete": 124
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "SECTION",
+     "query": "NAME",
+     "method": "bm25",
+     "cases": 197,
+     "recall@5": 0.5017,
+     "complete": 0.2843,
+     "precision@5": 0.5612,
+     "strict_precision@5": 0.3969,
+     "relevant_share": 0.402,
+     "relevant_tokens": 0.1522,
+     "ndcg@5": 0.4323,
+     "mrr": 0.4121,
+     "tokens": 234.5939,
+     "pool": 53.3452,
+     "recall@5_interval": [
+      0.4573,
+      0.556
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.5345,
+      0.5949
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4722,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.5095,
+       35
+      ],
+      "STANDARD": [
+       0.3346,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.2121,
+       22
+      ]
+     },
+     "incomplete": 141
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "SECTION",
+     "query": "NAME",
+     "method": "dense",
+     "cases": 197,
+     "recall@5": 0.6823,
+     "complete": 0.4518,
+     "precision@5": 0.6248,
+     "strict_precision@5": 0.4932,
+     "relevant_share": 0.4731,
+     "relevant_tokens": 0.1893,
+     "ndcg@5": 0.5326,
+     "mrr": 0.4968,
+     "tokens": 250.1421,
+     "pool": 53.3452,
+     "recall@5_interval": [
+      0.6319,
+      0.7296
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.6061,
+      0.6488
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4722,
+       18
+      ],
+      "SPEC": [
+       0.9894,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.6643,
+       35
+      ],
+      "STANDARD": [
+       0.6006,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.5455,
+       22
+      ]
+     },
+     "incomplete": 108
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "SECTION",
+     "query": "NAME",
+     "method": "hybrid",
+     "cases": 197,
+     "recall@5": 0.6269,
+     "complete": 0.3959,
+     "precision@5": 0.5929,
+     "strict_precision@5": 0.4468,
+     "relevant_share": 0.4589,
+     "relevant_tokens": 0.1797,
+     "ndcg@5": 0.4997,
+     "mrr": 0.4615,
+     "tokens": 249.6904,
+     "pool": 53.3452,
+     "recall@5_interval": [
+      0.5926,
+      0.664
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.572,
+      0.6202
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4537,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.5905,
+       35
+      ],
+      "STANDARD": [
+       0.5179,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.4394,
+       22
+      ]
+     },
+     "incomplete": 119
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "SECTION",
+     "query": "INTENT",
+     "method": "bm25",
+     "cases": 197,
+     "recall@5": 0.5668,
+     "complete": 0.3198,
+     "precision@5": 0.6613,
+     "strict_precision@5": 0.6363,
+     "relevant_share": 0.334,
+     "relevant_tokens": 0.1848,
+     "ndcg@5": 0.5169,
+     "mrr": 0.6737,
+     "tokens": 176.5584,
+     "pool": 53.3452,
+     "recall@5_interval": [
+      0.4815,
+      0.6441
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.58,
+      0.7265
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3194,
+       18
+      ],
+      "SPEC": [
+       0.9468,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.4548,
+       35
+      ],
+      "STANDARD": [
+       0.4628,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.3636,
+       22
+      ]
+     },
+     "incomplete": 134
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "SECTION",
+     "query": "INTENT",
+     "method": "dense",
+     "cases": 197,
+     "recall@5": 0.7162,
+     "complete": 0.4873,
+     "precision@5": 0.7216,
+     "strict_precision@5": 0.6888,
+     "relevant_share": 0.4254,
+     "relevant_tokens": 0.2018,
+     "ndcg@5": 0.6283,
+     "mrr": 0.7369,
+     "tokens": 212.1624,
+     "pool": 53.3452,
+     "recall@5_interval": [
+      0.6856,
+      0.7514
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.6758,
+      0.7682
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.6944,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.6929,
+       35
+      ],
+      "STANDARD": [
+       0.6301,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.6212,
+       22
+      ]
+     },
+     "incomplete": 101
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "SECTION",
+     "query": "INTENT",
+     "method": "hybrid",
+     "cases": 197,
+     "recall@5": 0.709,
+     "complete": 0.4772,
+     "precision@5": 0.6736,
+     "strict_precision@5": 0.627,
+     "relevant_share": 0.4406,
+     "relevant_tokens": 0.2063,
+     "ndcg@5": 0.6073,
+     "mrr": 0.6652,
+     "tokens": 213.1929,
+     "pool": 53.3452,
+     "recall@5_interval": [
+      0.6567,
+      0.7576
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.6489,
+      0.7024
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.6481,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.6333,
+       35
+      ],
+      "STANDARD": [
+       0.6333,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.4924,
+       22
+      ]
+     },
+     "incomplete": 103
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "SECTION",
+     "query": "SPLIT",
+     "method": "bm25",
+     "cases": 197,
+     "recall@5": 0.6455,
+     "complete": 0.467,
+     "precision@5": 0.6144,
+     "strict_precision@5": 0.482,
+     "relevant_share": 0.4792,
+     "relevant_tokens": 0.1857,
+     "ndcg@5": 0.5336,
+     "mrr": 0.4879,
+     "tokens": 249.6244,
+     "pool": 53.3452,
+     "recall@5_interval": [
+      0.5893,
+      0.7083
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.5817,
+      0.6462
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.6296,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.6286,
+       35
+      ],
+      "STANDARD": [
+       0.5359,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.4394,
+       22
+      ]
+     },
+     "incomplete": 105
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "SECTION",
+     "query": "SPLIT",
+     "method": "dense",
+     "cases": 197,
+     "recall@5": 0.728,
+     "complete": 0.533,
+     "precision@5": 0.7085,
+     "strict_precision@5": 0.6543,
+     "relevant_share": 0.4569,
+     "relevant_tokens": 0.2131,
+     "ndcg@5": 0.6196,
+     "mrr": 0.684,
+     "tokens": 221.6802,
+     "pool": 53.3452,
+     "recall@5_interval": [
+      0.695,
+      0.7664
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.661,
+      0.7598
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.6204,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.7024,
+       35
+      ],
+      "STANDARD": [
+       0.6558,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.6515,
+       22
+      ]
+     },
+     "incomplete": 92
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "SECTION",
+     "query": "SPLIT",
+     "method": "hybrid",
+     "cases": 197,
+     "recall@5": 0.7255,
+     "complete": 0.5584,
+     "precision@5": 0.646,
+     "strict_precision@5": 0.5556,
+     "relevant_share": 0.5036,
+     "relevant_tokens": 0.2094,
+     "ndcg@5": 0.5931,
+     "mrr": 0.5629,
+     "tokens": 241.9239,
+     "pool": 53.3452,
+     "recall@5_interval": [
+      0.6932,
+      0.7604
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.6218,
+      0.6727
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.6852,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.719,
+       35
+      ],
+      "STANDARD": [
+       0.6378,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.6023,
+       22
+      ]
+     },
+     "incomplete": 87
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "NAME",
+     "method": "bm25",
+     "cases": 197,
+     "recall@5": 0.4281,
+     "complete": 0.2487,
+     "precision@5": 0.8953,
+     "strict_precision@5": 0.3851,
+     "relevant_share": 0.4081,
+     "relevant_tokens": 0.3798,
+     "ndcg@5": 0.4437,
+     "mrr": 0.3952,
+     "tokens": 97.1929,
+     "pool": 47.0406,
+     "recall@5_interval": [
+      0.3879,
+      0.477
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8664,
+      0.9184
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3426,
+       18
+      ],
+      "SPEC": [
+       0.9894,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.4071,
+       35
+      ],
+      "STANDARD": [
+       0.2397,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1553,
+       22
+      ]
+     },
+     "incomplete": 148
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "NAME",
+     "method": "dense",
+     "cases": 197,
+     "recall@5": 0.4475,
+     "complete": 0.2437,
+     "precision@5": 0.9055,
+     "strict_precision@5": 0.3357,
+     "relevant_share": 0.4162,
+     "relevant_tokens": 0.416,
+     "ndcg@5": 0.4433,
+     "mrr": 0.3589,
+     "tokens": 81.6599,
+     "pool": 47.0406,
+     "recall@5_interval": [
+      0.3978,
+      0.509
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8871,
+      0.922
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3241,
+       18
+      ],
+      "SPEC": [
+       0.9787,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.4429,
+       35
+      ],
+      "STANDARD": [
+       0.2756,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1364,
+       22
+      ]
+     },
+     "incomplete": 149
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "NAME",
+     "method": "hybrid",
+     "cases": 197,
+     "recall@5": 0.4374,
+     "complete": 0.2487,
+     "precision@5": 0.9034,
+     "strict_precision@5": 0.3364,
+     "relevant_share": 0.4152,
+     "relevant_tokens": 0.3619,
+     "ndcg@5": 0.4354,
+     "mrr": 0.354,
+     "tokens": 100.4416,
+     "pool": 47.0406,
+     "recall@5_interval": [
+      0.3864,
+      0.5021
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.886,
+      0.9191
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.287,
+       18
+      ],
+      "SPEC": [
+       0.9894,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.4238,
+       35
+      ],
+      "STANDARD": [
+       0.259,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1364,
+       22
+      ]
+     },
+     "incomplete": 148
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "INTENT",
+     "method": "bm25",
+     "cases": 197,
+     "recall@5": 0.2898,
+     "complete": 0.1421,
+     "precision@5": 0.6369,
+     "strict_precision@5": 0.2357,
+     "relevant_share": 0.3269,
+     "relevant_tokens": 0.2726,
+     "ndcg@5": 0.3011,
+     "mrr": 0.2741,
+     "tokens": 103.4467,
+     "pool": 47.0406,
+     "recall@5_interval": [
+      0.2313,
+      0.3483
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.5682,
+      0.6989
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.25,
+       18
+      ],
+      "SPEC": [
+       0.7553,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.2929,
+       35
+      ],
+      "STANDARD": [
+       0.1353,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1364,
+       22
+      ]
+     },
+     "incomplete": 169
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "INTENT",
+     "method": "dense",
+     "cases": 197,
+     "recall@5": 0.4797,
+     "complete": 0.2792,
+     "precision@5": 0.9251,
+     "strict_precision@5": 0.4167,
+     "relevant_share": 0.4325,
+     "relevant_tokens": 0.4121,
+     "ndcg@5": 0.4878,
+     "mrr": 0.4453,
+     "tokens": 92.8426,
+     "pool": 47.0406,
+     "recall@5_interval": [
+      0.4304,
+      0.53
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.9105,
+      0.9408
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4537,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.4429,
+       35
+      ],
+      "STANDARD": [
+       0.3064,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.2424,
+       22
+      ]
+     },
+     "incomplete": 142
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "INTENT",
+     "method": "hybrid",
+     "cases": 197,
+     "recall@5": 0.4129,
+     "complete": 0.2386,
+     "precision@5": 0.7871,
+     "strict_precision@5": 0.3224,
+     "relevant_share": 0.401,
+     "relevant_tokens": 0.3484,
+     "ndcg@5": 0.4032,
+     "mrr": 0.3426,
+     "tokens": 102.8985,
+     "pool": 47.0406,
+     "recall@5_interval": [
+      0.3555,
+      0.4761
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.7571,
+      0.8175
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4537,
+       18
+      ],
+      "SPEC": [
+       0.9787,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.3786,
+       35
+      ],
+      "STANDARD": [
+       0.2231,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1932,
+       22
+      ]
+     },
+     "incomplete": 150
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "SPLIT",
+     "method": "bm25",
+     "cases": 197,
+     "recall@5": 0.4315,
+     "complete": 0.2487,
+     "precision@5": 0.8273,
+     "strict_precision@5": 0.3631,
+     "relevant_share": 0.4071,
+     "relevant_tokens": 0.3257,
+     "ndcg@5": 0.4288,
+     "mrr": 0.3827,
+     "tokens": 110.9137,
+     "pool": 47.0406,
+     "recall@5_interval": [
+      0.3931,
+      0.4781
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.7909,
+      0.8635
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3426,
+       18
+      ],
+      "SPEC": [
+       0.9894,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.4262,
+       35
+      ],
+      "STANDARD": [
+       0.2449,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1553,
+       22
+      ]
+     },
+     "incomplete": 148
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "SPLIT",
+     "method": "dense",
+     "cases": 197,
+     "recall@5": 0.4983,
+     "complete": 0.2843,
+     "precision@5": 0.9186,
+     "strict_precision@5": 0.4131,
+     "relevant_share": 0.4477,
+     "relevant_tokens": 0.4356,
+     "ndcg@5": 0.4965,
+     "mrr": 0.4415,
+     "tokens": 88.2132,
+     "pool": 47.0406,
+     "recall@5_interval": [
+      0.4664,
+      0.5344
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8855,
+      0.9455
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4352,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.481,
+       35
+      ],
+      "STANDARD": [
+       0.3231,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.2652,
+       22
+      ]
+     },
+     "incomplete": 141
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "SPLIT",
+     "method": "hybrid",
+     "cases": 197,
+     "recall@5": 0.4577,
+     "complete": 0.2589,
+     "precision@5": 0.9069,
+     "strict_precision@5": 0.3624,
+     "relevant_share": 0.4274,
+     "relevant_tokens": 0.3663,
+     "ndcg@5": 0.4557,
+     "mrr": 0.3743,
+     "tokens": 105.0,
+     "pool": 47.0406,
+     "recall@5_interval": [
+      0.4252,
+      0.4992
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8771,
+      0.9338
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4352,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.4714,
+       35
+      ],
+      "STANDARD": [
+       0.2731,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1667,
+       22
+      ]
+     },
+     "incomplete": 146
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "NAME",
+     "method": "bm25",
+     "cases": 197,
+     "recall@5": 0.4712,
+     "complete": 0.2487,
+     "precision@5": 0.8357,
+     "strict_precision@5": 0.3635,
+     "relevant_share": 0.4284,
+     "relevant_tokens": 0.4291,
+     "ndcg@5": 0.4475,
+     "mrr": 0.3667,
+     "tokens": 82.0812,
+     "pool": 47.0406,
+     "recall@5_interval": [
+      0.4342,
+      0.511
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8159,
+      0.8561
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3426,
+       18
+      ],
+      "SPEC": [
+       0.9894,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.3881,
+       35
+      ],
+      "STANDARD": [
+       0.3077,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1174,
+       22
+      ]
+     },
+     "incomplete": 148
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "NAME",
+     "method": "dense",
+     "cases": 197,
+     "recall@5": 0.5393,
+     "complete": 0.3096,
+     "precision@5": 0.88,
+     "strict_precision@5": 0.3575,
+     "relevant_share": 0.4741,
+     "relevant_tokens": 0.4854,
+     "ndcg@5": 0.4886,
+     "mrr": 0.3505,
+     "tokens": 80.0558,
+     "pool": 47.0406,
+     "recall@5_interval": [
+      0.4891,
+      0.5891
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.861,
+      0.897
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3611,
+       18
+      ],
+      "SPEC": [
+       0.9787,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.5405,
+       35
+      ],
+      "STANDARD": [
+       0.3955,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.3788,
+       22
+      ]
+     },
+     "incomplete": 136
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "NAME",
+     "method": "hybrid",
+     "cases": 197,
+     "recall@5": 0.5068,
+     "complete": 0.2538,
+     "precision@5": 0.8598,
+     "strict_precision@5": 0.3451,
+     "relevant_share": 0.4609,
+     "relevant_tokens": 0.4431,
+     "ndcg@5": 0.467,
+     "mrr": 0.3392,
+     "tokens": 82.599,
+     "pool": 47.0406,
+     "recall@5_interval": [
+      0.4706,
+      0.5478
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8337,
+      0.8877
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3426,
+       18
+      ],
+      "SPEC": [
+       0.9894,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.4667,
+       35
+      ],
+      "STANDARD": [
+       0.3526,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.2273,
+       22
+      ]
+     },
+     "incomplete": 147
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "INTENT",
+     "method": "bm25",
+     "cases": 197,
+     "recall@5": 0.5533,
+     "complete": 0.264,
+     "precision@5": 0.6116,
+     "strict_precision@5": 0.4953,
+     "relevant_share": 0.4091,
+     "relevant_tokens": 0.4036,
+     "ndcg@5": 0.4681,
+     "mrr": 0.5343,
+     "tokens": 87.1624,
+     "pool": 47.0406,
+     "recall@5_interval": [
+      0.5125,
+      0.5959
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.5514,
+      0.665
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4074,
+       18
+      ],
+      "SPEC": [
+       0.9681,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.5048,
+       35
+      ],
+      "STANDARD": [
+       0.4167,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.3712,
+       22
+      ]
+     },
+     "incomplete": 145
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "INTENT",
+     "method": "dense",
+     "cases": 197,
+     "recall@5": 0.5592,
+     "complete": 0.3198,
+     "precision@5": 0.8999,
+     "strict_precision@5": 0.5001,
+     "relevant_share": 0.4812,
+     "relevant_tokens": 0.4832,
+     "ndcg@5": 0.5543,
+     "mrr": 0.5434,
+     "tokens": 85.8071,
+     "pool": 47.0406,
+     "recall@5_interval": [
+      0.5263,
+      0.5956
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8423,
+      0.9483
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.5648,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.519,
+       35
+      ],
+      "STANDARD": [
+       0.4077,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.3864,
+       22
+      ]
+     },
+     "incomplete": 134
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "INTENT",
+     "method": "hybrid",
+     "cases": 197,
+     "recall@5": 0.6282,
+     "complete": 0.3147,
+     "precision@5": 0.7944,
+     "strict_precision@5": 0.5677,
+     "relevant_share": 0.5066,
+     "relevant_tokens": 0.4993,
+     "ndcg@5": 0.5857,
+     "mrr": 0.6097,
+     "tokens": 88.5838,
+     "pool": 47.0406,
+     "recall@5_interval": [
+      0.5863,
+      0.6772
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.7446,
+      0.8384
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.5926,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.5952,
+       35
+      ],
+      "STANDARD": [
+       0.5045,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.4962,
+       22
+      ]
+     },
+     "incomplete": 135
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "SPLIT",
+     "method": "bm25",
+     "cases": 197,
+     "recall@5": 0.5343,
+     "complete": 0.3198,
+     "precision@5": 0.8575,
+     "strict_precision@5": 0.428,
+     "relevant_share": 0.4579,
+     "relevant_tokens": 0.4209,
+     "ndcg@5": 0.5065,
+     "mrr": 0.4708,
+     "tokens": 88.8426,
+     "pool": 47.0406,
+     "recall@5_interval": [
+      0.4932,
+      0.5798
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8331,
+      0.8812
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4491,
+       18
+      ],
+      "SPEC": [
+       0.9894,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.469,
+       35
+      ],
+      "STANDARD": [
+       0.3827,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.2614,
+       22
+      ]
+     },
+     "incomplete": 134
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "SPLIT",
+     "method": "dense",
+     "cases": 197,
+     "recall@5": 0.588,
+     "complete": 0.3452,
+     "precision@5": 0.9336,
+     "strict_precision@5": 0.4605,
+     "relevant_share": 0.4904,
+     "relevant_tokens": 0.4985,
+     "ndcg@5": 0.5535,
+     "mrr": 0.4718,
+     "tokens": 84.0711,
+     "pool": 47.0406,
+     "recall@5_interval": [
+      0.5498,
+      0.6307
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.9196,
+      0.9484
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4352,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.6143,
+       35
+      ],
+      "STANDARD": [
+       0.441,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.4167,
+       22
+      ]
+     },
+     "incomplete": 129
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "SPLIT",
+     "method": "hybrid",
+     "cases": 197,
+     "recall@5": 0.6134,
+     "complete": 0.3756,
+     "precision@5": 0.8972,
+     "strict_precision@5": 0.4427,
+     "relevant_share": 0.5096,
+     "relevant_tokens": 0.4934,
+     "ndcg@5": 0.554,
+     "mrr": 0.4468,
+     "tokens": 86.8477,
+     "pool": 47.0406,
+     "recall@5_interval": [
+      0.5861,
+      0.6443
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8814,
+      0.9134
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4861,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.6381,
+       35
+      ],
+      "STANDARD": [
+       0.4782,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.428,
+       22
+      ]
+     },
+     "incomplete": 123
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "SECTION",
+     "query": "NAME",
+     "method": "bm25",
+     "cases": 197,
+     "recall@5": 0.5076,
+     "complete": 0.2843,
+     "precision@5": 0.5803,
+     "strict_precision@5": 0.4,
+     "relevant_share": 0.4183,
+     "relevant_tokens": 0.1448,
+     "ndcg@5": 0.4419,
+     "mrr": 0.4155,
+     "tokens": 261.1929,
+     "pool": 15.5381,
+     "recall@5_interval": [
+      0.4625,
+      0.5621
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.5563,
+      0.6099
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4537,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.4833,
+       35
+      ],
+      "STANDARD": [
+       0.341,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1932,
+       22
+      ]
+     },
+     "incomplete": 141
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "SECTION",
+     "query": "NAME",
+     "method": "dense",
+     "cases": 197,
+     "recall@5": 0.7094,
+     "complete": 0.4721,
+     "precision@5": 0.6354,
+     "strict_precision@5": 0.5062,
+     "relevant_share": 0.4914,
+     "relevant_tokens": 0.1877,
+     "ndcg@5": 0.5541,
+     "mrr": 0.5121,
+     "tokens": 268.8579,
+     "pool": 15.5381,
+     "recall@5_interval": [
+      0.6607,
+      0.7557
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.613,
+      0.6603
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4722,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.6738,
+       35
+      ],
+      "STANDARD": [
+       0.6263,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.6136,
+       22
+      ]
+     },
+     "incomplete": 104
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "SECTION",
+     "query": "NAME",
+     "method": "hybrid",
+     "cases": 197,
+     "recall@5": 0.6379,
+     "complete": 0.3959,
+     "precision@5": 0.6092,
+     "strict_precision@5": 0.4497,
+     "relevant_share": 0.4711,
+     "relevant_tokens": 0.1683,
+     "ndcg@5": 0.509,
+     "mrr": 0.468,
+     "tokens": 275.2843,
+     "pool": 15.5381,
+     "recall@5_interval": [
+      0.6019,
+      0.6762
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.5881,
+      0.6342
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4537,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.5952,
+       35
+      ],
+      "STANDARD": [
+       0.5359,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.447,
+       22
+      ]
+     },
+     "incomplete": 119
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "SECTION",
+     "query": "INTENT",
+     "method": "bm25",
+     "cases": 197,
+     "recall@5": 0.7517,
+     "complete": 0.5178,
+     "precision@5": 0.7217,
+     "strict_precision@5": 0.6999,
+     "relevant_share": 0.4802,
+     "relevant_tokens": 0.191,
+     "ndcg@5": 0.6595,
+     "mrr": 0.7364,
+     "tokens": 248.0711,
+     "pool": 15.5381,
+     "recall@5_interval": [
+      0.7032,
+      0.7994
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.679,
+      0.7562
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4259,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.5976,
+       35
+      ],
+      "STANDARD": [
+       0.6981,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.5,
+       22
+      ]
+     },
+     "incomplete": 95
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "SECTION",
+     "query": "INTENT",
+     "method": "dense",
+     "cases": 197,
+     "recall@5": 0.7576,
+     "complete": 0.5279,
+     "precision@5": 0.7337,
+     "strict_precision@5": 0.7009,
+     "relevant_share": 0.4883,
+     "relevant_tokens": 0.2063,
+     "ndcg@5": 0.6675,
+     "mrr": 0.7508,
+     "tokens": 246.5025,
+     "pool": 15.5381,
+     "recall@5_interval": [
+      0.73,
+      0.7923
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.6968,
+      0.7744
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.7315,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.6929,
+       35
+      ],
+      "STANDARD": [
+       0.6814,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.6894,
+       22
+      ]
+     },
+     "incomplete": 93
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "SECTION",
+     "query": "INTENT",
+     "method": "hybrid",
+     "cases": 197,
+     "recall@5": 0.8164,
+     "complete": 0.6294,
+     "precision@5": 0.729,
+     "strict_precision@5": 0.6798,
+     "relevant_share": 0.5228,
+     "relevant_tokens": 0.2211,
+     "ndcg@5": 0.6927,
+     "mrr": 0.717,
+     "tokens": 242.0914,
+     "pool": 15.5381,
+     "recall@5_interval": [
+      0.7772,
+      0.8568
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.7039,
+      0.7574
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.6574,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.7143,
+       35
+      ],
+      "STANDARD": [
+       0.7718,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.6591,
+       22
+      ]
+     },
+     "incomplete": 73
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "SECTION",
+     "query": "SPLIT",
+     "method": "bm25",
+     "cases": 197,
+     "recall@5": 0.6641,
+     "complete": 0.401,
+     "precision@5": 0.6487,
+     "strict_precision@5": 0.5504,
+     "relevant_share": 0.4863,
+     "relevant_tokens": 0.1634,
+     "ndcg@5": 0.5705,
+     "mrr": 0.5649,
+     "tokens": 283.4619,
+     "pool": 15.5381,
+     "recall@5_interval": [
+      0.617,
+      0.7202
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.6089,
+      0.6816
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.6296,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.5952,
+       35
+      ],
+      "STANDARD": [
+       0.5474,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.4242,
+       22
+      ]
+     },
+     "incomplete": 118
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "SECTION",
+     "query": "SPLIT",
+     "method": "dense",
+     "cases": 197,
+     "recall@5": 0.7792,
+     "complete": 0.5787,
+     "precision@5": 0.7149,
+     "strict_precision@5": 0.6529,
+     "relevant_share": 0.5046,
+     "relevant_tokens": 0.2174,
+     "ndcg@5": 0.6531,
+     "mrr": 0.6826,
+     "tokens": 246.5279,
+     "pool": 15.5381,
+     "recall@5_interval": [
+      0.75,
+      0.8144
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.6739,
+      0.7625
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.787,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.7119,
+       35
+      ],
+      "STANDARD": [
+       0.6962,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.8447,
+       22
+      ]
+     },
+     "incomplete": 83
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "SECTION",
+     "query": "SPLIT",
+     "method": "hybrid",
+     "cases": 197,
+     "recall@5": 0.7572,
+     "complete": 0.5635,
+     "precision@5": 0.6832,
+     "strict_precision@5": 0.6039,
+     "relevant_share": 0.5269,
+     "relevant_tokens": 0.1986,
+     "ndcg@5": 0.633,
+     "mrr": 0.6072,
+     "tokens": 270.0761,
+     "pool": 15.5381,
+     "recall@5_interval": [
+      0.7193,
+      0.8005
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.6631,
+      0.7033
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.6667,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.7095,
+       35
+      ],
+      "STANDARD": [
+       0.6718,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.7803,
+       22
+      ]
+     },
+     "incomplete": 86
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE",
+     "query": "NAME",
+     "method": "bm25",
+     "cases": 197,
+     "recall@5": 0.4399,
+     "complete": 0.2538,
+     "precision@5": 0.5169,
+     "strict_precision@5": 0.522,
+     "relevant_share": 0.2173,
+     "relevant_tokens": 0.2549,
+     "ndcg@5": 0.4057,
+     "mrr": 0.5356,
+     "tokens": 91.6497,
+     "pool": 46.0406,
+     "recall@5_interval": [
+      0.4034,
+      0.4866
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.4659,
+      0.5726
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3981,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.4429,
+       35
+      ],
+      "STANDARD": [
+       0.2487,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1667,
+       22
+      ]
+     },
+     "incomplete": 147
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE",
+     "query": "NAME",
+     "method": "dense",
+     "cases": 197,
+     "recall@5": 0.4767,
+     "complete": 0.2538,
+     "precision@5": 0.5312,
+     "strict_precision@5": 0.537,
+     "relevant_share": 0.2376,
+     "relevant_tokens": 0.2605,
+     "ndcg@5": 0.429,
+     "mrr": 0.5751,
+     "tokens": 79.7665,
+     "pool": 46.0406,
+     "recall@5_interval": [
+      0.427,
+      0.5333
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.4815,
+      0.5859
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.375,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.4619,
+       35
+      ],
+      "STANDARD": [
+       0.3071,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1818,
+       22
+      ]
+     },
+     "incomplete": 147
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE",
+     "query": "NAME",
+     "method": "hybrid",
+     "cases": 197,
+     "recall@5": 0.4602,
+     "complete": 0.2538,
+     "precision@5": 0.5272,
+     "strict_precision@5": 0.5295,
+     "relevant_share": 0.2274,
+     "relevant_tokens": 0.2223,
+     "ndcg@5": 0.4187,
+     "mrr": 0.5721,
+     "tokens": 103.0,
+     "pool": 46.0406,
+     "recall@5_interval": [
+      0.413,
+      0.5203
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.4766,
+      0.5815
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3611,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.4524,
+       35
+      ],
+      "STANDARD": [
+       0.2846,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1667,
+       22
+      ]
+     },
+     "incomplete": 147
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE",
+     "query": "INTENT",
+     "method": "bm25",
+     "cases": 197,
+     "recall@5": 0.3414,
+     "complete": 0.1675,
+     "precision@5": 0.3532,
+     "strict_precision@5": 0.3515,
+     "relevant_share": 0.1635,
+     "relevant_tokens": 0.1396,
+     "ndcg@5": 0.2882,
+     "mrr": 0.395,
+     "tokens": 116.6041,
+     "pool": 46.0406,
+     "recall@5_interval": [
+      0.2783,
+      0.3999
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.2562,
+      0.4581
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.25,
+       18
+      ],
+      "SPEC": [
+       0.8404,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.3262,
+       35
+      ],
+      "STANDARD": [
+       0.1788,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1364,
+       22
+      ]
+     },
+     "incomplete": 164
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE",
+     "query": "INTENT",
+     "method": "dense",
+     "cases": 197,
+     "recall@5": 0.5059,
+     "complete": 0.2944,
+     "precision@5": 0.591,
+     "strict_precision@5": 0.5881,
+     "relevant_share": 0.2528,
+     "relevant_tokens": 0.2605,
+     "ndcg@5": 0.473,
+     "mrr": 0.6221,
+     "tokens": 96.2437,
+     "pool": 46.0406,
+     "recall@5_interval": [
+      0.4533,
+      0.5588
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.5465,
+      0.6401
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4722,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.4762,
+       35
+      ],
+      "STANDARD": [
+       0.3423,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.2879,
+       22
+      ]
+     },
+     "incomplete": 139
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE",
+     "query": "INTENT",
+     "method": "hybrid",
+     "cases": 197,
+     "recall@5": 0.4437,
+     "complete": 0.2487,
+     "precision@5": 0.4824,
+     "strict_precision@5": 0.4768,
+     "relevant_share": 0.2203,
+     "relevant_tokens": 0.2006,
+     "ndcg@5": 0.3979,
+     "mrr": 0.5218,
+     "tokens": 110.731,
+     "pool": 46.0406,
+     "recall@5_interval": [
+      0.3921,
+      0.4991
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.4178,
+      0.5471
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4537,
+       18
+      ],
+      "SPEC": [
+       0.9894,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.4286,
+       35
+      ],
+      "STANDARD": [
+       0.2622,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.2159,
+       22
+      ]
+     },
+     "incomplete": 148
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE",
+     "query": "SPLIT",
+     "method": "bm25",
+     "cases": 197,
+     "recall@5": 0.4437,
+     "complete": 0.2538,
+     "precision@5": 0.4692,
+     "strict_precision@5": 0.4723,
+     "relevant_share": 0.2173,
+     "relevant_tokens": 0.1929,
+     "ndcg@5": 0.3871,
+     "mrr": 0.4905,
+     "tokens": 114.264,
+     "pool": 46.0406,
+     "recall@5_interval": [
+      0.4096,
+      0.4872
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.4265,
+      0.5166
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4167,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.4548,
+       35
+      ],
+      "STANDARD": [
+       0.2545,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1667,
+       22
+      ]
+     },
+     "incomplete": 147
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE",
+     "query": "SPLIT",
+     "method": "dense",
+     "cases": 197,
+     "recall@5": 0.5305,
+     "complete": 0.3198,
+     "precision@5": 0.6315,
+     "strict_precision@5": 0.6305,
+     "relevant_share": 0.265,
+     "relevant_tokens": 0.2799,
+     "ndcg@5": 0.503,
+     "mrr": 0.6717,
+     "tokens": 89.7462,
+     "pool": 46.0406,
+     "recall@5_interval": [
+      0.495,
+      0.5762
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.5754,
+      0.6903
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4722,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.519,
+       35
+      ],
+      "STANDARD": [
+       0.3718,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.2803,
+       22
+      ]
+     },
+     "incomplete": 134
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE",
+     "query": "SPLIT",
+     "method": "hybrid",
+     "cases": 197,
+     "recall@5": 0.4628,
+     "complete": 0.264,
+     "precision@5": 0.5499,
+     "strict_precision@5": 0.5499,
+     "relevant_share": 0.2294,
+     "relevant_tokens": 0.2148,
+     "ndcg@5": 0.4328,
+     "mrr": 0.5865,
+     "tokens": 110.5787,
+     "pool": 46.0406,
+     "recall@5_interval": [
+      0.4262,
+      0.5095
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.4973,
+      0.6023
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4352,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.4714,
+       35
+      ],
+      "STANDARD": [
+       0.2808,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1667,
+       22
+      ]
+     },
+     "incomplete": 145
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "NAME",
+     "method": "bm25",
+     "cases": 197,
+     "recall@5": 0.4962,
+     "complete": 0.2589,
+     "precision@5": 0.5223,
+     "strict_precision@5": 0.513,
+     "relevant_share": 0.2538,
+     "relevant_tokens": 0.2916,
+     "ndcg@5": 0.4301,
+     "mrr": 0.5266,
+     "tokens": 77.5888,
+     "pool": 46.0406,
+     "recall@5_interval": [
+      0.4635,
+      0.5275
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.483,
+      0.5665
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3981,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.431,
+       35
+      ],
+      "STANDARD": [
+       0.3327,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1288,
+       22
+      ]
+     },
+     "incomplete": 146
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "NAME",
+     "method": "dense",
+     "cases": 197,
+     "recall@5": 0.6163,
+     "complete": 0.4112,
+     "precision@5": 0.5721,
+     "strict_precision@5": 0.5718,
+     "relevant_share": 0.3269,
+     "relevant_tokens": 0.3569,
+     "ndcg@5": 0.5167,
+     "mrr": 0.5995,
+     "tokens": 79.7614,
+     "pool": 46.0406,
+     "recall@5_interval": [
+      0.5543,
+      0.6796
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.534,
+      0.6127
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4259,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.6214,
+       35
+      ],
+      "STANDARD": [
+       0.4955,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.5152,
+       22
+      ]
+     },
+     "incomplete": 116
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "NAME",
+     "method": "hybrid",
+     "cases": 197,
+     "recall@5": 0.5292,
+     "complete": 0.264,
+     "precision@5": 0.5557,
+     "strict_precision@5": 0.5504,
+     "relevant_share": 0.2782,
+     "relevant_tokens": 0.2818,
+     "ndcg@5": 0.4622,
+     "mrr": 0.568,
+     "tokens": 81.7563,
+     "pool": 46.0406,
+     "recall@5_interval": [
+      0.4896,
+      0.5681
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.5164,
+      0.5993
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.412,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.4952,
+       35
+      ],
+      "STANDARD": [
+       0.3827,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.25,
+       22
+      ]
+     },
+     "incomplete": 145
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "INTENT",
+     "method": "bm25",
+     "cases": 197,
+     "recall@5": 0.5753,
+     "complete": 0.2843,
+     "precision@5": 0.5604,
+     "strict_precision@5": 0.5529,
+     "relevant_share": 0.3005,
+     "relevant_tokens": 0.3084,
+     "ndcg@5": 0.4819,
+     "mrr": 0.5789,
+     "tokens": 89.0406,
+     "pool": 46.0406,
+     "recall@5_interval": [
+      0.5308,
+      0.6237
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.4966,
+      0.6234
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4074,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.5095,
+       35
+      ],
+      "STANDARD": [
+       0.4346,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.3712,
+       22
+      ]
+     },
+     "incomplete": 141
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "INTENT",
+     "method": "dense",
+     "cases": 197,
+     "recall@5": 0.6062,
+     "complete": 0.3604,
+     "precision@5": 0.6911,
+     "strict_precision@5": 0.6814,
+     "relevant_share": 0.3168,
+     "relevant_tokens": 0.3427,
+     "ndcg@5": 0.5705,
+     "mrr": 0.7187,
+     "tokens": 87.5635,
+     "pool": 46.0406,
+     "recall@5_interval": [
+      0.5789,
+      0.6409
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.6339,
+      0.7535
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.5648,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.6095,
+       35
+      ],
+      "STANDARD": [
+       0.4647,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.4356,
+       22
+      ]
+     },
+     "incomplete": 126
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "INTENT",
+     "method": "hybrid",
+     "cases": 197,
+     "recall@5": 0.6671,
+     "complete": 0.3452,
+     "precision@5": 0.6808,
+     "strict_precision@5": 0.6832,
+     "relevant_share": 0.3563,
+     "relevant_tokens": 0.3752,
+     "ndcg@5": 0.6027,
+     "mrr": 0.7167,
+     "tokens": 90.5736,
+     "pool": 46.0406,
+     "recall@5_interval": [
+      0.6297,
+      0.7095
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.6289,
+      0.7377
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.6296,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.6643,
+       35
+      ],
+      "STANDARD": [
+       0.5519,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.5303,
+       22
+      ]
+     },
+     "incomplete": 129
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "SPLIT",
+     "method": "bm25",
+     "cases": 197,
+     "recall@5": 0.6007,
+     "complete": 0.3401,
+     "precision@5": 0.5777,
+     "strict_precision@5": 0.5753,
+     "relevant_share": 0.3096,
+     "relevant_tokens": 0.2895,
+     "ndcg@5": 0.5163,
+     "mrr": 0.6171,
+     "tokens": 92.2183,
+     "pool": 46.0406,
+     "recall@5_interval": [
+      0.5632,
+      0.6425
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.5416,
+      0.6159
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.5926,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.5119,
+       35
+      ],
+      "STANDARD": [
+       0.4705,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.2992,
+       22
+      ]
+     },
+     "incomplete": 130
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "SPLIT",
+     "method": "dense",
+     "cases": 197,
+     "recall@5": 0.6442,
+     "complete": 0.3909,
+     "precision@5": 0.6958,
+     "strict_precision@5": 0.7065,
+     "relevant_share": 0.3391,
+     "relevant_tokens": 0.3735,
+     "ndcg@5": 0.5969,
+     "mrr": 0.7384,
+     "tokens": 85.2893,
+     "pool": 46.0406,
+     "recall@5_interval": [
+      0.6007,
+      0.6958
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.6645,
+      0.7287
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.5278,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.6619,
+       35
+      ],
+      "STANDARD": [
+       0.5199,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.5795,
+       22
+      ]
+     },
+     "incomplete": 120
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "SPLIT",
+     "method": "hybrid",
+     "cases": 197,
+     "recall@5": 0.6679,
+     "complete": 0.3959,
+     "precision@5": 0.6484,
+     "strict_precision@5": 0.6503,
+     "relevant_share": 0.3462,
+     "relevant_tokens": 0.3605,
+     "ndcg@5": 0.5834,
+     "mrr": 0.6845,
+     "tokens": 88.1675,
+     "pool": 46.0406,
+     "recall@5_interval": [
+      0.6378,
+      0.7051
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.6112,
+      0.6858
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.6111,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.6857,
+       35
+      ],
+      "STANDARD": [
+       0.5519,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.5341,
+       22
+      ]
+     },
+     "incomplete": 119
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "SECTION",
+     "query": "NAME",
+     "method": "bm25",
+     "cases": 197,
+     "recall@5": 0.5431,
+     "complete": 0.2893,
+     "precision@5": 0.4501,
+     "strict_precision@5": 0.446,
+     "relevant_share": 0.2538,
+     "relevant_tokens": 0.1628,
+     "ndcg@5": 0.4267,
+     "mrr": 0.4508,
+     "tokens": 164.3452,
+     "pool": 14.5381,
+     "recall@5_interval": [
+      0.4968,
+      0.5979
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.4193,
+      0.4917
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.5278,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.519,
+       35
+      ],
+      "STANDARD": [
+       0.3897,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.3182,
+       22
+      ]
+     },
+     "incomplete": 140
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "SECTION",
+     "query": "NAME",
+     "method": "dense",
+     "cases": 197,
+     "recall@5": 0.747,
+     "complete": 0.5178,
+     "precision@5": 0.5692,
+     "strict_precision@5": 0.5622,
+     "relevant_share": 0.3503,
+     "relevant_tokens": 0.1991,
+     "ndcg@5": 0.5705,
+     "mrr": 0.5546,
+     "tokens": 204.3401,
+     "pool": 14.5381,
+     "recall@5_interval": [
+      0.694,
+      0.7901
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.5451,
+      0.597
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.6157,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.7262,
+       35
+      ],
+      "STANDARD": [
+       0.6744,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.6742,
+       22
+      ]
+     },
+     "incomplete": 95
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "SECTION",
+     "query": "NAME",
+     "method": "hybrid",
+     "cases": 197,
+     "recall@5": 0.6789,
+     "complete": 0.4213,
+     "precision@5": 0.5207,
+     "strict_precision@5": 0.5146,
+     "relevant_share": 0.3157,
+     "relevant_tokens": 0.1762,
+     "ndcg@5": 0.5156,
+     "mrr": 0.5137,
+     "tokens": 203.1218,
+     "pool": 14.5381,
+     "recall@5_interval": [
+      0.6492,
+      0.7081
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.5005,
+      0.5474
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.5602,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.6095,
+       35
+      ],
+      "STANDARD": [
+       0.575,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.5758,
+       22
+      ]
+     },
+     "incomplete": 114
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "SECTION",
+     "query": "INTENT",
+     "method": "bm25",
+     "cases": 197,
+     "recall@5": 0.8033,
+     "complete": 0.599,
+     "precision@5": 0.7141,
+     "strict_precision@5": 0.6937,
+     "relevant_share": 0.3878,
+     "relevant_tokens": 0.1995,
+     "ndcg@5": 0.6877,
+     "mrr": 0.7115,
+     "tokens": 204.1929,
+     "pool": 14.5381,
+     "recall@5_interval": [
+      0.7599,
+      0.8426
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.6674,
+      0.7537
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.463,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.631,
+       35
+      ],
+      "STANDARD": [
+       0.7699,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.5152,
+       22
+      ]
+     },
+     "incomplete": 79
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "SECTION",
+     "query": "INTENT",
+     "method": "dense",
+     "cases": 197,
+     "recall@5": 0.8295,
+     "complete": 0.6193,
+     "precision@5": 0.7116,
+     "strict_precision@5": 0.7082,
+     "relevant_share": 0.3939,
+     "relevant_tokens": 0.2251,
+     "ndcg@5": 0.7054,
+     "mrr": 0.7561,
+     "tokens": 194.9746,
+     "pool": 14.5381,
+     "recall@5_interval": [
+      0.7984,
+      0.8645
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.6819,
+      0.744
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.7685,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.7452,
+       35
+      ],
+      "STANDARD": [
+       0.7699,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.8182,
+       22
+      ]
+     },
+     "incomplete": 75
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "SECTION",
+     "query": "INTENT",
+     "method": "hybrid",
+     "cases": 197,
+     "recall@5": 0.8947,
+     "complete": 0.7411,
+     "precision@5": 0.6993,
+     "strict_precision@5": 0.6836,
+     "relevant_share": 0.4355,
+     "relevant_tokens": 0.2418,
+     "ndcg@5": 0.7387,
+     "mrr": 0.7281,
+     "tokens": 196.3959,
+     "pool": 14.5381,
+     "recall@5_interval": [
+      0.8737,
+      0.9132
+     ],
+     "recall@5_gate": "MINIMUM",
+     "precision@5_interval": [
+      0.6647,
+      0.7369
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.7315,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.7667,
+       35
+      ],
+      "STANDARD": [
+       0.8673,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.8447,
+       22
+      ]
+     },
+     "incomplete": 51
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "SECTION",
+     "query": "SPLIT",
+     "method": "bm25",
+     "cases": 197,
+     "recall@5": 0.7301,
+     "complete": 0.4924,
+     "precision@5": 0.5733,
+     "strict_precision@5": 0.5694,
+     "relevant_share": 0.3503,
+     "relevant_tokens": 0.1776,
+     "ndcg@5": 0.5795,
+     "mrr": 0.5746,
+     "tokens": 211.6548,
+     "pool": 14.5381,
+     "recall@5_interval": [
+      0.6803,
+      0.7846
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.5341,
+      0.6075
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.6481,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.6857,
+       35
+      ],
+      "STANDARD": [
+       0.6385,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.5455,
+       22
+      ]
+     },
+     "incomplete": 100
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "SECTION",
+     "query": "SPLIT",
+     "method": "dense",
+     "cases": 197,
+     "recall@5": 0.8194,
+     "complete": 0.6497,
+     "precision@5": 0.6782,
+     "strict_precision@5": 0.6735,
+     "relevant_share": 0.3959,
+     "relevant_tokens": 0.231,
+     "ndcg@5": 0.6825,
+     "mrr": 0.7015,
+     "tokens": 197.264,
+     "pool": 14.5381,
+     "recall@5_interval": [
+      0.7915,
+      0.8486
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.6553,
+      0.7053
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.787,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.7833,
+       35
+      ],
+      "STANDARD": [
+       0.7468,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.8939,
+       22
+      ]
+     },
+     "incomplete": 69
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "SECTION",
+     "query": "SPLIT",
+     "method": "hybrid",
+     "cases": 197,
+     "recall@5": 0.8054,
+     "complete": 0.6396,
+     "precision@5": 0.6241,
+     "strict_precision@5": 0.6197,
+     "relevant_share": 0.3959,
+     "relevant_tokens": 0.2183,
+     "ndcg@5": 0.6471,
+     "mrr": 0.6164,
+     "tokens": 204.2995,
+     "pool": 14.5381,
+     "recall@5_interval": [
+      0.76,
+      0.8537
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.6064,
+      0.6415
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.6667,
+       18
+      ],
+      "SPEC": [
+       1.0,
+       47
+      ],
+      "SPEC_DEVIATION": [
+       0.8,
+       35
+      ],
+      "STANDARD": [
+       0.7321,
+       130
+      ],
+      "STANDARD_EXCEPTION": [
+       0.8258,
+       22
+      ]
+     },
+     "incomplete": 71
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "WHOLE_SCOPE",
+     "query": "-",
+     "method": "none",
+     "cases": 197,
+     "recall": 1.0,
+     "tokens": 1705.8223,
+     "relevant_tokens": 0.039
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "WHOLE_SCOPE",
+     "query": "-",
+     "method": "none",
+     "cases": 197,
+     "recall": 1.0,
+     "tokens": 686.3706,
+     "relevant_tokens": 0.0953
+    }
+   ]
+  }
+ },
+ "check": {
+  "eval_version": "spec-library-eval-0.4.0",
+  "evidence_class": "SYNTHETIC",
+  "split": "check",
+  "model": "bge-m3@5617a9f61b02",
+  "manifest_sha256": "493ebcb6e2eea59521d84d53c8e1b275e154d9ef6b15604e3d3b9550008337fd",
+  "as_of": "2026-12-01",
+  "lookup": {
+   "questions": 540,
+   "accuracy": 1.0,
+   "by_form": {
+    "EXACT": "100/100",
+    "FULL_WIDTH": "100/100",
+    "LOWER_CASE": "100/100",
+    "NO_SEPARATOR": "100/100",
+    "SPACES": "100/100",
+    "UNKNOWN": "40/40"
+   },
+   "wrong": []
+  },
+  "specifications": [
+   {
+    "text": "CARD",
+    "method": "bm25",
+    "language": "en",
+    "questions": 57,
+    "recall@5": 1.0,
+    "interval": [
+     1.0,
+     1.0
+    ],
+    "gate": "TARGET",
+    "hit@1": 0.9298,
+    "mrr": 0.962,
+    "superseded": 0,
+    "superseded_without_filter": 163,
+    "missed": 0
+   },
+   {
+    "text": "CARD",
+    "method": "bm25",
+    "language": "zh",
+    "questions": 57,
+    "recall@5": 0.9825,
+    "interval": [
+     0.9474,
+     1.0
+    ],
+    "gate": "TARGET",
+    "hit@1": 0.8246,
+    "mrr": 0.8991,
+    "superseded": 0,
+    "superseded_without_filter": 170,
+    "missed": 1
+   },
+   {
+    "text": "CARD",
+    "method": "dense",
+    "language": "en",
+    "questions": 57,
+    "recall@5": 0.8246,
+    "interval": [
+     0.6667,
+     0.9417
+    ],
+    "gate": "BELOW",
+    "hit@1": 0.5439,
+    "mrr": 0.6734,
+    "superseded": 0,
+    "superseded_without_filter": null,
+    "missed": 11
+   },
+   {
+    "text": "CARD",
+    "method": "dense",
+    "language": "zh",
+    "questions": 57,
+    "recall@5": 0.7193,
+    "interval": [
+     0.4944,
+     0.9012
+    ],
+    "gate": "BELOW",
+    "hit@1": 0.4737,
+    "mrr": 0.5975,
+    "superseded": 0,
+    "superseded_without_filter": null,
+    "missed": 18
+   },
+   {
+    "text": "CARD",
+    "method": "hybrid",
+    "language": "en",
+    "questions": 57,
+    "recall@5": 0.9503,
+    "interval": [
+     0.8509,
+     1.0
+    ],
+    "gate": "TARGET",
+    "hit@1": 0.7368,
+    "mrr": 0.8348,
+    "superseded": 0,
+    "superseded_without_filter": null,
+    "missed": 5
+   },
+   {
+    "text": "CARD",
+    "method": "hybrid",
+    "language": "zh",
+    "questions": 57,
+    "recall@5": 0.9795,
+    "interval": [
+     0.9583,
+     1.0
+    ],
+    "gate": "TARGET",
+    "hit@1": 0.6667,
+    "mrr": 0.798,
+    "superseded": 0,
+    "superseded_without_filter": null,
+    "missed": 2
+   },
+   {
+    "text": "CLAUSES",
+    "method": "bm25",
+    "language": "en",
+    "questions": 57,
+    "recall@5": 0.9883,
+    "interval": [
+     0.9649,
+     1.0
+    ],
+    "gate": "TARGET",
+    "hit@1": 0.9123,
+    "mrr": 0.9474,
+    "superseded": 0,
+    "superseded_without_filter": 161,
+    "missed": 2
+   },
+   {
+    "text": "CLAUSES",
+    "method": "bm25",
+    "language": "zh",
+    "questions": 57,
+    "recall@5": 0.9415,
+    "interval": [
+     0.8833,
+     0.9938
+    ],
+    "gate": "MINIMUM",
+    "hit@1": 0.5789,
+    "mrr": 0.752,
+    "superseded": 0,
+    "superseded_without_filter": 167,
+    "missed": 6
+   },
+   {
+    "text": "CLAUSES",
+    "method": "dense",
+    "language": "en",
+    "questions": 57,
+    "recall@5": 0.6725,
+    "interval": [
+     0.5585,
+     0.8472
+    ],
+    "gate": "BELOW",
+    "hit@1": 0.3333,
+    "mrr": 0.4995,
+    "superseded": 0,
+    "superseded_without_filter": null,
+    "missed": 22
+   },
+   {
+    "text": "CLAUSES",
+    "method": "dense",
+    "language": "zh",
+    "questions": 57,
+    "recall@5": 0.5526,
+    "interval": [
+     0.4278,
+     0.6481
+    ],
+    "gate": "BELOW",
+    "hit@1": 0.2281,
+    "mrr": 0.4018,
+    "superseded": 0,
+    "superseded_without_filter": null,
+    "missed": 28
+   },
+   {
+    "text": "CLAUSES",
+    "method": "hybrid",
+    "language": "en",
+    "questions": 57,
+    "recall@5": 0.9825,
+    "interval": [
+     0.9474,
+     1.0
+    ],
+    "gate": "TARGET",
+    "hit@1": 0.7544,
+    "mrr": 0.8611,
+    "superseded": 0,
+    "superseded_without_filter": null,
+    "missed": 3
+   },
+   {
+    "text": "CLAUSES",
+    "method": "hybrid",
+    "language": "zh",
+    "questions": 57,
+    "recall@5": 0.9415,
+    "interval": [
+     0.8556,
+     0.9938
+    ],
+    "gate": "MINIMUM",
+    "hit@1": 0.5614,
+    "mrr": 0.7398,
+    "superseded": 0,
+    "superseded_without_filter": null,
+    "missed": 5
+   }
+  ],
+  "clauses": {
+   "cases": 110,
+   "scored": 97,
+   "without_basis": 13,
+   "results": [
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "NAME",
+     "method": "bm25",
+     "cases": 97,
+     "recall@5": 0.4373,
+     "complete": 0.2474,
+     "precision@5": 0.8625,
+     "strict_precision@5": 0.3638,
+     "relevant_share": 0.4124,
+     "relevant_tokens": 0.4147,
+     "ndcg@5": 0.4419,
+     "mrr": 0.3713,
+     "tokens": 88.6804,
+     "pool": 124.5876,
+     "recall@5_interval": [
+      0.3527,
+      0.5391
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.7973,
+      0.9012
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3561,
+       11
+      ],
+      "SPEC": [
+       0.98,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.45,
+       10
+      ],
+      "STANDARD": [
+       0.2357,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1111,
+       6
+      ]
+     },
+     "incomplete": 73
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "NAME",
+     "method": "dense",
+     "cases": 97,
+     "recall@5": 0.4235,
+     "complete": 0.2474,
+     "precision@5": 0.9133,
+     "strict_precision@5": 0.3162,
+     "relevant_share": 0.4021,
+     "relevant_tokens": 0.4089,
+     "ndcg@5": 0.431,
+     "mrr": 0.3301,
+     "tokens": 81.5876,
+     "pool": 124.5876,
+     "recall@5_interval": [
+      0.3207,
+      0.5382
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8952,
+      0.9275
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3258,
+       11
+      ],
+      "SPEC": [
+       0.98,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.4167,
+       10
+      ],
+      "STANDARD": [
+       0.2148,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1111,
+       6
+      ]
+     },
+     "incomplete": 73
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "NAME",
+     "method": "hybrid",
+     "cases": 97,
+     "recall@5": 0.4304,
+     "complete": 0.2474,
+     "precision@5": 0.8999,
+     "strict_precision@5": 0.3183,
+     "relevant_share": 0.4082,
+     "relevant_tokens": 0.3777,
+     "ndcg@5": 0.4292,
+     "mrr": 0.3208,
+     "tokens": 94.5876,
+     "pool": 124.5876,
+     "recall@5_interval": [
+      0.3243,
+      0.5527
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8704,
+      0.9255
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.2955,
+       11
+      ],
+      "SPEC": [
+       0.98,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.45,
+       10
+      ],
+      "STANDARD": [
+       0.2253,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1111,
+       6
+      ]
+     },
+     "incomplete": 73
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "INTENT",
+     "method": "bm25",
+     "cases": 97,
+     "recall@5": 0.3067,
+     "complete": 0.1134,
+     "precision@5": 0.6975,
+     "strict_precision@5": 0.2558,
+     "relevant_share": 0.334,
+     "relevant_tokens": 0.3261,
+     "ndcg@5": 0.3277,
+     "mrr": 0.2858,
+     "tokens": 87.4742,
+     "pool": 124.5876,
+     "recall@5_interval": [
+      0.1847,
+      0.4427
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.587,
+      0.791
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.2955,
+       11
+      ],
+      "SPEC": [
+       0.72,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.3,
+       10
+      ],
+      "STANDARD": [
+       0.1523,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1111,
+       6
+      ]
+     },
+     "incomplete": 86
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "INTENT",
+     "method": "dense",
+     "cases": 97,
+     "recall@5": 0.4905,
+     "complete": 0.2784,
+     "precision@5": 0.9304,
+     "strict_precision@5": 0.4297,
+     "relevant_share": 0.4412,
+     "relevant_tokens": 0.4193,
+     "ndcg@5": 0.5035,
+     "mrr": 0.4527,
+     "tokens": 93.8763,
+     "pool": 124.5876,
+     "recall@5_interval": [
+      0.409,
+      0.5979
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.9125,
+      0.96
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.5682,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.3833,
+       10
+      ],
+      "STANDARD": [
+       0.3086,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.2222,
+       6
+      ]
+     },
+     "incomplete": 70
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "INTENT",
+     "method": "hybrid",
+     "cases": 97,
+     "recall@5": 0.433,
+     "complete": 0.2577,
+     "precision@5": 0.8692,
+     "strict_precision@5": 0.3457,
+     "relevant_share": 0.4082,
+     "relevant_tokens": 0.3841,
+     "ndcg@5": 0.4381,
+     "mrr": 0.3564,
+     "tokens": 93.0619,
+     "pool": 124.5876,
+     "recall@5_interval": [
+      0.3258,
+      0.5642
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8377,
+      0.9108
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.5379,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.3333,
+       10
+      ],
+      "STANDARD": [
+       0.2292,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1667,
+       6
+      ]
+     },
+     "incomplete": 72
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "SPLIT",
+     "method": "bm25",
+     "cases": 97,
+     "recall@5": 0.4373,
+     "complete": 0.2474,
+     "precision@5": 0.8482,
+     "strict_precision@5": 0.3475,
+     "relevant_share": 0.4082,
+     "relevant_tokens": 0.3505,
+     "ndcg@5": 0.4362,
+     "mrr": 0.3583,
+     "tokens": 102.8041,
+     "pool": 124.5876,
+     "recall@5_interval": [
+      0.3527,
+      0.5391
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.7513,
+      0.8973
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3561,
+       11
+      ],
+      "SPEC": [
+       0.98,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.45,
+       10
+      ],
+      "STANDARD": [
+       0.2357,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1111,
+       6
+      ]
+     },
+     "incomplete": 73
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "SPLIT",
+     "method": "dense",
+     "cases": 97,
+     "recall@5": 0.4802,
+     "complete": 0.2887,
+     "precision@5": 0.9418,
+     "strict_precision@5": 0.399,
+     "relevant_share": 0.4351,
+     "relevant_tokens": 0.4237,
+     "ndcg@5": 0.4921,
+     "mrr": 0.4227,
+     "tokens": 90.1134,
+     "pool": 124.5876,
+     "recall@5_interval": [
+      0.3825,
+      0.6307
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8992,
+      0.9725
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.447,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.4167,
+       10
+      ],
+      "STANDARD": [
+       0.293,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1667,
+       6
+      ]
+     },
+     "incomplete": 69
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "SPLIT",
+     "method": "hybrid",
+     "cases": 97,
+     "recall@5": 0.4596,
+     "complete": 0.2577,
+     "precision@5": 0.9087,
+     "strict_precision@5": 0.3674,
+     "relevant_share": 0.4289,
+     "relevant_tokens": 0.3831,
+     "ndcg@5": 0.4616,
+     "mrr": 0.361,
+     "tokens": 99.0722,
+     "pool": 124.5876,
+     "recall@5_interval": [
+      0.3714,
+      0.5781
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.845,
+      0.9507
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4167,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.45,
+       10
+      ],
+      "STANDARD": [
+       0.2617,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1111,
+       6
+      ]
+     },
+     "incomplete": 72
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "NAME",
+     "method": "bm25",
+     "cases": 97,
+     "recall@5": 0.4734,
+     "complete": 0.2474,
+     "precision@5": 0.7964,
+     "strict_precision@5": 0.3424,
+     "relevant_share": 0.4309,
+     "relevant_tokens": 0.4614,
+     "ndcg@5": 0.4395,
+     "mrr": 0.3364,
+     "tokens": 75.7423,
+     "pool": 124.5876,
+     "recall@5_interval": [
+      0.4295,
+      0.5463
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.74,
+      0.8268
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3561,
+       11
+      ],
+      "SPEC": [
+       0.98,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.4167,
+       10
+      ],
+      "STANDARD": [
+       0.2904,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.2222,
+       6
+      ]
+     },
+     "incomplete": 73
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "NAME",
+     "method": "dense",
+     "cases": 97,
+     "recall@5": 0.5541,
+     "complete": 0.3505,
+     "precision@5": 0.8867,
+     "strict_precision@5": 0.3494,
+     "relevant_share": 0.4742,
+     "relevant_tokens": 0.4824,
+     "ndcg@5": 0.4975,
+     "mrr": 0.3423,
+     "tokens": 80.5155,
+     "pool": 124.5876,
+     "recall@5_interval": [
+      0.4464,
+      0.6383
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8701,
+      0.9002
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.2955,
+       11
+      ],
+      "SPEC": [
+       0.98,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.4833,
+       10
+      ],
+      "STANDARD": [
+       0.4076,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.5,
+       6
+      ]
+     },
+     "incomplete": 63
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "NAME",
+     "method": "hybrid",
+     "cases": 97,
+     "recall@5": 0.4734,
+     "complete": 0.2474,
+     "precision@5": 0.8484,
+     "strict_precision@5": 0.3214,
+     "relevant_share": 0.4454,
+     "relevant_tokens": 0.4365,
+     "ndcg@5": 0.446,
+     "mrr": 0.3185,
+     "tokens": 81.7629,
+     "pool": 124.5876,
+     "recall@5_interval": [
+      0.4167,
+      0.5521
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8182,
+      0.871
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3258,
+       11
+      ],
+      "SPEC": [
+       0.98,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.45,
+       10
+      ],
+      "STANDARD": [
+       0.2904,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.2222,
+       6
+      ]
+     },
+     "incomplete": 73
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "INTENT",
+     "method": "bm25",
+     "cases": 97,
+     "recall@5": 0.5395,
+     "complete": 0.3299,
+     "precision@5": 0.7128,
+     "strict_precision@5": 0.5255,
+     "relevant_share": 0.4021,
+     "relevant_tokens": 0.4035,
+     "ndcg@5": 0.5063,
+     "mrr": 0.567,
+     "tokens": 86.1753,
+     "pool": 124.5876,
+     "recall@5_interval": [
+      0.4094,
+      0.6875
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.6272,
+      0.793
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4091,
+       11
+      ],
+      "SPEC": [
+       0.96,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.5167,
+       10
+      ],
+      "STANDARD": [
+       0.3906,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.3611,
+       6
+      ]
+     },
+     "incomplete": 65
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "INTENT",
+     "method": "dense",
+     "cases": 97,
+     "recall@5": 0.5713,
+     "complete": 0.3402,
+     "precision@5": 0.9084,
+     "strict_precision@5": 0.5003,
+     "relevant_share": 0.4784,
+     "relevant_tokens": 0.4832,
+     "ndcg@5": 0.5661,
+     "mrr": 0.5503,
+     "tokens": 87.4021,
+     "pool": 124.5876,
+     "recall@5_interval": [
+      0.4903,
+      0.6947
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8328,
+      0.9671
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.6288,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.4667,
+       10
+      ],
+      "STANDARD": [
+       0.418,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.4444,
+       6
+      ]
+     },
+     "incomplete": 64
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "INTENT",
+     "method": "hybrid",
+     "cases": 97,
+     "recall@5": 0.6349,
+     "complete": 0.3608,
+     "precision@5": 0.8468,
+     "strict_precision@5": 0.5588,
+     "relevant_share": 0.5052,
+     "relevant_tokens": 0.4943,
+     "ndcg@5": 0.6056,
+     "mrr": 0.6276,
+     "tokens": 89.6701,
+     "pool": 124.5876,
+     "recall@5_interval": [
+      0.5619,
+      0.7409
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.7593,
+      0.9177
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.7121,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.5667,
+       10
+      ],
+      "STANDARD": [
+       0.5143,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.3333,
+       6
+      ]
+     },
+     "incomplete": 62
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "SPLIT",
+     "method": "bm25",
+     "cases": 97,
+     "recall@5": 0.555,
+     "complete": 0.3299,
+     "precision@5": 0.8562,
+     "strict_precision@5": 0.4124,
+     "relevant_share": 0.4722,
+     "relevant_tokens": 0.4529,
+     "ndcg@5": 0.5175,
+     "mrr": 0.4499,
+     "tokens": 85.7526,
+     "pool": 124.5876,
+     "recall@5_interval": [
+      0.452,
+      0.6716
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8174,
+      0.8842
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.447,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.5667,
+       10
+      ],
+      "STANDARD": [
+       0.3854,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.4722,
+       6
+      ]
+     },
+     "incomplete": 65
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "SPLIT",
+     "method": "dense",
+     "cases": 97,
+     "recall@5": 0.5593,
+     "complete": 0.3196,
+     "precision@5": 0.9507,
+     "strict_precision@5": 0.464,
+     "relevant_share": 0.4722,
+     "relevant_tokens": 0.4794,
+     "ndcg@5": 0.5468,
+     "mrr": 0.4795,
+     "tokens": 87.2474,
+     "pool": 124.5876,
+     "recall@5_interval": [
+      0.4902,
+      0.6431
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.9258,
+      0.9799
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3864,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.65,
+       10
+      ],
+      "STANDARD": [
+       0.3867,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.5,
+       6
+      ]
+     },
+     "incomplete": 66
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "SPLIT",
+     "method": "hybrid",
+     "cases": 97,
+     "recall@5": 0.6117,
+     "complete": 0.3505,
+     "precision@5": 0.8975,
+     "strict_precision@5": 0.4223,
+     "relevant_share": 0.5134,
+     "relevant_tokens": 0.4989,
+     "ndcg@5": 0.5558,
+     "mrr": 0.4385,
+     "tokens": 88.0825,
+     "pool": 124.5876,
+     "recall@5_interval": [
+      0.5158,
+      0.7444
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8671,
+      0.919
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4167,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.65,
+       10
+      ],
+      "STANDARD": [
+       0.4714,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.4444,
+       6
+      ]
+     },
+     "incomplete": 63
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "SECTION",
+     "query": "NAME",
+     "method": "bm25",
+     "cases": 97,
+     "recall@5": 0.5335,
+     "complete": 0.2887,
+     "precision@5": 0.5673,
+     "strict_precision@5": 0.4237,
+     "relevant_share": 0.4144,
+     "relevant_tokens": 0.1596,
+     "ndcg@5": 0.4555,
+     "mrr": 0.435,
+     "tokens": 238.6082,
+     "pool": 51.0206,
+     "recall@5_interval": [
+      0.4477,
+      0.6424
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.5291,
+      0.6065
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.5379,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.5167,
+       10
+      ],
+      "STANDARD": [
+       0.3685,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.2778,
+       6
+      ]
+     },
+     "incomplete": 69
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "SECTION",
+     "query": "NAME",
+     "method": "dense",
+     "cases": 97,
+     "recall@5": 0.7208,
+     "complete": 0.4639,
+     "precision@5": 0.6301,
+     "strict_precision@5": 0.5125,
+     "relevant_share": 0.4722,
+     "relevant_tokens": 0.1899,
+     "ndcg@5": 0.5508,
+     "mrr": 0.5149,
+     "tokens": 252.1856,
+     "pool": 51.0206,
+     "recall@5_interval": [
+      0.6576,
+      0.7763
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.5814,
+      0.6941
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.5227,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.5833,
+       10
+      ],
+      "STANDARD": [
+       0.6471,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.6111,
+       6
+      ]
+     },
+     "incomplete": 52
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "SECTION",
+     "query": "NAME",
+     "method": "hybrid",
+     "cases": 97,
+     "recall@5": 0.6435,
+     "complete": 0.433,
+     "precision@5": 0.606,
+     "strict_precision@5": 0.4688,
+     "relevant_share": 0.4557,
+     "relevant_tokens": 0.1842,
+     "ndcg@5": 0.5172,
+     "mrr": 0.4924,
+     "tokens": 252.1443,
+     "pool": 51.0206,
+     "recall@5_interval": [
+      0.5939,
+      0.6996
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.5687,
+      0.6561
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.5379,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.5833,
+       10
+      ],
+      "STANDARD": [
+       0.5299,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.6111,
+       6
+      ]
+     },
+     "incomplete": 55
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "SECTION",
+     "query": "INTENT",
+     "method": "bm25",
+     "cases": 97,
+     "recall@5": 0.6366,
+     "complete": 0.4124,
+     "precision@5": 0.6696,
+     "strict_precision@5": 0.6785,
+     "relevant_share": 0.3381,
+     "relevant_tokens": 0.1919,
+     "ndcg@5": 0.5638,
+     "mrr": 0.7136,
+     "tokens": 173.8454,
+     "pool": 51.0206,
+     "recall@5_interval": [
+      0.5653,
+      0.7258
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.5028,
+      0.7694
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4167,
+       11
+      ],
+      "SPEC": [
+       0.96,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.6,
+       10
+      ],
+      "STANDARD": [
+       0.5169,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.5,
+       6
+      ]
+     },
+     "incomplete": 57
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "SECTION",
+     "query": "INTENT",
+     "method": "dense",
+     "cases": 97,
+     "recall@5": 0.7466,
+     "complete": 0.5155,
+     "precision@5": 0.7495,
+     "strict_precision@5": 0.7097,
+     "relevant_share": 0.4165,
+     "relevant_tokens": 0.2054,
+     "ndcg@5": 0.6466,
+     "mrr": 0.7511,
+     "tokens": 205.8247,
+     "pool": 51.0206,
+     "recall@5_interval": [
+      0.6796,
+      0.8397
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.6415,
+      0.888
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.7348,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.7167,
+       10
+      ],
+      "STANDARD": [
+       0.6706,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.6667,
+       6
+      ]
+     },
+     "incomplete": 47
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "SECTION",
+     "query": "INTENT",
+     "method": "hybrid",
+     "cases": 97,
+     "recall@5": 0.7706,
+     "complete": 0.5876,
+     "precision@5": 0.683,
+     "strict_precision@5": 0.6456,
+     "relevant_share": 0.4412,
+     "relevant_tokens": 0.2084,
+     "ndcg@5": 0.6377,
+     "mrr": 0.6724,
+     "tokens": 214.268,
+     "pool": 51.0206,
+     "recall@5_interval": [
+      0.6804,
+      0.8551
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.6005,
+      0.7656
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.7121,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.6167,
+       10
+      ],
+      "STANDARD": [
+       0.7044,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.5278,
+       6
+      ]
+     },
+     "incomplete": 40
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "SECTION",
+     "query": "SPLIT",
+     "method": "bm25",
+     "cases": 97,
+     "recall@5": 0.6649,
+     "complete": 0.5155,
+     "precision@5": 0.6208,
+     "strict_precision@5": 0.5003,
+     "relevant_share": 0.468,
+     "relevant_tokens": 0.1805,
+     "ndcg@5": 0.5505,
+     "mrr": 0.5114,
+     "tokens": 255.0103,
+     "pool": 51.0206,
+     "recall@5_interval": [
+      0.5606,
+      0.7737
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.551,
+      0.6576
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.6212,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.6,
+       10
+      ],
+      "STANDARD": [
+       0.5521,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.4167,
+       6
+      ]
+     },
+     "incomplete": 47
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "SECTION",
+     "query": "SPLIT",
+     "method": "dense",
+     "cases": 97,
+     "recall@5": 0.7569,
+     "complete": 0.5464,
+     "precision@5": 0.6937,
+     "strict_precision@5": 0.6592,
+     "relevant_share": 0.4577,
+     "relevant_tokens": 0.2172,
+     "ndcg@5": 0.6297,
+     "mrr": 0.6881,
+     "tokens": 219.3402,
+     "pool": 51.0206,
+     "recall@5_interval": [
+      0.6987,
+      0.8324
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.6154,
+      0.7867
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.6742,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.7167,
+       10
+      ],
+      "STANDARD": [
+       0.6862,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.6667,
+       6
+      ]
+     },
+     "incomplete": 44
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "SECTION",
+     "query": "SPLIT",
+     "method": "hybrid",
+     "cases": 97,
+     "recall@5": 0.7474,
+     "complete": 0.6082,
+     "precision@5": 0.6583,
+     "strict_precision@5": 0.5685,
+     "relevant_share": 0.499,
+     "relevant_tokens": 0.2113,
+     "ndcg@5": 0.6098,
+     "mrr": 0.5792,
+     "tokens": 241.9588,
+     "pool": 51.0206,
+     "recall@5_interval": [
+      0.6884,
+      0.8247
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.6043,
+      0.7102
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.6212,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.7667,
+       10
+      ],
+      "STANDARD": [
+       0.6641,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.6111,
+       6
+      ]
+     },
+     "incomplete": 38
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "NAME",
+     "method": "bm25",
+     "cases": 97,
+     "recall@5": 0.4373,
+     "complete": 0.2474,
+     "precision@5": 0.8549,
+     "strict_precision@5": 0.3666,
+     "relevant_share": 0.4124,
+     "relevant_tokens": 0.3928,
+     "ndcg@5": 0.4416,
+     "mrr": 0.3738,
+     "tokens": 95.6186,
+     "pool": 46.433,
+     "recall@5_interval": [
+      0.3527,
+      0.5391
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.7611,
+      0.9049
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3561,
+       11
+      ],
+      "SPEC": [
+       0.98,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.45,
+       10
+      ],
+      "STANDARD": [
+       0.2357,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1111,
+       6
+      ]
+     },
+     "incomplete": 73
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "NAME",
+     "method": "dense",
+     "cases": 97,
+     "recall@5": 0.4476,
+     "complete": 0.2474,
+     "precision@5": 0.9039,
+     "strict_precision@5": 0.3302,
+     "relevant_share": 0.4206,
+     "relevant_tokens": 0.4241,
+     "ndcg@5": 0.4461,
+     "mrr": 0.3472,
+     "tokens": 80.5052,
+     "pool": 46.433,
+     "recall@5_interval": [
+      0.3525,
+      0.5517
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8889,
+      0.9224
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3258,
+       11
+      ],
+      "SPEC": [
+       0.98,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.4167,
+       10
+      ],
+      "STANDARD": [
+       0.2513,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.2778,
+       6
+      ]
+     },
+     "incomplete": 73
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "NAME",
+     "method": "hybrid",
+     "cases": 97,
+     "recall@5": 0.4407,
+     "complete": 0.2474,
+     "precision@5": 0.8832,
+     "strict_precision@5": 0.3247,
+     "relevant_share": 0.4186,
+     "relevant_tokens": 0.3752,
+     "ndcg@5": 0.4348,
+     "mrr": 0.3385,
+     "tokens": 97.4845,
+     "pool": 46.433,
+     "recall@5_interval": [
+      0.3351,
+      0.5565
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8332,
+      0.9219
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.2955,
+       11
+      ],
+      "SPEC": [
+       0.98,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.45,
+       10
+      ],
+      "STANDARD": [
+       0.2409,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.2222,
+       6
+      ]
+     },
+     "incomplete": 73
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "INTENT",
+     "method": "bm25",
+     "cases": 97,
+     "recall@5": 0.2998,
+     "complete": 0.134,
+     "precision@5": 0.5865,
+     "strict_precision@5": 0.239,
+     "relevant_share": 0.332,
+     "relevant_tokens": 0.2726,
+     "ndcg@5": 0.3063,
+     "mrr": 0.2785,
+     "tokens": 107.2474,
+     "pool": 46.433,
+     "recall@5_interval": [
+      0.1848,
+      0.4167
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.48,
+      0.6988
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.2348,
+       11
+      ],
+      "SPEC": [
+       0.76,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.3,
+       10
+      ],
+      "STANDARD": [
+       0.1263,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.0556,
+       6
+      ]
+     },
+     "incomplete": 84
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "INTENT",
+     "method": "dense",
+     "cases": 97,
+     "recall@5": 0.5198,
+     "complete": 0.299,
+     "precision@5": 0.9218,
+     "strict_precision@5": 0.44,
+     "relevant_share": 0.4536,
+     "relevant_tokens": 0.4397,
+     "ndcg@5": 0.5176,
+     "mrr": 0.4676,
+     "tokens": 91.1031,
+     "pool": 46.433,
+     "recall@5_interval": [
+      0.4385,
+      0.6368
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8976,
+      0.9523
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.5682,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.4167,
+       10
+      ],
+      "STANDARD": [
+       0.3477,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.2778,
+       6
+      ]
+     },
+     "incomplete": 68
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "INTENT",
+     "method": "hybrid",
+     "cases": 97,
+     "recall@5": 0.4287,
+     "complete": 0.2474,
+     "precision@5": 0.7741,
+     "strict_precision@5": 0.3259,
+     "relevant_share": 0.4041,
+     "relevant_tokens": 0.3422,
+     "ndcg@5": 0.418,
+     "mrr": 0.3603,
+     "tokens": 106.5155,
+     "pool": 46.433,
+     "recall@5_interval": [
+      0.3097,
+      0.5642
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.7359,
+      0.8269
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.5682,
+       11
+      ],
+      "SPEC": [
+       0.98,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.3333,
+       10
+      ],
+      "STANDARD": [
+       0.2305,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1667,
+       6
+      ]
+     },
+     "incomplete": 73
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "SPLIT",
+     "method": "bm25",
+     "cases": 97,
+     "recall@5": 0.4373,
+     "complete": 0.2474,
+     "precision@5": 0.7794,
+     "strict_precision@5": 0.3537,
+     "relevant_share": 0.4103,
+     "relevant_tokens": 0.3235,
+     "ndcg@5": 0.4278,
+     "mrr": 0.3702,
+     "tokens": 111.2577,
+     "pool": 46.433,
+     "recall@5_interval": [
+      0.3527,
+      0.5391
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.6996,
+      0.8163
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3561,
+       11
+      ],
+      "SPEC": [
+       0.98,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.45,
+       10
+      ],
+      "STANDARD": [
+       0.2357,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1111,
+       6
+      ]
+     },
+     "incomplete": 73
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "SPLIT",
+     "method": "dense",
+     "cases": 97,
+     "recall@5": 0.5146,
+     "complete": 0.2784,
+     "precision@5": 0.925,
+     "strict_precision@5": 0.4196,
+     "relevant_share": 0.4536,
+     "relevant_tokens": 0.4394,
+     "ndcg@5": 0.5101,
+     "mrr": 0.4383,
+     "tokens": 89.3814,
+     "pool": 46.433,
+     "recall@5_interval": [
+      0.4476,
+      0.6296
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8653,
+      0.9616
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.447,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.45,
+       10
+      ],
+      "STANDARD": [
+       0.3451,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.2778,
+       6
+      ]
+     },
+     "incomplete": 70
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE",
+     "query": "SPLIT",
+     "method": "hybrid",
+     "cases": 97,
+     "recall@5": 0.4562,
+     "complete": 0.2577,
+     "precision@5": 0.8938,
+     "strict_precision@5": 0.3763,
+     "relevant_share": 0.4247,
+     "relevant_tokens": 0.3616,
+     "ndcg@5": 0.46,
+     "mrr": 0.3836,
+     "tokens": 105.1031,
+     "pool": 46.433,
+     "recall@5_interval": [
+      0.3678,
+      0.5781
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8274,
+      0.9484
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3864,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.45,
+       10
+      ],
+      "STANDARD": [
+       0.2565,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1111,
+       6
+      ]
+     },
+     "incomplete": 72
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "NAME",
+     "method": "bm25",
+     "cases": 97,
+     "recall@5": 0.4923,
+     "complete": 0.2474,
+     "precision@5": 0.7919,
+     "strict_precision@5": 0.3458,
+     "relevant_share": 0.4392,
+     "relevant_tokens": 0.4427,
+     "ndcg@5": 0.4486,
+     "mrr": 0.3423,
+     "tokens": 81.9381,
+     "pool": 46.433,
+     "recall@5_interval": [
+      0.4604,
+      0.5537
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.7358,
+      0.8204
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3561,
+       11
+      ],
+      "SPEC": [
+       0.98,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.4167,
+       10
+      ],
+      "STANDARD": [
+       0.319,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.2222,
+       6
+      ]
+     },
+     "incomplete": 73
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "NAME",
+     "method": "dense",
+     "cases": 97,
+     "recall@5": 0.5541,
+     "complete": 0.3505,
+     "precision@5": 0.8851,
+     "strict_precision@5": 0.3494,
+     "relevant_share": 0.4784,
+     "relevant_tokens": 0.4841,
+     "ndcg@5": 0.4986,
+     "mrr": 0.3442,
+     "tokens": 80.1856,
+     "pool": 46.433,
+     "recall@5_interval": [
+      0.4464,
+      0.6383
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8677,
+      0.9002
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.2955,
+       11
+      ],
+      "SPEC": [
+       0.98,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.4833,
+       10
+      ],
+      "STANDARD": [
+       0.4076,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.5,
+       6
+      ]
+     },
+     "incomplete": 63
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "NAME",
+     "method": "hybrid",
+     "cases": 97,
+     "recall@5": 0.494,
+     "complete": 0.2474,
+     "precision@5": 0.8417,
+     "strict_precision@5": 0.3272,
+     "relevant_share": 0.4557,
+     "relevant_tokens": 0.4378,
+     "ndcg@5": 0.4567,
+     "mrr": 0.3222,
+     "tokens": 82.4948,
+     "pool": 46.433,
+     "recall@5_interval": [
+      0.4536,
+      0.5552
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8092,
+      0.8666
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3258,
+       11
+      ],
+      "SPEC": [
+       0.98,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.45,
+       10
+      ],
+      "STANDARD": [
+       0.3216,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.2222,
+       6
+      ]
+     },
+     "incomplete": 73
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "INTENT",
+     "method": "bm25",
+     "cases": 97,
+     "recall@5": 0.5584,
+     "complete": 0.268,
+     "precision@5": 0.6206,
+     "strict_precision@5": 0.5308,
+     "relevant_share": 0.3835,
+     "relevant_tokens": 0.3859,
+     "ndcg@5": 0.4824,
+     "mrr": 0.5785,
+     "tokens": 89.5361,
+     "pool": 46.433,
+     "recall@5_interval": [
+      0.4855,
+      0.6562
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.5316,
+      0.6958
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4091,
+       11
+      ],
+      "SPEC": [
+       0.96,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.5667,
+       10
+      ],
+      "STANDARD": [
+       0.4115,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.3611,
+       6
+      ]
+     },
+     "incomplete": 71
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "INTENT",
+     "method": "dense",
+     "cases": 97,
+     "recall@5": 0.5782,
+     "complete": 0.3402,
+     "precision@5": 0.9048,
+     "strict_precision@5": 0.507,
+     "relevant_share": 0.4825,
+     "relevant_tokens": 0.4891,
+     "ndcg@5": 0.5705,
+     "mrr": 0.5572,
+     "tokens": 87.3299,
+     "pool": 46.433,
+     "recall@5_interval": [
+      0.5049,
+      0.6947
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8314,
+      0.9591
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.6288,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.4667,
+       10
+      ],
+      "STANDARD": [
+       0.4284,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.4444,
+       6
+      ]
+     },
+     "incomplete": 64
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "INTENT",
+     "method": "hybrid",
+     "cases": 97,
+     "recall@5": 0.6435,
+     "complete": 0.3505,
+     "precision@5": 0.8086,
+     "strict_precision@5": 0.5948,
+     "relevant_share": 0.5072,
+     "relevant_tokens": 0.5027,
+     "ndcg@5": 0.607,
+     "mrr": 0.6394,
+     "tokens": 89.6289,
+     "pool": 46.433,
+     "recall@5_interval": [
+      0.5756,
+      0.75
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.7162,
+      0.8863
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.7424,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.6,
+       10
+      ],
+      "STANDARD": [
+       0.5195,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.4167,
+       6
+      ]
+     },
+     "incomplete": 63
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "SPLIT",
+     "method": "bm25",
+     "cases": 97,
+     "recall@5": 0.573,
+     "complete": 0.3299,
+     "precision@5": 0.8303,
+     "strict_precision@5": 0.4288,
+     "relevant_share": 0.4701,
+     "relevant_tokens": 0.4376,
+     "ndcg@5": 0.5255,
+     "mrr": 0.4843,
+     "tokens": 89.1443,
+     "pool": 46.433,
+     "recall@5_interval": [
+      0.4924,
+      0.6591
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.7853,
+      0.866
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.447,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.5333,
+       10
+      ],
+      "STANDARD": [
+       0.4258,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.2222,
+       6
+      ]
+     },
+     "incomplete": 65
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "SPLIT",
+     "method": "dense",
+     "cases": 97,
+     "recall@5": 0.5593,
+     "complete": 0.3196,
+     "precision@5": 0.9537,
+     "strict_precision@5": 0.4638,
+     "relevant_share": 0.4722,
+     "relevant_tokens": 0.4889,
+     "ndcg@5": 0.5468,
+     "mrr": 0.4822,
+     "tokens": 85.5464,
+     "pool": 46.433,
+     "recall@5_interval": [
+      0.4902,
+      0.6431
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.9296,
+      0.9799
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3864,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.65,
+       10
+      ],
+      "STANDARD": [
+       0.3867,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.5,
+       6
+      ]
+     },
+     "incomplete": 66
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "SPLIT",
+     "method": "hybrid",
+     "cases": 97,
+     "recall@5": 0.6297,
+     "complete": 0.3505,
+     "precision@5": 0.8824,
+     "strict_precision@5": 0.4376,
+     "relevant_share": 0.5113,
+     "relevant_tokens": 0.4989,
+     "ndcg@5": 0.5618,
+     "mrr": 0.4434,
+     "tokens": 87.732,
+     "pool": 46.433,
+     "recall@5_interval": [
+      0.5643,
+      0.737
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.8544,
+      0.9086
+     ],
+     "precision@5_gate": "TARGET",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4167,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.65,
+       10
+      ],
+      "STANDARD": [
+       0.4987,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.4444,
+       6
+      ]
+     },
+     "incomplete": 63
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "SECTION",
+     "query": "NAME",
+     "method": "bm25",
+     "cases": 97,
+     "recall@5": 0.5447,
+     "complete": 0.299,
+     "precision@5": 0.5823,
+     "strict_precision@5": 0.4263,
+     "relevant_share": 0.4289,
+     "relevant_tokens": 0.1554,
+     "ndcg@5": 0.4664,
+     "mrr": 0.4406,
+     "tokens": 260.0412,
+     "pool": 15.433,
+     "recall@5_interval": [
+      0.4682,
+      0.6424
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.5356,
+      0.6302
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.5379,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.5167,
+       10
+      ],
+      "STANDARD": [
+       0.3854,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.2778,
+       6
+      ]
+     },
+     "incomplete": 68
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "SECTION",
+     "query": "NAME",
+     "method": "dense",
+     "cases": 97,
+     "recall@5": 0.7345,
+     "complete": 0.4845,
+     "precision@5": 0.6451,
+     "strict_precision@5": 0.5294,
+     "relevant_share": 0.4887,
+     "relevant_tokens": 0.1881,
+     "ndcg@5": 0.5695,
+     "mrr": 0.526,
+     "tokens": 270.299,
+     "pool": 15.433,
+     "recall@5_interval": [
+      0.6866,
+      0.7789
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.6017,
+      0.693
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.5227,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.5833,
+       10
+      ],
+      "STANDARD": [
+       0.668,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.6111,
+       6
+      ]
+     },
+     "incomplete": 50
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "SECTION",
+     "query": "NAME",
+     "method": "hybrid",
+     "cases": 97,
+     "recall@5": 0.6881,
+     "complete": 0.433,
+     "precision@5": 0.6148,
+     "strict_precision@5": 0.4789,
+     "relevant_share": 0.4804,
+     "relevant_tokens": 0.1777,
+     "ndcg@5": 0.5381,
+     "mrr": 0.4946,
+     "tokens": 276.5052,
+     "pool": 15.433,
+     "recall@5_interval": [
+      0.6389,
+      0.7242
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.5798,
+      0.6641
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.5379,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.5833,
+       10
+      ],
+      "STANDARD": [
+       0.5977,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.5556,
+       6
+      ]
+     },
+     "incomplete": 55
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "SECTION",
+     "query": "INTENT",
+     "method": "bm25",
+     "cases": 97,
+     "recall@5": 0.7423,
+     "complete": 0.5258,
+     "precision@5": 0.7376,
+     "strict_precision@5": 0.7187,
+     "relevant_share": 0.4639,
+     "relevant_tokens": 0.18,
+     "ndcg@5": 0.6696,
+     "mrr": 0.7612,
+     "tokens": 254.3711,
+     "pool": 15.433,
+     "recall@5_interval": [
+      0.6559,
+      0.835
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.6182,
+      0.8127
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.5,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.6667,
+       10
+      ],
+      "STANDARD": [
+       0.6615,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.5,
+       6
+      ]
+     },
+     "incomplete": 46
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "SECTION",
+     "query": "INTENT",
+     "method": "dense",
+     "cases": 97,
+     "recall@5": 0.8187,
+     "complete": 0.6082,
+     "precision@5": 0.7558,
+     "strict_precision@5": 0.7158,
+     "relevant_share": 0.4866,
+     "relevant_tokens": 0.2163,
+     "ndcg@5": 0.6975,
+     "mrr": 0.7623,
+     "tokens": 240.3402,
+     "pool": 15.433,
+     "recall@5_interval": [
+      0.7851,
+      0.8636
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.659,
+      0.8841
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.8864,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.7167,
+       10
+      ],
+      "STANDARD": [
+       0.7721,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.75,
+       6
+      ]
+     },
+     "incomplete": 38
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "SECTION",
+     "query": "INTENT",
+     "method": "hybrid",
+     "cases": 97,
+     "recall@5": 0.86,
+     "complete": 0.7216,
+     "precision@5": 0.739,
+     "strict_precision@5": 0.6992,
+     "relevant_share": 0.5155,
+     "relevant_tokens": 0.2233,
+     "ndcg@5": 0.7213,
+     "mrr": 0.7357,
+     "tokens": 241.6907,
+     "pool": 15.433,
+     "recall@5_interval": [
+      0.8213,
+      0.904
+     ],
+     "recall@5_gate": "MINIMUM",
+     "precision@5_interval": [
+      0.6817,
+      0.8169
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.7424,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.8,
+       10
+      ],
+      "STANDARD": [
+       0.819,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.7222,
+       6
+      ]
+     },
+     "incomplete": 27
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "SECTION",
+     "query": "SPLIT",
+     "method": "bm25",
+     "cases": 97,
+     "recall@5": 0.6873,
+     "complete": 0.4742,
+     "precision@5": 0.6334,
+     "strict_precision@5": 0.5409,
+     "relevant_share": 0.4845,
+     "relevant_tokens": 0.1666,
+     "ndcg@5": 0.5785,
+     "mrr": 0.5591,
+     "tokens": 286.0515,
+     "pool": 15.433,
+     "recall@5_interval": [
+      0.5808,
+      0.7982
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.5269,
+      0.6855
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.5606,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.6833,
+       10
+      ],
+      "STANDARD": [
+       0.5703,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.4444,
+       6
+      ]
+     },
+     "incomplete": 51
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "SECTION",
+     "query": "SPLIT",
+     "method": "dense",
+     "cases": 97,
+     "recall@5": 0.7852,
+     "complete": 0.5876,
+     "precision@5": 0.7097,
+     "strict_precision@5": 0.6534,
+     "relevant_share": 0.4887,
+     "relevant_tokens": 0.2136,
+     "ndcg@5": 0.656,
+     "mrr": 0.6951,
+     "tokens": 245.8866,
+     "pool": 15.433,
+     "recall@5_interval": [
+      0.7474,
+      0.8368
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.6396,
+      0.7964
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.7652,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.7167,
+       10
+      ],
+      "STANDARD": [
+       0.7292,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.6667,
+       6
+      ]
+     },
+     "incomplete": 40
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "SECTION",
+     "query": "SPLIT",
+     "method": "hybrid",
+     "cases": 97,
+     "recall@5": 0.7766,
+     "complete": 0.5876,
+     "precision@5": 0.6756,
+     "strict_precision@5": 0.5977,
+     "relevant_share": 0.5113,
+     "relevant_tokens": 0.1939,
+     "ndcg@5": 0.6349,
+     "mrr": 0.6102,
+     "tokens": 271.8041,
+     "pool": 15.433,
+     "recall@5_interval": [
+      0.7208,
+      0.8367
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.6342,
+      0.7108
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.6515,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.7833,
+       10
+      ],
+      "STANDARD": [
+       0.6927,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.6944,
+       6
+      ]
+     },
+     "incomplete": 40
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE",
+     "query": "NAME",
+     "method": "bm25",
+     "cases": 97,
+     "recall@5": 0.4459,
+     "complete": 0.2577,
+     "precision@5": 0.5259,
+     "strict_precision@5": 0.5363,
+     "relevant_share": 0.2206,
+     "relevant_tokens": 0.2589,
+     "ndcg@5": 0.4165,
+     "mrr": 0.5397,
+     "tokens": 89.8969,
+     "pool": 45.433,
+     "recall@5_interval": [
+      0.3527,
+      0.5731
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.386,
+      0.6939
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3864,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.45,
+       10
+      ],
+      "STANDARD": [
+       0.2409,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1111,
+       6
+      ]
+     },
+     "incomplete": 72
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE",
+     "query": "NAME",
+     "method": "dense",
+     "cases": 97,
+     "recall@5": 0.4931,
+     "complete": 0.2577,
+     "precision@5": 0.5304,
+     "strict_precision@5": 0.5359,
+     "relevant_share": 0.2536,
+     "relevant_tokens": 0.2686,
+     "ndcg@5": 0.4431,
+     "mrr": 0.5644,
+     "tokens": 80.3711,
+     "pool": 45.433,
+     "recall@5_interval": [
+      0.3866,
+      0.5958
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.4185,
+      0.6726
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3788,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.45,
+       10
+      ],
+      "STANDARD": [
+       0.3125,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.3333,
+       6
+      ]
+     },
+     "incomplete": 72
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE",
+     "query": "NAME",
+     "method": "hybrid",
+     "cases": 97,
+     "recall@5": 0.4716,
+     "complete": 0.2577,
+     "precision@5": 0.5277,
+     "strict_precision@5": 0.5384,
+     "relevant_share": 0.2392,
+     "relevant_tokens": 0.2225,
+     "ndcg@5": 0.4312,
+     "mrr": 0.571,
+     "tokens": 102.6907,
+     "pool": 45.433,
+     "recall@5_interval": [
+      0.3741,
+      0.5795
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.3912,
+      0.6823
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3258,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.45,
+       10
+      ],
+      "STANDARD": [
+       0.2799,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.2778,
+       6
+      ]
+     },
+     "incomplete": 72
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE",
+     "query": "INTENT",
+     "method": "bm25",
+     "cases": 97,
+     "recall@5": 0.3445,
+     "complete": 0.1753,
+     "precision@5": 0.3739,
+     "strict_precision@5": 0.3704,
+     "relevant_share": 0.1629,
+     "relevant_tokens": 0.1417,
+     "ndcg@5": 0.307,
+     "mrr": 0.4239,
+     "tokens": 118.2371,
+     "pool": 45.433,
+     "recall@5_interval": [
+      0.2047,
+      0.4854
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.2014,
+      0.5833
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.2955,
+       11
+      ],
+      "SPEC": [
+       0.84,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.3,
+       10
+      ],
+      "STANDARD": [
+       0.1628,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1111,
+       6
+      ]
+     },
+     "incomplete": 80
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE",
+     "query": "INTENT",
+     "method": "dense",
+     "cases": 97,
+     "recall@5": 0.5455,
+     "complete": 0.3299,
+     "precision@5": 0.6076,
+     "strict_precision@5": 0.6,
+     "relevant_share": 0.2701,
+     "relevant_tokens": 0.2811,
+     "ndcg@5": 0.5117,
+     "mrr": 0.6465,
+     "tokens": 93.2784,
+     "pool": 45.433,
+     "recall@5_interval": [
+      0.4691,
+      0.6541
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.4987,
+      0.7938
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.6288,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.4167,
+       10
+      ],
+      "STANDARD": [
+       0.3867,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.2778,
+       6
+      ]
+     },
+     "incomplete": 65
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE",
+     "query": "INTENT",
+     "method": "hybrid",
+     "cases": 97,
+     "recall@5": 0.4527,
+     "complete": 0.2577,
+     "precision@5": 0.4914,
+     "strict_precision@5": 0.4895,
+     "relevant_share": 0.2227,
+     "relevant_tokens": 0.1963,
+     "ndcg@5": 0.4198,
+     "mrr": 0.5418,
+     "tokens": 113.0515,
+     "pool": 45.433,
+     "recall@5_interval": [
+      0.3381,
+      0.5816
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.3324,
+      0.6898
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.5682,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.3833,
+       10
+      ],
+      "STANDARD": [
+       0.2513,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1667,
+       6
+      ]
+     },
+     "incomplete": 72
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE",
+     "query": "SPLIT",
+     "method": "bm25",
+     "cases": 97,
+     "recall@5": 0.4493,
+     "complete": 0.2577,
+     "precision@5": 0.4718,
+     "strict_precision@5": 0.4735,
+     "relevant_share": 0.2165,
+     "relevant_tokens": 0.1811,
+     "ndcg@5": 0.3962,
+     "mrr": 0.4896,
+     "tokens": 116.1546,
+     "pool": 45.433,
+     "recall@5_interval": [
+      0.3594,
+      0.5765
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.369,
+      0.6097
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4167,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.45,
+       10
+      ],
+      "STANDARD": [
+       0.2461,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1111,
+       6
+      ]
+     },
+     "incomplete": 72
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE",
+     "query": "SPLIT",
+     "method": "dense",
+     "cases": 97,
+     "recall@5": 0.5627,
+     "complete": 0.3299,
+     "precision@5": 0.6351,
+     "strict_precision@5": 0.6253,
+     "relevant_share": 0.2784,
+     "relevant_tokens": 0.2864,
+     "ndcg@5": 0.5306,
+     "mrr": 0.6801,
+     "tokens": 90.567,
+     "pool": 45.433,
+     "recall@5_interval": [
+      0.4709,
+      0.7056
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.5292,
+      0.7907
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.447,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.6333,
+       10
+      ],
+      "STANDARD": [
+       0.3893,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.3889,
+       6
+      ]
+     },
+     "incomplete": 65
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE",
+     "query": "SPLIT",
+     "method": "hybrid",
+     "cases": 97,
+     "recall@5": 0.4682,
+     "complete": 0.2577,
+     "precision@5": 0.5618,
+     "strict_precision@5": 0.5663,
+     "relevant_share": 0.2351,
+     "relevant_tokens": 0.2138,
+     "ndcg@5": 0.4457,
+     "mrr": 0.5903,
+     "tokens": 111.8557,
+     "pool": 45.433,
+     "recall@5_interval": [
+      0.375,
+      0.5781
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.431,
+      0.7195
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.447,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.45,
+       10
+      ],
+      "STANDARD": [
+       0.2747,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.1111,
+       6
+      ]
+     },
+     "incomplete": 72
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "NAME",
+     "method": "bm25",
+     "cases": 97,
+     "recall@5": 0.5077,
+     "complete": 0.2577,
+     "precision@5": 0.5062,
+     "strict_precision@5": 0.505,
+     "relevant_share": 0.2577,
+     "relevant_tokens": 0.2967,
+     "ndcg@5": 0.4329,
+     "mrr": 0.5055,
+     "tokens": 77.0206,
+     "pool": 45.433,
+     "recall@5_interval": [
+      0.4647,
+      0.5815
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.4234,
+      0.6226
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3864,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.4167,
+       10
+      ],
+      "STANDARD": [
+       0.3346,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.2222,
+       6
+      ]
+     },
+     "incomplete": 72
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "NAME",
+     "method": "dense",
+     "cases": 97,
+     "recall@5": 0.6323,
+     "complete": 0.4124,
+     "precision@5": 0.564,
+     "strict_precision@5": 0.5663,
+     "relevant_share": 0.334,
+     "relevant_tokens": 0.3526,
+     "ndcg@5": 0.5293,
+     "mrr": 0.5855,
+     "tokens": 79.9381,
+     "pool": 45.433,
+     "recall@5_interval": [
+      0.5341,
+      0.7165
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.4867,
+      0.6748
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4697,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.6,
+       10
+      ],
+      "STANDARD": [
+       0.5052,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.5556,
+       6
+      ]
+     },
+     "incomplete": 57
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "NAME",
+     "method": "hybrid",
+     "cases": 97,
+     "recall@5": 0.5223,
+     "complete": 0.2577,
+     "precision@5": 0.5223,
+     "strict_precision@5": 0.5192,
+     "relevant_share": 0.2804,
+     "relevant_tokens": 0.2781,
+     "ndcg@5": 0.4513,
+     "mrr": 0.5335,
+     "tokens": 82.4742,
+     "pool": 45.433,
+     "recall@5_interval": [
+      0.4641,
+      0.5998
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.4432,
+      0.6456
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.3864,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.45,
+       10
+      ],
+      "STANDARD": [
+       0.3568,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.2778,
+       6
+      ]
+     },
+     "incomplete": 72
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "INTENT",
+     "method": "bm25",
+     "cases": 97,
+     "recall@5": 0.5945,
+     "complete": 0.299,
+     "precision@5": 0.5589,
+     "strict_precision@5": 0.5623,
+     "relevant_share": 0.2969,
+     "relevant_tokens": 0.3054,
+     "ndcg@5": 0.5003,
+     "mrr": 0.5965,
+     "tokens": 90.2784,
+     "pool": 45.433,
+     "recall@5_interval": [
+      0.5324,
+      0.686
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.467,
+      0.6613
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4091,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.5667,
+       10
+      ],
+      "STANDARD": [
+       0.4427,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.4444,
+       6
+      ]
+     },
+     "incomplete": 68
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "INTENT",
+     "method": "dense",
+     "cases": 97,
+     "recall@5": 0.6366,
+     "complete": 0.3814,
+     "precision@5": 0.6848,
+     "strict_precision@5": 0.6824,
+     "relevant_share": 0.3237,
+     "relevant_tokens": 0.3553,
+     "ndcg@5": 0.5972,
+     "mrr": 0.733,
+     "tokens": 88.0103,
+     "pool": 45.433,
+     "recall@5_interval": [
+      0.5748,
+      0.7202
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.5704,
+      0.8486
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.6591,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.6167,
+       10
+      ],
+      "STANDARD": [
+       0.5039,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.5,
+       6
+      ]
+     },
+     "incomplete": 60
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "INTENT",
+     "method": "hybrid",
+     "cases": 97,
+     "recall@5": 0.6838,
+     "complete": 0.4021,
+     "precision@5": 0.6709,
+     "strict_precision@5": 0.6664,
+     "relevant_share": 0.3567,
+     "relevant_tokens": 0.3721,
+     "ndcg@5": 0.61,
+     "mrr": 0.7041,
+     "tokens": 91.433,
+     "pool": 45.433,
+     "recall@5_interval": [
+      0.6034,
+      0.8019
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.5851,
+      0.7803
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.803,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.7,
+       10
+      ],
+      "STANDARD": [
+       0.5651,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.4167,
+       6
+      ]
+     },
+     "incomplete": 58
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "SPLIT",
+     "method": "bm25",
+     "cases": 97,
+     "recall@5": 0.6229,
+     "complete": 0.3402,
+     "precision@5": 0.5559,
+     "strict_precision@5": 0.5636,
+     "relevant_share": 0.3113,
+     "relevant_tokens": 0.2939,
+     "ndcg@5": 0.5241,
+     "mrr": 0.6096,
+     "tokens": 92.732,
+     "pool": 45.433,
+     "recall@5_interval": [
+      0.5497,
+      0.7008
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.4693,
+      0.655
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.4773,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.5833,
+       10
+      ],
+      "STANDARD": [
+       0.4779,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.5,
+       6
+      ]
+     },
+     "incomplete": 64
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "SPLIT",
+     "method": "dense",
+     "cases": 97,
+     "recall@5": 0.64,
+     "complete": 0.3918,
+     "precision@5": 0.7023,
+     "strict_precision@5": 0.716,
+     "relevant_share": 0.3278,
+     "relevant_tokens": 0.3646,
+     "ndcg@5": 0.6124,
+     "mrr": 0.7777,
+     "tokens": 85.5258,
+     "pool": 45.433,
+     "recall@5_interval": [
+      0.5657,
+      0.7462
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.6264,
+      0.8038
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.447,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.7667,
+       10
+      ],
+      "STANDARD": [
+       0.5013,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.6111,
+       6
+      ]
+     },
+     "incomplete": 59
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "CLAUSE_WITH_TITLE",
+     "query": "SPLIT",
+     "method": "hybrid",
+     "cases": 97,
+     "recall@5": 0.6572,
+     "complete": 0.3505,
+     "precision@5": 0.6513,
+     "strict_precision@5": 0.6571,
+     "relevant_share": 0.3381,
+     "relevant_tokens": 0.347,
+     "ndcg@5": 0.5892,
+     "mrr": 0.6932,
+     "tokens": 88.0515,
+     "pool": 45.433,
+     "recall@5_interval": [
+      0.6036,
+      0.7554
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.5705,
+      0.7492
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.5303,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.65,
+       10
+      ],
+      "STANDARD": [
+       0.5404,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.4444,
+       6
+      ]
+     },
+     "incomplete": 63
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "SECTION",
+     "query": "NAME",
+     "method": "bm25",
+     "cases": 97,
+     "recall@5": 0.5679,
+     "complete": 0.3093,
+     "precision@5": 0.4613,
+     "strict_precision@5": 0.457,
+     "relevant_share": 0.2598,
+     "relevant_tokens": 0.1752,
+     "ndcg@5": 0.4423,
+     "mrr": 0.4641,
+     "tokens": 158.7216,
+     "pool": 14.433,
+     "recall@5_interval": [
+      0.4773,
+      0.6629
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.4029,
+      0.5472
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.5985,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.5167,
+       10
+      ],
+      "STANDARD": [
+       0.4206,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.2778,
+       6
+      ]
+     },
+     "incomplete": 67
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "SECTION",
+     "query": "NAME",
+     "method": "dense",
+     "cases": 97,
+     "recall@5": 0.7646,
+     "complete": 0.5567,
+     "precision@5": 0.5856,
+     "strict_precision@5": 0.5847,
+     "relevant_share": 0.3423,
+     "relevant_tokens": 0.1981,
+     "ndcg@5": 0.5832,
+     "mrr": 0.5695,
+     "tokens": 196.5155,
+     "pool": 14.433,
+     "recall@5_interval": [
+      0.712,
+      0.808
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.5461,
+      0.6379
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.6061,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.6667,
+       10
+      ],
+      "STANDARD": [
+       0.7057,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.6111,
+       6
+      ]
+     },
+     "incomplete": 43
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "SECTION",
+     "query": "NAME",
+     "method": "hybrid",
+     "cases": 97,
+     "recall@5": 0.7088,
+     "complete": 0.4948,
+     "precision@5": 0.5273,
+     "strict_precision@5": 0.5217,
+     "relevant_share": 0.3237,
+     "relevant_tokens": 0.1849,
+     "ndcg@5": 0.5359,
+     "mrr": 0.5206,
+     "tokens": 194.9485,
+     "pool": 14.433,
+     "recall@5_interval": [
+      0.6926,
+      0.7271
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.4861,
+      0.5954
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.5682,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.5833,
+       10
+      ],
+      "STANDARD": [
+       0.6289,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.6111,
+       6
+      ]
+     },
+     "incomplete": 49
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "SECTION",
+     "query": "INTENT",
+     "method": "bm25",
+     "cases": 97,
+     "recall@5": 0.8419,
+     "complete": 0.6701,
+     "precision@5": 0.7398,
+     "strict_precision@5": 0.7319,
+     "relevant_share": 0.3856,
+     "relevant_tokens": 0.1995,
+     "ndcg@5": 0.7222,
+     "mrr": 0.7521,
+     "tokens": 202.1443,
+     "pool": 14.433,
+     "recall@5_interval": [
+      0.7953,
+      0.8718
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.6144,
+      0.8171
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.5909,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.6833,
+       10
+      ],
+      "STANDARD": [
+       0.8047,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.5,
+       6
+      ]
+     },
+     "incomplete": 32
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "SECTION",
+     "query": "INTENT",
+     "method": "dense",
+     "cases": 97,
+     "recall@5": 0.8497,
+     "complete": 0.6701,
+     "precision@5": 0.7226,
+     "strict_precision@5": 0.7244,
+     "relevant_share": 0.3814,
+     "relevant_tokens": 0.2203,
+     "ndcg@5": 0.7246,
+     "mrr": 0.7727,
+     "tokens": 192.5052,
+     "pool": 14.433,
+     "recall@5_interval": [
+      0.8085,
+      0.8958
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.635,
+      0.8437
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.8864,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.8,
+       10
+      ],
+      "STANDARD": [
+       0.8034,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.8333,
+       6
+      ]
+     },
+     "incomplete": 32
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "SECTION",
+     "query": "INTENT",
+     "method": "hybrid",
+     "cases": 97,
+     "recall@5": 0.9175,
+     "complete": 0.8041,
+     "precision@5": 0.7087,
+     "strict_precision@5": 0.7049,
+     "relevant_share": 0.4247,
+     "relevant_tokens": 0.2435,
+     "ndcg@5": 0.7584,
+     "mrr": 0.7297,
+     "tokens": 190.7938,
+     "pool": 14.433,
+     "recall@5_interval": [
+      0.9031,
+      0.9333
+     ],
+     "recall@5_gate": "MINIMUM",
+     "precision@5_interval": [
+      0.6375,
+      0.7963
+     ],
+     "precision@5_gate": "MINIMUM",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.7727,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.9333,
+       10
+      ],
+      "STANDARD": [
+       0.8906,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.7222,
+       6
+      ]
+     },
+     "incomplete": 19
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "SECTION",
+     "query": "SPLIT",
+     "method": "bm25",
+     "cases": 97,
+     "recall@5": 0.7577,
+     "complete": 0.5773,
+     "precision@5": 0.582,
+     "strict_precision@5": 0.574,
+     "relevant_share": 0.3526,
+     "relevant_tokens": 0.1811,
+     "ndcg@5": 0.6016,
+     "mrr": 0.5851,
+     "tokens": 209.8247,
+     "pool": 14.433,
+     "recall@5_interval": [
+      0.6443,
+      0.8742
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.4798,
+      0.6562
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.6212,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.7833,
+       10
+      ],
+      "STANDARD": [
+       0.6615,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.5556,
+       6
+      ]
+     },
+     "incomplete": 41
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "SECTION",
+     "query": "SPLIT",
+     "method": "dense",
+     "cases": 97,
+     "recall@5": 0.8222,
+     "complete": 0.6701,
+     "precision@5": 0.6796,
+     "strict_precision@5": 0.6757,
+     "relevant_share": 0.3835,
+     "relevant_tokens": 0.2288,
+     "ndcg@5": 0.6866,
+     "mrr": 0.7083,
+     "tokens": 189.6186,
+     "pool": 14.433,
+     "recall@5_interval": [
+      0.784,
+      0.8706
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.6019,
+      0.7834
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.7652,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.85,
+       10
+      ],
+      "STANDARD": [
+       0.7617,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.75,
+       6
+      ]
+     },
+     "incomplete": 32
+    },
+    {
+     "scope": "REQUIREMENT_GIVEN",
+     "chunk": "SECTION",
+     "query": "SPLIT",
+     "method": "hybrid",
+     "cases": 97,
+     "recall@5": 0.8454,
+     "complete": 0.6907,
+     "precision@5": 0.6214,
+     "strict_precision@5": 0.6154,
+     "relevant_share": 0.3979,
+     "relevant_tokens": 0.2239,
+     "ndcg@5": 0.666,
+     "mrr": 0.6194,
+     "tokens": 198.4227,
+     "pool": 14.433,
+     "recall@5_interval": [
+      0.8041,
+      0.8992
+     ],
+     "recall@5_gate": "BELOW",
+     "precision@5_interval": [
+      0.5656,
+      0.6728
+     ],
+     "precision@5_gate": "BELOW",
+     "superseded": 0,
+     "foreign": 0,
+     "recall_by_source": {
+      "CHAIN": [
+       0.7424,
+       11
+      ],
+      "SPEC": [
+       1.0,
+       25
+      ],
+      "SPEC_DEVIATION": [
+       0.85,
+       10
+      ],
+      "STANDARD": [
+       0.7891,
+       64
+      ],
+      "STANDARD_EXCEPTION": [
+       0.8333,
+       6
+      ]
+     },
+     "incomplete": 30
+    },
+    {
+     "scope": "ALL_STANDARDS",
+     "chunk": "WHOLE_SCOPE",
+     "query": "-",
+     "method": "none",
+     "cases": 97,
+     "recall": 1.0,
+     "tokens": 1648.9794,
+     "relevant_tokens": 0.0394
+    },
+    {
+     "scope": "ITEM_STANDARDS",
+     "chunk": "WHOLE_SCOPE",
+     "query": "-",
+     "method": "none",
+     "cases": 97,
+     "recall": 1.0,
+     "tokens": 679.4124,
+     "relevant_tokens": 0.0942
+    }
+   ]
+  }
+ }
+}

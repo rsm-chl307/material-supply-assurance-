@@ -4,7 +4,7 @@
 
 - Source: PROJECT_SCOPE §5.1 item 2, ADR-003, ADR-044 (scope, free stages only), ADR-045 (evaluation basis).
 - **R1 done (CA-100):** synthetic internal library, supplier documents, questions, answer key.
-- **R2 in progress (CA-101):** search and its evaluation, local and free.
+- **R2 done (CA-101):** search and its evaluation, local and free. `final` is untouched.
 - R3 (paid embeddings), R4 (LLM explanation), R5 (local website) and R6 (publishing) are not approved.
 
 ## 2. What was built
@@ -44,13 +44,18 @@ uv sync --extra local-embeddings   # then add: --embedder bge-m3 --cache ../../d
 
 ## 5. Results and evidence
 
-See `docs/validation/` once R2 is complete. Evidence class SYNTHETIC.
+`docs/validation/SPEC_LIBRARY_RETRIEVAL_SYNTHETIC.md` (all combinations; SYNTHETIC). Chosen on `dev`, scored once on `check`:
+
+- Part number: exact lookup, 540 of 540. Description: Recall@5 95.0 % English, 98.0 % Chinese.
+- Clauses: Recall@5 91.8 % (minimum 85), context precision 70.9 % on `check` and 69.9 % on `dev` (minimum 70). 80.4 % of the cases are complete.
+- Reading the whole scope of an item takes about 680 words against 190 for the search and misses nothing. **Recommendation for R4: test the whole scope as the main candidate, search as the challenger.**
 
 ## 6. Limitations and open items
 
 - One generator writes library, questions and answers. Sentence patterns are few and the structure of every specification is the same, so scores are optimistic for real documents.
 - The author of the search also wrote the wordings. `final` protects against tuning on it, not against shared habits.
 - References are undated: the revision in force always applies. Dated references to an old revision are not covered.
+- About one item in five misses a deciding clause (second standard, special case, deviation).
 - English documents only; questions in English and Traditional Chinese.
 
 ## 7. Handover notes

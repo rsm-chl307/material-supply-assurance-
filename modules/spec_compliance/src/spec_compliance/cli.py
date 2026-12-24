@@ -128,7 +128,23 @@ def main(argv: Sequence[str] | None = None) -> int:
     t.add_argument("--json", default=None)
     t.add_argument("--model-dir", default="../../data/models/bge-m3")
     t.add_argument("--db", action="store_true", help="read existing synthetic BGE-M3 vectors")
+    slib = sub.add_parser(
+        "library-eval",
+        help="context relevance of the specification library search (ADR-044, ADR-045)",
+    )
+    slib.add_argument("--library", required=True, help="output of msa-synthetic spec-library")
+    slib.add_argument("--split", choices=("dev", "check", "final"), default="dev")
+    slib.add_argument("--embedder", choices=("none", "bge-m3", "precomputed"), default="none")
+    slib.add_argument("--model-dir", default="../../data/models/bge-m3")
+    slib.add_argument("--cache", help="vector cache, path without extension")
+    slib.add_argument("--vectors", help="directory with texts.jsonl and vectors computed on Kaggle")
+    slib.add_argument("--export-texts", help="only write the texts for a Kaggle run here")
+    slib.add_argument("--unlock-final", action="store_true", help="the one final run only")
+    slib.add_argument("--json", help="machine-readable results")
+    slib.add_argument("--report", help="result tables as Markdown")
     args = parser.parse_args(argv)
+    if args.command == "library-eval":
+        return _library_eval(args)
     if args.command == "benchmark-v2":
         return _benchmark_v2(args, argv)
     if args.command == "benchmark":
@@ -395,6 +411,59 @@ def _v3_benchmark(args: argparse.Namespace, argv: Sequence[str] | None) -> int:
         f"wrote {args.report}; facts {o['facts']}, status {o['status_accuracy']}, "
         f"value {o['value_accuracy']}, wrong values {o['wrong_value']}"
     )
+    return 0
+
+
+def _library_eval(args: argparse.Namespace) -> int:
+    from spec_compliance.retrieval.embedding import BgeM3Embedder
+    from spec_compliance.retrieval.spec_library import Embed
+    from spec_compliance.retrieval.spec_library_eval import (
+        SplitLocked,
+        VectorCache,
+        evaluate_library,
+        export_texts,
+        open_library,
+        texts_to_embed,
+        to_markdown,
+    )
+    from spec_compliance.retrieval.spec_v3_eval import PrecomputedEmbedder
+
+    root = Path(args.library)
+    embed: Embed | None = None
+    model = "none"
+    try:
+        if args.export_texts:
+            n = export_texts(open_library(root), args.split, Path(args.export_texts))
+            print(f"wrote {n} texts to {args.export_texts}; run scripts/kaggle_bge_m3_embed.py")
+            return 0
+        if not args.json:
+            print("error: --json is required", file=sys.stderr)
+            return 2
+        if args.embedder == "precomputed":
+            if not args.vectors:
+                print("error: --embedder precomputed needs --vectors", file=sys.stderr)
+                return 2
+            stored = PrecomputedEmbedder(Path(args.vectors))
+            embed, model = stored.embed, stored.model_key
+        if args.embedder == "bge-m3":
+            if not args.cache:
+                print("error: --embedder bge-m3 needs --cache", file=sys.stderr)
+                return 2
+            texts = texts_to_embed(open_library(root), args.split, unlock_final=args.unlock_final)
+            embedder = BgeM3Embedder(Path(args.model_dir))
+            cache = VectorCache(Path(args.cache), embedder.info.model_key, embedder.embed)
+            print(f"{cache.prepare(texts)} of {len(texts)} texts embedded", file=sys.stderr)
+            embed, model = cache.embed, embedder.info.model_key
+        report = evaluate_library(
+            root, args.split, embed, model=model, unlock_final=args.unlock_final
+        )
+    except SplitLocked as exc:
+        print(f"refused: {exc}", file=sys.stderr)
+        return 3
+    Path(args.json).write_text(json.dumps(report, indent=1) + "\n", "utf-8")
+    if args.report:
+        Path(args.report).write_text(to_markdown(report), "utf-8")
+    print(f"wrote {args.json}; lookup accuracy {report['lookup']['accuracy']}")
     return 0
 
 
