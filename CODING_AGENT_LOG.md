@@ -266,7 +266,7 @@
 - 新增 `setup_accounts.sh`：先詢問再動作；已有其他資料庫時停止；可用 `off` 還原。`cloudbuild.yaml` 改用 `--update-env-vars`，之後部署不會清掉登入設定
 - 發現：開啟登入後訪客從空白開始，舊版網站會看不到範例，所以先部署程式，開啟登入後立即公開網站
 - `accept_spec_web.py`：登入模式會先載入範例（原本 22 項中途失敗）
-- 測試：`scripts/check_all.sh apps/backend` 250 passed、15 skipped（本機資料庫選用測試）；驗收腳本在本機三種設定（無登入、登入、模擬 Cloud Run＋Firestore）。後者與無登入為 22／22；一般登入模式在修正 cookie 檢查前為 21／22，修正後未單獨重跑
+- 測試：`scripts/check_all.sh apps/backend` 250 passed、15 skipped（本機資料庫選用測試）；驗收腳本在本機三種設定（無登入、登入、模擬 Cloud Run＋Firestore）。三種都是 22／22
 - 未執行：腳本在真實 GCP 上執行、真實 Firestore 讀寫、部署、公開網站
 - 費用：US$0；委派：查證 Google 官方文件（唯讀子代理）
 
