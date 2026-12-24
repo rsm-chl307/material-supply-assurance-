@@ -18,7 +18,7 @@ Same documents and code; only the names per item in the register were cut.
 
 ## 2. What is bound to a material
 
-No material code or item id was found in the code of `v3/`, `assessment/` or `llm_fallback/`. Material knowledge sits in data: `ctq_register.json` (items, names, units, limits, variants) and `assessment/plausible_ranges.json` (plausible ranges, spellings of categories). `v3/vocabulary.py` is shared by all materials. A unit the value parser does not know needs code.
+No material code or item id was found in the code of `v3/`, `assessment/` or `llm_fallback/`. Material knowledge sits in data: `ctq_register.json` (items, names, units, limits, variants) and `assessment/plausible_ranges.json` (plausible ranges, spellings of categories). `v3/vocabulary.py` is shared by all materials. A unit the value parser does not know needs code (18 are known). **Correction, same day:** the shared contract does bind materials: `MaterialFamily` in `domain_contracts` lists the five families, and `assessment/requirements.py` uses it. A sixth material therefore needs a contract change.
 
 ## 3. Size and cost of a request
 

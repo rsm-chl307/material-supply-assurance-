@@ -117,6 +117,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-103 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | SpecGuard 第三輪文字修正；管理員設定材料提案 | 待 Owner 審核 | 本次 commit |
 | CA-102 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | SpecGuard 第二輪畫面修正、本機即時 AI、新增材料與 token 評估 | Completed（畫面待 Owner 看） | 本次 commit |
 | CA-101 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | RAG R2：規格庫檢索評估；接手 SpecGuard UI/UX | Completed（UI 待 Owner 看畫面） | 本次 commit |
 | CA-100 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | RAG R1：合成內部規格庫與評估規則 | Completed | 本次 commit |
@@ -251,6 +252,15 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-103 — SpecGuard 第三輪文字修正；管理員設定材料提案
+
+- 日期：2026-12-24；依據：Owner 對 AI 分頁的意見與管理員功能要求
+- 查證：畫面上的「可請 AI 協助」數量來自規則未讀到的項目（`llm_fallback/select.py`），沒有使用答案；但標準範例的說明文字透露了答案所在位置，已改掉
+- 畫面：11 種提醒改為「確認句＋原因」；只改文字，核對規則和必須逐項勾選不變；網站程式未 commit
+- **更正**：CA-102 說沒有綁定特定材料的程式，不正確；共用合約 `MaterialFamily` 寫死五種，已更正報告
+- 提案：`docs/planning/ADMIN_MATERIAL_SETUP_PROPOSAL.md`，未核准、未寫程式
+- 測試：SpecGuard 20 passed、其餘 71 passed，typecheck、lint、build 通過；真實呼叫 1 次，US$0.0002
 
 ### CA-102 — SpecGuard 第二輪修正與新增材料評估
 
