@@ -47,8 +47,14 @@ else
     --type=firestore-native --edition=standard --delete-protection
 fi
 # Documents only: this role cannot create or delete a database.
-g projects add-iam-policy-binding "$project" --member="serviceAccount:$runtime" \
-  --role=roles/datastore.user --condition=None >/dev/null
+# Google may change the same policy just after Firestore was enabled; then it asks to try again.
+granted=
+for _ in 1 2 3 4 5; do
+  g projects add-iam-policy-binding "$project" --member="serviceAccount:$runtime" \
+    --role=roles/datastore.user --condition=None >/dev/null && { granted=1; break; }
+  sleep "${RETRY_S:-10}"
+done
+[ -n "$granted" ] || stop "access to the database was not given; run this script again"
 g run services update spec-web --region="$region" --update-env-vars="^|^MSA_SPEC_WEB_GOOGLE_CLIENT_ID=$client|MSA_SPEC_WEB_ACCOUNT_EMAILS=$emails|MSA_SPEC_WEB_ACCOUNT_STORE=firestore:$project"
 echo "ready: accounts are on. Next: ./check.sh $project live, then publish the website"
 echo "undo:  ./setup_accounts.sh $project off"

@@ -2,7 +2,7 @@
 
 ## 1. Status and scope
 
-Built and tested **on this computer only** (CA-107, 2026-12-24; ADR-047, `docs/planning/ACCOUNT_LOGIN_PROPOSAL.md`). Not published. CA-109: the Owner signed in with a real Google account on the local preview; the scripts for the cloud are written and tested against a stand-in, not run.
+Built and tested **on this computer only** (CA-107, 2026-12-24; ADR-047, `docs/planning/ACCOUNT_LOGIN_PROPOSAL.md`). **Public since 2026-12-24 (CA-112)** at `operations-intelligence.pages.dev/specguard`: service from commit `274dd7c`, website `main` at `6ffd6ef`, Firestore `(default)` in `asia-east1` (free tier, delete protection). Saving with a real account on the public site is still to be confirmed by the Owner.
 
 ## 2. What was built
 
@@ -44,7 +44,7 @@ With a real account: put `SPEC_GOOGLE_CLIENT_ID` and `SPEC_ACCOUNT_EMAILS` in th
 - A single material cannot be deleted, only everything.
 - The browser loads a script from Google on SpecGuard pages when accounts are on.
 
-## 7. Handover notes: going live (needs Owner approval)
+## 7. Handover notes: how it went live (a new deployment needs Owner approval)
 
 1. Owner, web console only: OAuth client of type "Web application" ([guide](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid)). No command for it was found.
    Its consent screen must be "External" (Testing, with the Owner as test user); "Internal" refuses gmail.com accounts with `org_internal`. JavaScript origin of the site: `https://operations-intelligence.pages.dev`.
@@ -57,4 +57,4 @@ With a real account: put `SPEC_GOOGLE_CLIENT_ID` and `SPEC_ACCOUNT_EMAILS` in th
 
 ## 8. Commits
 
-CA-107 and CA-109 to CA-111 on `dev/foundation`; website branch `feat/specguard`, local commits only.
+CA-107 and CA-109 to CA-112 on `dev/foundation`; website branch `feat/specguard`, local commits only.

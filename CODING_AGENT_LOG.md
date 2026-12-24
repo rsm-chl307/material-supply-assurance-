@@ -121,6 +121,7 @@
 | CA-109 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 真實 Google 登入成功；開啟登入的 Cloud Shell 腳本 | Completed（本機）；腳本尚未在雲端執行 | 本次 commit |
 | CA-110 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 新增材料的 AI 建議：登入即可使用，本機開啟 | Completed；等 Owner 試用後才部署 | 本次 commit |
 | CA-111 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 登出後回到預設畫面，草稿與審查文件跟著帳號 | Completed（本機）；等 Owner 確認 | 本次 commit |
+| CA-112 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 登入、新增材料與 AI 建議上線 | Completed；等 Owner 在正式網站確認儲存 | 本次 commit |
 | CA-107 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | Google 登入與個人設定（M4，本機）、修改視窗改版、M3 背板實測、刪除 `ZZ_TEST` | Completed（本機，未公開）；M3 讀取未達標 | 本次 commit |
 | CA-106 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | SpecGuard 移除示範提示、新增材料入口、改寫試用說法；Google 登入提案 | Completed（畫面，本機）；提案待審；M3 等真實文件 | 本次 commit |
 | CA-105 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 管理員材料設定 M2：四步驟新增材料、試用模式、待確認名稱 | Completed（M2，本機） | 本次 commit |
@@ -260,6 +261,17 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-112 — 登入與新增材料上線
+
+- 日期：2026-12-24；依據：Owner 在 Cloud Shell 執行步驟 1、2 並要求公開新網站（含 2B 移除示範提示）
+- 步驟 1（Owner）：部署服務 `274dd7c`，檢查全部 PASS；步驟 2（Owner）：建立 Firestore `(default)`（`asia-east1`、免費額度、防刪）。第一次設定權限時遇到 Google 的暫時衝突而停止，重跑後成功，檢查全部 PASS
+- 步驟 3（主 agent）：網站 `6e9bcb8` → `6ffd6ef` 推送到 `main`，約 70 秒後生效
+- 修正：`setup_accounts.sh` 遇到權限衝突時最多重試 5 次，並新增測試；Cloud Shell 上的版本沒有這項修正
+- 公開網址驗收：17／17 通過（含 3 位訪客同時使用）
+- 測試：`scripts/check_all.sh apps/backend` 253 passed、15 skipped（本機資料庫選用測試）
+- 未確認：以真實帳號在正式網站儲存材料、登出再登入
+- 費用：驗收沒有付費 AI 呼叫；雲端費用以 Google 帳單為準；委派：無
 
 ### CA-111 — 登出後回到預設值
 
@@ -1682,7 +1694,7 @@
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
 
-> CA-111（2026-12-24）：等 Owner 確認登出行為、AI 建議和材料儲存，之後才部署。
+> CA-112（2026-12-24）：已上線；等 Owner 在正式網站確認材料儲存。
 >
 > CA-109（2026-12-24）：等 Owner 核准部署與開啟登入（stage 34 §7）。
 >

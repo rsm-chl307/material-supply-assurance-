@@ -84,7 +84,9 @@ def test_all_local_packages_are_staged() -> None:
 CLIENT = "123-abc.apps.googleusercontent.com"
 
 
-def _accounts(tmp_path: Path, answers: str, databases: str = "", *more: str) -> tuple[int, str]:
+def _accounts(
+    tmp_path: Path, answers: str, databases: str = "", *more: str, failures: int = 0
+) -> tuple[int, str]:
     """Run setup_accounts.sh with a stand-in for gcloud."""
     log = tmp_path / "log"
     log.write_text("")
@@ -92,12 +94,13 @@ def _accounts(tmp_path: Path, answers: str, databases: str = "", *more: str) -> 
     fake = tmp_path / "gcloud"
     fake.write_text(
         f'#!/bin/sh\necho "$@" >> {log}\n'
-        f'case "$*" in *"databases list"*) cat {tmp_path}/databases;; esac\n'
+        f'case "$*" in *"databases list"*) cat {tmp_path}/databases;;\n'
+        f"*add-iam*) [ $(grep -c add-iam {log}) -gt {failures} ] || exit 1;; esac\n"
     )
     fake.chmod(0o755)
     done = subprocess.run(
         ["bash", str(HERE / "setup_accounts.sh"), "proj-1", *more],
-        env={"PATH": f"{tmp_path}:/usr/bin:/bin"},
+        env={"PATH": f"{tmp_path}:/usr/bin:/bin", "RETRY_S": "0"},
         input=answers,
         text=True,
         check=False,
@@ -142,6 +145,14 @@ def test_accounts_never_pass_over_an_existing_database(tmp_path: Path) -> None:
     ):
         code, log = _accounts(tmp_path, answers, found)
         assert code == 1 and "databases create" not in log and "services update" not in log
+
+
+def test_accounts_try_again_when_the_policy_was_changed_meanwhile(tmp_path: Path) -> None:
+    ask = f"{CLIENT}\na@example.com\ny\n"
+    for failures, code in ((2, 0), (9, 1)):
+        got, log = _accounts(tmp_path, ask, failures=failures)
+        assert got == code and ("services update" in log) == (code == 0)
+        assert log.count("add-iam-policy-binding") == min(failures + 1, 5)
 
 
 def test_accounts_off_and_a_later_deployment_keep_the_rest(tmp_path: Path) -> None:
