@@ -20,7 +20,7 @@ Built and tested **on this computer only** (CA-107, 2026-12-24; ADR-047, `docs/p
 - **A sign-in lasts 8 hours** and ends with the workspace. It is kept in memory: after a restart the person signs in again, the settings are still there.
 - **Everybody has own settings.** A visitor's are in the temporary workspace; an account's are durable. Drafts and their files are always temporary. For an account, open name questions are kept without the quote and file name.
 - **Pinned reviews.** The settings file in use is copied to the workspace, so a review keeps its settings after signing in or out.
-- **AI proposals only after signing in**, within the existing limits.
+- **AI proposals only after signing in**, within the existing limits. No further password (Owner, 2026-12-24): only listed accounts can sign in. The password of the AI version of a review is separate and unchanged. A deployment needs `live`; locally `SPEC_LIVE_USD=0.05 scripts/run_spec_web.sh 8771` (paid).
 - **Trial results** hold a hash of the supplier name; the name is only counted.
 - **Two modes.** With a client ID the administrator password is not used, and the service refuses to start with both. Without a client ID everything is as before (public site unchanged). On Cloud Run accounts need Firestore.
 - **Header button.** Google draws the button; theme and shape follow the page (pill, on small screens a circle).
@@ -35,7 +35,7 @@ With a real account: put `SPEC_GOOGLE_CLIENT_ID` and `SPEC_ACCOUNT_EMAILS` in th
 
 ## 5. Results and evidence
 
-18 tests of accounts and stores (forged, expired, copied, unsigned tokens; other accounts; restart; Firestore against a fake). Browser walk at 1440 px with a test key: blank start, examples, change with Done, refused account, sign-in, sign-out. Real Google sign-in: the Owner signed in on 2026-12-24 (first attempt refused with 403, second accepted); no setting was saved in that session, so saving with a real account is still to be tried. Real Firestore: not run. The acceptance script passes 22 of 22 checks against a local service with and without accounts, also with the Cloud Run and Firestore settings (without reaching Firestore).
+18 tests of accounts and stores (forged, expired, copied, unsigned tokens; other accounts; restart; Firestore against a fake). Browser walk at 1440 px with a test key: blank start, examples, change with Done, refused account, sign-in, sign-out. Real Google sign-in: the Owner signed in on 2026-12-24 (first attempt refused with 403, second accepted); no setting was saved in that session, so saving with a real account is still to be tried. AI proposal after a sign-in with a test key: one paid call with three invented documents, 8 items in 6 s, US$0.000745 (CA-110). Real Firestore: not run. The acceptance script passes 22 of 22 checks against a local service with and without accounts, also with the Cloud Run and Firestore settings (without reaching Firestore).
 
 ## 6. Limitations and open items
 
@@ -56,4 +56,4 @@ With a real account: put `SPEC_GOOGLE_CLIENT_ID` and `SPEC_ACCOUNT_EMAILS` in th
 
 ## 8. Commits
 
-CA-107 and CA-109 on `dev/foundation`; website branch `feat/specguard`, local commits only.
+CA-107, CA-109 and CA-110 on `dev/foundation`; website branch `feat/specguard`, local commits only.

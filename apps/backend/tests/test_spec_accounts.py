@@ -13,10 +13,13 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 from test_spec_admin import THICKER, WHO, A, body, confirm, thickness
+from test_spec_ai import model  # noqa: F401 - fixture
+from test_spec_setup import COMPANY, REPLY, add, begin
 from test_spec_web import SHEET, Site, error, register, upload  # noqa: F401 - fixture
 
 from msa_backend.errors import ApiError
 from msa_backend.spec_accounts import FirestoreDirectory, FolderDirectory, GoogleTokens
+from msa_backend.spec_ai import AiService, AiSettings
 from msa_backend.spec_store import Conflict, Firestore
 from msa_backend.spec_web import create_app
 
@@ -178,6 +181,36 @@ def test_only_the_account_may_ask_the_ai(site: AccountSite) -> None:
     c = owner(site)
     assert c.get(f"{A}/setup-options").json()["ai_after_sign_in"] is False
     assert c.get(f"{A}/setups").json() == []
+
+
+def test_signing_in_is_enough_for_ai_proposals(site: AccountSite, model: Any) -> None:  # noqa: F811
+    """No AI password: that one belongs to the AI version of a review and stays locked."""
+    model.setup = REPLY
+    settings = AiSettings(
+        enabled=True,
+        password_salt_hex="00" * 16,
+        password_scrypt_hex="00" * 32,
+        ledger=site.kept.parent / "ledger.sqlite3",
+        api_url=model.url,
+    )
+    ai = AiService(settings, site.clock, {"OPENAI_API_KEY": "not-a-key"})
+    tokens = GoogleTokens(CLIENT, lambda _: KEY.public_key())
+    site.app = create_app(site.settings, site.clock, ai, tokens=tokens)
+
+    visitor = site.visitor()
+    assert visitor.get(f"{A}/setup-options").json()["ai"] is False
+    refused = visitor.post(f"{A}/setups/{begin(visitor)}/propose", json={"consent": True})
+    assert error(refused) == (403, "sign_in_required")
+
+    c = owner(site)
+    assert c.get(f"{A}/setup-options").json()["ai"] is True
+    draft = begin(c)
+    assert add(c, draft, "own.csv", "COMPANY_SPEC", COMPANY).status_code == 201
+    no_consent = c.post(f"{A}/setups/{draft}/propose", json={"consent": False})
+    assert error(no_consent) == (403, "ai_consent_required")
+    done = c.post(f"{A}/setups/{draft}/propose", json={"consent": True}).json()
+    assert [i["name_en"] for i in done["items"]] == ["Thickness", "Peel strength"]
+    assert c.get("/api/spec/ai").json()["unlocked"] is False
 
 
 def test_the_sign_in_ends_with_time_and_with_the_workspace(site: AccountSite) -> None:
