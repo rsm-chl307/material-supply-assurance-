@@ -12,19 +12,17 @@ edited gets another result there, the change is refused.
 from __future__ import annotations
 
 import copy
-import hashlib
 import json
-import os
 import threading
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Annotated, Any, Protocol
+from typing import Annotated, Any
 
 import psycopg
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends
 from psycopg.types.json import Json, Jsonb
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from spec_compliance.assessment.bridge import Assessment
@@ -37,6 +35,17 @@ from domain_contracts.provenance import DataOrigin
 from msa_backend.errors import ApiError
 from msa_backend.routers.spec_cases import Env, Name, Sample, access
 from msa_backend.spec_password import PasswordGate
+from msa_backend.spec_store import (
+    Conflict,
+    FolderNotes,
+    Notes,
+    Store,
+    Version,
+    Versions,
+    compact,
+    digest,
+    replace_file,
+)
 
 IMPORT_REASON = "Imported from the shipped register"
 # What a trial needs before it can be ended by a person.
@@ -51,44 +60,7 @@ KEYS = {
 }
 
 
-def _text(data: Any) -> str:
-    return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
-
-
-def digest(data: Any) -> str:
-    return hashlib.sha256(_text(data).encode()).hexdigest()
-
-
 # ------------------------------------------------------------------------------- versions
-
-
-@dataclass(frozen=True, slots=True)
-class Version:
-    material: str
-    version: int
-    payload: dict[str, Any]
-    reason: str
-    changed_by: str
-    changed_at: datetime
-    restored_from: int | None = None
-
-    def summary(self) -> dict[str, Any]:
-        return {
-            "version": self.version,
-            "reason": self.reason,
-            "changed_by": self.changed_by,
-            "changed_at": self.changed_at.isoformat(),
-            "restored_from": self.restored_from,
-        }
-
-
-class Conflict(Exception):
-    """Somebody else stored this version first."""
-
-
-class Versions(Protocol):
-    def all(self) -> list[Version]: ...
-    def add(self, new: Version) -> None: ...
 
 
 class PostgresVersions:
@@ -121,7 +93,7 @@ class PostgresVersions:
                     (
                         new.material,
                         new.version,
-                        Json(new.payload, dumps=_text),
+                        Json(new.payload, dumps=compact),
                         sha,
                         new.restored_from,
                         new.reason,
@@ -336,25 +308,59 @@ class AdminService:
         versions: Versions,
         shipped: Path,
         folder: Path,
-        password: PasswordGate,
+        password: PasswordGate | None,  # None: the settings belong to whoever asks (accounts)
         samples: Mapping[str, Sample],
+        *,
+        notes: Notes | None = None,
+        blank: bool = False,  # start without materials; they can be added as examples
     ) -> None:
         self.versions, self.folder, self.password = versions, folder, password
         self.samples = samples
+        self.notes: Notes = notes or FolderNotes(folder)
+        self.blank = blank
         self._shipped: dict[str, Any] = json.loads(shipped.read_text("utf-8"))
         self._lock = threading.RLock()
         folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-        known = {v.material for v in versions.all()}
-        for code, payload in self._shipped["families"].items():
-            if code not in known:
-                first = Version(code, 1, payload, IMPORT_REASON, "SpecGuard", datetime.now(UTC))
-                try:
-                    versions.add(first)
-                except Conflict:  # another instance was faster
-                    continue
-        self._reload()
+        if blank:
+            self.reload()
+        else:
+            self.add_examples()
 
-    def _reload(self) -> None:
+    def add_examples(self) -> None:
+        """The materials that ship with the service, except those already there."""
+        with self._lock:
+            known = {v.material for v in self.versions.all()}
+            for code, payload in self._shipped["families"].items():
+                if code not in known:
+                    first = Version(code, 1, payload, IMPORT_REASON, "SpecGuard", datetime.now(UTC))
+                    try:
+                        self.versions.add(first)
+                    except Conflict:  # another instance was faster
+                        continue
+            self.reload()
+
+    def clear(self) -> None:
+        """Delete everything, on request of the person it belongs to."""
+        with self._lock:
+            if not self.blank:
+                raise ApiError(409, "settings_shared", "These settings are shared")
+            store: Store = self.versions  # type: ignore[assignment]
+            store.clear()
+            self.reload()
+
+    def export(self) -> dict[str, Any]:
+        with self._lock:
+            return {
+                "materials": [
+                    {"code": k, **v.summary(), "settings": v.payload}
+                    for k, h in self.history.items()
+                    for v in h
+                ],
+                "trials": {k: self.notes.read(f"trial-{k}") for k in self.history},
+                "questions": self.notes.read("questions"),
+            }
+
+    def reload(self) -> None:
         with self._lock:
             history: dict[str, list[Version]] = {}
             for v in self.versions.all():
@@ -371,9 +377,7 @@ class AdminService:
             data["register_version"] = f"{data['register_version']}.{digest(data['families'])[:8]}"
         path = self.folder / f"{digest(data)}.json"
         if not path.is_file():
-            part = path.with_suffix(f".{os.getpid()}-{threading.get_ident()}.part")
-            part.write_text(_text(data), "utf-8")
-            part.replace(path)
+            replace_file(path, compact(data))
         return path
 
     # ------------------------------------------------------------------ reading
@@ -452,6 +456,12 @@ class AdminService:
         effects, documents = [], 0
         for sample in self.samples.values():
             family = sample.choice.family
+            variants = [
+                (f.get(family) or {"variants": {}})["variants"]
+                for f in (families, {**families, code: payload})
+            ]
+            if any(sample.choice.variant not in v for v in variants):
+                continue  # an example of a material that is not set up here
             documents += family == code
             before, after = self._results(old, sample), self._results(new, sample)
             if (was := self._guess(old, sample)) != (now := self._guess(new, sample)):
@@ -491,15 +501,17 @@ class AdminService:
             try:
                 self.versions.add(Version(code, 1, payload, why, who, datetime.now(UTC)))
             except Conflict:
-                self._reload()
+                self.reload()
                 raise ApiError(409, "setup_exists", "This material already exists") from None
-            self._reload()
+            self.reload()
             return self.view(code)
 
     # ------------------------------------------------------------------ trial mode
     def signed(self, sha256: str, state: CaseState, result: Assessment) -> None:
         """Keep what a finished review says about the rules' readings, not the document."""
-        if state.choice is None or not self.current(state.choice.family).payload.get("trial"):
+        if state.choice is None or state.choice.family not in self.history:
+            return
+        if not self.current(state.choice.family).payload.get("trial"):
             return
         items = {}
         for f in result.findings:
@@ -507,19 +519,16 @@ class AdminService:
             read = f.extraction is not None and f.extraction.status == "STATED"
             if read and action in ("CONFIRM", "CORRECT"):
                 items[f.ctq_id] = action == "CONFIRM"
-        line = {"sha256": sha256, "supplier": actor_key(state.supplier or ""), "items": items}
-        with self._lock, self._trial_file(state.choice.family).open("a", encoding="utf-8") as fh:
-            fh.write(_text(line) + "\n")
-
-    def _trial_file(self, code: str) -> Path:
-        return self.folder / f"trial-{code}.jsonl"
+        supplier = digest(actor_key(state.supplier or ""))[:16]  # only counted, so no name
+        line = {"sha256": sha256, "supplier": supplier, "items": items}
+        name = f"trial-{state.choice.family}"
+        with self._lock:  # the same document counts once
+            rows = [r for r in self.notes.read(name) if r["sha256"] != sha256]
+            self.notes.write(name, [*rows, line])
 
     def progress(self, code: str) -> dict[str, Any]:
         """How far the trial is; the numbers are PROVISIONAL (ADR-046)."""
-        path = self._trial_file(code)
-        lines = (
-            [json.loads(x) for x in path.read_text("utf-8").splitlines()] if path.is_file() else []
-        )
+        lines = self.notes.read(f"trial-{code}")
         documents = {x["sha256"]: x for x in lines}  # the same document counts once
         readings = [ok for x in documents.values() for ok in x["items"].values()]
         critical = [
@@ -570,9 +579,9 @@ class AdminService:
         try:
             self.versions.add(new)
         except Conflict:
-            self._reload()
+            self.reload()
             raise ApiError(409, "setting_changed", "Someone changed this material") from None
-        self._reload()
+        self.reload()
 
     def save(
         self, code: str, expected: int, edits: list[ItemEdit], why: str, who: str
@@ -602,8 +611,8 @@ class AdminService:
 # --------------------------------------------------------------------------------- routes
 
 
-def _service(request: Request) -> AdminService | None:
-    admin: AdminService | None = request.app.state.spec_admin
+def _service(env: Env) -> AdminService | None:
+    admin: AdminService | None = env.admin
     return admin
 
 
@@ -622,7 +631,7 @@ def _configured(admin: Admin) -> AdminService:
 
 
 def _open(admin: Annotated[AdminService, Depends(_configured)], visitor: Visitor) -> AdminService:
-    if admin.password.until(visitor) is None:
+    if admin.password is not None and admin.password.until(visitor) is None:
         raise ApiError(403, "admin_locked", "Enter the administrator password first")
     return admin
 
@@ -671,8 +680,16 @@ class RestoreIn(BaseModel):
 
 
 def _status(admin: AdminService | None, visitor: str) -> dict[str, Any]:
-    until = admin.password.until(visitor) if admin else None
-    return {"configured": admin is not None, "unlocked": until is not None, "until": until}
+    if admin is None or admin.password is None:
+        return {"configured": admin is not None, "unlocked": admin is not None, "until": None}
+    until = admin.password.until(visitor)
+    return {"configured": True, "unlocked": until is not None, "until": until}
+
+
+def _with_password(admin: AdminService) -> PasswordGate:
+    if admin.password is None:
+        raise ApiError(404, "not_found", "There is no password here")
+    return admin.password
 
 
 @admin_router.get("")
@@ -682,18 +699,35 @@ def status(admin: Admin, visitor: Visitor) -> dict[str, Any]:
 
 @admin_router.post("/unlock")
 def unlock(admin: Known, visitor: Visitor, body: PasswordIn) -> dict[str, Any]:
-    admin.password.unlock(visitor, body.password)
+    _with_password(admin).unlock(visitor, body.password)
     return _status(admin, visitor)
 
 
 @admin_router.post("/lock")
 def lock(admin: Known, visitor: Visitor) -> dict[str, Any]:
-    admin.password.lock(visitor)
+    _with_password(admin).lock(visitor)
     return _status(admin, visitor)
 
 
 @admin_router.get("/materials")
 def materials(admin: Unlocked) -> list[dict[str, Any]]:
+    return admin.overview()
+
+
+@admin_router.post("/examples")
+def add_examples(admin: Unlocked) -> list[dict[str, Any]]:
+    admin.add_examples()
+    return admin.overview()
+
+
+@admin_router.get("/export")
+def export(admin: Unlocked) -> dict[str, Any]:
+    return admin.export()
+
+
+@admin_router.delete("/materials")
+def clear(admin: Unlocked) -> list[dict[str, Any]]:
+    admin.clear()
     return admin.overview()
 
 

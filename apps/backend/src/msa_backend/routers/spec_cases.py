@@ -101,6 +101,10 @@ class Configured:
     signed: Callable[[str, CaseState, Assessment], None] | None = None  # file SHA-256, ...
     learn: Callable[[str, str, str, str, str], None] | None = None  # material, item, name, ...
     snapshots: Path | None = None  # <SHA-256>.json of every material setting ever used
+    room: Callable[[int], None] | None = None  # raises when the files are too large in all
+    admin: Any = None  # AdminService: the settings this visitor may see or change
+    setup: Any = None  # SetupService
+    may_ask_ai: bool = True  # for a new material; with accounts only after signing in
 
     def pinned(self, case_id: str) -> Configured:
         """The same access with the material settings this document was confirmed with."""
@@ -175,6 +179,16 @@ def trial_families(register: Path) -> frozenset[str]:
     """Materials where every reading needs a person (ADR-046)."""
     families = json.loads(register.read_text("utf-8"))["families"]
     return frozenset(k for k, f in families.items() if f.get("trial"))
+
+
+def ready_samples(env: Configured) -> dict[str, Sample]:
+    """The examples whose material is set up."""
+    families = load_register(env.register)
+    return {
+        k: s
+        for k, s in env.samples.items()
+        if s.choice.family in families and s.choice.variant in families[s.choice.family].variants
+    }
 
 
 def _summary(case_id: str, events: list[dict[str, Any]], state: CaseState) -> dict[str, Any]:
@@ -254,7 +268,7 @@ def config(env: Env) -> dict[str, Any]:
         "max_pages": env.max_pages,
         "samples": [
             {"id": k, "file": v.path.name, "group": v.group, **v.choice.as_dict()}
-            for k, v in env.samples.items()
+            for k, v in ready_samples(env).items()
         ],
         "genres": sorted(SUPPLIER_GENRES),
         "families": {
@@ -310,7 +324,7 @@ def upload(
 @router.post("/samples/{sample_id}", status_code=201)
 def add_sample(env: Env, sample_id: str, actor: Annotated[Name, Query()]) -> dict[str, Any]:
     """Add one of the shipped SYNTHETIC documents, as if the user had uploaded it."""
-    sample = env.samples.get(sample_id)
+    sample = ready_samples(env).get(sample_id)
     if sample is None:
         raise ApiError(404, "sample_not_found", "No such sample")
     more = {"data_origin": "SYNTHETIC", "sample": sample_id}

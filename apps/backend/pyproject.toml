@@ -21,6 +21,7 @@ dependencies = [
     "msa-spec-compliance",  # MVP steps 7-8: local SPEC review
     "msa-llm-gateway",  # AI-assisted SPEC version, off by default
     "msa-eta-prediction",  # P9-WP1 replay builder (offline precompute only)
+    "pyjwt[crypto]>=2.10,<3",
 ]
 
 [tool.uv.sources]

@@ -81,7 +81,7 @@ scripts/check_all.sh apps/backend
 
 ## 7. Handover notes
 
-- **Correction (CA-105):** the PostgreSQL test of M1 was described as rolled back, but it committed two rows `ZZ_TEST` (copies of solar glass) to `msa_dev`. The test is fixed and now checks that nothing stays. The rows are still there: removing them means switching off the protection of the table, which the Owner decides. Until then `run_spec_web.sh` shows an extra material `ZZ_TEST`.
+- **Correction (CA-105):** the PostgreSQL test of M1 was described as rolled back, but it committed two rows `ZZ_TEST` (copies of solar glass) to `msa_dev`. The test is fixed and now checks that nothing stays. The rows were deleted on 2026-12-24 with Owner approval (CA-107), and the protection is on again.
 - Try M2 with versions in memory (as `AdminSite` in `test_spec_admin.py` does) so that no trial material stays in `msa_dev`.
 
 - A changed prompt or schema in `material_setup.py` needs a new `PROMPT_VERSION` and a small paid test: the fake model did not show the quoting problem.
@@ -91,4 +91,4 @@ scripts/check_all.sh apps/backend
 
 ## 8. Commits
 
-CA-104 and CA-105 on `dev/foundation`; website branch `feat/specguard` (settings and setup pages, local commits, not published).
+CA-104, CA-105 and CA-107 (M3: `docs/validation/SPEC_MATERIAL_SETUP_BACKSHEET_M3.md`; an edit is now saved from its own dialog, one version per edit) on `dev/foundation`; website branch `feat/specguard` (settings and setup pages, local commits, not published).

@@ -268,6 +268,15 @@ def _unit_cell(row: Row) -> str | None:
     return next((c.strip() for c in row.cells if c.strip() in known), None)
 
 
+def _same_unit(text: str) -> str:
+    """The readable unit that the program converts ``text`` to (N/mm2 to MPa, kV to V)."""
+    want = clean(text).strip().casefold()
+    forms = {u: {*UNIT_FORMS[u], *(ALT[u][0] if u in ALT else ())} for u in READABLE_UNITS}
+    exact = (u for u in READABLE_UNITS if want in {clean(f).casefold() for f in UNIT_FORMS[u]})
+    other = (u for u in READABLE_UNITS if want in {clean(f).casefold() for f in forms[u]})
+    return next(exact, None) or next(other, "OTHER")
+
+
 def read_limit(
     text: str, shape: str, unit: str, unit_hint: str | None = None
 ) -> tuple[str, dict[str, Any]] | None:
@@ -314,7 +323,7 @@ def checked_proposal(reply: SetupReply, files: Sequence[SetupFile]) -> dict[str,
         ]
         unit = "1"
         if p.kind == "NUMBER":
-            unit = p.unit if p.unit in READABLE_UNITS else "OTHER"
+            unit = p.unit if p.unit in READABLE_UNITS else _same_unit(p.other_unit or "")
         names, known = [], {skeleton(name), skeleton(p.name_zh)}  # used as names anyway
         for n in p.names[:6]:
             text, source = " ".join(n.text.split()), None

@@ -146,6 +146,15 @@ def test_the_unit_column_is_read_with_the_limit() -> None:
     assert (got["items"][0]["shape"], got["items"][0]["limits"]) == ("MIN", {"lower": "100"})
 
 
+@pytest.mark.parametrize(
+    ("said", "unit"),
+    [("N/mm²", "MPa"), ("N/mm2", "MPa"), ("kV", "V"), ("N/10mm", "OTHER"), ("mW", "OTHER")],
+)
+def test_a_unit_the_program_converts_is_not_unknown(said: str, unit: str) -> None:
+    got = proposal([], item(unit="OTHER", other_unit=said))["items"][0]
+    assert (got["unit"], got["other_unit"]) == (unit, "" if unit != "OTHER" else said)
+
+
 def test_an_unknown_unit_is_reported_and_never_replaced() -> None:
     got = proposal([], item(unit="OTHER", other_unit="g/m²·day"))["items"][0]
     assert (got["unit"], got["other_unit"]) == ("OTHER", "g/m²·day")

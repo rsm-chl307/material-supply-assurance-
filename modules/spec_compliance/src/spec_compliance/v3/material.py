@@ -118,6 +118,8 @@ def detect_material(doc: Document, register: dict[str, FamilySpec]) -> MaterialG
                 bonus = WORD_BONUS
         scores.append(FamilyScore(code, round(score + bonus, 2), tuple(hits), name_hits))
     ranked = tuple(sorted(scores, key=lambda s: (-s.score, s.family)))
+    if not ranked:
+        return MaterialGuess((), (), 0.0, "no materials are set up")
     top = ranked[0]
     if top.score == 0:
         return MaterialGuess((), ranked, 0.0, "no CTQ or material name found")

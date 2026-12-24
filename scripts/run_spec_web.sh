@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPEC review as the website will use it, on this computer only: no LLM call. The material settings
 # (/specguard/settings, password "local-admin") need the local PostgreSQL; without it they are off.
+# With SPEC_GOOGLE_CLIENT_ID and SPEC_ACCOUNT_EMAILS in the local secrets file, people sign in with
+# Google instead of the administrator password, and no database is needed.
 # The AI version replays stored model replies for its samples. Its local password is "local-demo".
 # The website's dev server (http://localhost:5173/specguard) forwards /api/spec to this port.
 # Usage: scripts/run_spec_web.sh [port]
@@ -20,7 +22,7 @@ fi
 export MSA_SPEC_WEB_ROOT="$root/data/processed/spec-web/visitors${1:+-$1}"  # one service, one folder
 export MSA_SPEC_WEB_REGISTER_FILE="$samples/ctq_register.json"
 export MSA_SPEC_WEB_SAMPLES_DIR="$samples"
-export MSA_SPEC_WEB_ORIGINS="${MSA_SPEC_WEB_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}"
+export MSA_SPEC_WEB_ORIGINS="${MSA_SPEC_WEB_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:5180}"
 export MSA_SPEC_WEB_COOKIE_SECURE=false  # plain http on this computer only
 export MSA_LLM_KILL_SWITCH=1
 secrets="$HOME/.config/material-supply-assurance/secrets.env"
@@ -29,7 +31,15 @@ hash_password() {  # password, salt in hex
 print(hashlib.scrypt(sys.argv[1].encode(), salt=bytes.fromhex(sys.argv[2]), n=2**14, r=8, p=1, dklen=32).hex())' "$1" "$2"
 }
 settings="Material settings: off (local PostgreSQL is not running)."
-if [ -f "$secrets" ] && (: </dev/tcp/127.0.0.1/5432) 2>/dev/null; then
+from_secrets() { (set -a; . "$secrets" >/dev/null 2>&1; printf %s "${!1:-}"); }
+if [ -f "$secrets" ] && [ -n "$(from_secrets SPEC_GOOGLE_CLIENT_ID)" ]; then
+  # Sign in with Google (stage M4); the settings of the account stay on this computer.
+  MSA_SPEC_WEB_GOOGLE_CLIENT_ID="$(from_secrets SPEC_GOOGLE_CLIENT_ID)"
+  MSA_SPEC_WEB_ACCOUNT_EMAILS="$(from_secrets SPEC_ACCOUNT_EMAILS)"
+  export MSA_SPEC_WEB_GOOGLE_CLIENT_ID MSA_SPEC_WEB_ACCOUNT_EMAILS
+  export MSA_SPEC_WEB_ACCOUNT_STORE="$root/data/processed/spec-web/accounts"
+  settings="Material settings: everybody has their own; sign in with Google to keep them."
+elif [ -f "$secrets" ] && (: </dev/tcp/127.0.0.1/5432) 2>/dev/null; then
   MSA_SPEC_WEB_ADMIN_DATABASE_URL="$(set -a; . "$secrets" >/dev/null; printf %s "${MSA_DATABASE_URL:-}")"
   export MSA_SPEC_WEB_ADMIN_DATABASE_URL
   export MSA_SPEC_WEB_ADMIN_PASSWORD_SALT_HEX="6c6f63616c2d61646d696e2d73616c74"

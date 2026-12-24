@@ -42,12 +42,21 @@ from msa_backend.logging_config import configure_logging
 from msa_backend.middleware import RequestIdMiddleware
 from msa_backend.routers import spec_cases
 from msa_backend.routers.spec_cases import Configured, Sample
+from msa_backend.spec_accounts import (
+    Accounts,
+    Directory,
+    FirestoreDirectory,
+    FolderDirectory,
+    GoogleTokens,
+    account_router,
+)
 from msa_backend.spec_admin import AdminService, PostgresVersions, admin_router
 from msa_backend.spec_ai import AiService, AiSettings, ai_router
 from msa_backend.spec_cases import CaseStore, StoreError
 from msa_backend.spec_gate import CLIENT_HEADER, KEY_HEADER, Gate
 from msa_backend.spec_password import PasswordGate
 from msa_backend.spec_setup import SetupService, setup_router
+from msa_backend.spec_store import Firestore
 
 BASE = "/api/spec"
 COOKIE = "spec_session"
@@ -87,6 +96,15 @@ class WebSettings(BaseSettings):
     admin_database_url: str = Field(default="", repr=False)
     admin_password_salt_hex: str = Field(default="", repr=False)
     admin_password_scrypt_hex: str = Field(default="", repr=False)
+
+    # Sign in with Google and settings per person (stage M4); replaces the administrator.
+    google_client_id: str = ""
+    account_emails: str = Field(default="", repr=False)  # comma-separated; may sign in
+    account_store: str = ""  # a folder on this computer, or firestore:PROJECT_ID
+
+    @property
+    def emails(self) -> frozenset[str]:
+        return frozenset(e.strip().lower() for e in self.account_emails.split(",") if e.strip())
 
     @property
     def admin_complete(self) -> bool:
@@ -183,7 +201,8 @@ class Workspaces:
 
     def stored_bytes(self) -> int:
         root = self.settings.root
-        return sum(p.stat().st_size for p in root.glob("*/cases/*/**/*") if p.is_file())
+        folders = (f for f in root.iterdir() if _WORKSPACE.fullmatch(f.name))
+        return sum(p.stat().st_size for f in folders for p in f.rglob("*") if p.is_file())
 
 
 def csrf_token(token: str) -> str:
@@ -191,11 +210,17 @@ def csrf_token(token: str) -> str:
     return hmac.new(token.encode(), b"csrf", hashlib.sha256).hexdigest()
 
 
+def google_nonce(token: str) -> str:
+    """Ties Google's answer to this workspace, so a copied one is useless elsewhere."""
+    return hmac.new(token.encode(), b"google", hashlib.sha256).hexdigest()
+
+
 def create_app(
     settings: WebSettings | None = None,
     clock: Callable[[], float] = time.time,
     ai: AiService | None = None,
     admin: AdminService | None = None,
+    tokens: GoogleTokens | None = None,
 ) -> FastAPI:
     settings = settings or WebSettings()  # from the environment
     configure_logging("INFO")
@@ -208,6 +233,33 @@ def create_app(
     spaces = Workspaces(settings, clock)
     spaces.sweep()
     reading = threading.BoundedSemaphore(1)  # one untrusted file at a time
+    ai = ai or AiService(
+        AiSettings(),
+        clock,
+        replies=settings.samples_dir / "ai_replies" if settings.samples_dir else None,
+    )
+    accounts = None
+    if settings.google_client_id:
+        if admin is not None or settings.admin_complete:
+            raise ValueError("use either accounts or the administrator password")
+        kind, _, project = settings.account_store.partition("firestore:")
+        directory: Directory
+        if project and not kind:
+            directory = FirestoreDirectory(Firestore(project))
+        elif os.environ.get("K_SERVICE") or not settings.account_store:
+            raise ValueError("say where the settings of the accounts are kept")
+        else:
+            directory = FolderDirectory(Path(settings.account_store))
+        accounts = Accounts(
+            tokens or GoogleTokens(settings.google_client_id),
+            settings.emails,
+            directory,
+            settings.register_file,
+            settings.root / "account-registers",
+            samples,
+            ai,
+            clock,
+        )
     if admin is None and settings.admin_complete:
         if os.environ.get("K_SERVICE"):
             raise ValueError("material settings are for this computer only (ADR-046)")
@@ -268,25 +320,35 @@ def create_app(
     def access(request: Request, _: Response) -> Configured:
         folder = workspace(request)
         store = CaseStore(folder / "cases")
+        space = accounts.space(folder) if accounts else None
+        now, new = (space.admin, space.setup) if space else (admin, setup)
+        shown = space.register if space else now.register if now else settings.register_file
 
         def before_upload(size: int) -> None:
             if len(store.case_ids()) >= settings.max_documents:
                 raise StoreError(409, "too_many_documents", "Remove documents before adding more")
+            room(size)
+
+        def room(size: int) -> None:
             if spaces.stored_bytes() + size > settings.max_total_mb * MB:
                 raise StoreError(503, "busy", "The service has no room at the moment")
 
         return Configured(
             store,
-            admin.register if admin else settings.register_file,
+            shown,
             base=BASE,
             max_bytes=settings.max_upload_mb * MB,
             max_pages=settings.max_pages,
             samples=samples,
             before_upload=before_upload,
             probe=probe,
-            snapshots=admin.folder if admin else None,
-            signed=admin.signed if admin else None,
-            learn=setup.learn if setup else None,
+            snapshots=shown.parent if now else None,
+            signed=now.signed if now else None,
+            learn=new.learn if new else None,
+            room=room,
+            admin=now,
+            setup=new,
+            may_ask_ai=space is None or space.account is not None,
         )
 
     async def sweep_regularly() -> None:
@@ -311,8 +373,9 @@ def create_app(
         lifespan=lifespan,
     )
     app.state.spec_access = access
-    replies = settings.samples_dir / "ai_replies" if settings.samples_dir else None
-    app.state.spec_ai = ai = ai or AiService(AiSettings(), clock, replies=replies)
+    app.state.spec_ai = ai
+    app.state.spec_accounts = accounts
+    app.state.spec_nonce = lambda request: google_nonce(request.cookies.get(COOKIE, ""))
     app.state.spec_setup = setup = SetupService(admin, ai) if admin else None
     app.state.spec_admin = admin
     install_error_handlers(app)
@@ -363,7 +426,10 @@ def create_app(
 
     @app.delete(f"{BASE}/session")
     def clear(request: Request, response: Response) -> dict[str, bool]:
-        spaces.delete(workspace(request))
+        folder = workspace(request)
+        if accounts:
+            accounts.sign_out(folder)
+        spaces.delete(folder)
         response.delete_cookie(COOKIE, path=BASE)
         return {"deleted": True}
 
@@ -371,5 +437,6 @@ def create_app(
     app.include_router(ai_router, prefix="/api")
     app.include_router(admin_router, prefix="/api")
     app.include_router(setup_router, prefix="/api")
+    app.include_router(account_router, prefix="/api")
     logger.info("spec web app created", extra={"samples": len(samples)})
     return app

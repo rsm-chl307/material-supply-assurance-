@@ -117,6 +117,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-107 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | Google 登入與個人設定（M4，本機）、修改視窗改版、M3 背板實測、刪除 `ZZ_TEST` | Completed（本機，未公開）；M3 讀取未達標 | 本次 commit |
 | CA-106 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | SpecGuard 移除示範提示、新增材料入口、改寫試用說法；Google 登入提案 | Completed（畫面，本機）；提案待審；M3 等真實文件 | 本次 commit |
 | CA-105 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 管理員材料設定 M2：四步驟新增材料、試用模式、待確認名稱 | Completed（M2，本機） | 本次 commit |
 | CA-104 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | SpecGuard 第二版公開；管理員材料設定 M1 | Completed（M1，本機） | 本次 commit |
@@ -255,6 +256,16 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-107 — Google 登入（本機）、修改視窗、背板實測
+
+- 日期：2026-12-24；依據：Owner 同意在本機開發登入、訪客空白加範例按鈕、修改視窗要有「試算影響／完成／取消」與完成提示、刪除 `ZZ_TEST`；另要求登入按鈕融入 UI（ADR-047）
+- 登入：`spec_accounts.py`、`spec_store.py`；名單外帳號拒絕且不留資料；訪客與帳號各有自己的設定；新增依賴 PyJWT
+- 網站（只在本機分支）：登入在頁首，登入後為頭像選單；修改視窗直接「完成」，該列顯示「✓ 設定已完成」；修改原因改為可不填
+- M3：6 份公開背板規格書（3 份是掃描圖檔）。設定可用；規則版 30 個值讀對 0 個、錯誤接受 0 個；AI 引文正確但 18 個只有 2 個通過檢查。見 `docs/validation/SPEC_MATERIAL_SETUP_BACKSHEET_M3.md`。修正：`N/mm2`、`kV` 不再被當成不支援的單位
+- `ZZ_TEST`：確認只有 2 筆後，在單一交易內刪除；剩 5 種材料，防刪保護已恢復並測試
+- 測試：`scripts/check_all.sh` backend 246 passed、15 skipped（本機資料庫選用測試；`test_spec_admin.py` 另在有資料庫時執行通過）；spec_compliance 928 passed、2 skipped；網站 104 passed。真實 Google 帳號與 Firestore：未執行（尚未建立）
+- 費用：約 US$0.0033（M3 四次呼叫）；委派：一個唯讀網頁查詢 subagent（Google 設定文件）
 
 ### CA-106 — 示範提示、新增材料入口、Google 登入提案
 
@@ -1621,6 +1632,8 @@
 ---
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
+
+> CA-107（2026-12-24）：等 Owner 建立 Google 登入代號，並決定是否改進讀取規則（M3 發現）。
 
 > CA-106（2026-12-24）：等 Owner 審核登入提案、決定 `ZZ_TEST`、提供公開背板規格書（M3）。
 

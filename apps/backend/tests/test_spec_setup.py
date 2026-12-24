@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import json
 from pathlib import Path
 from typing import Any
 
@@ -199,19 +198,19 @@ def test_from_a_name_to_a_review_in_trial_mode(site: SetupSite) -> None:
 def test_a_trial_ends_only_with_enough_correct_readings(site: SetupSite) -> None:
     c = site.administrator()
     started(c)
-    log = site.admin.folder / "trial-BACKSHEET.jsonl"
+    notes = site.admin.notes
 
     def write(n: int, suppliers: int, wrong: bool = False) -> None:
         items = {f"I{k}": True for k in range(4)} | {"BA.PEEL_STRENGTH": not wrong}
         rows = [
             {"sha256": str(i), "supplier": str(i % suppliers), "items": items} for i in range(n)
         ]
-        log.write_text("".join(json.dumps(r) + "\n" for r in rows), "utf-8")
+        notes.write("trial-BACKSHEET", rows)
 
     for n, suppliers, wrong, done in ((9, 3, 0, 0), (10, 2, 0, 0), (10, 3, 1, 0), (10, 3, 0, 1)):
         write(n, suppliers, bool(wrong))
         assert site.admin.progress("BACKSHEET")["can_finish"] is bool(done)
-    log.write_text(log.read_text("utf-8") * 3, "utf-8")  # the same documents again
+    notes.write("trial-BACKSHEET", notes.read("trial-BACKSHEET") * 3)  # the same documents again
     assert site.admin.progress("BACKSHEET")["documents"] == TRIAL["documents"]
     url = f"{A}/materials/BACKSHEET"
     done = c.post(f"{url}/finish-trial", json={"expected_version": 1, **WHO}).json()

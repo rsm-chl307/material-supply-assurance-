@@ -11,7 +11,6 @@ the person, and every limit and name needs a person's answer before the trial ca
 from __future__ import annotations
 
 import json
-import os
 import re
 import shutil
 import threading
@@ -38,7 +37,7 @@ from spec_compliance.v3.register import skeleton
 
 from domain_contracts.provenance import DataOrigin
 from msa_backend.errors import ApiError
-from msa_backend.routers.spec_cases import Name, _body, _guard, _inspect, access
+from msa_backend.routers.spec_cases import Env, Name, _body, _guard, _inspect, access
 from msa_backend.spec_admin import (
     KEYS,
     AdminService,
@@ -47,13 +46,13 @@ from msa_backend.spec_admin import (
     Reason,
     SettingError,
     Unlocked,
-    _text,
     _visitor,
     checked_limits,
     plausible,
 )
 from msa_backend.spec_ai import AiService, _failure
 from msa_backend.spec_cases import check_upload
+from msa_backend.spec_store import compact, replace_file
 
 VARIANT = "STANDARD"
 KINDS = (COMPANY, "SUPPLIER_DATASHEET", "COA_OR_CERT")
@@ -179,20 +178,17 @@ class SetupService:
         self,
         admin: AdminService,
         ai: AiService | None,
+        drafts: Path | None = None,
+        *,
+        quotes: bool = True,  # False: keep no text of a document in the questions
     ) -> None:
         self.admin, self.ai = admin, ai
-        self.root = admin.folder / "setups"
-        self._questions = admin.folder / "questions.json"
+        self.root = drafts or admin.folder / "setups"
+        self.quotes = quotes
         self._lock = threading.RLock()
         self._calling = threading.BoundedSemaphore(1)
 
     # ------------------------------------------------------------------ files
-    def _write(self, path: Path, data: Any) -> None:
-        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        part = path.with_suffix(f".{os.getpid()}-{threading.get_ident()}.part")
-        part.write_text(_text(data), "utf-8")
-        part.replace(path)
-
     def _dir(self, setup_id: str) -> Path:
         path = self.root / setup_id
         if not _ID.fullmatch(setup_id) or not (path / "setup.json").is_file():
@@ -204,7 +200,7 @@ class SetupService:
         return out
 
     def _save(self, draft: dict[str, Any]) -> dict[str, Any]:
-        self._write(self.root / draft["id"] / "setup.json", draft)
+        replace_file(self.root / draft["id"] / "setup.json", compact(draft))
         return draft
 
     def drafts(self) -> list[dict[str, Any]]:
@@ -244,6 +240,8 @@ class SetupService:
             if len(draft["files"]) >= MAX_FILES:
                 raise ApiError(409, "setup_too_many_files", "At most five files")
             suffix = check_upload(name, content)
+            if env.room is not None:
+                env.room(len(content))
             stored = f"{uuid.uuid4().hex}{suffix}"
             path = self._dir(setup_id) / stored
             path.write_bytes(content)
@@ -412,10 +410,7 @@ class SetupService:
 
     # ------------------------------------------------------------------ inbox
     def questions(self) -> list[dict[str, Any]]:
-        if not self._questions.is_file():
-            return []
-        out: list[dict[str, Any]] = json.loads(self._questions.read_text("utf-8"))
-        return out
+        return self.admin.notes.read("questions")
 
     def learn(self, material: str, ctq_id: str, name: str, file: str, quote: str) -> None:
         """Ask once whether ``name`` is another name of the item. Never adds it."""
@@ -438,14 +433,14 @@ class SetupService:
                     "material": material,
                     "ctq_id": ctq_id,
                     "name": name,
-                    "file": file,
-                    "quote": quote[:300],
+                    "file": file if self.quotes else "",
+                    "quote": quote[:300] if self.quotes else "",
                     "asked_at": datetime.now(UTC).isoformat(),
                     "answer": None,
                     "answered_by": None,
                 }
             )
-            self._write(self._questions, rows)
+            self.admin.notes.write("questions", rows)
 
     def inbox(self) -> list[dict[str, Any]]:
         """Open questions with the names a person knows."""
@@ -482,15 +477,15 @@ class SetupService:
                 why = f"Name confirmed from a review: {q['name']}"
                 self.admin.save(q["material"], now.version, [edit], why, who)
             q["answer"], q["answered_by"] = ("YES" if yes else "NO"), who
-            self._write(self._questions, rows)
+            self.admin.notes.write("questions", rows)
             return self.inbox()
 
 
 # --------------------------------------------------------------------------------- routes
 
 
-def _setup(request: Request, _: Unlocked) -> SetupService:
-    service: SetupService = request.app.state.spec_setup
+def _setup(env: Env, _: Unlocked) -> SetupService:
+    service: SetupService = env.setup
     return service
 
 
@@ -535,14 +530,15 @@ class AnswerIn(BaseModel):
 
 
 @setup_router.get("/setup-options")
-def options(request: Request, _: Known) -> dict[str, Any]:
-    ai: AiService | None = request.app.state.spec_setup.ai
+def options(env: Env, _: Known) -> dict[str, Any]:
+    ai: AiService | None = env.setup.ai
     gateway = ai.gateway if ai is not None and ai.live else None
     return {
         "units": list(READABLE_UNITS),
         "kinds": list(KINDS),
         "fields": KEYS,
-        "ai": gateway is not None and not gateway.kill_switch_active(),
+        "ai": env.may_ask_ai and gateway is not None and not gateway.kill_switch_active(),
+        "ai_after_sign_in": not env.may_ask_ai,
     }
 
 
@@ -587,7 +583,9 @@ def remove_file(setup: Setup, setup_id: str, stored: str) -> dict[str, Any]:
 
 
 @setup_router.post("/setups/{setup_id}/propose")
-def ask_ai(setup: Setup, visitor: Visitor, setup_id: str, body: AskIn) -> dict[str, Any]:
+def ask_ai(env: Env, setup: Setup, visitor: Visitor, setup_id: str, body: AskIn) -> dict[str, Any]:
+    if not env.may_ask_ai:
+        raise ApiError(403, "sign_in_required", "Sign in before the AI can be asked")
     return setup.ask_ai(setup_id, visitor, body.consent)
 
 

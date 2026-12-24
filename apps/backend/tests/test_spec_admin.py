@@ -17,14 +17,13 @@ from test_spec_web import CHOICE, SHEET, Site, error, register, upload  # noqa: 
 
 from msa_backend.spec_admin import (
     AdminService,
-    Conflict,
     ItemEdit,
     PostgresVersions,
     SettingError,
-    Version,
     edited,
 )
 from msa_backend.spec_password import SCRYPT, PasswordGate
+from msa_backend.spec_store import Conflict, Version
 from msa_backend.spec_web import create_app, load_samples
 
 A = "/api/spec/admin"

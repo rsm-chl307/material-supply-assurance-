@@ -1,6 +1,6 @@
 # Proposal: sign-in with Google and saved settings (SpecGuard, stage M4)
 
-- **Status:** WAITING FOR OWNER REVIEW (CA-106, 2026-12-24). Nothing is built.
+- **Status:** APPROVED for local development on 2026-12-24 (ADR-047), with the button for the examples. Built locally in CA-107 (`docs/development/34_ACCOUNTS_P9.md`). Going live is a separate decision.
 - **Owner request:** after signing in, the site remembers the materials and limits. Without signing in, every visit starts blank. Only the Owner can register. Free of extra cost if possible.
 
 ## 1. Behaviour
@@ -36,7 +36,7 @@ The administrator password disappears; signing in replaces it.
 | Firestore | 1 GiB; 50,000 reads, 20,000 writes, 20,000 deletes a day per project ([free tier](https://docs.cloud.google.com/free/docs/free-cloud-features)) | well below 1 MB and a few hundred operations a day (estimate) |
 | Cloud Run, Cloudflare Pages | as now (stage 30 §6) | no new service |
 
-Pages read on 2026-12-24. **No extra cost is expected.** The project already has billing switched on, so exceeding a free limit would cost money instead of stopping. Google can change the free limits with 30 days' notice. VERIFY before building: whether the project already has a Firestore database, because the pages read do not say how the free limit is shared between databases.
+Pages read on 2026-12-24. **No extra cost is expected.** The project already has billing switched on, so exceeding a free limit would cost money instead of stopping. Google can change the free limits with 30 days' notice. The free limit applies to one database per project ([quotas](https://docs.cloud.google.com/firestore/quotas)). VERIFY before creating it: whether the project already has one.
 
 Alternatives: PostgreSQL on Cloud SQL runs all the time and costs a fixed amount every month. A file in Cloud Storage is simple, but the free limit covers US regions only and the service runs in Taiwan (a few cents at most).
 
