@@ -37,6 +37,8 @@ This is a document review, not a new evaluation. Referenced synthetic metrics co
 
 Use the linked source and validation documents to refresh metrics before using the material externally. Do not treat the root `README.md`'s old initial-state table as the current implementation status; use `HANDOFF.md` and this index.
 
+**Update 2026-12-24 (CA-098).** `tmp/RESUME_CAPABILITY_INVENTORY.md` (Traditional Chinese, git-ignored) replaces the older reference. It covers this project and the planning website, separates live from offline work, and groups the capabilities by job type. Retrieval is not part of the live SPEC flow (the model receives the whole document), so the file does not describe that flow as RAG. Figures were copied from existing reports; nothing was rerun.
+
 ## 8. Commits
 
 See `CODING_AGENT_LOG.md` CA-039 for the documentation commit on `dev/foundation`. `tmp/RESUME_TECH_REFERENCE.md` is not committed.

@@ -115,6 +115,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-098 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 履歷能力盤點 | Completed | 本次 commit |
 | CA-097 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | 公開規格文件：整理筆記、改用原廠版本、刪除 3 份 | Completed | 本次 commit |
 | CA-096 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | 獨立測試集：公開文件下載與樣品審查 | 進行中 | 本次 commit |
 | CA-095 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | 修復 CI 型別檢查；Actions 改用 Node.js 24 | Completed | `0566380`＋本次 commit |
@@ -244,6 +245,13 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-098 — 履歷能力盤點
+
+- 日期：2026-12-24；依據：Owner 要求依目前進度整理履歷能力並記錄
+- 產出：`tmp/RESUME_CAPABILITY_INVENTORY.md`（不進 Git），取代 CA-039 的舊版；階段文件 19 已註記
+- 結論：SPEC 線上流程把整份文件送給模型，沒有使用檢索，因此不寫成 RAG 系統；檢索為離線評估
+- 數字取自既有報告；測試：未執行（只改文件）；付費 API：0
 
 ### CA-097 — 公開規格文件：整理筆記、改用原廠版本、刪除 3 份
 
