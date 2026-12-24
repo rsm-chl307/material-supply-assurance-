@@ -19,6 +19,7 @@ Built and tested **on this computer only** (CA-107, 2026-12-24; ADR-047, `docs/p
 - **Nonce.** The token must carry a value derived from the workspace cookie, so a copied token is useless elsewhere. PyJWT checks the signature.
 - **A sign-in lasts 8 hours** and ends with the workspace. It is kept in memory: after a restart the person signs in again, the settings are still there.
 - **Everybody has own settings.** A visitor's are in the temporary workspace; an account's are durable. Drafts and their files are always temporary. For an account, open name questions are kept without the quote and file name.
+- **Signing out starts afresh** (Owner, 2026-12-24, CA-111). The page returns to `/specguard`; visitor settings, visitor drafts and the AI unlock of this browser are cleared. Drafts and reviews of an account are stored apart in the workspace (`setups-<account>`, `cases-<account>`): not reachable after signing out, back if the account signs in again before the workspace expires (4 hours idle). Signing in takes the visitor's drafts and reviews along, not the visitor's settings.
 - **Pinned reviews.** The settings file in use is copied to the workspace, so a review keeps its settings after signing in or out.
 - **AI proposals only after signing in**, within the existing limits. No further password (Owner, 2026-12-24): only listed accounts can sign in. The password of the AI version of a review is separate and unchanged. A deployment needs `live`; locally `SPEC_LIVE_USD=0.05 scripts/run_spec_web.sh 8771` (paid).
 - **Trial results** hold a hash of the supplier name; the name is only counted.
@@ -56,4 +57,4 @@ With a real account: put `SPEC_GOOGLE_CLIENT_ID` and `SPEC_ACCOUNT_EMAILS` in th
 
 ## 8. Commits
 
-CA-107, CA-109 and CA-110 on `dev/foundation`; website branch `feat/specguard`, local commits only.
+CA-107 and CA-109 to CA-111 on `dev/foundation`; website branch `feat/specguard`, local commits only.

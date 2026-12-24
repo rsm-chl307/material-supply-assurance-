@@ -49,6 +49,7 @@ from msa_backend.spec_accounts import (
     FolderDirectory,
     GoogleTokens,
     account_router,
+    cases_folder,
 )
 from msa_backend.spec_admin import AdminService, PostgresVersions, admin_router
 from msa_backend.spec_ai import AiService, AiSettings, ai_router
@@ -319,8 +320,8 @@ def create_app(
 
     def access(request: Request, _: Response) -> Configured:
         folder = workspace(request)
-        store = CaseStore(folder / "cases")
         space = accounts.space(folder) if accounts else None
+        store = CaseStore(cases_folder(folder, space.account if space else None))
         now, new = (space.admin, space.setup) if space else (admin, setup)
         shown = space.register if space else now.register if now else settings.register_file
 

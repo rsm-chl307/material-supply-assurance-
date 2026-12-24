@@ -120,6 +120,7 @@
 | CA-108 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 擷取器 0.5.0（修正真實背板文件的讀取錯誤）；登入設定接上預覽；公開文件標記材料 | Completed；未看過的真實文件尚未評分 | 本次 commit |
 | CA-109 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 真實 Google 登入成功；開啟登入的 Cloud Shell 腳本 | Completed（本機）；腳本尚未在雲端執行 | 本次 commit |
 | CA-110 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 新增材料的 AI 建議：登入即可使用，本機開啟 | Completed；等 Owner 試用後才部署 | 本次 commit |
+| CA-111 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 登出後回到預設畫面，草稿與審查文件跟著帳號 | Completed（本機）；等 Owner 確認 | 本次 commit |
 | CA-107 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | Google 登入與個人設定（M4，本機）、修改視窗改版、M3 背板實測、刪除 `ZZ_TEST` | Completed（本機，未公開）；M3 讀取未達標 | 本次 commit |
 | CA-106 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | SpecGuard 移除示範提示、新增材料入口、改寫試用說法；Google 登入提案 | Completed（畫面，本機）；提案待審；M3 等真實文件 | 本次 commit |
 | CA-105 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 管理員材料設定 M2：四步驟新增材料、試用模式、待確認名稱 | Completed（M2，本機） | 本次 commit |
@@ -259,6 +260,16 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-111 — 登出後回到預設值
+
+- 日期：2026-12-24；依據：Owner 回報在材料設定頁登出後仍停在原頁，並看得到尚未完成的材料，要求回到預設值
+- 原因：畫面登出時只重抓資料，沒有關閉開啟中的草稿；登入前以訪客身分建立的草稿登出後又出現。另發現登入期間的審查文件，登出後同一瀏覽器仍看得到，一併修正
+- 做法：登出後回到 `/specguard` 並重設畫面，清除此瀏覽器的訪客設定、訪客草稿和 AI 解鎖；帳號的草稿與審查文件分開存放，再登入可取回（工作區閒置 4 小時內）；登入時帶入訪客的草稿與文件
+- 測試修改：`test_settings_of_the_account_survive_a_restart_and_stay_private` 原本在登出後讀取審查文件，現改為再登入後讀取，因為登出後刻意不再提供
+- 測試：`scripts/check_all.sh apps/backend` 252 passed、15 skipped（本機資料庫選用測試）；網站分兩組 34＋71＝105 passed。其中一項非 SpecGuard 測試在多組檢查同時執行時失敗一次（未記下名稱），單獨重跑該組 71 項全過；lint、型別檢查、建置通過
+- 網站 `feat/specguard` 本機提交 `6ffd6ef`，未推送；未執行：真實帳號實測、部署
+- 費用：US$0；委派：無
 
 ### CA-110 — 新增材料的 AI 建議在本機開啟
 
@@ -1671,7 +1682,7 @@
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
 
-> CA-110（2026-12-24）：等 Owner 試用新增材料的 AI 建議，之後才部署。
+> CA-111（2026-12-24）：等 Owner 確認登出行為、AI 建議和材料儲存，之後才部署。
 >
 > CA-109（2026-12-24）：等 Owner 核准部署與開啟登入（stage 34 §7）。
 >

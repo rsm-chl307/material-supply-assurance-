@@ -6,6 +6,9 @@ address must be on the list at the first sign-in, and from then on the account i
 
 Everybody has settings of their own and starts without materials. A visitor's settings are part
 of the temporary workspace. The settings of an account are kept until the account deletes them.
+
+Drafts and reviewed documents are temporary for everybody. Signing in takes the visitor's along;
+signing out leaves a blank workspace, and theirs are back if the account returns in time.
 """
 
 from __future__ import annotations
@@ -136,6 +139,22 @@ class Space:
     account: str | None
 
 
+def _move(old: Path, new: Path) -> None:
+    """Everything in ``old`` goes to ``new``; the names are random, so nothing is replaced."""
+    if old.is_dir():
+        new.mkdir(mode=0o700, parents=True, exist_ok=True)
+        for entry in old.iterdir():
+            entry.rename(new / entry.name)
+
+
+def cases_folder(folder: Path, account: str | None) -> Path:
+    return folder / (f"cases-{account}" if account else "cases")
+
+
+def _drafts(folder: Path, account: str | None) -> Path:
+    return folder / "settings" / f"setups-{account or 'visitor'}"
+
+
 class Accounts:
     def __init__(
         self,
@@ -184,11 +203,20 @@ class Accounts:
             self._admins[account] = admin
             now = self.clock()
             self._signed_in = {k: v for k, v in self._signed_in.items() if v[2] > now}
+            _move(cases_folder(folder, None), cases_folder(folder, account))
+            _move(_drafts(folder, None), _drafts(folder, account))
             self._signed_in[folder.name] = (account, person.email, now + SIGNED_IN_S)
 
     def sign_out(self, folder: Path) -> None:
+        """Whoever uses this browser next starts blank."""
         with self._lock:
-            self._signed_in.pop(folder.name, None)
+            if self._signed_in.pop(folder.name, None) is None:
+                return
+            self._spaces.pop((folder, None), None)
+            # The register files next to them stay: reviews of the account refer to them.
+            FolderStore(folder / "settings").clear()
+            shutil.rmtree(_drafts(folder, None), ignore_errors=True)
+        self.ai.password.lock(folder.name)
 
     # ------------------------------------------------------------------ whose settings
     def _admin(self, store: Store, folder: Path) -> AdminService:
@@ -207,7 +235,7 @@ class Accounts:
                     del self._spaces[old]
                 admin = self._admins[account] if account else self._admin(FolderStore(home), home)
                 # Drafts and their files stay in the temporary workspace, also with an account.
-                drafts = home / f"setups-{account or 'visitor'}"
+                drafts = _drafts(folder, account)
                 setup = SetupService(admin, self.ai, drafts, quotes=account is None)
                 found = self._spaces[(folder, account)] = (admin, setup)
         admin, setup = found

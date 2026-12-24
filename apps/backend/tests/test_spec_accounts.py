@@ -153,6 +153,7 @@ def test_settings_of_the_account_survive_a_restart_and_stay_private(site: Accoun
     assert thickness(case) == "FAIL"
     c.post(f"{ACCOUNT}/sign-out")
     assert codes(c) == []  # the visitor's own, still blank
+    assert sign_in(c).status_code == 200
     again = c.get(f"/api/spec/cases/{case['case_id']}").json()
     assert thickness(again) == "FAIL"  # keeps the settings it was confirmed with
     site.start()
@@ -211,6 +212,30 @@ def test_signing_in_is_enough_for_ai_proposals(site: AccountSite, model: Any) ->
     done = c.post(f"{A}/setups/{draft}/propose", json={"consent": True}).json()
     assert [i["name_en"] for i in done["items"]] == ["Thickness", "Peel strength"]
     assert c.get("/api/spec/ai").json()["unlocked"] is False
+
+
+def test_signing_out_leaves_a_blank_workspace_and_loses_nothing(site: AccountSite) -> None:
+    c = site.visitor()
+    c.post(f"{A}/examples")
+    begun, case = begin(c), upload(c, SHEET).json()["case_id"]
+
+    def seen() -> tuple[list[str], list[str]]:
+        cases = [x["case_id"] for x in c.get("/api/spec/cases").json()]
+        return [d["id"] for d in c.get(f"{A}/setups").json()], cases
+
+    assert sign_in(c).status_code == 200
+    assert seen() == ([begun], [case])  # what the visitor began goes along
+    assert codes(c) == []  # but not the visitor's settings
+    second = begin(c, "Frame")
+    c.post(f"{ACCOUNT}/sign-out")
+    assert seen() == ([], []) and codes(c) == []
+    assert c.get(f"/api/spec/cases/{case}").status_code == 404
+    assert c.get(f"{A}/setups/{begun}").status_code == 404
+    third = begin(c, "Foil")  # the next person in the same browser
+    c.post(f"{ACCOUNT}/sign-out")
+    assert seen() == ([third], [])  # nobody was signed in: nothing is cleared
+    assert sign_in(c).status_code == 200
+    assert seen() == ([begun, second, third], [case])
 
 
 def test_the_sign_in_ends_with_time_and_with_the_workspace(site: AccountSite) -> None:
