@@ -36,7 +36,7 @@ from spec_compliance.assessment.bridge import SUPPLIER_GENRES, Assessment, asses
 from spec_compliance.assessment.plausibility import (
     implausible,
     load_category_forms,
-    load_ranges,
+    register_ranges,
 )
 from spec_compliance.assessment.products import extract_own
 from spec_compliance.assessment.requirements import (
@@ -102,6 +102,7 @@ class CaseState:
     choice: Choice | None = None
     confirmed_at: datetime | None = None
     confirmed_by: str | None = None
+    supplier: str | None = None  # asked only for a material in trial mode
     register: str | None = None  # SHA-256 of the material settings the confirmation used
     reviews: dict[str, dict[str, Any]] = field(default_factory=dict)  # ctq_id -> latest event
     sign_off: dict[str, Any] | None = None
@@ -120,7 +121,9 @@ def fold(events: Sequence[Mapping[str, Any]]) -> CaseState:
             s.status = "WAITING_MATERIAL"
         elif kind == "MATERIAL_CONFIRMED":
             s.register = data.get("register")
-            s.choice = Choice(**{k: v for k, v in data.items() if k != "register"})
+            s.supplier = data.get("supplier")
+            more = ("register", "supplier")
+            s.choice = Choice(**{k: v for k, v in data.items() if k not in more})
             s.confirmed_at = datetime.fromisoformat(e["at"])
             s.confirmed_by = e["actor"]
             s.reviews = {}
@@ -211,12 +214,13 @@ def assess_case(
         [specification_version(spec, date(2025, 1, 1), at)],
         approved,
         ctx,
-        ranges=load_ranges(),
+        ranges=register_ranges(register),
         category_forms=load_category_forms(),
         data_origin=origin,
         recorded_at=at,
         target_product=c.product,
         manual=manual,
+        confirmed={k for k, r in state.reviews.items() if r["action"] == Action.CONFIRM},
     )
 
 
@@ -282,14 +286,19 @@ def _canonical(p: ParsedValue, unit: MeasureUnit) -> dict[str, Decimal]:
     }
 
 
-def check_value(req: SpecRequirement, genre: str, text: str, *, implausible_ok: bool) -> None:
+def check_value(
+    req: SpecRequirement, genre: str, text: str, register: Path, *, implausible_ok: bool
+) -> None:
     """A corrected value must be readable, comparable and plausible (or knowingly unusual)."""
     if req.unit is None:
         form = load_category_forms().get(req.parameter)
         known = {normalise_text(a) for a in req.allowed_values}
         value = normalise_text(text)
         if value not in known and not (form and form.fullmatch(value)):
-            raise ReviewError("CATEGORY_NOT_RECOGNISED", "not a recognised category")
+            if form is not None:
+                raise ReviewError("CATEGORY_NOT_RECOGNISED", "not a recognised category")
+            if not implausible_ok:  # an administrator's item has no known form
+                raise ReviewError("IMPLAUSIBLE_VALUE", "not one of the accepted values")
         return
     try:
         p = parse_value(text)
@@ -302,7 +311,9 @@ def check_value(req: SpecRequirement, genre: str, text: str, *, implausible_ok: 
         raise ReviewError("TYPICAL_ONLY", "a typical value is not evidence")
     if p.shape is Shape.POINT and genre != "COA_OR_CERT":
         raise ReviewError("POINT_IS_NOT_A_GUARANTEE", "write the limit, for example >= 80 MPa")
-    if not implausible_ok and (why := implausible(limits, load_ranges()[req.parameter])):
+    if not implausible_ok and (
+        why := implausible(limits, register_ranges(register)[req.parameter])
+    ):
         raise ReviewError("IMPLAUSIBLE_VALUE", why)
 
 
@@ -348,7 +359,7 @@ def review_data(
         if req is None:
             raise ReviewError("ACTION_NOT_ALLOWED", "this item has no comparable requirement")
         text = (value or "").strip()
-        check_value(req, state.choice.genre, text, implausible_ok=implausible_ok)
+        check_value(req, state.choice.genre, text, register, implausible_ok=implausible_ok)
         data |= {"value": text, "implausible_confirmed": implausible_ok}
     return data
 

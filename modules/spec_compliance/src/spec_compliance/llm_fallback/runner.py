@@ -18,7 +18,11 @@ from llm_gateway import (
     ProviderOutcomeUnknownError,
 )
 from llm_gateway.provider import ProviderResponse, ResponseStatus
-from spec_compliance.assessment.plausibility import PlausibleRange, load_category_forms, load_ranges
+from spec_compliance.assessment.plausibility import (
+    PlausibleRange,
+    load_category_forms,
+    register_ranges,
+)
 from spec_compliance.llm_fallback.checks import CheckFailed, check_answer
 from spec_compliance.llm_fallback.request import (
     PROMPT_VERSION,
@@ -257,7 +261,7 @@ def run_fallback(
     audit.unrequested_items = sorted(count.keys() - asked)
     marker = f"{MARKER}: value proposed by {config.model}, prompt {PROMPT_VERSION}, checked"
     names = Names(view.family.ctqs)
-    ranges, forms = load_ranges(), load_category_forms()
+    ranges, forms = register_ranges(register), load_category_forms()
     filled: dict[str, Extraction] = {}
     warned: dict[str, Extraction] = {}
     rejected: dict[str, str] = {}

@@ -9,6 +9,7 @@ review records, never the authoritative tables.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 from collections.abc import Callable, Mapping
@@ -96,6 +97,9 @@ class Configured:
     samples: Mapping[str, Sample] = field(default_factory=dict)
     before_upload: Callable[[int], None] | None = None  # raises when no more room
     probe: Callable[[Path], None] | None = None  # trial read of an untrusted file
+    # Only with material settings (ADR-046): what the administrator learns from the reviews.
+    signed: Callable[[str, CaseState, Assessment], None] | None = None  # file SHA-256, ...
+    learn: Callable[[str, str, str, str, str], None] | None = None  # material, item, name, ...
     snapshots: Path | None = None  # <SHA-256>.json of every material setting ever used
 
     def pinned(self, case_id: str) -> Configured:
@@ -143,6 +147,7 @@ class MaterialIn(Command):
     product: Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)]
     lot: Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)] | None = None
     product_missing_ok: bool = False
+    supplier: Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)] | None = None
 
 
 class ReviewIn(Command):
@@ -164,6 +169,12 @@ def _guard[T](call: Callable[[], T]) -> T:
     except ReviewError as exc:
         status = 409 if exc.code in ("SIGNED_OFF", "OPEN_ITEMS", "FOUR_EYES") else 422
         raise ApiError(status, exc.code.lower(), str(exc)) from exc
+
+
+def trial_families(register: Path) -> frozenset[str]:
+    """Materials where every reading needs a person (ADR-046)."""
+    families = json.loads(register.read_text("utf-8"))["families"]
+    return frozenset(k for k, f in families.items() if f.get("trial"))
 
 
 def _summary(case_id: str, events: list[dict[str, Any]], state: CaseState) -> dict[str, Any]:
@@ -234,6 +245,7 @@ def _current(env: Configured, case_id: str, expected_seq: int) -> list[dict[str,
 
 @router.get("/config")
 def config(env: Env) -> dict[str, Any]:
+    trial = trial_families(env.register)
     return {
         "assessment_version": ASSESSMENT_VERSION,
         "limits_status": "DRAFT_SYNTHETIC_NOT_APPROVED",
@@ -246,7 +258,12 @@ def config(env: Env) -> dict[str, Any]:
         ],
         "genres": sorted(SUPPLIER_GENRES),
         "families": {
-            k: {"label": f.label, "label_zh": f.label_zh, "variants": f.variants}
+            k: {
+                "label": f.label,
+                "label_zh": f.label_zh,
+                "variants": f.variants,
+                "trial": k in trial,
+            }
             for k, f in load_register(env.register).items()
         },
     }
@@ -372,6 +389,10 @@ def confirm_material(env: Env, case_id: str, body: MaterialIn) -> dict[str, Any]
             path = env.store.source(case_id, events)
             check_choice(path, env.register, choice, product_missing_ok=body.product_missing_ok)
             data = choice.as_dict()
+            if body.family in trial_families(env.register):
+                if not body.supplier:
+                    raise ReviewError("SUPPLIER_REQUIRED", "say which supplier this is from")
+                data["supplier"] = body.supplier
             if env.snapshots is not None:
                 data["register"] = env.register.stem
             events = env.store.append(case_id, events, "MATERIAL_CONFIRMED", body.actor, data)
@@ -425,6 +446,8 @@ def sign_off(base: Env, case_id: str, body: Command) -> dict[str, Any]:
             result = _assess(env, case_id, path, events, state)
             data = sign_off_data(result, state, body.actor, four_eyes=env.four_eyes)
             events = env.store.append(case_id, events, "SIGNED_OFF", body.actor, data)
+            if env.signed is not None:
+                env.signed(events[0]["data"]["sha256"], state, result)
         return _detail(env, case_id, events)
 
     return _guard(run)

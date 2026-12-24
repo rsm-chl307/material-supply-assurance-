@@ -59,6 +59,7 @@ from spec_compliance.llm_fallback import (
     dry_run,
     run_fallback,
 )
+from spec_compliance.material_setup import wording
 
 from msa_backend.errors import ApiError
 from msa_backend.routers.spec_cases import (
@@ -378,7 +379,7 @@ def _result(env: Configured, state: CaseState, done: Any, path: Path) -> dict[st
             try:
                 if req is None or not text or (page is None and cell is None):
                     raise ReviewError("NO_FORM", "")
-                check_value(req, c.genre, text, implausible_ok=False)
+                check_value(req, c.genre, text, env.register, implausible_ok=False)
             except ReviewError:
                 out |= {"result": "REJECTED", "check": "NOT_COMPARABLE", "warnings": []}
                 out["said"] = said.get("value_text")
@@ -519,4 +520,11 @@ def ai_accept(env: Env, case_id: str, body: AcceptIn) -> dict[str, Any]:
     origin["confirmed_warnings"] = sorted(body.confirmed_warnings)
     if consent := result.get("consent"):
         origin["consent"] = consent
-    return save_review(env, case_id, review, origin)
+    saved = save_review(env, case_id, review, origin)
+    if env.learn is not None and (choice := saved["choice"]):
+        # The name used here may help the rules next time; the administrator decides (ADR-046).
+        path = env.store.source(case_id, env.store.events(case_id))
+        quote = str(item["quote"])
+        if name := wording(cached_document(path).rows, quote, item["value"]):
+            env.learn(choice["family"], body.ctq_id, name, saved["file"], quote)
+    return saved

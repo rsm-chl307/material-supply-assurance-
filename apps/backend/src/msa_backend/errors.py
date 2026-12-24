@@ -32,6 +32,7 @@ class ApiError(Exception):
         self.status_code = status_code
         self.code = code
         self.message = message
+        self.details: list[Any] | None = None
 
 
 def error_body(code: str, message: str, details: list[Any] | None = None) -> dict[str, Any]:
@@ -50,7 +51,9 @@ def _status_code_name(status_code: int) -> str:
 
 async def _api_error_handler(_: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, ApiError)
-    return JSONResponse(status_code=exc.status_code, content=error_body(exc.code, exc.message))
+    return JSONResponse(
+        status_code=exc.status_code, content=error_body(exc.code, exc.message, exc.details)
+    )
 
 
 async def _http_error_handler(_: Request, exc: Exception) -> JSONResponse:

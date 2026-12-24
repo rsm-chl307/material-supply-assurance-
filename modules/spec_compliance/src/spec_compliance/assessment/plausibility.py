@@ -30,6 +30,7 @@ __all__ = [
     "load_category_forms",
     "load_ranges",
     "other_product",
+    "register_ranges",
 ]
 
 _VALUE_KEYS = ("value", "nominal", "lower", "upper")
@@ -59,6 +60,18 @@ def load_ranges(path: Path | None = None) -> dict[str, PlausibleRange]:
         if rng.lower >= rng.upper:
             raise ValueError(f"{ctq_id}: empty plausible range")
         out[ctq_id] = rng
+    return out
+
+
+def register_ranges(register: Path) -> dict[str, PlausibleRange]:
+    """The shipped ranges, and those stored with items an administrator added (ADR-046)."""
+    out = load_ranges()
+    for family in json.loads(register.read_text("utf-8"))["families"].values():
+        for c in family["ctqs"]:
+            if r := c.get("plausible"):
+                out[c["ctq_id"]] = PlausibleRange(
+                    c["unit"], Decimal(r["lower"]), Decimal(r["upper"])
+                )
     return out
 
 

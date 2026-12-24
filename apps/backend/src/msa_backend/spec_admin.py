@@ -16,8 +16,8 @@ import hashlib
 import json
 import os
 import threading
-from collections.abc import Mapping
-from dataclasses import dataclass
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -27,9 +27,11 @@ import psycopg
 from fastapi import APIRouter, Depends, Request
 from psycopg.types.json import Json, Jsonb
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from spec_compliance.assessment.bridge import Assessment
 from spec_compliance.assessment.plausibility import load_category_forms, load_ranges
-from spec_compliance.assessment.review import CaseState, assess_case
-from spec_compliance.v3.register import skeleton
+from spec_compliance.assessment.review import CaseState, actor_key, assess_case, cached_document
+from spec_compliance.v3.material import detect_material
+from spec_compliance.v3.register import load_register, skeleton
 
 from domain_contracts.provenance import DataOrigin
 from msa_backend.errors import ApiError
@@ -37,6 +39,8 @@ from msa_backend.routers.spec_cases import Env, Name, Sample, access
 from msa_backend.spec_password import PasswordGate
 
 IMPORT_REASON = "Imported from the shipped register"
+# What a trial needs before it can be ended by a person.
+TRIAL = {"documents": 10, "suppliers": 3, "readings": 50, "critical": 5}
 KEYS = {
     "MIN": ("lower",),
     "MAX": ("upper",),
@@ -132,7 +136,7 @@ class PostgresVersions:
                        VALUES (%s,%s,%s,'CREATE','material_setting',%s,%s,%s,%s,'SYNTHETIC')""",
                     (
                         new.changed_at,
-                        "SYSTEM" if new.version == 1 else "HUMAN",
+                        "SYSTEM" if new.reason == IMPORT_REASON else "HUMAN",
                         new.changed_by,
                         new.material,
                         Jsonb({"version": new.version, "sha256": sha}),
@@ -150,6 +154,7 @@ class PostgresVersions:
 class SettingError(ApiError):
     def __init__(self, code: str, message: str, item: str | None = None) -> None:
         super().__init__(422, code, f"{item}: {message}" if item else message)
+        self.details = [{"item": item}] if item else None  # so the page can name it
 
 
 def limits(ctq: Mapping[str, Any], variant: str) -> dict[str, Any] | None:
@@ -204,6 +209,8 @@ def checked_limits(
     ends = list(n.values())
     if shape == "NOMINAL_TOL":
         ends = [n["nominal"] - n["tol"], n["nominal"] + n["tol"]]
+    if ctq["unit"] not in ("degC", "%/degC", "1") and not unusual_ok and min(ends) < 0:
+        raise SettingError("setting_unusual", "a negative value is unusual for this unit", item)
     rng = load_ranges().get(item)
     if rng and not unusual_ok and not all(rng.lower <= e <= rng.upper for e in ends):
         raise SettingError(
@@ -223,6 +230,27 @@ def _store_limits(ctq: dict[str, Any], new: Mapping[str, dict[str, Any]]) -> Non
             overrides[v] = dict(value)
     if overrides:
         ctq["variant_requirements"] = overrides
+
+
+def plausible(ctq: Mapping[str, Any], variants: Iterable[str]) -> dict[str, str]:
+    """A very wide range around the limits. A reading outside goes to a person, never to FAIL."""
+    given = [x for v in variants if (x := limits(ctq, v)) is not None]
+    ends = []
+    for g in given:
+        n = {k: Decimal(str(x)) for k, x in g.items()}
+        if "nominal" in n:
+            ends += [n["nominal"] - n["tol"], n["nominal"] + n["tol"]]
+        else:
+            ends += list(n.values())
+    wide = Decimal(1000 if ctq["unit"] == "ohm*cm" else 10)
+    low, high = min(ends), max(ends)
+    lower = low / wide if low > 0 else low * wide
+    upper = high * wide if high > 0 else high / wide
+    if ctq["comparator"] == "MAX":
+        lower = min(lower, -upper if ctq["unit"] in ("degC", "%/degC", "1") else Decimal(0))
+    if lower >= upper:
+        upper = lower + 1
+    return {"lower": str(lower), "upper": str(upper)}
 
 
 def checked_names(ctq: Mapping[str, Any], en: list[str], zh: list[str]) -> dict[str, list[str]]:
@@ -292,6 +320,8 @@ def edited(payload: Mapping[str, Any], edits: list[ItemEdit]) -> tuple[dict[str,
                     if v not in wanted and (cur := limits(c, v)) is not None
                 }
                 _store_limits(c, {**rest, **wanted})
+                if "plausible" in c:
+                    c["plausible"] = plausible(c, new["variants"])
         if c != before:
             changed.append(e.ctq_id)
     return new, changed
@@ -394,6 +424,7 @@ class AdminService:
             "version": now.version,
             "items": items,
             "versions": versions,
+            "trial": self.progress(code) if p.get("trial") else None,
         }
 
     # ------------------------------------------------------------------ changing
@@ -413,17 +444,18 @@ class AdminService:
         return out
 
     def _try(self, code: str, payload: dict[str, Any], changed: list[str]) -> dict[str, Any]:
-        """Old and new settings on the sample documents of this material."""
+        """Old and new settings on every sample document; a name can also affect others."""
         with self._lock:
             families = {k: h[-1].payload for k, h in self.history.items()}
             old = self.register
         new = self._write({**families, code: payload})
         effects, documents = [], 0
         for sample in self.samples.values():
-            if sample.choice.family != code:
-                continue
-            documents += 1
+            family = sample.choice.family
+            documents += family == code
             before, after = self._results(old, sample), self._results(new, sample)
+            if (was := self._guess(old, sample)) != (now := self._guess(new, sample)):
+                before, after = {**before, "MATERIAL": was}, {**after, "MATERIAL": now}
             effects += [
                 {
                     "file": sample.path.name,
@@ -435,13 +467,88 @@ class AdminService:
                 for k in before
                 if before[k] != after[k]
             ]
-        blocked = any(not e["edited"] for e in effects)
         return {
             "changed": changed,
             "documents": documents,
             "effects": effects,
-            "blocked": blocked,
+            "blocked": any(not e["edited"] for e in effects),
         }
+
+    @staticmethod
+    def _guess(register: Path, sample: Sample) -> dict[str, str]:
+        """The material the system would propose for this document."""
+        guess = detect_material(cached_document(sample.path), load_register(register))
+        return {"outcome": " / ".join(guess.proposed)}
+
+    def create(self, code: str, payload: dict[str, Any], why: str, who: str) -> dict[str, Any]:
+        """The first version of a new material. It always starts in trial mode."""
+        with self._lock:
+            if code in self.history:
+                raise ApiError(409, "setup_exists", "This material already exists")
+            payload = {**payload, "trial": True}
+            if self._try(code, payload, [c["ctq_id"] for c in payload["ctqs"]])["blocked"]:
+                raise ApiError(409, "setting_side_effect", "Another material would be affected")
+            try:
+                self.versions.add(Version(code, 1, payload, why, who, datetime.now(UTC)))
+            except Conflict:
+                self._reload()
+                raise ApiError(409, "setup_exists", "This material already exists") from None
+            self._reload()
+            return self.view(code)
+
+    # ------------------------------------------------------------------ trial mode
+    def signed(self, sha256: str, state: CaseState, result: Assessment) -> None:
+        """Keep what a finished review says about the rules' readings, not the document."""
+        if state.choice is None or not self.current(state.choice.family).payload.get("trial"):
+            return
+        items = {}
+        for f in result.findings:
+            action = (state.reviews.get(f.ctq_id) or {}).get("action")
+            read = f.extraction is not None and f.extraction.status == "STATED"
+            if read and action in ("CONFIRM", "CORRECT"):
+                items[f.ctq_id] = action == "CONFIRM"
+        line = {"sha256": sha256, "supplier": actor_key(state.supplier or ""), "items": items}
+        with self._lock, self._trial_file(state.choice.family).open("a", encoding="utf-8") as fh:
+            fh.write(_text(line) + "\n")
+
+    def _trial_file(self, code: str) -> Path:
+        return self.folder / f"trial-{code}.jsonl"
+
+    def progress(self, code: str) -> dict[str, Any]:
+        """How far the trial is; the numbers are PROVISIONAL (ADR-046)."""
+        path = self._trial_file(code)
+        lines = (
+            [json.loads(x) for x in path.read_text("utf-8").splitlines()] if path.is_file() else []
+        )
+        documents = {x["sha256"]: x for x in lines}  # the same document counts once
+        readings = [ok for x in documents.values() for ok in x["items"].values()]
+        critical = [
+            c["ctq_id"]
+            for c in self.current(code).payload["ctqs"]
+            if c["criticality"] == "CRITICAL" and c["kind"] != "ATTESTATION"
+        ]
+        counts = [sum(i in x["items"] for x in documents.values()) for i in critical]
+        last = readings[-TRIAL["readings"] :]
+        out = {
+            "documents": len(documents),
+            "suppliers": len({x["supplier"] for x in documents.values()}),
+            "readings": len(readings),
+            "wrong": sum(not ok for ok in last),
+            "critical": min(counts, default=TRIAL["critical"]),
+        }
+        done = out["wrong"] == 0 and all(out[k] >= need for k, need in TRIAL.items())
+        return {**out, "needed": TRIAL, "can_finish": done}
+
+    def finish_trial(self, code: str, expected: int, why: str, who: str) -> dict[str, Any]:
+        with self._lock:
+            now = self._expect(code, expected)
+            if not now.payload.get("trial"):
+                raise SettingError("setting_same", "this material is not in trial mode")
+            if not self.progress(code)["can_finish"]:
+                raise ApiError(409, "trial_not_enough", "There are not enough reviewed documents")
+            payload = {k: v for k, v in now.payload.items() if k != "trial"}
+            self._add(now, payload, why, who, None)
+            return self.view(code)
 
     def _expect(self, code: str, expected: int) -> Version:
         now = self.current(code)
@@ -486,6 +593,8 @@ class AdminService:
             old = next((v for v in self.history[code] if v.version == version), None)
             if old is None or old.payload == now.payload:
                 raise SettingError("setting_same", "this version is already in use")
+            if now.payload.get("trial") != old.payload.get("trial"):
+                old = replace(old, payload={**old.payload, "trial": True})  # back to the trial
             self._add(now, old.payload, why, who, version)
             return self.view(code)
 
@@ -544,6 +653,14 @@ class SaveIn(CheckIn):
     reason: Reason
 
 
+class FinishIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    expected_version: int = Field(ge=1)
+    actor: Name
+    reason: Reason
+
+
 class RestoreIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -598,3 +715,8 @@ def save(admin: Unlocked, code: str, body: SaveIn) -> dict[str, Any]:
 @admin_router.post("/materials/{code}/restore")
 def restore(admin: Unlocked, code: str, body: RestoreIn) -> dict[str, Any]:
     return admin.restore(code, body.expected_version, body.version, body.reason, body.actor)
+
+
+@admin_router.post("/materials/{code}/finish-trial")
+def finish_trial(admin: Unlocked, code: str, body: FinishIn) -> dict[str, Any]:
+    return admin.finish_trial(code, body.expected_version, body.reason, body.actor)

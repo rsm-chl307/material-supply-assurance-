@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -237,11 +237,15 @@ def assess(
     target_product: str | None = None,
     manual: Mapping[str, SpecMeasurement] | None = None,
     exceptions: Sequence[ExceptionClause] = (),
+    confirmed: Collection[str] = (),
 ) -> Assessment:
     """``approved`` are the human-approved requirements of ``spec``; drafts are never judged.
 
     ``manual`` holds values a reviewer read from the document (ctq_id -> measurement). They
     replace the extracted value and go through the same rule engine.
+
+    ``confirmed`` are the items whose reading a person confirmed. They matter only for a material
+    in trial mode: there every other reading stays with a person, whatever the rules say.
     """
     if genre not in SUPPLIER_GENRES:
         raise NotSupplierEvidence(f"{genre} is not supplier evidence")
@@ -315,6 +319,12 @@ def assess(
         for x in evaluate(spec.spec_id, versions, approved, singles, exceptions, ctx).checks
         if x.parameter in tested_singly
     }
+    untried = set(spec.ctq_ids) - set(confirmed) - set(manual) if spec.trial else set()
+    if untried:  # the verdict record must not say more than the findings
+        seen = [m for m in measurements if m.parameter not in untried]
+        verdict = evaluate(spec.spec_id, versions, approved, seen, exceptions, ctx)
+    else:
+        verdict = ev
     findings = []
     for ctq_id in spec.ctq_ids:
         ext, check = by_ctq.get(ctq_id), checks.get(ctq_id)
@@ -330,6 +340,8 @@ def assess(
             single = single_checks.get(ctq_id, OC.PASS)
             if outcome is OC.PASS and single is not OC.PASS:  # the mean passes, one piece fails
                 outcome, reason = OC.NEEDS_REVIEW, "SPECIMEN_OUTSIDE_LIMIT"
+            elif ctq_id in untried and outcome in (OC.PASS, OC.FAIL):
+                outcome, reason = OC.NEEDS_REVIEW, "TRIAL_NOT_CONFIRMED"
         findings.append(Finding(ctq_id, ctq_id in spec.critical, outcome, reason, ext, check))
     outcomes = {f.outcome for f in findings}
     if OC.FAIL in outcomes:
@@ -338,4 +350,4 @@ def assess(
         overall = OC.PASS
     else:
         overall = OC.NEEDS_REVIEW
-    return Assessment(document_id, overall, tuple(findings), ev)
+    return Assessment(document_id, overall, tuple(findings), verdict)

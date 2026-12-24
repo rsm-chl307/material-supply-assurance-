@@ -1,6 +1,6 @@
 # Proposal: material setup by an administrator (SpecGuard)
 
-- **Status:** APPROVED on 2026-12-24 (ADR-046): stages M1 to M3 locally, sixth material backsheet. M1 is done (`docs/development/33_MATERIAL_SETTINGS_P3.md`); M2 is next. M4 is a separate decision.
+- **Status:** APPROVED on 2026-12-24 (ADR-046): stages M1 to M3 locally, sixth material backsheet. M1 and M2 are done (`docs/development/33_MATERIAL_SETTINGS_P3.md`); M3 is next. M4 is a separate decision.
 - **Source:** Owner request of 2026-12-24. The administrator is not an engineer and does not know the system; the work should feel like filling in settings; everything that can run in the background does; few example documents must be enough.
 
 ## 1. What the administrator does

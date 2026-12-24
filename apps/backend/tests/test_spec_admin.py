@@ -6,6 +6,7 @@ import dataclasses
 import hashlib
 import json
 import os
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -290,13 +291,15 @@ def test_off_by_default_and_never_in_the_cloud(
 def test_versions_in_postgres_cannot_be_changed(site: AdminSite) -> None:
     """Everything is rolled back; only the statements and the permissions are tested."""
     assert APP_URL
+    code = f"ZZ_{uuid.uuid4().hex[:12].upper()}"
     payload = site.admin.current("SOLAR_GLASS").payload
-    now = dataclasses.replace(site.admin.current("SOLAR_GLASS"), material="ZZ_TEST")
+    now = dataclasses.replace(site.admin.current("SOLAR_GLASS"), material=code)
 
     class Kept(PostgresVersions):
         """One connection that is never committed."""
 
-    with psycopg.connect(APP_URL) as conn:
+    # The outer transaction makes the inner ones savepoints; without it each would be committed.
+    with psycopg.connect(APP_URL) as conn, conn.transaction(force_rollback=True):
 
         class Same:
             def __enter__(self) -> Any:
@@ -314,13 +317,15 @@ def test_versions_in_postgres_cannot_be_changed(site: AdminSite) -> None:
             store.add(dataclasses.replace(now, version=2, restored_from=1))
             with pytest.raises(Conflict):
                 store.add(now)
-            read = [v for v in store.all() if v.material == "ZZ_TEST"]
+            read = [v for v in store.all() if v.material == code]
         assert [v.version for v in read] == [1, 2]
         assert json.dumps(read[0].payload) == json.dumps(payload)  # also the order
         for sql in (
-            "UPDATE core.material_setting_version SET reason='x' WHERE material_code='ZZ_TEST'",
-            "DELETE FROM core.material_setting_version WHERE material_code='ZZ_TEST'",
+            "UPDATE core.material_setting_version SET reason='x' WHERE material_code=%s",
+            "DELETE FROM core.material_setting_version WHERE material_code=%s",
         ):
             with pytest.raises(psycopg.Error), conn.transaction():
-                conn.execute(sql)
-        conn.rollback()
+                conn.execute(sql, (code,))
+    with psycopg.connect(APP_URL) as conn:
+        found = "SELECT 1 FROM core.material_setting_version WHERE material_code=%s"
+        assert conn.execute(found, (code,)).fetchone() is None

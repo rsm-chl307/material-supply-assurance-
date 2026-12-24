@@ -44,6 +44,7 @@ class RegisterSpec:
     attestations: frozenset[str]
     unsupported: Mapping[str, str]
     critical: frozenset[str]
+    trial: bool = False  # nothing passes or fails until a person confirmed the reading
 
     @property
     def ctq_ids(self) -> tuple[str, ...]:
@@ -118,6 +119,7 @@ def register_spec(path: Path, family: str, variant: str, at: datetime) -> Regist
         frozenset(attestations),
         unsupported,
         frozenset(critical),
+        bool(fam.get("trial", False)),
     )
 
 
