@@ -87,6 +87,8 @@ scripts/check_all.sh apps/backend
 - A changed prompt or schema in `material_setup.py` needs a new `PROMPT_VERSION` and a small paid test: the fake model did not show the quoting problem.
 - If the shipped register changes, version 1 in the database does not. A decision is needed then.
 
+- The page says "item-by-item confirmation" for trial mode (CA-106); code and API still say `trial`.
+
 ## 8. Commits
 
 CA-104 and CA-105 on `dev/foundation`; website branch `feat/specguard` (settings and setup pages, local commits, not published).
