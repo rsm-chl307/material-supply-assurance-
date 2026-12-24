@@ -32,7 +32,7 @@ def test_secrets_are_named_never_written() -> None:
         "MSA_SPEC_AI_PASSWORD_SALT_HEX",
         "MSA_SPEC_AI_PASSWORD_SCRYPT_HEX",
     }
-    (plain,) = re.findall(r"--set-env-vars=(\S+)", BUILD)
+    (plain,) = re.findall(r"--update-env-vars=(\S+)", BUILD)
     assert not any(n in plain for n in names)
     assert not re.search(r"[0-9a-f]{32}|sk-", BUILD + DOCKER)
 
@@ -79,3 +79,73 @@ def test_all_local_packages_are_staged() -> None:
     paths = dict(re.findall(r'^(msa-[\w-]+) = \{ path = "../../([^"]+)"', project, re.M))
     for name in set(re.findall(r'"(msa-[\w-]+)"', runtime)) - {"msa-backend"}:
         assert paths[name] in stage, name
+
+
+CLIENT = "123-abc.apps.googleusercontent.com"
+
+
+def _accounts(tmp_path: Path, answers: str, databases: str = "", *more: str) -> tuple[int, str]:
+    """Run setup_accounts.sh with a stand-in for gcloud."""
+    log = tmp_path / "log"
+    log.write_text("")
+    (tmp_path / "databases").write_text(databases)
+    fake = tmp_path / "gcloud"
+    fake.write_text(
+        f'#!/bin/sh\necho "$@" >> {log}\n'
+        f'case "$*" in *"databases list"*) cat {tmp_path}/databases;; esac\n'
+    )
+    fake.chmod(0o755)
+    done = subprocess.run(
+        ["bash", str(HERE / "setup_accounts.sh"), "proj-1", *more],
+        env={"PATH": f"{tmp_path}:/usr/bin:/bin"},
+        input=answers,
+        text=True,
+        check=False,
+    )
+    return done.returncode, log.read_text()
+
+
+def test_accounts_make_one_database_and_set_the_three_settings(tmp_path: Path) -> None:
+    code, log = _accounts(tmp_path, f" {CLIENT} \na@example.com, b@example.com\ny\n")
+    assert code == 0
+    assert "databases create --database=(default) --location=asia-east1" in log
+    assert "--role=roles/datastore.user" in log
+    assert (
+        f"--update-env-vars=^|^MSA_SPEC_WEB_GOOGLE_CLIENT_ID={CLIENT}"
+        "|MSA_SPEC_WEB_ACCOUNT_EMAILS=a@example.com,b@example.com"
+        "|MSA_SPEC_WEB_ACCOUNT_STORE=firestore:proj-1\n"
+    ) in log
+    assert set(re.findall(r"MSA_SPEC_WEB_\w+", log)) <= KNOWN
+
+
+def test_accounts_change_nothing_without_a_clear_yes(tmp_path: Path) -> None:
+    changes = ("enable", "create", "add-iam", "services update")
+    for answers in (
+        f"{CLIENT}\na@example.com\nn\n",
+        "wrong\na@example.com\ny\n",
+        f"{CLIENT}\nnobody\ny\n",
+        f"{CLIENT}\na@example.com|X=1\ny\n",
+    ):
+        code, log = _accounts(tmp_path, answers)
+        assert code == 1 and not any(c in log for c in changes), answers
+
+
+def test_accounts_never_pass_over_an_existing_database(tmp_path: Path) -> None:
+    ask = f"{CLIENT}\na@example.com\ny\n"
+    native = "(default),FIRESTORE_NATIVE,asia-east1\n"
+    code, log = _accounts(tmp_path, ask + "y\n", native)
+    assert code == 0 and "databases create" not in log and "services update" in log
+    for answers, found in (
+        (ask + "n\n", native),
+        (ask + "y\n", "(default),DATASTORE_MODE,asia-east1\n"),
+        (ask + "y\n", "other,FIRESTORE_NATIVE,asia-east1\n"),
+    ):
+        code, log = _accounts(tmp_path, answers, found)
+        assert code == 1 and "databases create" not in log and "services update" not in log
+
+
+def test_accounts_off_and_a_later_deployment_keep_the_rest(tmp_path: Path) -> None:
+    code, log = _accounts(tmp_path, "", "", "off")
+    assert code == 0 and "--remove-env-vars=MSA_SPEC_WEB_GOOGLE_CLIENT_ID," in log
+    assert len(log.splitlines()) == 1
+    assert "--set-env-vars" not in BUILD  # it would remove the account settings

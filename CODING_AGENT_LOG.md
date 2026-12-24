@@ -118,6 +118,7 @@
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
 | CA-108 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 擷取器 0.5.0（修正真實背板文件的讀取錯誤）；登入設定接上預覽；公開文件標記材料 | Completed；未看過的真實文件尚未評分 | 本次 commit |
+| CA-109 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 真實 Google 登入成功；開啟登入的 Cloud Shell 腳本 | Completed（本機）；腳本尚未在雲端執行 | 本次 commit |
 | CA-107 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | Google 登入與個人設定（M4，本機）、修改視窗改版、M3 背板實測、刪除 `ZZ_TEST` | Completed（本機，未公開）；M3 讀取未達標 | 本次 commit |
 | CA-106 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | SpecGuard 移除示範提示、新增材料入口、改寫試用說法；Google 登入提案 | Completed（畫面，本機）；提案待審；M3 等真實文件 | 本次 commit |
 | CA-105 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 管理員材料設定 M2：四步驟新增材料、試用模式、待確認名稱 | Completed（M2，本機） | 本次 commit |
@@ -257,6 +258,17 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-109 — 真實登入、開啟登入的 Cloud Shell 腳本
+
+- 日期：2026-12-24；依據：Owner 回報登入成功；先前約定登入成功後寫腳本供審核（ADR-047）
+- 登入：同意畫面原為 Internal，一般 Gmail 被擋（`org_internal`），Owner 改為 External 後登入成功（服務紀錄：第一次 403，第二次 200）。該次沒有儲存設定，「登出再登入後設定仍在」尚未以真實帳號測試
+- 新增 `setup_accounts.sh`：先詢問再動作；已有其他資料庫時停止；可用 `off` 還原。`cloudbuild.yaml` 改用 `--update-env-vars`，之後部署不會清掉登入設定
+- 發現：開啟登入後訪客從空白開始，舊版網站會看不到範例，所以先部署程式，開啟登入後立即公開網站
+- `accept_spec_web.py`：登入模式會先載入範例（原本 22 項中途失敗）
+- 測試：`scripts/check_all.sh apps/backend` 250 passed、15 skipped（本機資料庫選用測試）；驗收腳本在本機三種設定（無登入、登入、模擬 Cloud Run＋Firestore）。後者與無登入為 22／22；一般登入模式在修正 cookie 檢查前為 21／22，修正後未單獨重跑
+- 未執行：腳本在真實 GCP 上執行、真實 Firestore 讀寫、部署、公開網站
+- 費用：US$0；委派：查證 Google 官方文件（唯讀子代理）
 
 ### CA-108 — 擷取器 0.5.0、登入設定、標記材料
 
@@ -1647,6 +1659,8 @@
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
 
+> CA-109（2026-12-24）：等 Owner 核准部署與開啟登入（stage 34 §7）。
+>
 > CA-108（2026-12-24）：等 Owner 測試真實登入；Codex 標記 24 份公開文件後，經 Owner 核准用 0.5.0 評分一次。
 
 > CA-107（2026-12-24）：等 Owner 建立 Google 登入代號，並決定是否改進讀取規則（M3 發現）。

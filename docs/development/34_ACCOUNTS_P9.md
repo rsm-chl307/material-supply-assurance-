@@ -2,7 +2,7 @@
 
 ## 1. Status and scope
 
-Built and tested **on this computer only** (CA-107, 2026-12-24; ADR-047, `docs/planning/ACCOUNT_LOGIN_PROPOSAL.md`). Not published. Not yet tried with a real Google account: the client ID does not exist yet.
+Built and tested **on this computer only** (CA-107, 2026-12-24; ADR-047, `docs/planning/ACCOUNT_LOGIN_PROPOSAL.md`). Not published. CA-109: the Owner signed in with a real Google account on the local preview; the scripts for the cloud are written and tested against a stand-in, not run.
 
 ## 2. What was built
 
@@ -35,7 +35,7 @@ With a real account: put `SPEC_GOOGLE_CLIENT_ID` and `SPEC_ACCOUNT_EMAILS` in th
 
 ## 5. Results and evidence
 
-18 tests of accounts and stores (forged, expired, copied, unsigned tokens; other accounts; restart; Firestore against a fake). Browser walk at 1440 px with a test key: blank start, examples, change with Done, refused account, sign-in, sign-out. Real Firestore and Google: not run.
+18 tests of accounts and stores (forged, expired, copied, unsigned tokens; other accounts; restart; Firestore against a fake). Browser walk at 1440 px with a test key: blank start, examples, change with Done, refused account, sign-in, sign-out. Real Google sign-in: the Owner signed in on 2026-12-24 (first attempt refused with 403, second accepted); no setting was saved in that session, so saving with a real account is still to be tried. Real Firestore: not run. The acceptance script passes 22 of 22 checks against a local service with and without accounts, also with the Cloud Run and Firestore settings (without reaching Firestore).
 
 ## 6. Limitations and open items
 
@@ -46,9 +46,14 @@ With a real account: put `SPEC_GOOGLE_CLIENT_ID` and `SPEC_ACCOUNT_EMAILS` in th
 ## 7. Handover notes: going live (needs Owner approval)
 
 1. Owner, web console only: OAuth client of type "Web application" ([guide](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid)). No command for it was found.
-2. Script for Cloud Shell (to write): enable the Firestore API, create the database (`gcloud firestore databases create`), give the service account access, set the variables `GOOGLE_CLIENT_ID`, `ACCOUNT_EMAILS`, `ACCOUNT_STORE=firestore:PROJECT`. The free quota applies to one database per project: check first whether one exists.
-3. Existing deploy script, then the website.
+   Its consent screen must be "External" (Testing, with the Owner as test user); "Internal" refuses gmail.com accounts with `org_internal`. JavaScript origin of the site: `https://operations-intelligence.pages.dev`.
+2. Cloud Shell: `./deploy.sh PROJECT live`, `./check.sh PROJECT live`. The new code runs without accounts, so the published website works as before.
+3. Cloud Shell: `./setup_accounts.sh PROJECT` (enables Firestore, creates the `(default)` database in `asia-east1` with delete protection, gives the runtime account `roles/datastore.user`, sets the three variables), then `./check.sh PROJECT live`. It asks before changing anything and stops if another database exists: [one free database per project](https://cloud.google.com/firestore/pricing) (read 2026-12-24).
+4. Publish the website **right after step 3**: with accounts on, visitors start without samples, and the older website has no button to load them. Undo of step 3: `./setup_accounts.sh PROJECT off`.
+5. The Owner signs in on the site, changes a setting, signs out and in again. Only this proves access to Firestore.
+
+`cloudbuild.yaml` uses `--update-env-vars`, so a later deployment keeps the account settings; a variable deleted from that file must be removed from the service by hand.
 
 ## 8. Commits
 
-CA-107 on `dev/foundation`; website branch `feat/specguard`, local commits only.
+CA-107 and CA-109 on `dev/foundation`; website branch `feat/specguard`, local commits only.

@@ -74,8 +74,12 @@ class Visitor:
 
     def start(self) -> int:
         status, body = self.call("GET", "/session")
+        self.first = self.last  # sets the cookie
         if status == 200:
             self.headers["X-CSRF-Token"] = body["csrf_token"]
+            # With accounts everybody starts blank; the examples bring materials and samples.
+            if not self.call("GET", "/config")[1]["samples"]:
+                self.call("POST", "/admin/examples", {})
         return status
 
     def sample(self, sample_id: str) -> tuple[float, int, dict[str, Any]]:
@@ -114,7 +118,7 @@ def main() -> int:
             check("caller who is not the website is refused", got == (403, "website_only"), got)
     check("no workspace, no data", code(v.call("GET", "/cases")) == (401, "session_required"))
     check("session", v.start() == 200)
-    cookie = v.last.get("Set-Cookie", "")
+    cookie = v.first.get("Set-Cookie", "")
     flags = ("HttpOnly", "Secure", "SameSite=lax", "Path=/api/spec")
     check("cookie is protected", all(f in cookie for f in flags))
     want = {
@@ -122,7 +126,7 @@ def main() -> int:
         "X-Frame-Options": "DENY",
         "Cache-Control": "no-store",
     }
-    check("security headers", all(v.last.get(k) == x for k, x in want.items()))
+    check("security headers", all(v.first.get(k) == x for k, x in want.items()))
     samples = v.call("GET", "/config")[1]["samples"]
     check("10 samples", len(samples) == 10, len(samples))
     up = "/cases?filename=a.csv&actor=Check"
