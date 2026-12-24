@@ -53,6 +53,8 @@ Primary encapsulant configuration: front-side POE and rear-side EPE. EVA is reta
 4. TOPCon Solar Cell
 5. Junction Box
 
+For the specification review only, an administrator may add further materials; the first is backsheet (ADR-046, 2026-12-24, local stages M1 to M3). ETA, shortage and purchasing keep the five.
+
 The five materials remain in scope even if public-document availability differs. Each material may use a different evidence strategy. Public TDS/specification documents are technical reference material and MUST NOT be represented as a customer's confidential internal purchasing specification or acceptance standard.
 
 Example technical fields to investigate include glass thickness/transmittance/iron content/mechanical strength; encapsulant thickness/density/transmittance/crosslinking/resistivity; frame alloy/dimensions/tolerances/surface treatment/mechanical properties; cell efficiency/dimensions/electrical properties; and junction-box ratings/IP protection/contact resistance/weather resistance. Exact field sets are to be confirmed from credible documents and domain review.

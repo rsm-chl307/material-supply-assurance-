@@ -4,15 +4,23 @@ from __future__ import annotations
 
 from datetime import date
 from enum import StrEnum
-from typing import Self
+from typing import Annotated, Self
 
-from pydantic import Field, model_validator
+from pydantic import Field, StringConstraints, model_validator
 
 from domain_contracts.base import CountryCode, EntityId, Record, Unit
 
+# A material a specification requirement can belong to. Open since 0.8.0 (ADR-046): an
+# administrator may add materials beyond the five below.
+MaterialCode = Annotated[str, StringConstraints(pattern=r"^[A-Z][A-Z0-9_]{1,39}$")]
+
 
 class MaterialFamily(StrEnum):
-    """The five material families in the approved prototype scope (B2)."""
+    """The five material families in the approved prototype scope (B2).
+
+    Purchasing and logistics records use only these; specification requirements use the open
+    ``MaterialCode``.
+    """
 
     SOLAR_GLASS = "SOLAR_GLASS"
     ENCAPSULANT_FILM = "ENCAPSULANT_FILM"

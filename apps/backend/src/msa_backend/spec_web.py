@@ -42,9 +42,11 @@ from msa_backend.logging_config import configure_logging
 from msa_backend.middleware import RequestIdMiddleware
 from msa_backend.routers import spec_cases
 from msa_backend.routers.spec_cases import Configured, Sample
+from msa_backend.spec_admin import AdminService, PostgresVersions, admin_router
 from msa_backend.spec_ai import AiService, AiSettings, ai_router
 from msa_backend.spec_cases import CaseStore, StoreError
 from msa_backend.spec_gate import CLIENT_HEADER, KEY_HEADER, Gate
+from msa_backend.spec_password import PasswordGate
 
 BASE = "/api/spec"
 COOKIE = "spec_session"
@@ -80,6 +82,18 @@ class WebSettings(BaseSettings):
     proxy_key: str = Field(default="", repr=False)  # required on Cloud Run (spec_gate)
     new_per_hour: int = Field(default=20, gt=0)  # new workspaces per visitor address
     work_per_10_min: int = Field(default=200, gt=0)  # changes per visitor address
+    # Material settings for an administrator (ADR-046); off unless all three are given.
+    admin_database_url: str = Field(default="", repr=False)
+    admin_password_salt_hex: str = Field(default="", repr=False)
+    admin_password_scrypt_hex: str = Field(default="", repr=False)
+
+    @property
+    def admin_complete(self) -> bool:
+        return bool(
+            self.admin_database_url
+            and self.admin_password_salt_hex
+            and self.admin_password_scrypt_hex
+        )
 
     @property
     def allowed_origins(self) -> frozenset[str]:
@@ -180,6 +194,7 @@ def create_app(
     settings: WebSettings | None = None,
     clock: Callable[[], float] = time.time,
     ai: AiService | None = None,
+    admin: AdminService | None = None,
 ) -> FastAPI:
     settings = settings or WebSettings()  # from the environment
     configure_logging("INFO")
@@ -192,6 +207,21 @@ def create_app(
     spaces = Workspaces(settings, clock)
     spaces.sweep()
     reading = threading.BoundedSemaphore(1)  # one untrusted file at a time
+    if admin is None and settings.admin_complete:
+        if os.environ.get("K_SERVICE"):
+            raise ValueError("material settings are for this computer only (ADR-046)")
+        admin = AdminService(
+            PostgresVersions(settings.admin_database_url),
+            settings.register_file,
+            settings.root / "settings",
+            PasswordGate(
+                "admin",
+                settings.admin_password_salt_hex,
+                settings.admin_password_scrypt_hex,
+                clock,
+            ),
+            samples,
+        )
 
     def probe(path: Path) -> None:
         if not reading.acquire(timeout=20):
@@ -246,13 +276,14 @@ def create_app(
 
         return Configured(
             store,
-            settings.register_file,
+            admin.register if admin else settings.register_file,
             base=BASE,
             max_bytes=settings.max_upload_mb * MB,
             max_pages=settings.max_pages,
             samples=samples,
             before_upload=before_upload,
             probe=probe,
+            snapshots=admin.folder if admin else None,
         )
 
     async def sweep_regularly() -> None:
@@ -279,6 +310,7 @@ def create_app(
     app.state.spec_access = access
     replies = settings.samples_dir / "ai_replies" if settings.samples_dir else None
     app.state.spec_ai = ai or AiService(AiSettings(), clock, replies=replies)
+    app.state.spec_admin = admin
     install_error_handlers(app)
     app.add_middleware(RequestIdMiddleware)
 
@@ -333,5 +365,6 @@ def create_app(
 
     app.include_router(spec_cases.router, prefix="/api")
     app.include_router(ai_router, prefix="/api")
+    app.include_router(admin_router, prefix="/api")
     logger.info("spec web app created", extra={"samples": len(samples)})
     return app

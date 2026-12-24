@@ -102,6 +102,7 @@ class CaseState:
     choice: Choice | None = None
     confirmed_at: datetime | None = None
     confirmed_by: str | None = None
+    register: str | None = None  # SHA-256 of the material settings the confirmation used
     reviews: dict[str, dict[str, Any]] = field(default_factory=dict)  # ctq_id -> latest event
     sign_off: dict[str, Any] | None = None
 
@@ -118,7 +119,8 @@ def fold(events: Sequence[Mapping[str, Any]]) -> CaseState:
         if kind == "UPLOADED":
             s.status = "WAITING_MATERIAL"
         elif kind == "MATERIAL_CONFIRMED":
-            s.choice = Choice(**data)
+            s.register = data.get("register")
+            s.choice = Choice(**{k: v for k, v in data.items() if k != "register"})
             s.confirmed_at = datetime.fromisoformat(e["at"])
             s.confirmed_by = e["actor"]
             s.reviews = {}

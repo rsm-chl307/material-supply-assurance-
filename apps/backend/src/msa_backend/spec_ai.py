@@ -17,14 +17,11 @@ a restart would reset the limits. The password state is kept in memory for one i
 
 from __future__ import annotations
 
-import hashlib
-import hmac
 import json
 import os
 import tempfile
 import threading
 import time
-from collections import deque
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from decimal import Decimal
@@ -74,8 +71,8 @@ from msa_backend.routers.spec_cases import (
     save_review,
 )
 from msa_backend.spec_cases import StoreError
+from msa_backend.spec_password import PasswordGate
 
-SCRYPT = {"n": 2**14, "r": 8, "p": 1, "dklen": 32}  # the same as the Control Tower's Copilot
 RESULT = "ai.json"
 SUGGESTED = ("FILLED", "WARNED")
 MAX_CALLS = 2  # per run: the question, and once more if no answer is usable
@@ -155,12 +152,17 @@ class AiService:
         self.settings, self.clock = settings, clock
         self.shipped = replies if replies is not None and replies.is_dir() else None
         environ = os.environ if environ is None else environ
-        self._lock = threading.Lock()
-        self._hashing = threading.BoundedSemaphore(1)  # scrypt needs 16 MB
+        self.password = PasswordGate(
+            "ai",
+            settings.password_salt_hex,
+            settings.password_scrypt_hex,
+            clock,
+            settings.unlock_s,
+            settings.max_failures,
+            settings.max_failures_all,
+            settings.lock_s,
+        )
         self._running = threading.BoundedSemaphore(2)
-        self._until: dict[str, float] = {}
-        self._failed: dict[str, deque[float]] = {}
-        self._failed_all: deque[float] = deque()
         self.gateway: LLMGateway | None = None
         key = environ.get("OPENAI_API_KEY", "")
         self.live = bool(key)
@@ -191,61 +193,30 @@ class AiService:
             )
 
     # ------------------------------------------------------------------ password
-    def _recent(self, times: deque[float]) -> int:
-        while times and self.clock() - times[0] > self.settings.lock_s:
-            times.popleft()
-        return len(times)
-
-    def _blocked(self, visitor: str) -> bool:
-        own = self._failed.get(visitor)
-        return (
-            own is not None and self._recent(own) >= self.settings.max_failures
-        ) or self._recent(self._failed_all) >= self.settings.max_failures_all
-
     def unlocked(self, visitor: str) -> bool:
-        with self._lock:
-            return self.gateway is not None and self._until.get(visitor, 0) > self.clock()
+        return self.gateway is not None and self.password.until(visitor) is not None
 
     def status(self, visitor: str) -> dict[str, Any]:
         gw = self.gateway
-        with self._lock:
-            until = self._until.get(visitor, 0)
-            blocked = self._blocked(visitor)
+        until = self.password.until(visitor)
         return {
             "configured": gw is not None,
             # live: may call the provider; replay: stored replies of the samples only
             "mode": None if gw is None else "live" if self.live else "replay",
             "available": gw is not None and not gw.kill_switch_active(),
-            "unlocked": gw is not None and until > self.clock(),
-            "until": until if until > self.clock() else None,
-            "blocked": blocked,
+            "unlocked": gw is not None and until is not None,
+            "until": until,
+            "blocked": self.password.blocked(visitor),
             "model": self.settings.model,
         }
 
     def unlock(self, visitor: str, password: str) -> None:
         if self.gateway is None:
             raise ApiError(503, "ai_not_configured", "The AI version is not available")
-        with self._hashing:  # one at a time, so parallel guesses cannot pass the counter
-            with self._lock:
-                if self._blocked(visitor):
-                    raise ApiError(423, "ai_blocked", "Too many wrong passwords; try later")
-            salt = bytes.fromhex(self.settings.password_salt_hex)
-            got = hashlib.scrypt(password.encode(), salt=salt, **SCRYPT)
-            right = hmac.compare_digest(got.hex(), self.settings.password_scrypt_hex.lower())
-            with self._lock:
-                now = self.clock()
-                if not right:
-                    self._failed.setdefault(visitor, deque()).append(now)
-                    self._failed_all.append(now)
-                    raise ApiError(401, "ai_wrong_password", "The password is not correct")
-                self._until = {k: v for k, v in self._until.items() if v > now}
-                self._failed = {k: v for k, v in self._failed.items() if self._recent(v)}
-                self._until[visitor] = now + self.settings.unlock_s
-                self._failed.pop(visitor, None)
+        self.password.unlock(visitor, password)
 
     def lock(self, visitor: str) -> None:
-        with self._lock:
-            self._until.pop(visitor, None)
+        self.password.lock(visitor)
 
     # ------------------------------------------------------------------ suggestions
     def _ready(self, visitor: str) -> LLMGateway:
@@ -259,6 +230,7 @@ class AiService:
     def plan(self, env: Configured, visitor: str, case_id: str) -> dict[str, Any]:
         """What a run would send and cost at most, and the last result. Free."""
         gw = self._ready(visitor)
+        env = env.pinned(case_id)
         job, _, state, origin = _job(env, case_id)
         nothing = {"open_items": 0, "calls": 0, "max_usd": 0, "refused": False, "result": None}
         nothing |= {"consent_required": False, "stored_sample": False}
@@ -303,6 +275,7 @@ class AiService:
             raise ApiError(503, "busy", "Other documents are being read; try again shortly")
         try:
             with env.store.locked(case_id):  # a second click waits and then finds the reply
+                env = env.pinned(case_id)
                 job, seq, state, origin = _job(env, case_id)
                 if seq != expected_seq:
                     raise StoreError(409, "state_changed", "Someone changed this document")

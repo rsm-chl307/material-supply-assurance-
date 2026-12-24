@@ -1,5 +1,5 @@
 {
-  "$comment": "domain-contracts schema_version 0.7.0; generated",
+  "$comment": "domain-contracts schema_version 0.8.0; generated",
   "$defs": {
     "DataOrigin": {
       "description": "Evidence class of a record (PROJECT_SCOPE.md \u00a73.1). Never blend these in reporting.",
@@ -64,18 +64,6 @@
       ],
       "title": "FieldLineage",
       "type": "object"
-    },
-    "MaterialFamily": {
-      "description": "The five material families in the approved prototype scope (B2).",
-      "enum": [
-        "SOLAR_GLASS",
-        "ENCAPSULANT_FILM",
-        "ALUMINUM_FRAME",
-        "TOPCON_CELL",
-        "JUNCTION_BOX"
-      ],
-      "title": "MaterialFamily",
-      "type": "string"
     },
     "MeasureUnit": {
       "description": "Canonical codes for physical measurement units (not inventory quantities; see ``Unit``).\nConversions between them are deterministic and live in the Spec Compliance module.",
@@ -246,7 +234,9 @@
       "type": "string"
     },
     "family": {
-      "$ref": "#/$defs/MaterialFamily"
+      "pattern": "^[A-Z][A-Z0-9_]{1,39}$",
+      "title": "Family",
+      "type": "string"
     },
     "is_critical": {
       "default": false,
@@ -306,7 +296,7 @@
       "type": "string"
     },
     "schema_version": {
-      "default": "0.7.0",
+      "default": "0.8.0",
       "title": "Schema Version",
       "type": "string"
     },

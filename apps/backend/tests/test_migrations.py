@@ -48,6 +48,8 @@ def test_offline_sql_renders_expected_objects() -> None:
         "CREATE TABLE core.compliance_verdict",
         "GRANT INSERT (requirement_id, payload, data_origin, unresolved_rows, created_by)",
         "CREATE TABLE core.milestone_event",
+        "CREATE TABLE core.material_setting_version",
+        "CREATE TRIGGER material_setting_version_no_change",
     ):
         assert needle in sql, needle
 

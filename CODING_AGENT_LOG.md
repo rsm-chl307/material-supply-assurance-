@@ -117,6 +117,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-104 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | SpecGuard 第二版公開；管理員材料設定 M1 | Completed（M1，本機） | 本次 commit |
 | CA-103 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | SpecGuard 第三輪文字修正；管理員設定材料提案 | 待 Owner 審核 | 本次 commit |
 | CA-102 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | SpecGuard 第二輪畫面修正、本機即時 AI、新增材料與 token 評估 | Completed（畫面待 Owner 看） | 本次 commit |
 | CA-101 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | RAG R2：規格庫檢索評估；接手 SpecGuard UI/UX | Completed（UI 待 Owner 看畫面） | 本次 commit |
@@ -252,6 +253,18 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-104 — SpecGuard 第二版公開；管理員材料設定 M1
+
+- 日期：2026-12-24；依據：Owner「修正這個問題就可以commit並佈署到正是網站了」「同意做2a, 3a」；ADR-046
+- 公開：網站 `main` 由 `49e845a` 快轉到 `6e9bcb8`；正式網址驗收 17/17，瀏覽器走完一份範例；未測正式站的 AI 密碼流程，未呼叫付費 AI
+- M1：`SpecRequirement.family` 改為開放的材料代碼（contracts 0.8.0）；migration 0007（只能新增版本）；`spec_admin.py`、`spec_password.py`；已確認的文件固定使用當時的設定；存檔前用範例文件試算，影響到未修改項目就拒絕
+- 網站：`/specguard/settings`，只在本機分支 commit，未公開
+- replay 重建並重新釘選：只有版本與雜湊欄位改變
+- 測試：contracts 111；synthetic-data 322 passed、1 skipped；spec_compliance 902 passed、2 skipped；backend 212 passed、15 skipped（其中資料庫測試另行連線補跑，16 passed）；eta 28、event 16、action 40、shortage 29；網站 96 passed，typecheck、lint 通過
+- 未執行：llm-gateway、logistics-contracts、logistics-collector（未修改，交由 CI）；瀏覽器中的實際存檔（`msa_dev` 的版本不能刪除，改以 API 測試和會還原的資料庫測試驗證）
+- 限制：每種材料只用 2 份範例試算；盲測成績只適用原本的名稱；新增材料與項目屬於 M2
+- 費用：US$0；委派：無
 
 ### CA-103 — SpecGuard 第三輪文字修正；管理員設定材料提案
 
@@ -1586,6 +1599,8 @@
 ---
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
+
+> CA-104（2026-12-24）：材料設定 M1 完成。下一步 M2（四步驟新增材料、試用模式、名稱確認）；付費 AI 呼叫前須由 Owner 核准上限。
 
 > CA-101（2026-12-24）：RAG R2 完成。下一步由 Owner 決定是否核准 R4（付費；建議先比「整份範圍直接讀」與「檢索」），並檢視 SpecGuard 新版畫面。
 

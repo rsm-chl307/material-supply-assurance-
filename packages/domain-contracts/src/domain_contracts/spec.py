@@ -24,7 +24,7 @@ from typing import Annotated, Literal, Self
 from pydantic import AwareDatetime, Field, model_validator
 
 from domain_contracts.base import ContractModel, EntityId, Record
-from domain_contracts.master import MaterialFamily
+from domain_contracts.master import MaterialCode
 
 
 class MeasureUnit(StrEnum):
@@ -126,7 +126,7 @@ class SpecRequirement(Record):
     requirement_id: EntityId
     spec_id: EntityId
     spec_version: str = Field(min_length=1)
-    family: MaterialFamily
+    family: MaterialCode
     parameter: EntityId  # canonical parameter id, e.g. "glass.thickness"
     value_kind: ValueKind
     unit: MeasureUnit | None = None

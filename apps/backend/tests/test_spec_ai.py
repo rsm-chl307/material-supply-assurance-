@@ -16,7 +16,8 @@ from fake_openai import Server
 from fastapi.testclient import TestClient
 from test_spec_web import CHOICE, Site, error, register, upload  # noqa: F401 - fixture
 
-from msa_backend.spec_ai import MAY_BE_SENT, SCRYPT, AiService, AiSettings
+from msa_backend.spec_ai import MAY_BE_SENT, AiService, AiSettings
+from msa_backend.spec_password import SCRYPT
 from msa_backend.spec_web import create_app
 
 PASSWORD = "only for this test"

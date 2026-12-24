@@ -10,8 +10,9 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from threading import Lock
@@ -56,6 +57,7 @@ from msa_backend.spec_cases import (
 
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "[::1]"})
 LOCAL_CLIENTS = frozenset({"127.0.0.1", "::1"})
+_SHA256 = re.compile(r"[0-9a-f]{64}")
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
 
 
@@ -94,6 +96,17 @@ class Configured:
     samples: Mapping[str, Sample] = field(default_factory=dict)
     before_upload: Callable[[int], None] | None = None  # raises when no more room
     probe: Callable[[Path], None] | None = None  # trial read of an untrusted file
+    snapshots: Path | None = None  # <SHA-256>.json of every material setting ever used
+
+    def pinned(self, case_id: str) -> Configured:
+        """The same access with the material settings this document was confirmed with."""
+        sha = fold(self.store.events(case_id)).register
+        if sha is None or self.snapshots is None:
+            return self
+        path = self.snapshots / f"{sha}.json"
+        if not _SHA256.fullmatch(sha) or not path.is_file():
+            raise StoreError(500, "settings_missing", "The settings of this review are missing")
+        return replace(self, register=path)
 
 
 def local_access(request: Request, _: Response) -> Configured:
@@ -168,6 +181,7 @@ def _summary(case_id: str, events: list[dict[str, Any]], state: CaseState) -> di
 
 
 def _detail(env: Configured, case_id: str, events: list[dict[str, Any]]) -> dict[str, Any]:
+    env = env.pinned(case_id)
     state = fold(events)
     data = events[0]["data"]
     sample = env.samples.get(data.get("sample", ""))
@@ -357,9 +371,10 @@ def confirm_material(env: Env, case_id: str, body: MaterialIn) -> dict[str, Any]
             choice = Choice(body.family, body.variant, body.genre, body.product, body.lot or None)
             path = env.store.source(case_id, events)
             check_choice(path, env.register, choice, product_missing_ok=body.product_missing_ok)
-            events = env.store.append(
-                case_id, events, "MATERIAL_CONFIRMED", body.actor, choice.as_dict()
-            )
+            data = choice.as_dict()
+            if env.snapshots is not None:
+                data["register"] = env.register.stem
+            events = env.store.append(case_id, events, "MATERIAL_CONFIRMED", body.actor, data)
         return _detail(env, case_id, events)
 
     return _guard(run)
@@ -371,13 +386,14 @@ def review(env: Env, case_id: str, body: ReviewIn) -> dict[str, Any]:
 
 
 def save_review(
-    env: Configured, case_id: str, body: ReviewIn, origin: Mapping[str, Any] | None = None
+    base: Configured, case_id: str, body: ReviewIn, origin: Mapping[str, Any] | None = None
 ) -> dict[str, Any]:
     """``origin`` says where the reviewer got the value from, for the history."""
 
     def run() -> dict[str, Any]:
-        with env.store.locked(case_id):
-            events = _current(env, case_id, body.expected_seq)
+        with base.store.locked(case_id):
+            events = _current(base, case_id, body.expected_seq)
+            env = base.pinned(case_id)
             state = fold(events)
             path = env.store.source(case_id, events)
             data = review_data(
@@ -399,10 +415,11 @@ def save_review(
 
 
 @router.post("/cases/{case_id}/sign-off")
-def sign_off(env: Env, case_id: str, body: Command) -> dict[str, Any]:
+def sign_off(base: Env, case_id: str, body: Command) -> dict[str, Any]:
     def run() -> dict[str, Any]:
-        with env.store.locked(case_id):
-            events = _current(env, case_id, body.expected_seq)
+        with base.store.locked(case_id):
+            events = _current(base, case_id, body.expected_seq)
+            env = base.pinned(case_id)
             state = fold(events)
             path = env.store.source(case_id, events)
             result = _assess(env, case_id, path, events, state)

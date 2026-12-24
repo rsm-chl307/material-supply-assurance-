@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# SPEC review as the website will use it, on this computer only: no database, no LLM call.
+# SPEC review as the website will use it, on this computer only: no LLM call. The material settings
+# (/specguard/settings, password "local-admin") need the local PostgreSQL; without it they are off.
 # The AI version replays stored model replies for its samples. Its local password is "local-demo".
 # The website's dev server (http://localhost:5173/specguard) forwards /api/spec to this port.
 # Usage: scripts/run_spec_web.sh [port]
@@ -22,10 +23,23 @@ export MSA_SPEC_WEB_SAMPLES_DIR="$samples"
 export MSA_SPEC_WEB_ORIGINS="${MSA_SPEC_WEB_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}"
 export MSA_SPEC_WEB_COOKIE_SECURE=false  # plain http on this computer only
 export MSA_LLM_KILL_SWITCH=1
+secrets="$HOME/.config/material-supply-assurance/secrets.env"
+hash_password() {  # password, salt in hex
+  python3 -c 'import hashlib, sys
+print(hashlib.scrypt(sys.argv[1].encode(), salt=bytes.fromhex(sys.argv[2]), n=2**14, r=8, p=1, dklen=32).hex())' "$1" "$2"
+}
+settings="Material settings: off (local PostgreSQL is not running)."
+if [ -f "$secrets" ] && (: </dev/tcp/127.0.0.1/5432) 2>/dev/null; then
+  MSA_SPEC_WEB_ADMIN_DATABASE_URL="$(set -a; . "$secrets" >/dev/null; printf %s "${MSA_DATABASE_URL:-}")"
+  export MSA_SPEC_WEB_ADMIN_DATABASE_URL
+  export MSA_SPEC_WEB_ADMIN_PASSWORD_SALT_HEX="6c6f63616c2d61646d696e2d73616c74"
+  MSA_SPEC_WEB_ADMIN_PASSWORD_SCRYPT_HEX="$(hash_password local-admin "$MSA_SPEC_WEB_ADMIN_PASSWORD_SALT_HEX")"
+  export MSA_SPEC_WEB_ADMIN_PASSWORD_SCRYPT_HEX
+  settings="Material settings: on. Local administrator password: local-admin"
+fi
 unset MSA_DATABASE_URL OPENAI_API_KEY OPENAI_PROJECT  # without a key the AI version only replays
 note="AI version: replay of stored replies, no cost."
 if [ -n "${SPEC_LIVE_USD:-}" ]; then
-  secrets="$HOME/.config/material-supply-assurance/secrets.env"
   OPENAI_API_KEY="$(set -a; . "$secrets" >/dev/null; printf %s "${OPENAI_API_KEY:-}")"
   [ -n "$OPENAI_API_KEY" ] || { echo "no OPENAI_API_KEY in the local secrets file"; exit 1; }
   export OPENAI_API_KEY MSA_LLM_KILL_SWITCH=0
@@ -35,10 +49,9 @@ fi
 export MSA_SPEC_AI_ENABLED=true
 export MSA_SPEC_AI_LEDGER="$root/data/processed/spec-web/ai-ledger${SPEC_LIVE_USD:+-live}.sqlite3"
 export MSA_SPEC_AI_PASSWORD_SALT_HEX="6c6f63616c2d64656d6f2d73616c7421"
-MSA_SPEC_AI_PASSWORD_SCRYPT_HEX="$(python3 -c 'import hashlib, os
-salt = bytes.fromhex(os.environ["MSA_SPEC_AI_PASSWORD_SALT_HEX"])
-print(hashlib.scrypt(b"local-demo", salt=salt, n=2**14, r=8, p=1, dklen=32).hex())')"
+MSA_SPEC_AI_PASSWORD_SCRYPT_HEX="$(hash_password local-demo "$MSA_SPEC_AI_PASSWORD_SALT_HEX")"
 export MSA_SPEC_AI_PASSWORD_SCRYPT_HEX
 echo "$note Local password: local-demo"
+echo "$settings"
 cd "$root/apps/backend"
 exec uv run --no-sync uvicorn --factory msa_backend.spec_web:create_app --host 127.0.0.1 --port "$port"

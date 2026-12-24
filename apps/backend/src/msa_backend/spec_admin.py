@@ -1,0 +1,600 @@
+"""Material settings an administrator can change without an engineer (ADR-046, stage M1).
+
+A setting is what the reviewer needs to know about one material: the items, the names suppliers
+use for them, the buyer's limits and which items are critical. Every change is a new version in
+PostgreSQL; nothing is overwritten. The settings in use are also written to a file named by its
+SHA-256, because the review reads a register file; a review keeps the file it was confirmed with.
+
+Before a change is saved it is tried on the shipped sample documents. If an item that was not
+edited gets another result there, the change is refused.
+"""
+
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import os
+import threading
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+from typing import Annotated, Any, Protocol
+
+import psycopg
+from fastapi import APIRouter, Depends, Request
+from psycopg.types.json import Json, Jsonb
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from spec_compliance.assessment.plausibility import load_category_forms, load_ranges
+from spec_compliance.assessment.review import CaseState, assess_case
+from spec_compliance.v3.register import skeleton
+
+from domain_contracts.provenance import DataOrigin
+from msa_backend.errors import ApiError
+from msa_backend.routers.spec_cases import Env, Name, Sample, access
+from msa_backend.spec_password import PasswordGate
+
+IMPORT_REASON = "Imported from the shipped register"
+KEYS = {
+    "MIN": ("lower",),
+    "MAX": ("upper",),
+    "RANGE": ("lower", "upper"),
+    "NOMINAL_TOL": ("nominal", "tol"),
+    "CATEGORICAL": ("allowed",),
+    "ATTESTATION": ("text",),
+}
+
+
+def _text(data: Any) -> str:
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+
+
+def digest(data: Any) -> str:
+    return hashlib.sha256(_text(data).encode()).hexdigest()
+
+
+# ------------------------------------------------------------------------------- versions
+
+
+@dataclass(frozen=True, slots=True)
+class Version:
+    material: str
+    version: int
+    payload: dict[str, Any]
+    reason: str
+    changed_by: str
+    changed_at: datetime
+    restored_from: int | None = None
+
+    def summary(self) -> dict[str, Any]:
+        return {
+            "version": self.version,
+            "reason": self.reason,
+            "changed_by": self.changed_by,
+            "changed_at": self.changed_at.isoformat(),
+            "restored_from": self.restored_from,
+        }
+
+
+class Conflict(Exception):
+    """Somebody else stored this version first."""
+
+
+class Versions(Protocol):
+    def all(self) -> list[Version]: ...
+    def add(self, new: Version) -> None: ...
+
+
+class PostgresVersions:
+    """``core.material_setting_version`` with one ``audit.event`` per version."""
+
+    def __init__(self, url: str) -> None:
+        self._url = url
+
+    def all(self) -> list[Version]:
+        with psycopg.connect(self._url, connect_timeout=5) as conn:
+            rows = conn.execute(
+                """SELECT material_code,version,payload,payload_sha256,reason,changed_by,
+                          changed_at,restored_from
+                   FROM core.material_setting_version ORDER BY material_code,version"""
+            ).fetchall()
+        for r in rows:
+            if digest(r[2]) != r[3]:
+                raise ValueError(f"{r[0]} version {r[1]} does not match its hash")
+        return [Version(r[0], r[1], r[2], *r[4:]) for r in rows]
+
+    def add(self, new: Version) -> None:
+        sha = digest(new.payload)
+        try:
+            with psycopg.connect(self._url, connect_timeout=5) as conn:
+                conn.execute(
+                    """INSERT INTO core.material_setting_version
+                       (material_code,version,payload,payload_sha256,restored_from,reason,
+                        changed_by,changed_at,data_origin)
+                       VALUES (%s,%s,%s,%s,%s,%s,%s,%s,'SYNTHETIC')""",
+                    (
+                        new.material,
+                        new.version,
+                        Json(new.payload, dumps=_text),
+                        sha,
+                        new.restored_from,
+                        new.reason,
+                        new.changed_by,
+                        new.changed_at,
+                    ),
+                )
+                conn.execute(
+                    """INSERT INTO audit.event
+                       (occurred_at,actor_kind,actor_id,action,entity_type,entity_id,after,
+                        reason,annotations,data_origin)
+                       VALUES (%s,%s,%s,'CREATE','material_setting',%s,%s,%s,%s,'SYNTHETIC')""",
+                    (
+                        new.changed_at,
+                        "SYSTEM" if new.version == 1 else "HUMAN",
+                        new.changed_by,
+                        new.material,
+                        Jsonb({"version": new.version, "sha256": sha}),
+                        new.reason,
+                        Jsonb({"identity": "SELF_DECLARED", "restored_from": new.restored_from}),
+                    ),
+                )
+        except psycopg.errors.UniqueViolation as exc:
+            raise Conflict from exc
+
+
+# --------------------------------------------------------------------------- editing rules
+
+
+class SettingError(ApiError):
+    def __init__(self, code: str, message: str, item: str | None = None) -> None:
+        super().__init__(422, code, f"{item}: {message}" if item else message)
+
+
+def limits(ctq: Mapping[str, Any], variant: str) -> dict[str, Any] | None:
+    """What the buyer requires of this variant; None if the item does not apply to it."""
+    overrides = ctq.get("variant_requirements", {})
+    if variant in overrides and overrides[variant] is None:
+        return None
+    return {**ctq["requirement"], **overrides.get(variant, {})}
+
+
+def shape_of(ctq: Mapping[str, Any]) -> str:
+    return str(ctq["comparator"] if ctq["kind"] == "NUMERIC" else ctq["kind"])
+
+
+def _number(value: Any, item: str) -> Decimal:
+    try:
+        number = Decimal(str(value).strip())
+    except InvalidOperation:
+        number = Decimal("NaN")
+    if not number.is_finite():
+        raise SettingError("setting_number", "this is not a number", item)
+    return number
+
+
+def checked_limits(
+    ctq: Mapping[str, Any], given: Mapping[str, Any], *, unusual_ok: bool
+) -> dict[str, Any]:
+    """The limits as stored, or an error the page can show next to the field."""
+    item, shape = ctq["ctq_id"], shape_of(ctq)
+    if set(given) != set(KEYS[shape]):
+        raise SettingError("setting_incomplete", "fill in every field", item)
+    if shape == "ATTESTATION":
+        text = str(given["text"]).strip()
+        if not text or len(text) > 300:
+            raise SettingError("setting_incomplete", "describe what is required", item)
+        return {"text": text}
+    if shape == "CATEGORICAL":
+        if not isinstance(given["allowed"], list):
+            raise SettingError("setting_incomplete", "give the accepted values", item)
+        allowed = list(dict.fromkeys(str(a).strip() for a in given["allowed"] if str(a).strip()))
+        if not allowed:
+            raise SettingError("setting_incomplete", "give at least one accepted value", item)
+        form = load_category_forms().get(item)
+        if form and any(not form.fullmatch(a) for a in allowed):
+            raise SettingError("setting_category", "this value cannot be recognised", item)
+        return {"allowed": allowed}
+    n = {k: _number(given[k], item) for k in KEYS[shape]}
+    if shape == "RANGE" and n["lower"] >= n["upper"]:
+        raise SettingError("setting_order", "the lower limit must be below the upper limit", item)
+    if shape == "NOMINAL_TOL" and n["tol"] <= 0:
+        raise SettingError("setting_tolerance", "the tolerance must be above zero", item)
+    ends = list(n.values())
+    if shape == "NOMINAL_TOL":
+        ends = [n["nominal"] - n["tol"], n["nominal"] + n["tol"]]
+    rng = load_ranges().get(item)
+    if rng and not unusual_ok and not all(rng.lower <= e <= rng.upper for e in ends):
+        raise SettingError(
+            "setting_unusual", f"unusual; expected {rng.lower} to {rng.upper} {rng.unit}", item
+        )
+    return {k: str(given[k]).strip() for k in KEYS[shape]}
+
+
+def _store_limits(ctq: dict[str, Any], new: Mapping[str, dict[str, Any]]) -> None:
+    """Change the shared requirement if every variant that uses it agrees, else the variant's."""
+    overrides = dict(ctq.get("variant_requirements", {}))
+    shared = [v for v in new if v not in overrides]
+    if shared and all(new[v] == new[shared[0]] for v in shared):
+        ctq["requirement"] = dict(new[shared[0]])
+    for v, value in new.items():
+        if value != {**ctq["requirement"], **(overrides.get(v) or {})}:
+            overrides[v] = dict(value)
+    if overrides:
+        ctq["variant_requirements"] = overrides
+
+
+def checked_names(ctq: Mapping[str, Any], en: list[str], zh: list[str]) -> dict[str, list[str]]:
+    out = {}
+    for lang, given in (("en", en), ("zh", zh)):
+        names = list(dict.fromkeys(" ".join(n.split()) for n in given if n.strip()))
+        if any(len(n) < 2 or len(n) > 80 or not skeleton(n) for n in names):
+            raise SettingError("setting_name", "a name has 2 to 80 characters", ctq["ctq_id"])
+        out[lang] = names
+    if not out["en"] and not out["zh"]:
+        raise SettingError("setting_no_name", "keep at least one name", ctq["ctq_id"])
+    return out
+
+
+def _names(ctq: Mapping[str, Any]) -> set[str]:
+    return {skeleton(n) for n in (ctq["name"], *ctq["aliases"]["en"], *ctq["aliases"]["zh"])}
+
+
+class ItemEdit(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    ctq_id: str = Field(max_length=64)
+    critical: bool | None = None
+    names_en: list[Annotated[str, Field(max_length=200)]] | None = Field(None, max_length=40)
+    names_zh: list[Annotated[str, Field(max_length=200)]] | None = Field(None, max_length=40)
+    limits: dict[str, dict[str, Any]] | None = None  # variant -> limits
+    unusual_ok: bool = False
+
+
+def edited(payload: Mapping[str, Any], edits: list[ItemEdit]) -> tuple[dict[str, Any], list[str]]:
+    """A changed copy and the items that really changed."""
+    new = copy.deepcopy(dict(payload))
+    by_id = {c["ctq_id"]: c for c in new["ctqs"]}
+    changed = []
+    for e in edits:
+        c = by_id.get(e.ctq_id)
+        if c is None:
+            raise SettingError("setting_unknown", "no such item", e.ctq_id)
+        before = copy.deepcopy(c)
+        if e.critical is not None and e.critical != (c["criticality"] == "CRITICAL"):
+            c["criticality"] = "CRITICAL" if e.critical else "MAJOR"
+        if e.names_en is not None or e.names_zh is not None:
+            old = c["aliases"]
+            c["aliases"] = checked_names(
+                c,
+                old["en"] if e.names_en is None else e.names_en,
+                old["zh"] if e.names_zh is None else e.names_zh,
+            )
+            for other in new["ctqs"]:
+                both = (_names(c) - _names(before)) & _names(other)
+                if other is not c and both:
+                    raise SettingError(
+                        "setting_name_taken", f"also a name of {other['name']}", e.ctq_id
+                    )
+        if e.limits is not None:
+            wanted = {}
+            for variant, given in e.limits.items():
+                current = limits(c, variant) if variant in new["variants"] else None
+                if current is None:
+                    raise SettingError("setting_unknown", "does not apply here", e.ctq_id)
+                if given != current:
+                    wanted[variant] = checked_limits(c, given, unusual_ok=e.unusual_ok)
+            if wanted:
+                rest = {
+                    v: cur
+                    for v in new["variants"]
+                    if v not in wanted and (cur := limits(c, v)) is not None
+                }
+                _store_limits(c, {**rest, **wanted})
+        if c != before:
+            changed.append(e.ctq_id)
+    return new, changed
+
+
+# -------------------------------------------------------------------------------- service
+
+
+class AdminService:
+    def __init__(
+        self,
+        versions: Versions,
+        shipped: Path,
+        folder: Path,
+        password: PasswordGate,
+        samples: Mapping[str, Sample],
+    ) -> None:
+        self.versions, self.folder, self.password = versions, folder, password
+        self.samples = samples
+        self._shipped: dict[str, Any] = json.loads(shipped.read_text("utf-8"))
+        self._lock = threading.RLock()
+        folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+        known = {v.material for v in versions.all()}
+        for code, payload in self._shipped["families"].items():
+            if code not in known:
+                first = Version(code, 1, payload, IMPORT_REASON, "SpecGuard", datetime.now(UTC))
+                try:
+                    versions.add(first)
+                except Conflict:  # another instance was faster
+                    continue
+        self._reload()
+
+    def _reload(self) -> None:
+        with self._lock:
+            history: dict[str, list[Version]] = {}
+            for v in self.versions.all():
+                history.setdefault(v.material, []).append(v)
+            self.history = history
+            self.register = self._write({k: h[-1].payload for k, h in history.items()})
+
+    def _write(self, families: Mapping[str, Any]) -> Path:
+        shipped = self._shipped["families"]
+        order = [*(k for k in shipped if k in families), *(k for k in families if k not in shipped)]
+        data = {**self._shipped, "families": {k: families[k] for k in order}}
+        if data["families"] != shipped:
+            # Requirement ids carry the version, so another content needs another version.
+            data["register_version"] = f"{data['register_version']}.{digest(data['families'])[:8]}"
+        path = self.folder / f"{digest(data)}.json"
+        if not path.is_file():
+            part = path.with_suffix(f".{os.getpid()}-{threading.get_ident()}.part")
+            part.write_text(_text(data), "utf-8")
+            part.replace(path)
+        return path
+
+    # ------------------------------------------------------------------ reading
+    def current(self, code: str) -> Version:
+        with self._lock:
+            if code not in self.history:
+                raise ApiError(404, "setting_unknown", "No such material")
+            return self.history[code][-1]
+
+    def overview(self) -> list[dict[str, Any]]:
+        with self._lock:
+            order = json.loads(self.register.read_text("utf-8"))["families"]
+            return [
+                {
+                    "code": k,
+                    "label": self.history[k][-1].payload["label"],
+                    "label_zh": self.history[k][-1].payload["label_zh"],
+                    "items": len(self.history[k][-1].payload["ctqs"]),
+                    **self.history[k][-1].summary(),
+                }
+                for k in order
+            ]
+
+    def view(self, code: str) -> dict[str, Any]:
+        now = self.current(code)
+        p = now.payload
+        items = [
+            {
+                "ctq_id": c["ctq_id"],
+                "name": c["name"],
+                "name_zh": (c["aliases"]["zh"] or [""])[0],
+                "critical": c["criticality"] == "CRITICAL",
+                "shape": shape_of(c),
+                "unit": "" if c["unit"] == "1" else c["unit"],
+                "names_en": c["aliases"]["en"],
+                "names_zh": c["aliases"]["zh"],
+                "limits": {v: x for v in p["variants"] if (x := limits(c, v)) is not None},
+            }
+            for c in p["ctqs"]
+        ]
+        with self._lock:
+            versions = [v.summary() for v in reversed(self.history[code])]
+        return {
+            "code": code,
+            "label": p["label"],
+            "label_zh": p["label_zh"],
+            "variants": p["variants"],
+            "version": now.version,
+            "items": items,
+            "versions": versions,
+        }
+
+    # ------------------------------------------------------------------ changing
+    def _results(self, register: Path, sample: Sample) -> dict[str, dict[str, Any]]:
+        state = CaseState(choice=sample.choice, confirmed_at=datetime(2026, 1, 1, tzinfo=UTC))
+        done = assess_case("SAMPLE", sample.path, register, state, DataOrigin.SYNTHETIC)
+        out = {}
+        for f in done.findings:
+            d = f.as_dict()
+            read = d.get("extraction") or {}
+            out[f.ctq_id] = {
+                "outcome": d["outcome"],
+                "reason": d["reason"],
+                "value": read.get("value"),
+                "status": read.get("status"),
+            }
+        return out
+
+    def _try(self, code: str, payload: dict[str, Any], changed: list[str]) -> dict[str, Any]:
+        """Old and new settings on the sample documents of this material."""
+        with self._lock:
+            families = {k: h[-1].payload for k, h in self.history.items()}
+            old = self.register
+        new = self._write({**families, code: payload})
+        effects, documents = [], 0
+        for sample in self.samples.values():
+            if sample.choice.family != code:
+                continue
+            documents += 1
+            before, after = self._results(old, sample), self._results(new, sample)
+            effects += [
+                {
+                    "file": sample.path.name,
+                    "ctq_id": k,
+                    "before": before[k]["outcome"],
+                    "after": after[k]["outcome"],
+                    "edited": k in changed,
+                }
+                for k in before
+                if before[k] != after[k]
+            ]
+        blocked = any(not e["edited"] for e in effects)
+        return {
+            "changed": changed,
+            "documents": documents,
+            "effects": effects,
+            "blocked": blocked,
+        }
+
+    def _expect(self, code: str, expected: int) -> Version:
+        now = self.current(code)
+        if now.version != expected:
+            raise ApiError(409, "setting_changed", "Someone changed this material; reload it")
+        return now
+
+    def check(self, code: str, expected: int, edits: list[ItemEdit]) -> dict[str, Any]:
+        now = self._expect(code, expected)
+        payload, changed = edited(now.payload, edits)
+        if not changed:
+            raise SettingError("setting_same", "nothing was changed")
+        return self._try(code, payload, changed)
+
+    def _add(
+        self, now: Version, payload: dict[str, Any], why: str, who: str, old: int | None
+    ) -> None:
+        new = Version(now.material, now.version + 1, payload, why, who, datetime.now(UTC), old)
+        try:
+            self.versions.add(new)
+        except Conflict:
+            self._reload()
+            raise ApiError(409, "setting_changed", "Someone changed this material") from None
+        self._reload()
+
+    def save(
+        self, code: str, expected: int, edits: list[ItemEdit], why: str, who: str
+    ) -> dict[str, Any]:
+        with self._lock:
+            now = self._expect(code, expected)
+            payload, changed = edited(now.payload, edits)
+            if not changed:
+                raise SettingError("setting_same", "nothing was changed")
+            if self._try(code, payload, changed)["blocked"]:
+                raise ApiError(409, "setting_side_effect", "Another item would be read differently")
+            self._add(now, payload, why, who, None)
+            return self.view(code)
+
+    def restore(self, code: str, expected: int, version: int, why: str, who: str) -> dict[str, Any]:
+        with self._lock:
+            now = self._expect(code, expected)
+            old = next((v for v in self.history[code] if v.version == version), None)
+            if old is None or old.payload == now.payload:
+                raise SettingError("setting_same", "this version is already in use")
+            self._add(now, old.payload, why, who, version)
+            return self.view(code)
+
+
+# --------------------------------------------------------------------------------- routes
+
+
+def _service(request: Request) -> AdminService | None:
+    admin: AdminService | None = request.app.state.spec_admin
+    return admin
+
+
+def _visitor(env: Env) -> str:
+    return env.store.root.parent.name  # the hash of the visitor's cookie
+
+
+Admin = Annotated[AdminService | None, Depends(_service)]
+Visitor = Annotated[str, Depends(_visitor)]
+
+
+def _configured(admin: Admin) -> AdminService:
+    if admin is None:
+        raise ApiError(503, "admin_not_configured", "The material settings are not available")
+    return admin
+
+
+def _open(admin: Annotated[AdminService, Depends(_configured)], visitor: Visitor) -> AdminService:
+    if admin.password.until(visitor) is None:
+        raise ApiError(403, "admin_locked", "Enter the administrator password first")
+    return admin
+
+
+Known = Annotated[AdminService, Depends(_configured)]
+Unlocked = Annotated[AdminService, Depends(_open)]
+admin_router = APIRouter(prefix="/spec/admin", tags=["spec-admin"], dependencies=[Depends(access)])
+
+
+class PasswordIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    password: str = Field(min_length=1, max_length=200, repr=False)
+
+
+class CheckIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    expected_version: int = Field(ge=1)
+    items: list[ItemEdit] = Field(min_length=1, max_length=60)
+
+
+Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+
+
+class SaveIn(CheckIn):
+    actor: Name
+    reason: Reason
+
+
+class RestoreIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    expected_version: int = Field(ge=1)
+    version: int = Field(ge=1)
+    actor: Name
+    reason: Reason
+
+
+def _status(admin: AdminService | None, visitor: str) -> dict[str, Any]:
+    until = admin.password.until(visitor) if admin else None
+    return {"configured": admin is not None, "unlocked": until is not None, "until": until}
+
+
+@admin_router.get("")
+def status(admin: Admin, visitor: Visitor) -> dict[str, Any]:
+    return _status(admin, visitor)
+
+
+@admin_router.post("/unlock")
+def unlock(admin: Known, visitor: Visitor, body: PasswordIn) -> dict[str, Any]:
+    admin.password.unlock(visitor, body.password)
+    return _status(admin, visitor)
+
+
+@admin_router.post("/lock")
+def lock(admin: Known, visitor: Visitor) -> dict[str, Any]:
+    admin.password.lock(visitor)
+    return _status(admin, visitor)
+
+
+@admin_router.get("/materials")
+def materials(admin: Unlocked) -> list[dict[str, Any]]:
+    return admin.overview()
+
+
+@admin_router.get("/materials/{code}")
+def material(admin: Unlocked, code: str) -> dict[str, Any]:
+    return admin.view(code)
+
+
+@admin_router.post("/materials/{code}/check")
+def check(admin: Unlocked, code: str, body: CheckIn) -> dict[str, Any]:
+    return admin.check(code, body.expected_version, body.items)
+
+
+@admin_router.post("/materials/{code}")
+def save(admin: Unlocked, code: str, body: SaveIn) -> dict[str, Any]:
+    return admin.save(code, body.expected_version, body.items, body.reason, body.actor)
+
+
+@admin_router.post("/materials/{code}/restore")
+def restore(admin: Unlocked, code: str, body: RestoreIn) -> dict[str, Any]:
+    return admin.restore(code, body.expected_version, body.version, body.reason, body.actor)

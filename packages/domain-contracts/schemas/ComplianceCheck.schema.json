@@ -1,5 +1,5 @@
 {
-  "$comment": "domain-contracts schema_version 0.7.0; generated",
+  "$comment": "domain-contracts schema_version 0.8.0; generated",
   "$defs": {
     "ComplianceOutcome": {
       "enum": [
@@ -473,7 +473,7 @@
       "type": "string"
     },
     "schema_version": {
-      "default": "0.7.0",
+      "default": "0.8.0",
       "title": "Schema Version",
       "type": "string"
     },

@@ -15,7 +15,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from domain_contracts.master import MaterialFamily, SpecificationVersion, SpecVersionStatus
+from domain_contracts.master import SpecificationVersion, SpecVersionStatus
 from domain_contracts.provenance import DataOrigin, Provenance
 from domain_contracts.spec import (
     ActorKind,
@@ -38,7 +38,7 @@ class RegisterSpec:
 
     spec_id: str
     version: str
-    family: MaterialFamily
+    family: str
     variant: str
     drafts: tuple[SpecRequirement, ...]
     attestations: frozenset[str]
@@ -101,7 +101,7 @@ def register_spec(path: Path, family: str, variant: str, at: datetime) -> Regist
                 requirement_id=f"REQ-{ctq_id}-{variant}-{version}",
                 spec_id=spec_id,
                 spec_version=version,
-                family=MaterialFamily(family),
+                family=family,
                 parameter=ctq_id,
                 is_critical=ctq_id in critical,
                 clause_ref=f"CTQ register {version}: {ctq_id}",
@@ -112,7 +112,7 @@ def register_spec(path: Path, family: str, variant: str, at: datetime) -> Regist
     return RegisterSpec(
         spec_id,
         version,
-        MaterialFamily(family),
+        family,
         variant,
         tuple(drafts),
         frozenset(attestations),

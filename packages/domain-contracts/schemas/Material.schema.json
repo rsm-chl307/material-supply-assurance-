@@ -1,5 +1,5 @@
 {
-  "$comment": "domain-contracts schema_version 0.7.0; generated",
+  "$comment": "domain-contracts schema_version 0.8.0; generated",
   "$defs": {
     "DataOrigin": {
       "description": "Evidence class of a record (PROJECT_SCOPE.md \u00a73.1). Never blend these in reporting.",
@@ -76,7 +76,7 @@
       "type": "object"
     },
     "MaterialFamily": {
-      "description": "The five material families in the approved prototype scope (B2).",
+      "description": "The five material families in the approved prototype scope (B2).\n\nPurchasing and logistics records use only these; specification requirements use the open\n``MaterialCode``.",
       "enum": [
         "SOLAR_GLASS",
         "ENCAPSULANT_FILM",
@@ -221,7 +221,7 @@
       "$ref": "#/$defs/Provenance"
     },
     "schema_version": {
-      "default": "0.7.0",
+      "default": "0.8.0",
       "title": "Schema Version",
       "type": "string"
     }
