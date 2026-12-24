@@ -267,7 +267,7 @@
 - 測試修改：`test_material_setup.py` 中 `N/10mm` 的預期由「不支援」改為 `N/cm`，因為本版刻意支援此單位；另加 `N/15mm` 不支援
 - 登入：Owner 已建立 OAuth client 並寫入本機設定檔（清掉結尾空白）；預覽的 Google 按鈕正常載入。真實帳號登入：等 Owner 測試
 - 標記材料（Git 以外的 `spec-independent-testset/3-label/`）：24 份公開文件、文字、頁面圖片、`PROMPT-LITE.md`、`build_truth.py`（以假答案測試）。主 agent 沒有看文件內容
-- 測試：spec_compliance 各測試檔分組執行，共 943 passed、2 skipped（本機資料庫選用測試），ruff、format、mypy 通過；`scripts/check_all.sh apps/backend` 246 passed、15 skipped
+- 測試：spec_compliance 各測試檔分組執行，共 953 passed、2 skipped（本機資料庫選用測試），ruff、format、mypy 通過；`scripts/check_all.sh apps/backend` 246 passed、15 skipped
 - 限制：尚未在沒看過的真實文件上評分；M3 的付費 AI 測試沒有重跑
 - 費用：US$0；委派：無
 
