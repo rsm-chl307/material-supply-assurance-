@@ -117,6 +117,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-102 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | SpecGuard 第二輪畫面修正、本機即時 AI、新增材料與 token 評估 | Completed（畫面待 Owner 看） | 本次 commit |
 | CA-101 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | RAG R2：規格庫檢索評估；接手 SpecGuard UI/UX | Completed（UI 待 Owner 看畫面） | 本次 commit |
 | CA-100 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | RAG R1：合成內部規格庫與評估規則 | Completed | 本次 commit |
 | CA-099 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | RAG 規格審查範圍提案 | 待 Owner 審核 | 本次 commit |
@@ -250,6 +251,15 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-102 — SpecGuard 第二輪修正與新增材料評估
+
+- 日期：2026-12-24；依據：Owner 看過 5180 後的意見，並授權使用真實 AI
+- 解鎖失敗原因：伺服器紀錄為連續 5 次密碼錯誤（401）後鎖定（423）；本機密碼和正式網站不同。畫面新增「顯示密碼」、去除前後空白、說明鎖定規則
+- 畫面：「允收標準未經品保核准」改為白話；移除所有重播說明；網站程式未 commit
+- 本機即時 AI：2 次真實呼叫，共 US$0.0011（本機總上限 US$0.10）；自行上傳文件未同意前不能執行，兩次都成功回覆
+- 實驗（SYNTHETIC）：同義字刪到只剩主名稱時，數值正確率由 99.2% 降到 30.2%；報告 `docs/validation/SPEC_ALIAS_AND_TOKEN_CHECK_SYNTHETIC.md`
+- 測試：SpecGuard 20 passed、其餘 71 passed，typecheck、lint、build 通過；主 repo 只改文件，未執行測試
 
 ### CA-101 補記 — Owner 決定獨立測試集的名稱來源
 
