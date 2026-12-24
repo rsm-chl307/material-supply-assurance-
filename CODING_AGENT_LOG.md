@@ -115,6 +115,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-099 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | RAG 規格審查範圍提案 | 待 Owner 審核 | 本次 commit |
 | CA-098 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 履歷能力盤點 | Completed | 本次 commit |
 | CA-097 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | 公開規格文件：整理筆記、改用原廠版本、刪除 3 份 | Completed | 本次 commit |
 | CA-096 | 2026-12-23 | Claude Code（主 agent，Opus 5.6） | 獨立測試集：公開文件下載與樣品審查 | 進行中 | 本次 commit |
@@ -245,6 +246,12 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-099 — RAG 規格審查範圍提案（待 Owner 審核）
+
+- 日期：2026-12-24；依據：Owner「好，先寫 RAG 規格審查的範圍提案給我審核」；`PROJECT_SCOPE.md` §5.1 第 2 項、ADR-003
+- 產出：`tmp/RAG_SPEC_REVIEW_PROPOSAL.md`（不進 Git）。內容：料號查詢與描述檢索、人員確認規格、檢索條款後由 LLM 說明測試條件差異；規則仍負責判定，凍結的擷取器與提示詞不變
+- 未核准、未開發；測試未執行（只寫文件）；付費 API：0。估計付費約 US$0.36，提議上限 US$0.60
 
 ### CA-098 — 履歷能力盤點
 
