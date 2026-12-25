@@ -40,7 +40,8 @@ _SIDES = re.compile(rf"^({_N})\s*(?:mm)?\s*[x×*]\s*({_N})\s*(?:mm)?\s*±\s*({_N
 
 
 def _unit_key(text: str) -> str:
-    return re.sub(r"[\s*.·⋅]+", "·", clean(text)).replace("Ohm", "Ω").replace("ohm", "Ω")
+    text = re.sub(r"\s*\u030a\s*C", "°C", clean(text))  # the ring apart from its letter
+    return re.sub(r"[\s*.·⋅]+", "·", text).replace("Ohm", "Ω").replace("ohm", "Ω")
 
 
 def same_unit(hint: str, unit: str) -> str | None:

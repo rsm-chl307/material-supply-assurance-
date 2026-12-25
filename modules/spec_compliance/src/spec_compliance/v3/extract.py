@@ -25,6 +25,7 @@ from decimal import Decimal
 from typing import Any
 
 from spec_compliance.v3.explained import (
+    FOR_REFERENCE,
     ONE_OF_SEVERAL,
     PROMISED,
     Around,
@@ -40,7 +41,7 @@ from spec_compliance.v3.names import Names
 from spec_compliance.v3.names import raw_end as _raw_end
 from spec_compliance.v3.reader import Document, Row
 from spec_compliance.v3.register import CtqSpec, FamilySpec, skeleton
-from spec_compliance.v3.values import Parsed, is_unit, parse_value
+from spec_compliance.v3.values import ALT, UNIT_FORMS, Parsed, is_unit, parse_value
 from spec_compliance.v3.vocabulary import NOT_BINDING
 
 PLACEHOLDER = re.compile(
@@ -645,7 +646,12 @@ class Extractor:
             said and c.kind == "NUMERIC" and not PROMISED.search(x.row.text)
         )
         if typical:  # it is reported as a typical value, which is never a guarantee
-            why = [w for w in why if not re.search(r": typ(?:ical)?$", w, re.I)]
+            why = [
+                w
+                for w in why
+                if not re.search(r": typ(?:ical)?$", w, re.I)
+                and not (w.startswith("TABLE: ") and FOR_REFERENCE.search(w))
+            ]
         elif said := said or around.remark(typical=False):
             why.append(f"DISCLAIMER: {said}")
         if not why:
@@ -1193,7 +1199,9 @@ class Extractor:
         ):
             # A bare number where a limit is expected: the comparator is missing or unreadable.
             return Candidate(row, raw, "UNREADABLE", target="LIMIT_FORM_MISSING")
-        if "UNIT_NOT_WRITTEN" in parsed.notes and _off_scale(parsed, c):
+        if "UNIT_NOT_WRITTEN" in parsed.notes and (
+            _off_scale(parsed, c) or _label_has_other_unit(row, c)
+        ):
             # No unit and a magnitude far from the register: possibly another unit. Never guess.
             return Candidate(row, raw, "UNREADABLE", target="UNIT_MISSING_SCALE_AMBIGUOUS")
         return Candidate(
@@ -1926,6 +1934,20 @@ def _off_scale(p: Parsed, c: CtqSpec) -> bool:
         return False
     ratio = abs(v / ref)
     return ratio > 20 or ratio < Decimal("0.05")
+
+
+_LABEL_UNIT = re.compile(r"(?:[\u4e00-\u9fff]\s*/|[,(\[])\s*([^\s,()\[\]]+)\s*[)\]]?\s*[:：]?\s*$")  # noqa: RUF001
+
+
+def _label_has_other_unit(row: Row, c: CtqSpec) -> bool:
+    """ "表干时间/h" for an item in minutes: the number is not in the unit of the item (CA-129)."""
+    for cell in (*row.cells, *(row.header or ())):
+        m = _LABEL_UNIT.search(cell)
+        if m is None or m[1].lower() in ("min", "max") or m[1] in UNIT_FORMS.get(c.unit, ()):
+            continue
+        if m[1] in ALT.get(c.unit, {}) or is_unit(m[1]):
+            return True
+    return False
 
 
 def _strip_aliases(text: str, c: CtqSpec) -> str:

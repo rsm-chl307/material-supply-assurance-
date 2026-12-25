@@ -12,7 +12,7 @@ from spec_compliance.llm_fallback.checks import CheckFailed, check_answer
 from spec_compliance.llm_fallback.request import ItemAnswer
 from spec_compliance.llm_fallback.select import RulesView
 from spec_compliance.llm_fallback.spelling import listed_category, reread
-from spec_compliance.v3.extract import Query
+from spec_compliance.v3.extract import Extractor, Query
 from spec_compliance.v3.names import Names
 from spec_compliance.v3.reader import Document, Row
 from spec_compliance.v3.register import CtqSpec, FamilySpec
@@ -124,13 +124,13 @@ def test_the_title_gives_the_unit_and_the_limit() -> None:
     assert "READ_AS" in codes
 
 
-def test_no_unit_and_an_unusual_number_is_no_value() -> None:
-    """CA-127: 30,000 psi was offered as 30,000 MPa."""
+@pytest.mark.parametrize("value", ["30,000", "300"])
+def test_a_missing_unit_is_never_filled_in(value: str) -> None:
+    """CA-127: 30,000 psi was offered as 30,000 MPa. CA-128: 0.1 wt% as 0.1 ppm, which looks
+    normal, so an ordinary number gives no value either."""
     with pytest.raises(CheckFailed) as why:
-        ask([["Strength", "30,000"]], "30,000", item("MPa"), limits=("20", "2000"))
+        ask([["Strength", value]], value, item("MPa"), limits=("20", "2000"))
     assert why.value.code == "UNIT_NOT_WRITTEN"
-    got, codes, _ = ask([["Strength", "300"]], "300", item("MPa"), limits=("20", "2000"))
-    assert got["value"] == "300" and "UNIT_NOT_WRITTEN" in codes
 
 
 def test_the_specification_column_goes_before_the_typical_one() -> None:
@@ -190,3 +190,83 @@ def test_the_rules_alone_do_not_read_the_added_units() -> None:
 )
 def test_reading_again(text: str, unit: str, want: str) -> None:
     assert reread(text, item(unit)) == want
+
+
+SIZES = ["Thickness", "", "12", "18", "35"]
+
+
+@pytest.mark.parametrize(
+    ("rows", "value", "several"),
+    [
+        ([SIZES, ["Strength", "MPa", "42", "40", "38"]], "42", True),
+        (
+            [["Property", "Unit", "Values", "", ""], ["Strength", "MPa", "42", "40", "38"]],
+            "42",
+            True,
+        ),
+        # the same for every size, or columns that say what they hold
+        ([SIZES, ["Strength", "MPa", "42", "42.0", "42"]], "42", False),
+        (
+            [["Property", "Unit", "Specification", "Result"], ["Strength", "MPa", "42", "50"]],
+            "42",
+            False,
+        ),
+        # each column is another property; the same value in two units
+        ([["Type", "Strength MPa", "Stretch %"], ["X", "42", "9"]], "42", False),
+        ([["Property", "", ""], ["Strength", "42", "MPa", "6.1", "ksi"]], "42 MPa", False),
+        ([["Property", "Unit", "Value"], ["3.", "Strength", "MPa", "42"]], "42", False),
+    ],
+)
+def test_one_column_for_each_size(rows: list[list[str]], value: str, several: bool) -> None:
+    """CA-128: the program took the first thickness of a product without a fixed one."""
+    try:
+        ask(rows, value, item("MPa"))
+        code = ""
+    except CheckFailed as why:
+        code = why.code
+    assert (code == "SEVERAL_COLUMNS") is several, code
+
+
+def test_a_unit_stuck_to_the_name_in_the_title() -> None:
+    """CA-128: "chlorinewt%≤" over 0.1 is a maximum of 1,000 ppm, never 0.1 ppm."""
+    rows = [["Brand", "Epoxy equivalentg/eq", "Hydrolysable chlorinewt%≤"], ["QX-1", "190", "0.1"]]
+    got, codes, _ = ask(rows, "0.1", item("ppm", "MAX"))
+    assert (got["comparator"], Decimal(str(got["upper"]))) == ("MAX", Decimal(1000))
+    assert "READ_AS" in codes
+
+
+def rules(rows: list[list[str]], c: CtqSpec, note: str = "") -> tuple[str, str | None, str]:
+    """What the rules alone make of a table with a header."""
+    made = [
+        Row(i, x, "table", 1, header=rows[0], table=1, is_header=i == 0) for i, x in enumerate(rows)
+    ]
+    if note:
+        made.append(Row(len(made), [note], "text", 1))
+    family = FamilySpec("TEST", "XX", "Test sheet", "", {"STANDARD": "x"}, (c,))
+    query = Query({"TEST": "STANDARD"}, "QX-1", "SUPPLIER_DATASHEET")
+    got = Extractor({"TEST": family}).extract(Document("x.pdf", "pdf", made, 1), query)[0]
+    return got.status, got.authority, got.reason
+
+
+def test_the_rules_do_not_assume_the_unit_against_the_label() -> None:
+    """CA-129: a drying time in hours was read as minutes, without any warning."""
+    head = ["Property", "Value"]
+    c = item("min", "MAX")
+    assert rules([head, ["Strength (h)", "≤ 3"]], c)[0] == "NEEDS_REVIEW"
+    assert rules([head, ["Strength (min)", "≤ 3"]], c)[0] == "STATED"
+
+
+def test_a_table_for_reference_only_gives_reference_values() -> None:
+    rows = [["Property", "Unit", "Typical Value"], ["Strength", "MPa", "42"]]
+    note = "All the typical value listed above is for your reference only."
+    assert rules(rows, item("MPa"), note)[:2] == ("STATED", "TYPICAL")
+    status, _, reason = rules(rows, item("MPa"), f"{note} The table is withdrawn.")
+    assert (status, "withdrawn" in reason) == ("NEEDS_REVIEW", True)
+
+
+def test_typical_values_for_reference_only_leave_the_limits_alone() -> None:
+    """The remark is about the typical column; the limit beside it stays a guarantee."""
+    rows = [["Property", "Unit", "Guaranteed", "Typical"], ["Strength", "MPa", "≥ 42", "50"]]
+    note = "Typical values are for reference only."
+    assert rules(rows, item("MPa"), note)[:2] == ("STATED", "GUARANTEED")
+    assert rules(rows, item("MPa"), f"{note} The table is withdrawn.")[0] == "NEEDS_REVIEW"

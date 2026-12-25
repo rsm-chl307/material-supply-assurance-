@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from decimal import Decimal
 from typing import Any
 
 from spec_compliance.assessment.plausibility import PlausibleRange, from_condition, implausible
@@ -104,7 +105,6 @@ STRONG = frozenset(
     {
         "IMPLAUSIBLE_VALUE",
         "ROW_IS_A_HEADING",
-        "UNIT_NOT_WRITTEN",
         "VALUE_CUT",
         "VALUE_IN_PARENTHESES",
         "VALUE_OVERLAPS_NAME",
@@ -135,6 +135,7 @@ AS_WRITTEN = frozenset(
         "COLUMN_NOT_CERTAIN",
         "QUOTE_NOT_UNIQUE",
         "ROW_IS_A_HEADING",
+        "SEVERAL_COLUMNS",
         "UNIT_NOT_VALID",
         "UNIT_NOT_WRITTEN",
         "VALUE_CUT",
@@ -327,26 +328,80 @@ def _name_before_sign(left: str, value: str) -> bool:
 
 def _titles(view: RulesView, row: Row) -> list[str]:
     """The titles above each cell. A reader may take a section line for the header, so the
-    nearest block of rows without any number counts as titles too."""
+    first and the nearest block of rows without any value count as titles too."""
     out = [""] * len(row.cells)
     if row.header and len(row.header) == len(row.cells):
         out = [clean(h) for h in row.header]
     if row.kind != "table":
         return out
-    block: list[Row] = []
+    blocks: list[list[Row]] = [[]]
     for r in reversed(view.doc.rows[: row.index]):
         if r.table != row.table or len(r.cells) != len(row.cells):
             break
         filled = [x for x in r.cells if x]
-        if len(filled) > 1 and not any(re.search(r"\d", x) for x in filled):
-            block.insert(0, r)
-        elif block:
-            break
-    for r in block:
+        if len(filled) > 1 and not any(_VALUE_CELL.match(x) for x in filled):
+            blocks[-1].insert(0, r)
+        elif blocks[-1]:
+            blocks.append([])
+    blocks = [b for b in blocks if b]
+    for r in [r for b in (blocks[-1:] + blocks[:-1][:1]) for r in b]:
         for i, x in enumerate(r.cells):
             if x and clean(x) not in out[i]:
                 out[i] = f"{out[i]} {clean(x)}".strip()
     return out
+
+
+_VALUE_CELL = re.compile(r"[-+±≥≤<>~\s]*\.?\d")
+# What a column holds, as opposed to which size or type it is for.
+_ROLE_TITLE = re.compile(
+    r"\b(?:min|max|typ|avg|spec|std)\b|typical|average|nominal|target|standard|specif|limit"
+    r"|guarante|requirement|result|measured|actual|minimum|maximum"
+    r"|典型|平均|标准|標準|规格|規格|指标|指標|保证|保證|实测|實測|结果|結果|检测|檢測",
+    re.I,
+)
+
+
+def _several_columns(view: RulesView, names: Names, p: _Place, c: CtqSpec) -> None:
+    """One column for each size or type, and the document does not say which one is ours."""
+    if view.lots is not None or (p.header is None and len(p.cells) < 3):
+        return
+    titles = _titles(view, p.row)
+    mine = titles[p.col]
+    if names.find(mine) or _norm(view.product) in _norm(mine) or _ROLE_TITLE.search(mine):
+        return
+    named = [i for i, x in enumerate(p.cells) if any(c.ctq_id in s for s in names.mask(x)[1])]
+
+    def words(title: str) -> set[str]:
+        return {w.lower() for w in re.findall(r"[^\W\d_]{3,}|[\u4e00-\u9fff]{2,}", title)}
+
+    def beside(i: int) -> str:
+        x = next(iter(p.cells[i + 1 : i + 2]), "")
+        return "" if _VALUE_CELL.match(x) else x
+
+    def shape(text: str) -> str:
+        return re.sub(r"[\d.,\s]+", "0", text).strip("0")
+
+    def number(text: str) -> list[Decimal]:  # "0" and "0.0" are the same value
+        return [Decimal(n.replace(",", ".")) for n in re.findall(r"\d+(?:[.,]\d+)?", text)]
+
+    for i, x in enumerate(p.cells):
+        clause = i == 0 and re.fullmatch(r"\d+(?:\.\d+)*\.?", x) and p.col > 0
+        if i == p.col or clause or i <= min(named, default=-1) or not _VALUE_CELL.match(x):
+            continue
+        if _METHOD_COLUMN.search(titles[i]) or _ROLE_TITLE.search(titles[i]):
+            continue
+        units = [
+            {u for w in t.split() if (u := _unit_of(w.strip("()[],;:"), c.unit))}
+            for t in (mine, titles[i])
+        ]
+        if units[0] != units[1]:
+            continue  # the same value in two units
+        if beside(i) and beside(p.col) and beside(i) != beside(p.col):
+            continue  # "610 | ksi | 4200 | MPa"
+        if not named and words(mine) and words(titles[i]) and words(mine) != words(titles[i]):
+            continue  # each column is another property
+        if shape(x) == shape(p.cells[p.col]) and number(x) != number(p.cells[p.col]):
+            raise CheckFailed("SEVERAL_COLUMNS", f"{p.cells[p.col]} | {x}")
 
 
 def _specified(view: RulesView, p: _Place, ans: ItemAnswer) -> ItemAnswer | None:
@@ -394,7 +449,9 @@ def _two_units(p: _Place, text: str, unit: str) -> str:
 def _in_title(text: str, unit: str) -> str:
     """The unit in brackets or at the end of a title: "Oil absorption (g/100g):", "Yield, ksi"."""
     found = set()
-    for m in re.finditer(r"[(\[]([^()\[\]]+)[)\]]|[,\s]([^\s,()]+)\s*:?\s*$", text):
+    for m in re.finditer(
+        r"[(\[]([^()\[\]]+)[)\]]|(?:[,\s]|[\u4e00-\u9fff]/)([^\s,()]+)\s*:?\s*$", text
+    ):
         found |= {_unit_of((m[1] or m[2]).strip(" :"), unit)} - {""}
     if (two := _TWO.match(text)) and _unit_of(two[1], unit):
         return "?"  # "lb/in (N/mm)": two units for two numbers
@@ -423,10 +480,14 @@ def _near_unit(view: RulesView, names: Names, p: _Place, c: CtqSpec) -> tuple[st
     title = _titles(view, p.row)[p.col]
     words = {w.strip("()[],;:") for w in title.split()} - {"min", "Min", "MIN", "in"}
     found = {_unit_of(w, c.unit) for w in words} - {""}
+    if not found and re.search(r"[%/]", title):
+        # "Hydrolysable chlorinewt%≤": the unit stuck to the name. "mg/eq" is not "g/eq".
+        stuck = re.search(rf"(?<![kKmMµμnGc/])({forms})\s*[≤≥]?\s*$", title)
+        found = {stuck[1]} if stuck and re.search(r"[%/]", stuck[1]) else set()
     if found:
-        limit = re.findall(r"\b(min|max)(?:imum)?\b", title, re.I)
+        limit = re.findall(r"\b(min|max)(?:imum)?\b|([≤≥])(?!\s*\d)", title, re.I)
         one = found.pop() if len(found) == 1 else "?"
-        return one.replace("?", ""), limit[0].lower() if len(limit) == 1 else ""
+        return one.replace("?", ""), "".join(limit[0]).lower() if len(limit) == 1 else ""
     # A table torn apart: "ASTM D792 | kg/m3" on the line before "Density | 1200".
     before = next((r for r in reversed(view.doc.rows[: p.row.index]) if any(r.cells)), None)
     if before is not None and before.page == p.row.page and not names.find(clean(before.text)):
@@ -492,28 +553,16 @@ def _parse(
                 unit, limit = _near_unit(view, names, p, c)
                 if limit and re.fullmatch(r"\d[\d.,]*", again):
                     again = f"{limit} {again}"
-        reason = first
-        if (again, unit) != (text, hint):
-            try:
-                parsed = _number(view, again, unit, c)
-            except CheckFailed as second:
-                reason = second
-            else:
-                p.warn("READ_AS", again if written_units(again, c.unit)[0] else f"{again} {unit}")
-                return parsed
-        if reason.code != "UNIT_NOT_WRITTEN" or _names_a_unit(p, _titles(view, p.row)[p.col]):
-            raise  # the first reason: it speaks of the text as written
-        parsed = _number(view, again, unit_forms(c.unit)[0], c)
-        if again != text:
-            p.warn("READ_AS", again)
-        p.warn("UNIT_NOT_WRITTEN", c.unit)  # a person says whether the item's unit is meant
+        if (again, unit) == (text, hint):
+            raise
+        try:
+            parsed = _number(view, again, unit, c)
+        except CheckFailed:
+            # The first reason: it speaks of the text as written. A missing unit is never filled
+            # in: "0.1" of a column in wt% is not 0.1 ppm, and it looks normal (CA-128).
+            raise first from None
+        p.warn("READ_AS", again if written_units(again, c.unit)[0] else f"{again} {unit}")
         return parsed
-
-
-def _names_a_unit(p: _Place, title: str) -> bool:
-    """A unit stands somewhere in the row or its titles: "94" beside "ppm" is not 94 %."""
-    texts = [*p.cells, *(p.header or []), p.row.caption or "", title]
-    return any(is_unit(w.strip("()[],;:")) for t in texts for w in (t, *t.split()) if w)
 
 
 def _number(view: RulesView, text: str, hint: str, c: CtqSpec) -> Parsed:
@@ -881,6 +930,8 @@ def check_answer(
         ans = better
         p = _locate(view, ans, c)
         p.warn("READ_AS", p.value)
+    if numeric:
+        _several_columns(view, names, p, c)
     _check_cut(names, p, c)
     if not certificate and ans.role != "GUARANTEE":
         p.authority = "UNDECLARED"  # the model's opinion only; the wording may still say more
@@ -901,9 +952,6 @@ def check_answer(
         if rng is None:
             raise CheckFailed("NO_PLAUSIBLE_RANGE")
         if why := implausible(value, rng):
-            if "UNIT_NOT_WRITTEN" in {code for code, _ in p.warnings}:
-                # "30,000" of a column in psi is not 30,000 MPa: two doubts, no value (CA-127).
-                raise CheckFailed("UNIT_NOT_WRITTEN", why)
             p.warn("IMPLAUSIBLE_VALUE", why)
     quote = p.clause if len(p.cells) == 1 else " ".join(x for x in p.cells if x)
     if len(quote) > _MAX_QUOTE:  # keep the part that holds the value

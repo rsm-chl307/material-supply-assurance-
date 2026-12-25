@@ -84,7 +84,7 @@ _NO_SUBJECT = re.compile(
     r"\b(?:notes?|remarks?|the|all|any|these|this|those|above|listed|given|shown|stated|values?|data"
     r"|figures?|information|propert(?:y|ies)|parameters?|results?|technical|product|in|of|on|and|are"
     r"|is|data ?sheet|sheet|table|document|here|they|only)\b"
-    r"|[注註备備]|以上|上述|上表|表中|本表|本文件|所有|全部|技术|技術|产品|產品|性能|数值|數值|数据|數據"
+    r"|[注註备備]|以上|上述|上表|表中|本表|本文件|本文|所列|所提供|物性|所有|全部|技术|技術|产品|產品|性能|数值|數值|数据|數據"
     r"|参数|參數|均|皆|为|為|是|的|[\W\d_]",
     re.I,
 )
@@ -124,6 +124,11 @@ DIFFERENT = re.compile(
     re.I,
 )
 # Said about a whole table or section: none of its numbers is a promise or a result.
+# "Typical values, not intended for specification": the same as "for reference only".
+_NOT_A_SPECIFICATION = re.compile(
+    r"\bnot\s+(?:intended|meant|suitable)\s+(?:for|as)\s+(?:\w+\s+)?specifications?\b", re.I
+)
+FOR_REFERENCE = re.compile(r"\b(?:reference|information|guidance|orientation) only$", re.I)
 WHOLE = re.compile(
     r"\btypical(?:ly)?\b|\b(?:information|reference|guidance|orientation|lab(?:oratory)?) only\b"
     r"|\b(?:request(?:ed|s)?|enquir\w+|inquir\w+|rfq|tender|wish(?:es)?|desired|asked|hoped"
@@ -415,8 +420,18 @@ def doubts(around: Around, c: CtqSpec, row: Row, raw: str, clauses: list[str]) -
         for text in _beside(around, row):
             m = WHOLE.search(text)
             # A note about a column or about withdrawn rows explains what is handled already.
-            if m and m[0].lower() not in heads and not _has_void_rows(around, row):
-                out.append(f"TABLE: {m[0]}")
+            if m and not _has_void_rows(around, row):
+                first = m[0].lower() not in heads
+                out += [f"TABLE: {m[0]}"] if first else []
+                if not first or FOR_REFERENCE.search(m[0]):  # it may be allowed: look for more
+                    rest = f"{text[: m.start()]} {text[m.end() :]}"
+                    rest = _NOT_A_SPECIFICATION.sub(" ", rest)
+                    more = [x for form in (WHOLE, VOID) for x in form.finditer(rest)]
+                    out += [
+                        f"TABLE: {x[0]}"
+                        for x in more
+                        if x[0].lower() not in heads and not FOR_REFERENCE.search(x[0])
+                    ]
             elif m is None and not _has_void_rows(around, row):
                 out += [f"NOTE: {w}" for w in _about_values(text, around)]
     if m := (_OPEN.search(" | ".join((row.text, *(head or ()))))):

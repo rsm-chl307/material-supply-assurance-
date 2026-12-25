@@ -71,7 +71,7 @@ Development figures on known documents: half 1 from 91 to 112 of 163 handled rig
 
 **Wrong value shown (2).**
 
-- **The most serious one:** a chlorine limit of 0.1 wt% (1,000 ppm) was shown as 0.1 ppm. The unit stands in a column title that the table reader lost. The number is inside the plausible range, so repair 1 does not stop it. Accepted without reading, it would turn a FAIL into a PASS. It had the warning that no unit is written.
+- **The most serious one:** a chlorine limit of 0.1 wt% (1,000 ppm) was shown as 0.1 ppm. The unit stands in the column title, stuck to the name (`chlorinewt%≤`), and was not recognised. (Corrected in CA-129: this report first said that the title was lost.) The number is inside the plausible range, so repair 1 does not stop it. Accepted without reading, it would turn a FAIL into a PASS. It had the warning that no unit is written.
 - A temperature range read as such instead of its upper end. It carried several warnings.
 
 **No clear basis (13).** In 9 the document has one column for each thickness and the product is not tied to one; the model took the first. The others: 2 from a table without readable titles, 2 with no unit written near the number.

@@ -205,6 +205,12 @@ Tests: `tests/test_v3_extract_030.py`. Results: `docs/validation/SPEC_EXTRACTOR_
 - Errors found in real backsheet sheets: quoted standard taken for the value, tables without a header on the next page, spread-out Chinese heads, touching names, two directions in one cell, part of a unit read as the unit.
 - Results: `docs/validation/SPEC_EXTRACTOR_0_5_0.md`. Tests: `tests/test_v3_extract_050.py`. The limits of 0.4.0 below still hold.
 
+## Extractor 0.9.0 (CA-129, ADR-055)
+
+- `llm_fallback/checks.py`: a missing unit always raises `UNIT_NOT_WRITTEN` (text only); `_several_columns` raises `SEVERAL_COLUMNS`; `_titles` joins the first and the nearest title rows.
+- `v3/extract.py`: `_label_has_other_unit` leaves a value open if its label names another unit; a remark "for reference only" keeps a typical value.
+- Results: `docs/validation/SPEC_EXTRACTOR_0_9_0.md`.
+
 ## Extractor 0.8.0 (CA-128, ADR-054)
 
 Only answers of the model are read differently; the rules are unchanged. `v3/values.py` `ASKED` holds units that `parse_value` reads with `asked=True` only. `llm_fallback/checks.py`: `_near_unit` (unit beside the number or in its titles), `_two_units`, `_specified` (specification column before typical column). `spelling.listed_category` recognises types of added materials from `plausibility.listed_categories`. All of them warn with `READ_AS`. Results: `docs/validation/SPEC_PUBLIC_DOCUMENTS_AI_BLIND_CA128.md`.
