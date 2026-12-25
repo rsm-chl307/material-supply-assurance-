@@ -17,7 +17,7 @@
 
 **Two further safety gaps were found while repairing:**
 
-- **E-002 (known set): the rules decided PASS although the document says that its values are typical and for reference.** The lost exponent had hidden this. The rules now send every value to a person if a remark covers the whole document ("typical", "for reference", no warranty for the data).
+- **E-002 (known set): the rules decided PASS although the document says that its values are typical and for reference.** The lost exponent had hidden this. Now (CA-123) a remark that all values are typical or for reference makes every number a **reference value (not guaranteed)**, also behind `≥` or `min.`; it cannot give a PASS. This is ADR-049 point 3 and the label rule of `EVALUATION_SYSTEM.md` §3a. A person decides if the row itself guarantees the value, if the remark names another subject ("EVA typical values are for reference" in a POE sheet, E-105), or if the document only refuses a warranty. A type such as POE is no number and keeps its worth.
 - A bare number from a row `min.` was shown although a row `max.` holds the other limit. It is refused now.
 
 ## 2. Free replay
@@ -46,6 +46,17 @@ The text of several documents changed, so the stored replies no longer match by 
 - The catalogue rule needs a repeated subheading; other catalogue layouts are not recognised.
 - A remark such as "for reference" is recognised by its wording only.
 
-## 5. Next
+## 5. Asked again: the items the model called "not stated" (CA-123)
+
+Seven of the 68 items had the reply "not stated", six of them in E-101, whose table lost its value column in the old reading. With the Owner's approval the two documents (E-101, J-102) were sent once more with the new reading: `gpt-6-luna`, prompt 1.1.0, 2 calls, US$0.0015, cap US$0.012. Known documents: a development result.
+
+- **E-101: the model now gives the right value for all six.** So the reader was the cause, not the model.
+- **All six were first refused by our own check.** The line "T1200 Series" under the title was taken for another product, and the whole table was left out. Now one such title above everything about the product is its family. Rows with a value in the column of the sister product are left out instead.
+- After this repair, on the stored replies: transmittance and peel strength are shown, also the type, which had been refused. Crosslinking and resistivity are now read by the rules, but a person decides because the column is only called "Result". Thickness (`Micron` for an item in mm) and shelf life (a whole sentence as value) are still refused.
+- J-102 contact resistance is still "not stated": it stands in the part about the connector, which is not sent because it belongs to another product code.
+
+**Same 68 items: 39 right values shown (before 36).** Refused: 20. By hand (one reader, Claude) about 15 of these answers hold the right value and about 5 are wrong or incomplete, so refused rightly. Another 21 answers were refused rightly on items where the document gives no clear or no value; 8 such answers were shown, all with a remark.
+
+## 6. Next
 
 The effect on unseen documents is unknown. CA-119 showed how misleading a development figure is (55 % known, 26 % blind). Proof needs a third set of new documents and one more paid run; both need Owner approval.

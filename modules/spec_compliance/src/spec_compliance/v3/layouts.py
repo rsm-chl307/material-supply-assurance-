@@ -50,6 +50,47 @@ def _card_code(row: Row) -> str | None:
     return _code(words[0]) or (_code(" ".join(words[:2])) if len(words) > 1 else None)
 
 
+def _squeezed(text: str) -> str:
+    return re.sub(r"\s+", "", text).upper()
+
+
+def _series_title(doc: Document, product: str) -> int | None:
+    """The row "T1200 Series" above everything about our product: its family, not another one.
+
+    Not so with two such titles, or if our product is named before it: then it may be a card."""
+    titles = [
+        r.index
+        for r in doc.rows
+        if r.kind == "text" and len(r.cells) == 1 and _SERIES.fullmatch(r.cells[0].strip())
+    ]
+    named = [r.index for r in doc.rows if _squeezed(product) in _squeezed(r.text)]
+    return titles[0] if len(titles) == 1 and named and titles[0] < named[0] else None
+
+
+_SERIES = re.compile(r"\S+\s*(?:series|系列)", re.I)
+
+
+def _sibling_columns(doc: Document, product: str) -> set[int]:
+    """Rows with a value in the column of another product, below a row that names both.
+
+    Only names with a space ("POE - T12F"): the others are found as codes."""
+    out: set[int] = set()
+    if " " not in product.strip():
+        return out
+    ours, first = _squeezed(product), product.split()[0].upper()
+    table: int | None = None
+    others: list[int] = []
+    for row in doc.rows:
+        if row.kind != "table" or row.table != table:
+            table, others = (row.table if row.kind == "table" else None), []
+        cells = [_squeezed(c) for c in row.cells]
+        if ours in cells:
+            others = [i for i, c in enumerate(cells) if c != ours and c.startswith(first)]
+        elif any(i < len(cells) and cells[i] for i in others):
+            out.add(row.index)
+    return out
+
+
 def product_view(doc: Document, product: str | None) -> tuple[Document, set[int], set[int]]:
     """The document as seen for ``product``: grid rows narrowed, other cards excluded.
 
@@ -61,6 +102,7 @@ def product_view(doc: Document, product: str | None) -> tuple[Document, set[int]
     ambiguous: set[int] = set()
     card: str | None = None
     grid: list[str] | None = None
+    family = _series_title(doc, product)
     for row in doc.rows:
         if row.kind == "heading":
             card = None
@@ -74,7 +116,7 @@ def product_view(doc: Document, product: str | None) -> tuple[Document, set[int]
             rows.append(row)
             continue
         code = _card_code(row)
-        if code is not None:
+        if code is not None and row.index != family:
             card = code
             grid = None
             rows.append(row)
@@ -105,7 +147,8 @@ def product_view(doc: Document, product: str | None) -> tuple[Document, set[int]
             flagged |= {r.index for r in doc.rows if r.kind == "text"}
         return doc, set(), flagged
     view = replace(doc, rows=rows)
-    return view, excluded | _other_entries(doc, product), ambiguous
+    excluded |= _other_entries(doc, product) | _sibling_columns(doc, product)
+    return view, excluded, ambiguous
 
 
 def _other_entries(doc: Document, product: str) -> set[int]:

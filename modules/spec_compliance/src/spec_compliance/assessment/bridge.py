@@ -129,7 +129,7 @@ def _text(value: Mapping[str, Any], unit: str | None, typical: bool) -> tuple[st
     if typical:
         v = dec("value")
         if comp != "POINT" or v is None:
-            raise _Withheld("VALUE_NOT_EXPRESSIBLE: typical value is not a single number")
+            raise _Withheld("TYPICAL_ONLY")  # "≥ 91 %" in a sheet of typical values
         return f"typ. {v}{suffix}", Interval(None, None)
     if comp == "MIN":
         inc = bool(value.get("lower_inclusive", True))

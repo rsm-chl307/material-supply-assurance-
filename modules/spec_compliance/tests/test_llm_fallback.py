@@ -578,10 +578,16 @@ def test_a_remark_about_all_values(reject: Callable[..., str], note: str, marks:
     bare, promise = GLASS_LINE.format("93.6 %"), GLASS_LINE.format("min. 93.6 %")
     want = "REFERENCE" if marks else "BASIS_OPEN"
     assert reject(text(bare, "Delivery on pallets", note), "93.6 %", bare) == want
-    if marks:  # words that promise this very value are doubted, not overruled
-        assert reject(text(promise, "Delivery on pallets", note), "min. 93.6 %", promise) == (
-            "TYPICAL_NOTE"
-        )
+    if marks:  # EVALUATION_SYSTEM.md §3a: such a remark goes before "min." and "≥"
+        assert reject(text(promise, "Delivery on pallets", note), "min. 93.6 %", promise) == want
+        # About another material: the values of this one keep their worth, with a warning.
+        other = "注: EVA 典型值仅供参考"
+        got = reject(text(promise, "Delivery on pallets", other), "min. 93.6 %", promise)
+        assert got == "TYPICAL_NOTE"
+        # Only a value the row itself guarantees is a contradiction: doubted, not overruled.
+        firm = promise.replace("We promise that", "We guarantee that")
+        got = reject(text(firm, "Delivery on pallets", note), "min. 93.6 %", firm)
+        assert got == "TYPICAL_NOTE"
 
 
 def test_an_open_basis_keeps_its_doubts(

@@ -40,7 +40,7 @@ from spec_compliance.llm_fallback.wording import (
     unknown_word,
     written_units,
 )
-from spec_compliance.v3.explained import TYPICAL_NOTE
+from spec_compliance.v3.explained import PROMISED, TYPICAL_NOTE, names_a_subject, whole_remark
 from spec_compliance.v3.extract import (
     _BOUND,
     _LIMIT_WORD,
@@ -489,14 +489,19 @@ def _check_wording(
             p.warn("UNKNOWN_WORD", bad)
 
 
-def _check_notes(view: RulesView, p: _Place) -> None:
+def _check_notes(view: RulesView, p: _Place, c: CtqSpec) -> None:
     """A remark elsewhere may say that the values of the document are only typical ones."""
     for r in view.doc.rows:
         text = clean(" ".join(r.cells))
         if r is p.row or r.index in view.excluded or not TYPICAL_NOTE.search(text):
             continue
-        if p.authority == "UNDECLARED":
-            p.authority = "TYPICAL"
+        about_all = (
+            c.kind == "NUMERIC"
+            and whole_remark(r, TYPICAL_NOTE)
+            and not names_a_subject(r, TYPICAL_NOTE)
+        )
+        if p.authority == "UNDECLARED" or (about_all and not PROMISED.search(p.row.text)):
+            p.authority = "TYPICAL"  # also a limit: "≥ 91 %" of a sheet of typical values
         elif p.authority == "GUARANTEED":  # its own words promise it; the remark is a doubt
             p.warn("TYPICAL_NOTE", f"{row_id(r)}: {text[:100]}")
         return
@@ -664,7 +669,7 @@ def check_answer(
         _check_guarantee(view, p, c, parsed)
     _check_wording(view, names, p, c, name_row)
     if not certificate:
-        _check_notes(view, p)
+        _check_notes(view, p, c)
     _check_elsewhere(view, names, p, c)
     value = value_dict(parsed)
     if numeric:

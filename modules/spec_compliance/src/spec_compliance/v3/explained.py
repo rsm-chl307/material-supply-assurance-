@@ -75,6 +75,44 @@ NO_PROMISE = re.compile(
     r"|不(?:作为|構成|构成)[^。]{0,12}(?:保证|保證|承诺|承諾)",
     re.I,
 )
+# The document promises this very value, whatever a general remark says.
+PROMISED = re.compile(r"(?<!not )\b(?:guarantee[sd]?|warrant(?:s|ed)?)\b|保证|保證", re.I)
+
+
+# Words before a remark that name nothing in particular: "Note: all values above are ...".
+_NO_SUBJECT = re.compile(
+    r"\b(?:notes?|remarks?|the|all|any|these|this|those|above|listed|given|shown|stated|values?|data"
+    r"|figures?|information|propert(?:y|ies)|parameters?|results?|technical|product|in|of|on|and|are"
+    r"|is|data ?sheet|sheet|table|document|here|they|only)\b"
+    r"|[注註备備]|以上|上述|上表|表中|本表|本文件|所有|全部|技术|技術|产品|產品|性能|数值|數值|数据|數據"
+    r"|参数|參數|均|皆|为|為|是|的|[\W\d_]",
+    re.I,
+)
+
+
+def names_a_subject(row: Row, form: re.Pattern[str]) -> bool:
+    """The remark names what it is about: "EVA typical values are for reference" in a POE sheet."""
+    return all(
+        _NO_SUBJECT.sub("", re.split(r"[.。;；]", row.text[: m.start()])[-1])  # noqa: RUF001
+        for m in form.finditer(row.text)
+    )
+
+
+def whole_remark(row: Row, form: re.Pattern[str]) -> str:
+    """The remark in ``row``, if it is about the values of the whole document.
+
+    Only running text counts: a column "Typical value" says nothing about the others. "Typical
+    values are for information" sets those apart and leaves the limits as they are."""
+    if row.kind != "text" or len(row.cells) != 1:
+        return ""
+    for m in form.finditer(row.text):
+        apart = re.search(r"\btypical\s+$", row.text[: m.start()], re.I)
+        # A digit: about one value, "not less than 16 μm (average)".
+        if not apart and not _ONE_PART.search(m[0]) and not re.search(r"\d", m[0]):
+            return m[0][:60]
+    return ""
+
+
 # Said about the ordered product: it is not like the others.
 DIFFERENT = re.compile(
     r"\bexcept\w*|\bdeviat\w*|\binstead\b|\bdiffer(?:s|ent|ing)?\b|\bunless\b"
@@ -206,26 +244,21 @@ class Around:
 
     known_orphans: list[tuple[Row, frozenset[str] | None]] | None = None
     known_beside: dict[int, list[str]] = field(default_factory=dict)
-    known_disclaimer: str | None = None
+    known_remarks: dict[bool, str] = field(default_factory=dict)
 
-    def disclaimer(self) -> str:
-        """A remark that the values of the whole document are only typical, or not promised.
-
-        Only running text counts: a column "Typical value" says nothing about the others. "Typical
-        values are for information" sets those apart and leaves the limits as they are (0.6.0)."""
-        if self.known_disclaimer is None:
-            found = [
-                m[0]
-                for r in self.doc.rows
-                if r.kind == "text" and len(r.cells) == 1
-                for form in (TYPICAL_NOTE, NO_PROMISE)
-                for m in form.finditer(r.text)
-                if not re.search(r"\btypical\s+$", r.text[: m.start()], re.I)
-                and not _ONE_PART.search(m[0])
-                and not re.search(r"\d", m[0])  # about one value: "not less than 16 μm (average)"
-            ]
-            self.known_disclaimer = found[0][:60] if found else ""
-        return self.known_disclaimer
+    def remark(self, *, typical: bool) -> str:
+        """A remark on all values of the document: they are typical, or nothing is promised."""
+        if typical not in self.known_remarks:
+            form = TYPICAL_NOTE if typical else NO_PROMISE
+            rows = [r for r in self.doc.rows if whole_remark(r, form)]
+            if typical:
+                rows = [r for r in rows if not names_a_subject(r, form)]
+            else:  # a remark on something named is no verdict on the others, but a doubt
+                rows += [r for r in self.doc.rows if whole_remark(r, TYPICAL_NOTE)]
+            self.known_remarks[typical] = (
+                whole_remark(rows[0], form) or whole_remark(rows[0], TYPICAL_NOTE) if rows else ""
+            )
+        return self.known_remarks[typical]
 
     def parts(self, r: Row, c: CtqSpec, split: Callable[[str], list[str]]) -> list[str]:
         """The statements of a row that name an item; for a table row its cells that count."""

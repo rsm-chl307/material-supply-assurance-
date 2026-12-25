@@ -121,6 +121,7 @@
 | CA-109 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 真實 Google 登入成功；開啟登入的 Cloud Shell 腳本 | Completed（本機）；腳本尚未在雲端執行 | 本次 commit |
 | CA-110 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 新增材料的 AI 建議：登入即可使用，本機開啟 | Completed；等 Owner 試用後才部署 | 本次 commit |
 | CA-111 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 登出後回到預設畫面，草稿與審查文件跟著帳號 | Completed（本機）；等 Owner 確認 | 本次 commit |
+| CA-123 | 2026-12-25 | Claude Code（主 agent） | 全文聲明改判參考值；重問 2 份文件並修正系列名稱誤擋 | Completed（本機，未部署；API US$0.0015） | 本次 commit |
 | CA-122 | 2026-12-25 | Claude Code（主 agent） | 修正讀取器、規則與檢查，extractor 0.6.0 | Completed（本機，未部署） | 本次 commit |
 | CA-121 | 2026-12-25 | Claude Code（主 agent） | 第二次 AI 盲測（真實公開文件） | Completed（未達標） | 本次 commit |
 | CA-120 | 2026-12-25 | Claude Code（主 agent＋6 個 subagent） | 第二批真實文件：尋找、標註、核對、鎖定 | Completed（未評分） | 本次 commit |
@@ -271,6 +272,15 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-123 — 全文「僅供參考」改判參考值；重問「沒寫」的 2 份文件
+
+- 日期：2026-12-25；依據：ADR-049 第 3 點與 ADR-051；Owner 指示「不能改成判定為參考值嗎」及「授權重試」
+- 全文聲明為參考值時，數字一律標為參考值（含 ≥、min.），不能判合格；數值自己寫明保證、聲明指名別的對象（E-105 的 EVA）、或只說不負保證責任時交給人
+- 付費重問：E-101、J-102 各 1 次，gpt-6-luna，US$0.0015（上限 0.012）；E-101 的 6 項 AI 全部讀對，確認原因是舊讀取缺陷
+- 重問後發現並修正誤擋：「T1200 Series」是系列名稱，不是其他產品；另加防線，不採用同表其他型號欄位的值
+- 同樣 68 項：36 → 39（開發數字，非盲測）；0 個錯值顯示，0 個未經人採用
+- 測試：`modules/spec_compliance` 1,073 passed、2 skipped；`apps/backend` 255 passed、15 skipped（都需本機資料庫）；27 組回歸 0 變差；錯誤注入 0 個無提醒、0 個未經人採用；報告 `docs/validation/SPEC_EXTRACTOR_0_6_0.md` §5
 
 ### CA-122 — 修正讀取器、規則與檢查（extractor 0.6.0）
 

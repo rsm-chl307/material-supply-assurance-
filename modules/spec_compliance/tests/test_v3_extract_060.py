@@ -95,12 +95,28 @@ LINE = "Resistivity: ≥ 2 × 10^15 Ω·cm"
     "remark",
     [
         "The values above are typical test results and are provided for reference.",
-        "These data do not constitute any guarantee of properties.",
-        "No warranty is given for the accuracy of the information.",
         "以上数值仅供参考。",
     ],
 )
-def test_a_remark_on_the_whole_document_needs_a_person(remark: str) -> None:
+def test_a_remark_that_all_values_are_typical_makes_reference_values(remark: str) -> None:
+    got = read(document("# Data", LINE, "# Notes", remark))["R"]
+    assert (got.status, got.authority) == ("STATED", "TYPICAL")
+    assert got.value is not None and Decimal(got.value["lower"]) == Decimal("2E15")
+    # The row itself promises the value: the document contradicts itself, a person decides.
+    got = read(document("# Data", LINE + " (guaranteed)", "# Notes", remark))["R"]
+    assert got.status == "NEEDS_REVIEW"
+
+
+@pytest.mark.parametrize(
+    "remark",
+    [
+        "These data do not constitute any guarantee of properties.",
+        "No warranty is given for the accuracy of the information.",
+        # About another material in a comparison: no verdict on this product, but a doubt.
+        "注: EVA 典型值仅供参考, 具体性能因厂商而异",
+    ],
+)
+def test_a_document_that_promises_nothing_needs_a_person(remark: str) -> None:
     got = read(document("# Data", LINE, "# Notes", remark))["R"]
     assert got.status == "NEEDS_REVIEW" and "DISCLAIMER" in got.reason
 
@@ -114,4 +130,26 @@ def test_a_remark_on_the_whole_document_needs_a_person(remark: str) -> None:
     ],
 )
 def test_other_remarks_leave_the_limits_alone(remark: str) -> None:
-    assert "DISCLAIMER" not in read(document("# Data", LINE, "# Notes", remark))["R"].reason
+    got = read(document("# Data", LINE, "# Notes", remark))["R"]
+    assert "DISCLAIMER" not in got.reason and got.authority != "TYPICAL"
+
+
+def series(*titles: str) -> Document:
+    doc = document("# Encapsulant sheet", *titles)
+    body = [["Test", "Unit", "Result", ""], ["", "", "AB - T12F", "AB - T12B"]]
+    body += [["Gloss", "%", "≥ 70", ""], ["Haze", "%", "-", "360"]]
+    for cells in body:
+        doc.rows.append(Row(len(doc.rows), cells, "table", 1, table=1, header=body[0]))
+    return doc
+
+
+def test_a_series_title_is_not_another_product() -> None:
+    # Only the row with a value in the column of the other product is left out.
+    assert product_view(series("T1200 Series"), "AB - T12F")[1] == {5}
+    assert product_view(series("T1200 系列"), "AB - T12F")[1] == {5}
+
+
+def test_a_series_title_may_begin_another_card() -> None:
+    assert 5 in product_view(series("T1200 Series", "T1300 Series"), "AB - T12F")[1]
+    # Our product was named before: what follows the title may be about the other one.
+    assert 5 in product_view(series("AB - T12F", "T1200 Series"), "AB - T12F")[1]

@@ -26,6 +26,7 @@ from typing import Any
 
 from spec_compliance.v3.explained import (
     ONE_OF_SEVERAL,
+    PROMISED,
     Around,
     all_numbers,
     doubts,
@@ -637,12 +638,18 @@ class Extractor:
             mine = all_numbers(x.raw)
             why += elsewhere(around, c, {x.row.index}, mine, _statements, taken)
             why += orphans(around, c, {w.row.index for w in self.winner.values()}, mine)
-        if x.typical:  # it is reported as a typical value, which is never a guarantee
+        # A remark that all values are typical makes a number a reference value (ADR-049), unless
+        # the row itself promises it: then the document contradicts itself. A type is no number.
+        said = around.remark(typical=True)
+        typical = x.typical or bool(
+            said and c.kind == "NUMERIC" and not PROMISED.search(x.row.text)
+        )
+        if typical:  # it is reported as a typical value, which is never a guarantee
             why = [w for w in why if not re.search(r": typ(?:ical)?$", w, re.I)]
-        elif said := around.disclaimer():
+        elif said := said or around.remark(typical=False):
             why.append(f"DISCLAIMER: {said}")
         if not why:
-            return ext
+            return replace(ext, authority="TYPICAL") if typical else ext
         return replace(ext, status="NEEDS_REVIEW", value=None, reason=f"UNEXPLAINED: {why[0]}")
 
     def _lot_guard(self, ext: Extraction) -> Extraction:
