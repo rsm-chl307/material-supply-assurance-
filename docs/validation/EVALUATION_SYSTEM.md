@@ -53,12 +53,13 @@ Test results in certificates (`TEST_RESULT`) are a separate matter and not part 
 | 3 | Worth: average of the share right in `GUARANTEE` and the share right in `TYPICAL` | the same items, per class | at least 70 % |
 | 4 | Both value and worth right | the same items | reported, no limit |
 
+- A stated type or class of the product (IP68, POE) counts as `GUARANTEE`.
 - A missing answer counts as wrong in measures 2 to 4. The model's `SPECIFICATION_LIMIT` counts as `GUARANTEE`.
 - Measure 3 is an average of classes because always answering "supplier specification" would reach 81 % on the CA-116 documents as a plain share, but only 50 % as an average.
 - `NOT_DECLARED` is reported on its own without a limit, including how often it was called a supplier specification. There is no experience with this class yet.
 - Every report gives items **and** documents per class. A class with no items makes measure 3 "not measurable", not passed.
 
-**Before the run:** the prompt and the reply format get the third class; new unseen real documents are labelled with these rules, checked and locked; the scorer is extended and tested on known documents. The paid run needs separate approval.
+**Before the run:** the prompt, the reply format, the label rules and the scorer have the third class since CA-119 ([report](SPEC_SECOND_READING_CA119.md)). New unseen real documents are labelled with these rules, checked and locked. The paid run needs separate approval.
 
 **Trial on the known CA-116 documents** (stored replies, 89 items with a reply, old labels without `NOT_DECLARED`; development only, not a result of this rule):
 

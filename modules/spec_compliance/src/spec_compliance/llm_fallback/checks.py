@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from spec_compliance.assessment.plausibility import PlausibleRange, from_condition, implausible
 from spec_compliance.llm_fallback.request import ItemAnswer, row_id
 from spec_compliance.llm_fallback.select import RulesView
+from spec_compliance.llm_fallback.spelling import one_category, reread, same_unit, unit_cell
 from spec_compliance.llm_fallback.wording import (
     CATEGORY_CUT,
     CONDITION_BEFORE,
@@ -92,10 +93,12 @@ WARNINGS = frozenset(
         "NOT_CALLED_A_RESULT",
         "OTHER_VALUE_FOR_ITEM",
         "PRODUCT_NOT_CERTAIN",
+        "READ_AS",
         "ROW_NOT_CERTAIN",
         "SECOND_VALUE",
         "UNKNOWN_WORD",
         "VALUE_FROM_CONDITION",
+        "VALUE_REPEATED",
     }
 )
 
@@ -157,8 +160,13 @@ def _locate(view: RulesView, ans: ItemAnswer) -> _Place:
     inside = quote.find(value)
     if inside < 0:
         raise CheckFailed("VALUE_NOT_IN_QUOTE")
-    if quote.find(value, inside + 1) >= 0:
-        raise CheckFailed("VALUE_NOT_UNIQUE")
+    repeated = quote.find(value, inside + 1) >= 0
+    if repeated:  # whole values only: the "3" of "13" is not a second one
+        whole = rf"(?<![\w.,]){re.escape(value)}(?![\w]|[.,]\d)"
+        places = [m.start() for m in re.finditer(whole, quote)]
+        if not places:
+            raise CheckFailed("VALUE_NOT_UNIQUE")
+        inside = places[0]  # the same text everywhere, so the value does not depend on the place
     start = at + inside
     col = offset = -1
     begin = 0
@@ -174,6 +182,8 @@ def _locate(view: RulesView, ans: ItemAnswer) -> _Place:
     p = _Place(row, cells, header, col, start - offset, start - offset + len(value), value)
     if row.index in view.excluded | view.ambiguous:
         p.warn("PRODUCT_NOT_CERTAIN")
+    if repeated:
+        p.warn("VALUE_REPEATED", value)
     _statement(p)
     return p
 
@@ -237,13 +247,19 @@ def _check_cut(names: Names, p: _Place, numeric: bool) -> None:
 
 def _parse(view: RulesView, p: _Place, c: CtqSpec, forms: Mapping[str, re.Pattern[str]]) -> Parsed:
     if c.kind == "CATEGORICAL":
-        parsed, why = parse_value(p.value, c.unit, c.comparator)
-        if parsed is None or parsed.allowed != (p.value,):
-            raise CheckFailed("VALUE_UNPARSEABLE", why)
-        form = forms.get(c.ctq_id)  # "is EPE", or a word an OCR layer misread
-        if form is None or not form.fullmatch(normalise_text(p.value)):
-            raise CheckFailed("CATEGORY_NOT_RECOGNISED", p.value)
-        if view.doc.ocr_layer and not _ocr_categorical_ok(p.value, c, set(view.alias_skeletons)):
+        value, form = p.value, forms.get(c.ctq_id)
+        parsed, why = parse_value(value, c.unit, c.comparator)
+        if parsed is None or parsed.allowed != (value,):
+            known = one_category(value, form) if form is not None else None
+            parsed = parse_value(known, c.unit, c.comparator)[0] if known else None
+            if known is None or parsed is None or parsed.allowed != (known,):
+                raise CheckFailed("VALUE_UNPARSEABLE", why)
+            value = known
+            p.warn("READ_AS", value)
+        # "is EPE", or a word an OCR layer misread
+        if form is None or not form.fullmatch(normalise_text(value)):
+            raise CheckFailed("CATEGORY_NOT_RECOGNISED", value)
+        if view.doc.ocr_layer and not _ocr_categorical_ok(value, c, set(view.alias_skeletons)):
             raise CheckFailed("VALUE_UNPARSEABLE", "OCR_CATEGORY_SHAPE")
         return parsed
     hint = clean(_unit_hint(p.row))
@@ -251,6 +267,25 @@ def _parse(view: RulesView, p: _Place, c: CtqSpec, forms: Mapping[str, re.Patter
     if view.genre != "COA_OR_CERT" and (m := _TYPICAL_PREFIX.match(text)):
         # "typically 94.6 %": the model quoted the word with the number. It decides the worth.
         p.authority, text = "TYPICAL", text[m.end() :]
+    try:
+        return _number(view, text, hint, c)
+    except CheckFailed:
+        again = reread(text, c)
+        unit = (same_unit(hint, c.unit) if hint else unit_cell(p.row, c.unit)) or hint
+        if (again, unit) == (text, hint):
+            raise
+        try:
+            parsed = _number(view, again, unit, c)
+        except CheckFailed:
+            parsed = None
+        if parsed is None:
+            raise  # the first reason: it speaks of the text as written
+        p.warn("READ_AS", again if again != text else f"{text} {unit}")
+        return parsed
+
+
+def _number(view: RulesView, text: str, hint: str, c: CtqSpec) -> Parsed:
+    """The number, its limits and its unit, all as written."""
     units, other = written_units(text, c.unit)
     if other:
         raise CheckFailed("VALUE_HAS_OTHER_TEXT", other)

@@ -25,6 +25,7 @@ from spec_compliance.assessment.plausibility import (
 )
 from spec_compliance.llm_fallback.checks import CheckFailed, check_answer
 from spec_compliance.llm_fallback.request import (
+    EARLIER_VERSIONS,
     PROMPT_VERSION,
     SCHEMA_VERSION,
     BuiltRequest,
@@ -107,12 +108,17 @@ class DryRun:
 
 def _prepare(
     job: Job, register: Path, config: ModelConfig
-) -> tuple[RulesView, tuple[CtqSpec, ...], dict[str, str], BuiltRequest | None] | str:
+) -> tuple[RulesView, tuple[CtqSpec, ...], dict[str, str], list[BuiltRequest]] | str:
+    """The view, the open items, the closed ones, and the request: the current version first,
+    then the earlier ones, which are only looked up in the store."""
     view = rules_view(job.doc, register, job.query)
     if isinstance(view, str):
         return view
     items, closed = select(view, job.extractions)
-    return view, items, closed, build_request(view, items, config) if items else None
+    if not items:
+        return view, items, closed, []
+    earlier = [build_request(view, items, config, v) for v in EARLIER_VERSIONS]
+    return view, items, closed, [build_request(view, items, config), *earlier]
 
 
 def dry_run(
@@ -132,11 +138,13 @@ def dry_run(
         if isinstance(prepared, str):
             not_sent.append(prepared)
             continue
-        if prepared[3] is None:
+        if not prepared[3]:
             continue
-        built = prepared[3]
+        built = prepared[3][0]
         items += len(prepared[1])
-        if store is not None and (built.key in seen or store.load(built.key)[0] is not None):
+        if store is not None and (
+            built.key in seen or any(store.load(b.key)[0] is not None for b in prepared[3])
+        ):
             stored += 1
             continue
         try:
@@ -173,13 +181,18 @@ def _reply_text(response: ProviderResponse) -> tuple[str | None, str]:
 
 
 def _fetch(
-    gateway: LLMGateway, built: BuiltRequest, store: ReplyStore | None, audit: Audit
+    gateway: LLMGateway, versions: list[BuiltRequest], store: ReplyStore | None, audit: Audit
 ) -> Reply | None:
+    built = versions[0]
     audit.request_key = built.key
-    if store is not None:
-        text, audit.store_problem = store.load(built.key)
+    for old in versions if store is not None else ():
+        assert store is not None
+        text, problem = store.load(old.key)
+        audit.store_problem = audit.store_problem or problem
         reply = parse_reply(text) if text is not None else None
         if text is not None and reply is not None:
+            audit.request_key = old.key
+            audit.prompt_version, audit.schema_version = old.version
             audit.source, audit.reply_sha256 = "STORE", sha256(text)
             return reply
     try:
@@ -255,7 +268,7 @@ def run_fallback(
         audit.not_sent = {e.ctq_id: prepared for e in unchanged}
         return FallbackResult(unchanged, audit)
     view, items, audit.not_sent, built = prepared
-    if built is None:
+    if not built:
         return FallbackResult(unchanged, audit)
     reply = _fetch(gateway, built, store, audit)
     if reply is None:
@@ -264,7 +277,7 @@ def run_fallback(
     asked = {c.ctq_id for c in items}
     count = Counter(a.item_id for a in reply.items)
     audit.unrequested_items = sorted(count.keys() - asked)
-    marker = f"{MARKER}: value proposed by {config.model}, prompt {PROMPT_VERSION}, checked"
+    marker = f"{MARKER}: value proposed by {config.model}, prompt {audit.prompt_version}, checked"
     names = Names(view.family.ctqs)
     ranges, forms = register_ranges(register), load_category_forms()
     filled: dict[str, Extraction] = {}

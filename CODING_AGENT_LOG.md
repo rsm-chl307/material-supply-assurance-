@@ -121,6 +121,7 @@
 | CA-109 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 真實 Google 登入成功；開啟登入的 Cloud Shell 腳本 | Completed（本機）；腳本尚未在雲端執行 | 本次 commit |
 | CA-110 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 新增材料的 AI 建議：登入即可使用，本機開啟 | Completed；等 Owner 試用後才部署 | 本次 commit |
 | CA-111 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 登出後回到預設畫面，草稿與審查文件跟著帳號 | Completed（本機）；等 Owner 確認 | 本次 commit |
+| CA-119 | 2026-12-25 | Claude Code（主 agent） | 「文件沒有寫明」、四項標準評分、第二次讀值 | Completed（本機，未部署） | 本次 commit |
 | CA-118 | 2026-12-25 | Claude Code（主 agent） | 下一次 AI 版盲測的通過標準（ADR-050） | Completed（只有規範） | 本次 commit |
 | CA-117 | 2026-12-25 | Claude Code（主 agent）＋ 2 子代理 | 數值性質由人判斷、PDF 讀取修正、錯誤注入測試、簡報材料 | Completed（本機，未部署） | 本次 commit |
 | CA-116 | 2026-12-25 | Claude Code（主 agent，Opus 5.6） | AI 版在同一批真實公開文件的盲測（付費） | Completed；未達標：正確顯示 5／89 | 本次 commit |
@@ -267,6 +268,17 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-119 — 「文件沒有寫明」與第二次讀值
+
+- 日期：2026-12-25；依據：ADR-050；Owner 同意在本機修改 AI 提示、標註規則、評分程式、檢查程式並更正講稿
+- 提示 1.1.0 加入 `NOT_DECLARED`；舊提示 1.0.0 的已存回答仍可重播，但不再送出
+- 新增 `llm_fallback/worth.py`（四項標準）與 `llm_fallback/spelling.py`（特殊寫法換成標準寫法再讀，一律附警告 `READ_AS`）；同一列重複的相同數值附 `VALUE_REPEATED`
+- 已知公開文件重播：正確顯示 26 → 51／93（55 %）、錯誤顯示 3 → 5；**開發數字，不是盲測**。合成 438 → 440／472。錯誤注入 3,875 個，0 個無提醒、0 個未經人採用
+- 第一版把較長的邊當成長度，在 2 份文件上讀錯，已改成只接受兩邊相同
+- 新提示的效果未知，需付費測試。標註規則第二版在 Git 以外：`/workspace/spec-independent-testset/7-label-v2/`
+- 測試：`modules/spec_compliance` 1,034 passed、2 skipped；`apps/backend` 255 passed、15 skipped；網站 107 passed、tsc 與 oxlint 通過。讀取規則未改，未重跑 4,954 份回歸
+- 報告：`docs/validation/SPEC_SECOND_READING_CA119.md`；未部署；付費 API 0；委派：無（尋找新文件另記）
 
 ### CA-118 — 下一次 AI 版盲測的通過標準
 
@@ -1762,7 +1774,7 @@
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
 
-> CA-118（2026-12-25）：盲測標準已定；下一步是在 Prompt、標註規則與評分程式加入「文件沒有寫明」，需 Owner 同意。
+> CA-119（2026-12-25）：程式已就緒；進行中：新的真實文件（尋找、標註、核對、鎖定）。之後需 Owner 核准一次付費盲測。
 >
 > CA-117（2026-12-25）：等 Owner 看本機版並決定是否部署；正式成績需要沒看過的真實文件與核准的付費盲測。
 >

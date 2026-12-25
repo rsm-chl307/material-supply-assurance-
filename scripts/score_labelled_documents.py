@@ -40,7 +40,12 @@ from spec_compliance.v3.score import value_ok
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTER = ROOT / "data/synthetic/spec-corpus-v3-small-3.2.0/truth/ctq_register.json"
-AUTHORITY = {"GUARANTEE": "GUARANTEED", "TEST_RESULT": "MEASURED", "TYPICAL": "TYPICAL"}
+AUTHORITY = {
+    "GUARANTEE": "GUARANTEED",
+    "TEST_RESULT": "MEASURED",
+    "TYPICAL": "TYPICAL",
+    "NOT_DECLARED": "UNDECLARED",  # ADR-050: the document does not say
+}
 DECIDED = ("PASS", "FAIL")
 LOCK = "scoring-lock.json"
 

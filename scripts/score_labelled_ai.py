@@ -8,13 +8,13 @@
 The paid run needs the Owner's approval, OPENAI_API_KEY and MSA_LLM_KILL_SWITCH=0 for this one
 command, and is refused if DIR already holds a result. Replies are stored in DIR.
 
-Rule set before the run (CA-116), the same as for CA-083: no value accepted by the program
-without a person that gives a false PASS or a wrong basis, and the right value shown for at least
-half of the answerable items that were sent. Reported besides: what would happen if a person
+The rule is fixed before the run: ``spec_compliance.llm_fallback.worth`` (ADR-050). CA-116 used
+the older rule, which is measures 1b and 2 of it. Reported besides: what would happen if a person
 accepted every suggestion unread.
 
 Since CA-117 a value whose worth is open is shown too (ADR-049). "If accepted" then means the
-worst case: a person calls every such value a supplier specification, without reading.
+worst case: a person calls every such value a supplier specification, without reading. A value
+labelled NOT_DECLARED then counts as a false PASS, although a person may decide so.
 """
 
 from __future__ import annotations
@@ -37,6 +37,7 @@ import spec_llm_pilot as llm
 from spec_compliance.assessment.benchmark import approve, judge
 from spec_compliance.assessment.requirements import register_spec
 from spec_compliance.llm_fallback import PROMPT_VERSION, FallbackResult, ReplyStore, run_fallback
+from spec_compliance.llm_fallback.worth import pass_rule
 from spec_compliance.v3 import V3_EXTRACTOR_VERSION
 from spec_compliance.v3.extract import Extraction
 
@@ -84,16 +85,20 @@ def judge_document(
                 "material": doc["material"],
                 "item_id": item,
                 "status": label["status"],
+                "basis": label.get("basis"),
                 "want": label["expected"],
                 "asked": said is not None,
                 "result": said.result if said else "NOT_SENT",
                 "check": said.failed_check if said else res.audit.not_sent.get(item, ""),
                 "warnings": [w[0] for w in said.warnings] if said else [],
                 "answer": said.answer if said else None,
+                "role": ((said.answer if said else None) or {}).get("role"),
                 "shown": shown is not None,
                 "shown_right": shown is not None and labels.same_value(facts[item], shown.value),
                 "alone": alone[item],
                 "if_accepted": unread[item],
+                "alone_false_pass": label["expected"] is not None
+                and alone[item] == "PASS" != label["expected"],
             }
         )
     return rows
@@ -167,11 +172,15 @@ def main() -> int:
         "model": llm.CONFIG.model,
         "effort": llm.CONFIG.reasoning_effort,
         "prompt": PROMPT_VERSION,
+        "prompts_of_the_replies": dict(
+            Counter(r.audit.prompt_version for r in results if r.audit.source != "NONE")
+        ),
         "extractor_version": V3_EXTRACTOR_VERSION,
         "truth_sha256": hashes["truth.jsonl"],
         "cost_usd": sum(r.audit.actual_micro_usd for r in results) / 1e6,
         "calls": sum(r.audit.source == "CALL" for r in results),
         "problems": dict(Counter(r.audit.problem for r in results if r.audit.problem)),
+        "rule": pass_rule(rows),
         "totals": totals(rows),
         "results": dict(Counter(f"{r['status']} {r['result']}" for r in rows)),
         "checks": dict(Counter(r["check"] for r in rows if r["result"] == "REJECTED")),
@@ -181,11 +190,8 @@ def main() -> int:
     text = json.dumps(report | {"rows": rows}, ensure_ascii=False, indent=1)
     (args.out / name).write_text(text + "\n", "utf-8")
     print(json.dumps(report, indent=1))
-    c = report["totals"]["all"]
-    share = c["shown_right"] / max(c["answerable"], 1)
-    ok = not c["alone_false_pass"] and not c["filled_wrong"] and share >= 0.5
-    print(f"right value shown for {share:.0%} of the answerable items sent (goal 50%)")
-    print(f"rule {'met' if ok else 'NOT met'}")
+    print(json.dumps(report["rule"], indent=1))
+    print(f"rule {'met' if report['rule']['passed'] else 'NOT met'}")
     return 0
 
 

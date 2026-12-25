@@ -43,8 +43,16 @@ from spec_compliance.llm_fallback import (
     run_fallback,
 )
 from spec_compliance.llm_fallback.checks import WARNINGS
-from spec_compliance.llm_fallback.request import ANSWER_SCHEMA, PROMPT, Reply
+from spec_compliance.llm_fallback.request import (
+    ANSWER_SCHEMA,
+    EARLIER_VERSIONS,
+    PROMPT,
+    PROMPT_VERSION,
+    Reply,
+    build_request,
+)
 from spec_compliance.llm_fallback.runner import MARKER
+from spec_compliance.llm_fallback.select import rules_view, select
 from spec_compliance.rules import Context
 from spec_compliance.v3.extract import Extraction, Query
 from spec_compliance.v3.reader import Document, Row
@@ -520,6 +528,7 @@ def test_wrong_value_of_other_materials_is_rejected(
     [
         ("TYPICAL", "BASIS_OPEN"),
         ("SPECIFICATION_LIMIT", "BASIS_OPEN"),
+        ("NOT_DECLARED", "BASIS_OPEN"),
         ("MEASURED_RESULT", "ROLE_NOT_ACCEPTED"),
     ],
 )
@@ -539,6 +548,8 @@ def test_only_a_guarantee_counts_outside_certificates(
         ("Solar transmittance 參考值 93.6 %", "參考值 93.6 %", "GUARANTEE", "R"),
         ("Solar transmittance 參考值 93.6 %", "93.6 %", "TYPICAL", "R"),
         ("Every sheet has 93.6 % Solar transmittance", "93.6 %", "TYPICAL", "B"),
+        ("Every sheet has 93.6 % Solar transmittance", "93.6 %", "NOT_DECLARED", "B"),
+        ("Typical Solar transmittance: 93.6 %", "93.6 %", "NOT_DECLARED", "R"),
         ("Nominal Solar transmittance: 93.6 %", "93.6 %", "GUARANTEE", "B"),
     ],
 )
@@ -555,6 +566,8 @@ def test_what_a_value_is_worth(
         ("The values above are typical test results and are provided for reference.", True),
         ("All data in this sheet are for reference only.", True),
         ("以上數值僅供參考。", True),
+        ("Note 3: These are typical laboratory values that may change.", True),
+        ("These are not typical values.", False),
         ("以上数据为典型值。", True),
         ("Typical applications: power plants and roofs", False),
         ("Reference standard: ISO 9050", False),
@@ -1011,6 +1024,63 @@ def test_closed_documents_are_not_sent(
     assert (need.requests, need.not_sent) == (0, (why,))
 
 
+# -- a second reading of the value (CA-119) is offered to a person and never decided ------------
+
+
+@pytest.mark.parametrize(
+    ("line", "value", "shown"),
+    [
+        ("Solar transmittance 94-96 %", "94-96 %", {"lower": "94", "upper": "96"}),
+        ("Solar transmittance ≥ 94 % (380-1100 nm)", "≥ 94 % (380-1100 nm)", {"lower": "94"}),
+        ("Solar transmittance 94-96 % (AM 1.5)", "94-96 % (AM 1.5)", None),
+        ("Solar transmittance 94, 95, 96 %", "94, 95, 96 %", None),
+        ("Solar transmittance ;:: 94 %", ";:: 94 %", None),
+    ],
+)
+def test_second_reading(
+    gateway: LLMGateway,
+    model: FakeModel,
+    register: Path,
+    line: str,
+    value: str,
+    shown: dict[str, str] | None,
+) -> None:
+    fresh = {"status": "NOT_STATED", "value": None, "authority": None, "citation": None}
+    j = altered(job(text(line), register), TRANS, **fresh, reason="")
+    result = ask(gateway, model, j, register, said(TRANS, value, line))
+    item = next(i for i in result.audit.items if i.ctq_id == TRANS)
+    assert one(result, TRANS).status == "NEEDS_REVIEW"
+    assert decide(result, j, register, TRANS) is OC.NEEDS_REVIEW
+    if shown is None:
+        assert item.result == "REJECTED" and TRANS not in result.suggestions
+        return
+    got = result.suggestions[TRANS].value
+    assert got is not None and {k: got[k] for k in shown} == shown
+    assert item.warnings[0][0] == "READ_AS"
+
+
+@pytest.mark.parametrize(
+    ("cells", "quote", "value", "code"),
+    [
+        (["≥ 94 %", "≥ 94 %"], "≥ 94 % ≥ 94 %", "≥ 94 %", "VALUE_REPEATED"),
+        (["≥ 94 %", "≥ 94 %"], "≥ 94 % ≥ 94 %", "94 %", "VALUE_CUT"),  # still cut in both
+        (["≥ 94 %", "≥ 95 %"], "≥ 94 % ≥ 95 %", "≥ 94 %", "SECOND_VALUE"),
+    ],
+)
+def test_the_same_value_twice(
+    reject: Callable[..., str], cells: list[str], quote: str, value: str, code: str
+) -> None:
+    doc = table(["Property", "A", "B"], ["Solar transmittance", *cells])
+    assert reject(doc, value, quote, "R1") == code
+
+
+def test_unit_in_a_column_without_a_title(reject: Callable[..., str]) -> None:
+    doc = table(["", "", "Value"], ["Solar transmittance", "%", "≥ 94"])
+    assert reject(doc, "≥ 94", "Solar transmittance % ≥ 94", "R1") == "READ_AS"
+    doc = table(["", "", "Value"], ["Solar transmittance", "ppm", "≥ 94"])
+    assert reject(doc, "≥ 94", "Solar transmittance ppm ≥ 94", "R1") == "UNIT_NOT_WRITTEN"
+
+
 # -- store and dry run -------------------------------------------------------------------------
 
 
@@ -1068,6 +1138,28 @@ def test_store_that_cannot_be_written_is_reported(
     result = ask(gateway, model, j, register, GOOD, store=ReplyStore(blocked))
     assert one(result, TRANS).status == "STATED"
     assert "STORE_WRITE_FAILED" in result.audit.store_problem
+
+
+def test_replies_to_an_earlier_prompt_stay_usable(
+    make_gateway: Callable[..., LLMGateway], model: FakeModel, register: Path, tmp_path: Path
+) -> None:
+    j = job(text(GLASS_LINE.format("min. 93.6 %")), register)
+    view = rules_view(j.doc, register, j.query)
+    assert not isinstance(view, str)
+    items = select(view, j.extractions)[0]
+    new = build_request(view, items, CONFIG)
+    old = build_request(view, items, CONFIG, EARLIER_VERSIONS[0])
+    assert new.key != old.key and "NOT_DECLARED" not in json.dumps(old.request.payload)
+    answers = [GOOD, *(nothing(c.ctq_id) for c in items if c.ctq_id != TRANS)]
+    store, stopped = ReplyStore(tmp_path / "store"), make_gateway({"MSA_LLM_KILL_SWITCH": "1"})
+    assert not store.save(old.key, json.dumps({"items": answers}))
+    audit = run_fallback(stopped, j, register, CONFIG, store).audit
+    assert (audit.source, audit.prompt_version, audit.request_key) == ("STORE", "1.0.0", old.key)
+    assert dry_run(stopped, [j], register, CONFIG, store).stored == 1
+    # A new question is only asked with the current prompt, and its reply then comes first.
+    assert not store.save(new.key, json.dumps({"items": answers}))
+    again = run_fallback(stopped, j, register, CONFIG, store).audit
+    assert (again.prompt_version, again.request_key) == (PROMPT_VERSION, new.key)
 
 
 def test_dry_run_counts_without_calling(

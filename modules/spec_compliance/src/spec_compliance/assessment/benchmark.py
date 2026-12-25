@@ -54,7 +54,7 @@ def approve(spec: RegisterSpec) -> list[SpecRequirement]:
 
 def oracle(fact: dict[str, Any], ctq: dict[str, Any], variant: str) -> str:
     """PASS / FAIL when the truth decides it, else NOT_DECIDED."""
-    if fact["status"] != "STATED" or fact.get("authority") == "TYPICAL":
+    if fact["status"] != "STATED" or fact.get("authority") in ("TYPICAL", "UNDECLARED"):
         return OPEN
     req = dict(ctq["requirement"])
     req.update(ctq.get("variant_requirements", {}).get(variant) or {})

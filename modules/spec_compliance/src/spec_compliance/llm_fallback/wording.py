@@ -73,6 +73,8 @@ _ONLY_TYPICAL = (
 )
 TYPICAL_NOTE = re.compile(
     rf"{_VALUES}[^.。]{{0,80}}?(?<!not )(?<!no ){_ONLY_TYPICAL}"
+    rf"|\b(?:these|above|listed|given|stated)\b[^.。]{{0,40}}?(?<!not )(?<!no ){_ONLY_TYPICAL}"
+    rf"[^.。]{{0,30}}?{_VALUES}"
     r"|\ball (?:the )?typical (?:values|data)\b|(?:仅|僅)供参考|(?:仅|僅)供參考",
     re.I,
 )
