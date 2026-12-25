@@ -1,6 +1,6 @@
 # Third set of unseen public documents: ten other materials, two locked halves (CA-124, 2026-12-25)
 
-**State:** both halves locked, neither scored. Decision: ADR-052. Evidence class: `PUBLIC_PROXY`. Files stay outside Git (`/workspace/spec-independent-testset/9-label-v3/final-1` and `final-2`), because no issuer's terms clearly allow copying.
+**State:** half 1 scored once in [CA-127](SPEC_PUBLIC_DOCUMENTS_AI_BLIND_CA127.md) and now development material; half 2 locked and unused. Decision: ADR-052. Evidence class: `PUBLIC_PROXY`. Files stay outside Git (`/workspace/spec-independent-testset/9-label-v3/final-1` and `final-2`), because no issuer's terms clearly allow copying.
 
 | | Half 1 | Half 2 | Both |
 |---|---:|---:|---:|
