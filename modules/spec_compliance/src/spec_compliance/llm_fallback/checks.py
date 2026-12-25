@@ -22,6 +22,7 @@ from spec_compliance.llm_fallback.wording import (
     PARENTHESES,
     RIGHT_CUT,
     TYPICAL,
+    TYPICAL_NOTE,
     WORDS_GUARANTEE,
     WORDS_PARENTHESES,
     WORDS_RESULT,
@@ -70,16 +71,24 @@ _NUMBERS = re.compile(r"\d+(?:[.,]\d+)*(?:\s*E\s*[-+]?\d+)?")
 _COUNTS = {"MIN": (1,), "MAX": (1,), "POINT": (1,), "RANGE": (2,), "NOMINAL_TOL": (2, 3)}
 
 
+_TYPICAL_PREFIX = re.compile(rf"(?:{TYPICAL.pattern})(?:\s*(?:value|值))?\s*[:\uff1a]?\s*", re.I)
+
 # Doubts about what the text means, not about what it says. A person who sees the quote can settle
 # them, so such an answer may be shown with the warning. It never counts without a person.
-# Everything else is a refusal: text or number not as written, wrong unit, typical value, a limit
-# offered as a result, a value of another product or lot, a value outside the plausible range.
+# Everything else is a refusal: text or number not as written, wrong unit, a limit offered as a
+# result, a value of another product or lot, a value outside the plausible range.
+#
+# What the value is worth is a separate question (ADR-049), kept in ``Extraction.authority``:
+# GUARANTEED  the model and the wording agree on a promised limit;
+# UNDECLARED  the document does not say: a person decides whether the supplier stands by it;
+# TYPICAL     the document itself calls it typical, average or a reference value: never evidence.
 WARNINGS = frozenset(
     {
         "NAME_NOT_FOUND",
         "NAME_OF_OTHER_ITEM",
         "NEGATED",
         "NOT_A_PROMISE",
+        "TYPICAL_NOTE",
         "NOT_CALLED_A_RESULT",
         "OTHER_VALUE_FOR_ITEM",
         "PRODUCT_NOT_CERTAIN",
@@ -115,6 +124,7 @@ class _Place:
     clause: str = ""  # value's cell or sentence, unmasked
     rest: str = ""  # other sentences of the same cell
     warnings: list[tuple[str, str]] = field(default_factory=list)
+    authority: str = "GUARANTEED"
 
     def warn(self, code: str, detail: str = "") -> None:
         """Note a doubt and go on, so that a later check can still refuse the answer."""
@@ -237,7 +247,11 @@ def _parse(view: RulesView, p: _Place, c: CtqSpec, forms: Mapping[str, re.Patter
             raise CheckFailed("VALUE_UNPARSEABLE", "OCR_CATEGORY_SHAPE")
         return parsed
     hint = clean(_unit_hint(p.row))
-    units, other = written_units(p.value, c.unit)
+    text = p.value
+    if view.genre != "COA_OR_CERT" and (m := _TYPICAL_PREFIX.match(text)):
+        # "typically 94.6 %": the model quoted the word with the number. It decides the worth.
+        p.authority, text = "TYPICAL", text[m.end() :]
+    units, other = written_units(text, c.unit)
     if other:
         raise CheckFailed("VALUE_HAS_OTHER_TEXT", other)
     if c.unit == "1":
@@ -248,11 +262,11 @@ def _parse(view: RulesView, p: _Place, c: CtqSpec, forms: Mapping[str, re.Patter
     elif hint and hint not in unit_forms(c.unit):
         raise CheckFailed("UNIT_NOT_VALID", hint)
     parsed, why = parse_value(
-        p.value, c.unit, c.comparator, decimal_comma=view.decimal_comma, unit_hint=hint or None
+        text, c.unit, c.comparator, decimal_comma=view.decimal_comma, unit_hint=hint or None
     )
     if parsed is None:
         raise CheckFailed("VALUE_UNPARSEABLE", why)
-    if number_count(p.value, view.decimal_comma) not in _COUNTS.get(parsed.comparator, ()):
+    if number_count(text, view.decimal_comma) not in _COUNTS.get(parsed.comparator, ()):
         raise CheckFailed("VALUE_UNPARSEABLE", f"numbers do not fit {parsed.comparator}")
     return parsed
 
@@ -382,8 +396,13 @@ def _check_wording(
         if why := not_a_promise(text):
             p.warn("NOT_A_PROMISE", why)
     for text in [*p.parts.values(), names.mask(head)[0], *p.row.section, p.row.caption or ""]:
-        if m := TYPICAL.search(text):
-            raise CheckFailed("TYPICAL_VALUE", m[0])
+        for m in TYPICAL.finditer(text):
+            if view.genre == "COA_OR_CERT":
+                raise CheckFailed("TYPICAL_VALUE", m[0])
+            if m[0].lower() != "nominal":
+                p.authority = "TYPICAL"
+            elif p.authority != "TYPICAL":
+                p.authority = "UNDECLARED"
     result = view.genre == "COA_OR_CERT"
     words = WORDS_RESULT if result else WORDS_GUARANTEE
     words |= {w.lower() for w in re.findall(r"[^\W\d_]+", view.family.label)}
@@ -398,6 +417,19 @@ def _check_wording(
             p.warn("UNKNOWN_WORD", bad)
 
 
+def _check_notes(view: RulesView, p: _Place) -> None:
+    """A remark elsewhere may say that the values of the document are only typical ones."""
+    for r in view.doc.rows:
+        text = clean(" ".join(r.cells))
+        if r is p.row or r.index in view.excluded or not TYPICAL_NOTE.search(text):
+            continue
+        if p.authority == "UNDECLARED":
+            p.authority = "TYPICAL"
+        elif p.authority == "GUARANTEED":  # its own words promise it; the remark is a doubt
+            p.warn("TYPICAL_NOTE", f"{row_id(r)}: {text[:100]}")
+        return
+
+
 def _neighbours(view: RulesView, row: Row) -> list[Row]:
     rows = [r for r in view.doc.rows if any(r.cells)]
     at = next(i for i, r in enumerate(rows) if r is row)
@@ -406,9 +438,13 @@ def _neighbours(view: RulesView, row: Row) -> list[Row]:
 
 
 def _check_guarantee(view: RulesView, p: _Place, c: CtqSpec, parsed: Parsed) -> None:
-    """A promised limit: no bare number, no measured value, no second value next to it."""
-    if parsed.comparator in ("POINT", "TOL_ONLY", "TEXT"):
+    """A promised limit: no measured value, no second value next to it."""
+    if parsed.comparator in ("TOL_ONLY", "TEXT"):
         raise CheckFailed("NOT_A_LIMIT", parsed.comparator)
+    if (
+        parsed.comparator == "POINT" and p.authority != "TYPICAL"
+    ):  # a bare number does not say what it promises
+        p.authority = "UNDECLARED"
     head = p.header[p.col] if p.header else ""
     if _METHOD_COLUMN.search(head):
         p.warn("VALUE_FROM_CONDITION", head)
@@ -540,11 +576,13 @@ def check_answer(
     Only an answer without warnings passed every check.
     """
     certificate = view.genre == "COA_OR_CERT"
-    if ans.role != ("MEASURED_RESULT" if certificate else "GUARANTEE"):
+    if (ans.role != "MEASURED_RESULT") if certificate else (ans.role == "MEASURED_RESULT"):
         raise CheckFailed("ROLE_NOT_ACCEPTED", str(ans.role))
     p = _locate(view, ans)
     numeric = c.kind == "NUMERIC"
     _check_cut(names, p, numeric)
+    if not certificate and ans.role != "GUARANTEE":
+        p.authority = "UNDECLARED"  # the model's opinion only; the wording may still say more
     parsed = _parse(view, p, c, forms)
     name_row = _check_name(view, names, p, c)
     _check_owner(view, names, p, name_row)
@@ -553,6 +591,8 @@ def check_answer(
     else:
         _check_guarantee(view, p, c, parsed)
     _check_wording(view, names, p, c, name_row)
+    if not certificate:
+        _check_notes(view, p)
     _check_elsewhere(view, names, p, c)
     value = value_dict(parsed)
     if numeric:
@@ -574,7 +614,7 @@ def check_answer(
     ext = Extraction(
         c.ctq_id,
         "STATED",
-        authority="MEASURED" if certificate else "GUARANTEED",
+        authority="MEASURED" if certificate else p.authority,
         value=value,
         context=context,
         citation=Citation("VALUE", p.row.where(), list(p.row.section), _anchor(p.row), quote),

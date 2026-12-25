@@ -41,6 +41,8 @@ from spec_compliance.v3.names import Names
 from spec_compliance.v3.reader import Document
 from spec_compliance.v3.register import CtqSpec
 
+# What a value is worth is not settled (ADR-049): authority of the extraction -> result.
+NEEDS_PERSON = {"UNDECLARED": "BASIS_OPEN", "TYPICAL": "REFERENCE"}
 MARKER = "LLM_FALLBACK"  # start of ``Extraction.reason`` of every value a model proposed
 
 
@@ -56,11 +58,12 @@ class Job:
 @dataclass(frozen=True, slots=True)
 class ItemOutcome:
     ctq_id: str
-    result: str  # FILLED | WARNED | NOT_STATED | UNCLEAR | REJECTED | NO_REPLY
+    # FILLED | WARNED | BASIS_OPEN | REFERENCE | NOT_STATED | UNCLEAR | REJECTED | NO_REPLY
+    result: str
     failed_check: str = ""
     detail: str = ""
     answer: dict[str, Any] | None = None  # what the model said; never used as evidence
-    warnings: tuple[tuple[str, str], ...] = ()  # (code, detail); only for WARNED
+    warnings: tuple[tuple[str, str], ...] = ()  # (code, detail)
 
 
 @dataclass(slots=True)
@@ -87,8 +90,8 @@ class Audit:
 class FallbackResult:
     extractions: tuple[Extraction, ...]  # same items and order as the input
     audit: Audit
-    # FILLED and WARNED values by item, for a person to accept. Never feed WARNED ones to the
-    # rule engine directly: ``extractions`` leaves those items at NEEDS_REVIEW.
+    # Values to show to a person, by item. Only FILLED ones are also in ``extractions``; the
+    # others stay at NEEDS_REVIEW there and must not reach the rule engine without a person.
     suggestions: dict[str, Extraction] = field(default_factory=dict)
 
 
@@ -224,6 +227,8 @@ def _judge(
         return ItemOutcome(ctq.ctq_id, "REJECTED", why.code, why.detail, said), None
     except Exception as err:  # an unforeseen text must never become a value or stop the review
         return ItemOutcome(ctq.ctq_id, "REJECTED", "CHECK_ERROR", type(err).__name__, said), None
+    if kind := NEEDS_PERSON.get(str(ext.authority)):
+        return ItemOutcome(ctq.ctq_id, kind, "", "", said, tuple(warnings)), ext
     if warnings:
         code, detail = warnings[0]
         return ItemOutcome(ctq.ctq_id, "WARNED", code, detail, said, tuple(warnings)), ext
@@ -273,7 +278,7 @@ def run_fallback(
             filled[c.ctq_id] = ext
         elif ext is not None:
             warned[c.ctq_id] = ext
-            rejected[c.ctq_id] = f"LLM_WARNING: {outcome.failed_check}"
+            rejected[c.ctq_id] = f"LLM_WARNING: {outcome.failed_check or outcome.result}"
         elif outcome.result == "REJECTED":
             rejected[c.ctq_id] = f"LLM_REJECTED: {outcome.failed_check}"
     out = []

@@ -118,3 +118,13 @@ Results as pass / fail / person / not found.
 **Before that (CA-088, Owner request): one document per material, the same in both versions.** "Standard samples" are the five "AI" rows: the rules decide almost nothing there, so the difference made by the AI is visible. The table shows the result before and after all suggestions are accepted. The five "Rules" rows are no longer offered: no item was open for the AI (checked), so both versions gave the same result. They can come back by adding them to `scripts/build_spec_samples.py`. The basic samples stay in the rules version and show what the rules can read. The page shows only type, format and page count. Looked for and not found (CA-089): documents that the rules read half and the AI completes. Of 86 documents with stored replies only 4 come close, with at most 2 more items decided, and none for glass or encapsulant.
 
 The AI samples show the AI where it helps. They are not a measure of its accuracy: that is the blind test, including the one wrong suggestion (`CE-DS-13-S01`, cell length), which is not among the samples.
+
+## CA-117: a person decides what a value is worth (local, not deployed)
+
+- **Why:** on public documents 63 of 89 values were refused only because the model did not call them a guarantee (CA-116). Decision: ADR-049.
+- **How:** `checks.py` keeps the worth in `Extraction.authority`: `GUARANTEED`, `UNDECLARED` or `TYPICAL`. The runner turns the last two into the results `BASIS_OPEN` and `REFERENCE`, which are never in `extractions`. `bridge.py` also withholds `UNDECLARED` (`BASIS_NOT_DECLARED`), so a mistake elsewhere cannot decide with it.
+- **Accepting:** `POST …/ai/accept` needs `basis`. `SUPPLIER_SPEC` becomes a correction by the person; `REFERENCE` becomes "ask the supplier" with the shown value in the history. Only this route can declare a bare number a specification.
+- **Page:** `AiSuggestion.tsx`; the warnings appear only after "supplier specification" is chosen.
+- **Local test with a public document (free):** `SPEC_SAMPLES_DIR=<copy of the samples with the CA-116 replies in ai_replies/> scripts/run_spec_web.sh 8771`, website with `SPECGUARD_ORIGIN=http://127.0.0.1:8771 npx vite --port 5180`.
+- **Results and limits:** `docs/validation/SPEC_ROLE_CHOICE_AND_FAULTS_CA117.md`.
+- **Pitfall:** `written_value` returns nothing for `TYPICAL`; the service replaces the authority before writing the text, and `may_be_spec` carries the real state.

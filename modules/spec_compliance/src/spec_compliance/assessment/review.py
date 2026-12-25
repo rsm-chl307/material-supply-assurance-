@@ -29,6 +29,7 @@ from domain_contracts.spec import (
     MeasureUnit,
     SpecMeasurement,
     SpecRequirement,
+    ValueKind,
 )
 from spec_compliance import MODULE_NAME
 from spec_compliance.assessment import ASSESSMENT_VERSION
@@ -287,9 +288,18 @@ def _canonical(p: ParsedValue, unit: MeasureUnit) -> dict[str, Decimal]:
 
 
 def check_value(
-    req: SpecRequirement, genre: str, text: str, register: Path, *, implausible_ok: bool
+    req: SpecRequirement,
+    genre: str,
+    text: str,
+    register: Path,
+    *,
+    implausible_ok: bool,
+    supplier_spec: bool = False,
 ) -> None:
-    """A corrected value must be readable, comparable and plausible (or knowingly unusual)."""
+    """A corrected value must be readable, comparable and plausible (or knowingly unusual).
+
+    ``supplier_spec``: a person has said that the supplier stands by this bare number (ADR-049).
+    It can then meet a minimum or a maximum. A requirement with two sides needs a tolerance."""
     if req.unit is None:
         form = load_category_forms().get(req.parameter)
         known = {normalise_text(a) for a in req.allowed_values}
@@ -310,7 +320,10 @@ def check_value(
     if p.shape is Shape.TYPICAL:
         raise ReviewError("TYPICAL_ONLY", "a typical value is not evidence")
     if p.shape is Shape.POINT and genre != "COA_OR_CERT":
-        raise ReviewError("POINT_IS_NOT_A_GUARANTEE", "write the limit, for example >= 80 MPa")
+        if not supplier_spec:
+            raise ReviewError("POINT_IS_NOT_A_GUARANTEE", "write the limit, for example >= 80 MPa")
+        if req.value_kind not in (ValueKind.MIN, ValueKind.MAX):
+            raise ReviewError("POINT_HAS_NO_TOLERANCE", "the document gives no tolerance")
     if not implausible_ok and (
         why := implausible(limits, register_ranges(register)[req.parameter])
     ):
@@ -331,6 +344,7 @@ def review_data(
     cell: str | None = None,
     pages: int = 0,
     implausible_ok: bool = False,
+    supplier_spec: bool = False,
 ) -> dict[str, Any]:
     if state.sign_off is not None:
         raise ReviewError("SIGNED_OFF", "the document is signed off")
@@ -359,7 +373,14 @@ def review_data(
         if req is None:
             raise ReviewError("ACTION_NOT_ALLOWED", "this item has no comparable requirement")
         text = (value or "").strip()
-        check_value(req, state.choice.genre, text, register, implausible_ok=implausible_ok)
+        check_value(
+            req,
+            state.choice.genre,
+            text,
+            register,
+            implausible_ok=implausible_ok,
+            supplier_spec=supplier_spec,
+        )
         data |= {"value": text, "implausible_confirmed": implausible_ok}
     return data
 

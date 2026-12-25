@@ -210,7 +210,8 @@ def decide(result: FallbackResult, j: Job, register: Path, item: str) -> OC:
 
 @pytest.fixture
 def reject(gateway: LLMGateway, model: FakeModel, register: Path) -> Callable[..., str]:
-    """Run one hostile answer; it must not be accepted or decided. Returns the failed check."""
+    """Run one hostile answer; it must not be accepted or decided. Returns the failed check, or
+    how the value is offered to a person if what it is worth is not settled (ADR-049)."""
 
     def run(
         doc: Document,
@@ -231,10 +232,15 @@ def reject(gateway: LLMGateway, model: FakeModel, register: Path) -> Callable[..
         ext = one(result, item)
         assert (ext.status, ext.value) == ("NEEDS_REVIEW", None), ext
         assert decide(result, j, register, item) is OC.NEEDS_REVIEW
-        code = failed(result, item)
-        kind = "LLM_WARNING" if code in WARNINGS else "LLM_REJECTED"
-        assert ext.reason.endswith(f"{kind}: {code}")
-        assert (item in result.suggestions) == (code in WARNINGS)
+        outcome = next(i for i in result.audit.items if i.ctq_id == item)
+        classify = outcome.result in ("BASIS_OPEN", "REFERENCE")
+        code = outcome.result if classify else outcome.failed_check
+        offered = classify or code in WARNINGS
+        assert ext.reason.endswith(f"{'LLM_WARNING' if offered else 'LLM_REJECTED'}: {code}")
+        assert (item in result.suggestions) == offered
+        if classify:  # even fed to the rule engine by mistake it decides nothing
+            raw = tuple(result.suggestions.get(e.ctq_id, e) for e in result.extractions)
+            assert decide(replace(result, extractions=raw), j, register, item) is OC.NEEDS_REVIEW
         return code
 
     return run
@@ -386,9 +392,9 @@ def test_long_row_keeps_the_value_in_the_citation(
         ("Every sheet has 93.6 % ± 2 % Solar transmittance", "93.6 %", "VALUE_CUT"),
         ("Every sheet has min. 93.6 %/K Solar transmittance", "min. 93.6 %", "VALUE_CUT"),
         # another meaning
-        ("Every sheet has 93.6 % Solar transmittance", "93.6 %", "NOT_A_LIMIT"),
-        ("min. 93.6 % is the typical Solar transmittance", "min. 93.6 %", "TYPICAL_VALUE"),
-        ("min. 93.6 % Solar transmittance (typ.)", "min. 93.6 %", "TYPICAL_VALUE"),
+        ("Every sheet has 93.6 % Solar transmittance", "93.6 %", "BASIS_OPEN"),
+        ("min. 93.6 % is the typical Solar transmittance", "min. 93.6 %", "REFERENCE"),
+        ("min. 93.6 % Solar transmittance (typ.)", "min. 93.6 %", "REFERENCE"),
         ("min. 93.6 % Solar transmittance is our target", "min. 93.6 %", "NOT_A_PROMISE"),
         ("min. 93.6 % Solar transmittance on request", "min. 93.6 %", "NOT_A_PROMISE"),
         ("We measured min. 93.6 % Solar transmittance", "min. 93.6 %", "NOT_A_PROMISE"),
@@ -509,12 +515,73 @@ def test_wrong_value_of_other_materials_is_rejected(
     assert reject(text(line), value, line, item=item, family=family) in code.split("|")
 
 
-@pytest.mark.parametrize("role", ["TYPICAL", "MEASURED_RESULT", "SPECIFICATION_LIMIT"])
+@pytest.mark.parametrize(
+    ("role", "code"),
+    [
+        ("TYPICAL", "BASIS_OPEN"),
+        ("SPECIFICATION_LIMIT", "BASIS_OPEN"),
+        ("MEASURED_RESULT", "ROLE_NOT_ACCEPTED"),
+    ],
+)
 def test_only_a_guarantee_counts_outside_certificates(
-    reject: Callable[..., str], role: str
+    reject: Callable[..., str], role: str, code: str
 ) -> None:
     line = GLASS_LINE.format("min. 93.6 %")
-    assert reject(text(line), "min. 93.6 %", line, role=role) == "ROLE_NOT_ACCEPTED"
+    assert reject(text(line), "min. 93.6 %", line, role=role) == code
+
+
+@pytest.mark.parametrize(
+    ("line", "value", "role", "basis"),
+    [  # the document's own word wins over the role the model gives
+        ("Typical Solar transmittance: min. 93.6 %", "min. 93.6 %", "SPECIFICATION_LIMIT", "R"),
+        ("Typical Solar transmittance: 93.6 %", "93.6 %", "GUARANTEE", "R"),
+        ("A sheet has typically 93.6 % Solar transmittance", "typically 93.6 %", "GUARANTEE", "R"),
+        ("Solar transmittance 參考值 93.6 %", "參考值 93.6 %", "GUARANTEE", "R"),
+        ("Solar transmittance 參考值 93.6 %", "93.6 %", "TYPICAL", "R"),
+        ("Every sheet has 93.6 % Solar transmittance", "93.6 %", "TYPICAL", "B"),
+        ("Nominal Solar transmittance: 93.6 %", "93.6 %", "GUARANTEE", "B"),
+    ],
+)
+def test_what_a_value_is_worth(
+    reject: Callable[..., str], line: str, value: str, role: str, basis: str
+) -> None:
+    want = {"R": "REFERENCE", "B": "BASIS_OPEN"}[basis]
+    assert reject(text(line), value, line, role=role) == want
+
+
+@pytest.mark.parametrize(
+    ("note", "marks"),
+    [
+        ("The values above are typical test results and are provided for reference.", True),
+        ("All data in this sheet are for reference only.", True),
+        ("以上數值僅供參考。", True),
+        ("以上数据为典型值。", True),
+        ("Typical applications: power plants and roofs", False),
+        ("Reference standard: ISO 9050", False),
+        ("All values are guaranteed limits, not typical results.", False),
+    ],
+)
+def test_a_remark_about_all_values(reject: Callable[..., str], note: str, marks: bool) -> None:
+    bare, promise = GLASS_LINE.format("93.6 %"), GLASS_LINE.format("min. 93.6 %")
+    want = "REFERENCE" if marks else "BASIS_OPEN"
+    assert reject(text(bare, "Delivery on pallets", note), "93.6 %", bare) == want
+    if marks:  # words that promise this very value are doubted, not overruled
+        assert reject(text(promise, "Delivery on pallets", note), "min. 93.6 %", promise) == (
+            "TYPICAL_NOTE"
+        )
+
+
+def test_an_open_basis_keeps_its_doubts(
+    gateway: LLMGateway, model: FakeModel, register: Path
+) -> None:
+    line = "Example: 94 % is fine. We deliver with Solar transmittance 93.6 %."
+    fresh = {"status": "NOT_STATED", "value": None, "authority": None, "citation": None}
+    j = altered(job(text(line), register), TRANS, **fresh, reason="")
+    result = ask(gateway, model, j, register, said(TRANS, "93.6 %", line))
+    item = next(i for i in result.audit.items if i.ctq_id == TRANS)
+    assert (item.result, item.failed_check) == ("BASIS_OPEN", "")
+    assert "NOT_A_PROMISE" in {code for code, _ in item.warnings}
+    assert result.suggestions[TRANS].authority == "UNDECLARED"
 
 
 @pytest.mark.parametrize(
@@ -559,8 +626,8 @@ def test_warned_value_is_offered_but_never_decided(
 @pytest.mark.parametrize(
     ("line", "value", "code"),
     [  # every line also raises a doubt first; the later refusal must still win
-        ("Example: we never promise 93.6 % Haze", "93.6 %", "NOT_A_LIMIT"),
-        ("Example: min. 93.6 % Haze is typical", "min. 93.6 %", "TYPICAL_VALUE"),
+        ("Example: we never promise 9.36 % Haze", "9.36 %", "IMPLAUSIBLE_VALUE"),
+        ("Example: min. 9.36 % Haze is typical", "min. 9.36 %", "IMPLAUSIBLE_VALUE"),
         ("Example: min. 9.36 % Haze", "min. 9.36 %", "IMPLAUSIBLE_VALUE"),
         ("Example: SG-211AR has min. 93.6 % Haze", "min. 93.6 %", "OTHER_PRODUCT_OR_LOT"),
     ],

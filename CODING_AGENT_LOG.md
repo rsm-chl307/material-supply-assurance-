@@ -121,6 +121,7 @@
 | CA-109 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 真實 Google 登入成功；開啟登入的 Cloud Shell 腳本 | Completed（本機）；腳本尚未在雲端執行 | 本次 commit |
 | CA-110 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 新增材料的 AI 建議：登入即可使用，本機開啟 | Completed；等 Owner 試用後才部署 | 本次 commit |
 | CA-111 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 登出後回到預設畫面，草稿與審查文件跟著帳號 | Completed（本機）；等 Owner 確認 | 本次 commit |
+| CA-117 | 2026-12-25 | Claude Code（主 agent）＋ 2 子代理 | 數值性質由人判斷、PDF 讀取修正、錯誤注入測試、簡報材料 | Completed（本機，未部署） | 本次 commit |
 | CA-116 | 2026-12-25 | Claude Code（主 agent，Opus 5.6） | AI 版在同一批真實公開文件的盲測（付費） | Completed；未達標：正確顯示 5／89 | 本次 commit |
 | CA-115 | 2026-12-25 | Claude Code（主 agent，Opus 5.6） | 核對全部標註；規則版在 24 份真實公開文件的盲測 | Completed；0 誤判，但只判定 2／102 | 本次 commit |
 | CA-114 | 2026-12-25 | Claude Code（主 agent，Opus 5.6） | 抽查公開文件標註、評分工具、停用舊網址 | 標註抽查未達標，評分 Blocked（等 Owner） | 本次 commit |
@@ -265,6 +266,19 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-117 — 數值性質改由人判斷、PDF 讀取修正、錯誤注入測試、簡報材料
+
+- 日期：2026-12-25；依據：ADR-049（Owner 同意在本機修改並修好 PDF 讀取缺陷、改稱「參考值」）；Owner 要求準備簡報材料並繼續評測
+- AI 版：只因角色不明而被擋的數值與單一數字改為顯示，由人選「供應商規格／參考值／不適用」；後端強制，沒有選擇就不接受。文件自己稱為參考值的只能記為參考值。文件別處的整體說明（如「以上數值僅供參考」）也會檢查。Prompt 未修改
+- 讀取：表格超出頁面的 2 份 PDF 可讀（擷取器 0.5.1）；724 份 PDF 前後比較，只有這 2 份不同
+- 重播已存回答（免費）：真實文件正確顯示 5 → 26 項、錯誤顯示 1 → 3 項；**屬開發數字，不是盲測**。合成 90 份 400 → 438／472
+- 新增 `scripts/spec_fault_injection.py`：3,876 個改錯的回答，擋下 3,621 個，255 個附警告或提問，0 個無提醒、0 個未經人採用。若人不看就全部接受，會有 15 個誤判合格
+- 文件：`docs/validation/SPEC_ROLE_CHOICE_AND_FAULTS_CA117.md`、`docs/validation/EVALUATION_SYSTEM.md`；簡報材料在 `tmp/presentation/`（不進 Git）
+- 測試：`check_all.sh modules/spec_compliance` 970 passed、2 skipped；`apps/backend` 255 passed、15 skipped（略過為本機資料庫選擇性測試）；網站 107 passed、tsc 與 oxlint 通過；規則版回歸 4,954 份、56,146 項，0 變差。第一次回歸因自設時限中斷，已重跑完成
+- 修改既有測試 7 個案例：原本預期「拒絕」，依 ADR-049 改為「顯示並由人判斷」，另加測「即使直接送進規則引擎也不會判定」
+- 限制：未部署；網站修改只在本機分支 `feat/specguard`；改進版沒有新的真實文件成績
+- 費用：付費 API 0；委派：兩個子代理（一個提問、一個作答），只寫入 `tmp/presentation/`，主 agent 抽查內容與數字
 
 ### CA-116 — AI 版盲測：同一批真實公開文件
 
@@ -1737,6 +1751,8 @@
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
 
+> CA-117（2026-12-25）：等 Owner 看本機版並決定是否部署；正式成績需要沒看過的真實文件與核准的付費盲測。
+>
 > CA-116（2026-12-25）：規則版與 AI 版在真實文件都未達實用程度；等 Owner 決定「身分不明的數值」是否改為顯示給人選擇。
 >
 > CA-112（2026-12-24）：已上線；等 Owner 在正式網站確認材料儲存。

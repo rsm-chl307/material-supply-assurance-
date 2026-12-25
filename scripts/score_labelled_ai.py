@@ -12,6 +12,9 @@ Rule set before the run (CA-116), the same as for CA-083: no value accepted by t
 without a person that gives a false PASS or a wrong basis, and the right value shown for at least
 half of the answerable items that were sent. Reported besides: what would happen if a person
 accepted every suggestion unread.
+
+Since CA-117 a value whose worth is open is shown too (ADR-049). "If accepted" then means the
+worst case: a person calls every such value a supplier specification, without reading.
 """
 
 from __future__ import annotations
@@ -22,6 +25,8 @@ import os
 import sys
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from dataclasses import replace
+from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -29,9 +34,11 @@ from typing import Any
 import score_labelled_documents as labels
 import spec_llm_pilot as llm
 
-from spec_compliance.assessment.benchmark import judge
+from spec_compliance.assessment.benchmark import approve, judge
+from spec_compliance.assessment.requirements import register_spec
 from spec_compliance.llm_fallback import PROMPT_VERSION, FallbackResult, ReplyStore, run_fallback
 from spec_compliance.v3 import V3_EXTRACTOR_VERSION
+from spec_compliance.v3.extract import Extraction
 
 
 def record(doc: dict[str, Any]) -> dict[str, Any]:
@@ -45,11 +52,24 @@ def record(doc: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def as_specification(ext: Extraction | None, kinds: dict[str, str]) -> Extraction | None:
+    """The value as if a person had called it a supplier specification."""
+    if ext is None or ext.authority != "UNDECLARED" or ext.value is None:
+        return ext
+    value, kind = dict(ext.value), kinds.get(ext.ctq_id)
+    if value["comparator"] == "POINT" and kind in ("MIN", "MAX"):
+        side = "lower" if kind == "MIN" else "upper"
+        value |= {"comparator": kind, side: value.pop("value")}
+    return replace(ext, authority="GUARANTEED", value=value)
+
+
 def judge_document(
     doc: dict[str, Any], prepared: dict[str, Any], res: FallbackResult
 ) -> list[dict[str, Any]]:
     rec, register = prepared["rec"], str(labels.REGISTER)
-    offered = [res.suggestions.get(e.ctq_id, e) for e in res.extractions]
+    spec = register_spec(labels.REGISTER, doc["material"], doc["variant"], datetime.now(UTC))
+    kinds = {r.parameter: r.value_kind.value for r in approve(spec)}
+    offered = [as_specification(res.suggestions.get(e.ctq_id), kinds) or e for e in res.extractions]
     alone = {r["ctq_id"]: r["got"] for r in judge(rec, register, res.extractions)["rows"]}
     unread = {r["ctq_id"]: r["got"] for r in judge(rec, register, offered)["rows"]}
     facts = {f["ctq_id"]: f for f in rec["facts"]}

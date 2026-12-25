@@ -436,6 +436,8 @@ def save_review(
                 state,
                 env.register,
                 pages=events[0]["data"]["pages"],
+                # Only the acceptance of an AI suggestion can say this, never a request body.
+                supplier_spec=(origin or {}).get("basis") == "SUPPLIER_SPEC",
                 **body.model_dump(exclude={"actor", "expected_seq"}),
             )
             if origin:

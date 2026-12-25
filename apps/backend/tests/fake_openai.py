@@ -1,7 +1,7 @@
 """A local stand-in for the model service: no network, no key, no cost.
 
-It understands one kind of sentence, "... has <limit> <item name>", and answers NOT_STATED for
-every other item. For a manual walk-through: python tests/fake_openai.py [port]
+It understands one kind of sentence, "... has <limit or number> <item name>", and answers
+NOT_STATED for every other item. For a manual walk-through: python tests/fake_openai.py [port]
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
-SENTENCE = re.compile(r"has ((?:min\.|max\.|typically) [\d.]+ \S+) ([^.]+)\.")
+SENTENCE = re.compile(r"has ((?:min\. |max\. |typically |)[\d.]+ \S+) ([^.]+)\.")
 
 
 def answer(payload: dict[str, Any]) -> dict[str, Any]:

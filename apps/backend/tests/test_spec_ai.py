@@ -123,8 +123,8 @@ def test_from_password_to_a_decision_by_a_person(site: Site, model: Server) -> N
     assert items[TRANS]["result"] == "FILLED"
     assert items[TRANS]["value"].startswith("≥ 93.6")
     assert "93.6 %" in items[TRANS]["quote"]
-    assert items["GL.THICKNESS"]["result"] == "REJECTED"  # a typical value is not a promise
-    assert "value" not in items["GL.THICKNESS"]
+    typical = items["GL.THICKNESS"]  # shown as a reference value, never offered as a promise
+    assert (typical["result"], typical["may_be_spec"]) == ("REFERENCE", False)
     after = c.get(f"/api/spec/cases/{case['case_id']}").json()
     assert outcome(after) == "UNKNOWN"  # a suggestion alone changes nothing
     assert after["seq"] == case["seq"]
@@ -137,6 +137,8 @@ def test_from_password_to_a_decision_by_a_person(site: Site, model: Server) -> N
     assert review["origin"]["kind"] == "AI_SUGGESTION"
     assert review["origin"]["reply_sha256"] == result["reply_sha256"]
     refused = c.post(url(case, "/accept"), json={**body, "ctq_id": "GL.THICKNESS"})
+    assert error(refused) == (409, "ai_basis_required")
+    refused = c.post(url(case, "/accept"), json={**body, "ctq_id": "GL.HAZE"})
     assert error(refused) == (404, "ai_no_suggestion")
 
 
@@ -164,6 +166,64 @@ def test_a_warning_must_be_confirmed_by_name(site: Site, model: Server) -> None:
     done = c.post(url(case, "/accept"), json={**body, "confirmed_warnings": codes}).json()
     assert outcome(done) == "PASS"
     assert done["reviews"][TRANS]["origin"]["confirmed_warnings"] == sorted(codes)
+
+
+def test_a_person_says_what_a_bare_number_is_worth(site: Site, model: Server) -> None:
+    switch_on(site, model)
+    c = site.visitor()
+    unlock(c)
+    doc = (
+        b"Solar glass SG-111AR data sheet\n"
+        b"Every sheet has 94.6 % Solar transmittance.\n"
+        b"Every sheet has 2.0 mm Thickness.\n"
+    )
+    case = confirmed(c, doc)
+    items = {i["ctq_id"]: i for i in ask(c, case).json()["items"]}
+    trans, thick = items[TRANS], items["GL.THICKNESS"]
+    assert (trans["result"], trans["may_be_spec"]) == ("BASIS_OPEN", True)
+    assert trans["value"].startswith("94.6") and "94.6 %" in trans["quote"]
+    # two-sided requirement and no tolerance: the number can only be a reference value
+    assert (thick["result"], thick["may_be_spec"]) == ("BASIS_OPEN", False)
+    after = c.get(f"/api/spec/cases/{case['case_id']}").json()
+    assert (outcome(after), after["seq"]) == ("UNKNOWN", case["seq"])
+
+    body = {"actor": "Lin", "expected_seq": case["seq"], "ctq_id": TRANS, "reason": "read it"}
+    codes = [w["code"] for w in trans["warnings"]]
+    body["confirmed_warnings"] = codes
+    assert error(c.post(url(case, "/accept"), json=body)) == (409, "ai_basis_required")
+    spec = {**body, "basis": "SUPPLIER_SPEC"}
+    wrong = {**spec, "ctq_id": "GL.THICKNESS"}
+    assert error(c.post(url(case, "/accept"), json=wrong)) == (409, "ai_basis_required")
+    # the plain review route cannot make this declaration
+    plain = {"actor": "Lin", "expected_seq": case["seq"], "ctq_id": TRANS, "action": "CORRECT"}
+    plain |= {"reason": "x", "value": trans["value"], "page": trans["page"], "cell": trans["cell"]}
+    route = f"/api/spec/cases/{case['case_id']}/reviews"
+    assert error(c.post(route, json=plain)) == (422, "point_is_not_a_guarantee")
+    assert c.post(route, json={**plain, "supplier_spec": True}).status_code == 422
+
+    done = c.post(url(case, "/accept"), json=spec).json()
+    assert outcome(done) == "PASS"
+    origin = done["reviews"][TRANS]["origin"]
+    assert (origin["basis"], origin["shown_value"]) == ("SUPPLIER_SPEC", trans["value"])
+
+
+def test_a_reference_value_is_recorded_but_never_decides(site: Site, model: Server) -> None:
+    switch_on(site, model)
+    c = site.visitor()
+    unlock(c)
+    line = b"On average a sheet has typically 94.6 % Solar transmittance.\n"
+    case = confirmed(c, b"Solar glass SG-111AR data sheet\n" + line)
+    item = next(i for i in ask(c, case).json()["items"] if i["ctq_id"] == TRANS)
+    assert (item["result"], item["may_be_spec"]) == ("REFERENCE", False)
+    body = {"actor": "Lin", "expected_seq": case["seq"], "ctq_id": TRANS, "reason": "typical"}
+    refused = c.post(url(case, "/accept"), json={**body, "basis": "SUPPLIER_SPEC"})
+    assert error(refused) == (409, "ai_basis_required")
+    done = c.post(url(case, "/accept"), json={**body, "basis": "REFERENCE"}).json()
+    assert outcome(done) not in ("PASS", "FAIL")
+    review = done["reviews"][TRANS]
+    assert (review["action"], review.get("value")) == ("ASK_SUPPLIER", None)
+    assert review["origin"]["basis"] == "REFERENCE"
+    assert review["origin"]["shown_value"] == item["value"]
 
 
 def test_what_leaves_the_service(site: Site, model: Server) -> None:

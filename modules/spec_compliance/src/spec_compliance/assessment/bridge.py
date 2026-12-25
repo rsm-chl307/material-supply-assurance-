@@ -165,6 +165,8 @@ def _payloads(
         raise _Withheld("NO_VALUE_OR_CITATION")
     if sibling := other_product(ext.citation.section, target_product):
         raise _Withheld(f"OTHER_PRODUCT_SECTION: {sibling}")
+    if ext.authority == "UNDECLARED":  # nobody has said yet that the supplier stands by it
+        raise _Withheld("BASIS_NOT_DECLARED")
     value, typical = ext.value, ext.authority == "TYPICAL"
     if req.unit is None:
         if typical:

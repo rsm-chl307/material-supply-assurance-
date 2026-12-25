@@ -269,9 +269,9 @@ def _vertical_runs(page: Any) -> list[tuple[float, str]]:
 
 def _row_bold(page: Any, bbox: tuple[float, float, float, float]) -> bool:
     # CJK glyphs come from a font without a bold face: judge weight on Latin glyphs only.
-    chars = [
-        c for c in page.within_bbox(bbox).chars if c["text"].strip() and ord(c["text"][0]) < 0x2E80
-    ]
+    # A drawn table may reach beyond the page; only its part on the page has text (CA-117).
+    inside = page.within_bbox(bbox, strict=False).chars
+    chars = [c for c in inside if c["text"].strip() and ord(c["text"][0]) < 0x2E80]
     return bool(chars) and all("Bold" in c["fontname"] for c in chars)
 
 

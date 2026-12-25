@@ -23,10 +23,10 @@ import tempfile
 import threading
 import time
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Request
 from llm_gateway import LLMGateway, PriceTable
@@ -76,6 +76,8 @@ from msa_backend.spec_password import PasswordGate
 
 RESULT = "ai.json"
 SUGGESTED = ("FILLED", "WARNED")
+# Shown with its source, but what it is worth is open or is not a guarantee (ADR-049).
+TO_CLASSIFY = ("BASIS_OPEN", "REFERENCE")
 MAX_CALLS = 2  # per run: the question, and once more if no answer is usable
 # Declared origins that may be sent; everything except a shipped sample also needs consent.
 MAY_BE_SENT = ("SYNTHETIC", "PUBLIC_PROXY", "UNVERIFIED")
@@ -370,20 +372,36 @@ def _result(env: Configured, state: CaseState, done: Any, path: Path) -> dict[st
         }
         said = item.answer or {}
         out["quote"] = said.get("quote")
-        if item.result in SUGGESTED:
+        if item.result in SUGGESTED + TO_CLASSIFY:
             ext, req = done.suggestions[item.ctq_id], reqs.get(item.ctq_id)
-            text = req and written_value(ext, req.unit.value if req.unit else None)
+            plain = replace(ext, authority="MEASURED" if c.genre == "COA_OR_CERT" else "GUARANTEED")
+            text = req and written_value(plain, req.unit.value if req.unit else None)
             where = ext.citation.where if ext.citation else {}
             page = next(iter(where.get("pages") or []), None)
             cell = next((str(x) for x in where.get("cells") or []), None)
             try:
                 if req is None or not text or (page is None and cell is None):
                     raise ReviewError("NO_FORM", "")
-                check_value(req, c.genre, text, env.register, implausible_ok=False)
-            except ReviewError:
+                check_value(
+                    req,
+                    c.genre,
+                    text,
+                    env.register,
+                    implausible_ok=False,
+                    supplier_spec=item.result == "BASIS_OPEN",
+                )
+                out["may_be_spec"] = item.result == "BASIS_OPEN"
+            except ReviewError as why:
+                # Worth showing although it cannot be compared: it may still be a reference.
+                only_shown = why.code in ("POINT_IS_NOT_A_GUARANTEE", "POINT_HAS_NO_TOLERANCE")
+                shown = item.result in TO_CLASSIFY and only_shown
+            else:
+                shown = True
+            if not shown:
                 out |= {"result": "REJECTED", "check": "NOT_COMPARABLE", "warnings": []}
                 out["said"] = said.get("value_text")
             else:
+                out.setdefault("may_be_spec", False)
                 out |= {"value": text, "page": page, "cell": cell}
                 out["quote"] = ext.citation.quote if ext.citation else None
         elif item.result == "REJECTED":
@@ -453,6 +471,8 @@ class AcceptIn(Command):
     confirmed_warnings: list[Annotated[str, Field(max_length=64)]] = Field(
         default_factory=list, max_length=20
     )
+    # Needed if the document does not say what the value is worth.
+    basis: Literal["SUPPLIER_SPEC", "REFERENCE"] | None = None
 
 
 @ai_router.get("/ai")
@@ -494,10 +514,17 @@ def ai_accept(env: Env, case_id: str, body: AcceptIn) -> dict[str, Any]:
         item = next(
             (i for i in (result or {}).get("items", []) if i["ctq_id"] == body.ctq_id), None
         )
-        if result is None or item is None or item["result"] not in SUGGESTED:
+        if result is None or item is None or item["result"] not in SUGGESTED + TO_CLASSIFY:
             raise StoreError(
                 404, "ai_no_suggestion", "There is no checked suggestion for this item"
             )
+        allowed: tuple[str | None, ...] = (None,)
+        if item["result"] in TO_CLASSIFY:
+            allowed = ("SUPPLIER_SPEC", "REFERENCE") if item["may_be_spec"] else ("REFERENCE",)
+        if body.basis not in allowed:
+            raise StoreError(409, "ai_basis_required", "Say what this value is worth")
+        if body.basis == "REFERENCE":  # nothing is decided with it, so there is nothing to confirm
+            return result, item
         if {w["code"] for w in item["warnings"]} != set(body.confirmed_warnings):
             raise StoreError(
                 409, "ai_warnings_not_confirmed", "Confirm the warnings shown for this item"
@@ -505,23 +532,27 @@ def ai_accept(env: Env, case_id: str, body: AcceptIn) -> dict[str, Any]:
         return result, item
 
     result, item = _guard(find)
+    reference = body.basis == "REFERENCE"
     review = ReviewIn(
         actor=body.actor,
         expected_seq=body.expected_seq,
         ctq_id=body.ctq_id,
-        action=Action.CORRECT,
+        # A reference value is no evidence: the item stays open and the supplier is asked.
+        action=Action.ASK_SUPPLIER if reference else Action.CORRECT,
         reason=body.reason,
-        value=item["value"],
-        page=item["page"],
-        cell=item["cell"],
+        value=None if reference else item["value"],
+        page=None if reference else item["page"],
+        cell=None if reference else item["cell"],
     )
     keys = ("model", "prompt_version", "reply_sha256", "attempt_id")
     origin = {"kind": "AI_SUGGESTION", **{k: result[k] for k in keys}}
     origin["confirmed_warnings"] = sorted(body.confirmed_warnings)
+    if body.basis:
+        origin |= {"basis": body.basis, "shown_value": item["value"], "quote": item["quote"]}
     if consent := result.get("consent"):
         origin["consent"] = consent
     saved = save_review(env, case_id, review, origin)
-    if env.learn is not None and (choice := saved["choice"]):
+    if not reference and env.learn is not None and (choice := saved["choice"]):
         # The name used here may help the rules next time; the administrator decides (ADR-046).
         path = env.store.source(case_id, env.store.events(case_id))
         quote = str(item["quote"])
