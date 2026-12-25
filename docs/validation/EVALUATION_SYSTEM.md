@@ -89,5 +89,5 @@ No reference value was called a supplier specification. 25 supplier specificatio
 
 - Each blind test ran once; the variation between runs is not measured.
 - Labels are made and checked by AI, not by a specification expert.
-- 50 public documents are few, and all are now known. A third set is being collected (ADR-052).
+- 50 public documents are few, and all are now known. A third set of 35 documents of ten other materials is locked in two halves and not scored ([CA-124](SPEC_PUBLIC_TESTSET_V3_CA124.md)).
 - No trial with real users, no measured time saving.
