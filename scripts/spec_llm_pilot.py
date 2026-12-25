@@ -52,7 +52,10 @@ from spec_compliance.v3.benchmark import _query  # noqa: E402
 from spec_compliance.v3.read_cache import read_for_benchmark  # noqa: E402
 from spec_compliance.v3.score import value_ok  # noqa: E402
 
-REGISTER = ROOT / "data/synthetic/spec-corpus-v3-small-3.2.0/truth/ctq_register.json"
+REGISTER = Path(
+    os.environ.get("MSA_SCORE_REGISTER")
+    or ROOT / "data/synthetic/spec-corpus-v3-small-3.2.0/truth/ctq_register.json"
+)
 CONFIG = ModelConfig(model="gpt-6-luna")
 
 

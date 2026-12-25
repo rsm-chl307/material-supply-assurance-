@@ -22,8 +22,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import sys
 from collections import Counter, defaultdict
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -39,7 +41,13 @@ from spec_compliance.v3.register import load_register
 from spec_compliance.v3.score import value_ok
 
 ROOT = Path(__file__).resolve().parents[1]
-REGISTER = ROOT / "data/synthetic/spec-corpus-v3-small-3.2.0/truth/ctq_register.json"
+# Other materials: MSA_SCORE_REGISTER names the register (scripts/register_from_items.py).
+REGISTER = Path(
+    os.environ.get("MSA_SCORE_REGISTER")
+    or ROOT / "data/synthetic/spec-corpus-v3-small-3.2.0/truth/ctq_register.json"
+)
+# A label converted from another unit is rounded by a person ("4,900 psi" -> 33.8 MPa).
+ROUNDING = Decimal("0.005")
 AUTHORITY = {
     "GUARANTEE": "GUARANTEED",
     "TEST_RESULT": "MEASURED",
@@ -47,6 +55,7 @@ AUTHORITY = {
     "NOT_DECLARED": "UNDECLARED",  # ADR-050: the document does not say
 }
 DECIDED = ("PASS", "FAIL")
+NUMBERS = ("lower", "upper", "nominal", "tol_minus", "tol_plus", "value")
 LOCK = "scoring-lock.json"
 
 
@@ -56,6 +65,7 @@ def fact_of(item: dict[str, Any]) -> dict[str, Any]:
     if item["status"] != "STATED":
         return fact
     fact["authority"] = AUTHORITY[item["basis"]]
+    fact["converted"] = "converted" in (item.get("note") or "").lower()
     form = item["form"]
     if form == "CATEGORY":
         return fact | {"comparator": "CATEGORICAL", "allowed": [item["text"]]}
@@ -63,8 +73,7 @@ def fact_of(item: dict[str, Any]) -> dict[str, Any]:
         return fact | {"text": item["text"]}
     if form != "POINT":
         fact["comparator"] = form
-    keys = ("lower", "upper", "nominal", "tol_minus", "tol_plus", "value")
-    return fact | {k: item[k] for k in keys if item.get(k) is not None}
+    return fact | {k: item[k] for k in NUMBERS if item.get(k) is not None}
 
 
 def same_value(fact: dict[str, Any], read: dict[str, Any] | None) -> bool:
@@ -72,6 +81,13 @@ def same_value(fact: dict[str, Any], read: dict[str, Any] | None) -> bool:
     if fact["status"] != "STATED" or not read:
         return False
     strict = {k: read[k] for k in ("lower_inclusive", "upper_inclusive") if k in read}
+    if fact.get("converted"):
+        for k in NUMBERS:
+            if fact.get(k) is None or read.get(k) is None:
+                continue
+            a, b = Decimal(str(fact[k])), Decimal(str(read[k]))
+            if abs(a - b) <= ROUNDING * abs(a):
+                strict[k] = read[k]
     return value_ok(fact | strict, read)
 
 
@@ -179,8 +195,7 @@ def self_test(corpus: Path) -> int:
             item["expected"] = r["want"] if r["want"] in DECIDED else "PERSON"
             if f["status"] == "STATED":
                 item["basis"] = {v: k for k, v in AUTHORITY.items()}[f["authority"]]
-                numbers = ("lower", "upper", "nominal", "tol_minus", "tol_plus", "value")
-                item |= {k: f[k] for k in numbers if f.get(k) is not None}
+                item |= {k: f[k] for k in NUMBERS if f.get(k) is not None}
                 if f.get("allowed"):
                     item |= {"form": "CATEGORY", "text": f["allowed"][0]}
                 elif f.get("text") and not f.get("value"):

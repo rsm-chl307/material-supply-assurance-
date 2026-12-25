@@ -25,7 +25,12 @@ from domain_contracts.spec import SpecRequirement
 from spec_compliance import RULE_ENGINE_VERSION
 from spec_compliance.assessment import ASSESSMENT_VERSION
 from spec_compliance.assessment.bridge import SUPPLIER_GENRES, assess
-from spec_compliance.assessment.plausibility import implausible, load_category_forms, load_ranges
+from spec_compliance.assessment.plausibility import (
+    implausible,
+    load_category_forms,
+    load_ranges,
+    register_ranges,
+)
 from spec_compliance.assessment.products import extract_own
 from spec_compliance.assessment.requirements import (
     RegisterSpec,
@@ -114,7 +119,7 @@ def judge(rec: dict[str, Any], register: str, exts: Sequence[Extraction]) -> dic
         [specification_version(spec, date(2025, 1, 1), AT)],
         approved,
         Context(f"MAT-{family}", "SUP-SYNTHETIC", "PLANT-SYNTHETIC", AT),
-        ranges=load_ranges(),
+        ranges=register_ranges(Path(register)),
         category_forms=load_category_forms(),
         data_origin=DataOrigin.SYNTHETIC,
         recorded_at=AT,
