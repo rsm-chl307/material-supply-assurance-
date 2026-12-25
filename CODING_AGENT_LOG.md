@@ -121,6 +121,7 @@
 | CA-109 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 真實 Google 登入成功；開啟登入的 Cloud Shell 腳本 | Completed（本機）；腳本尚未在雲端執行 | 本次 commit |
 | CA-110 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 新增材料的 AI 建議：登入即可使用，本機開啟 | Completed；等 Owner 試用後才部署 | 本次 commit |
 | CA-111 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 登出後回到預設畫面，草稿與審查文件跟著帳號 | Completed（本機）；等 Owner 確認 | 本次 commit |
+| CA-130 | 2026-12-25 | Claude Code（主 agent＋子代理） | 第四批測試集（十種新材料，目標 40 份）：蒐集、標註、鎖定 | 進行中 | 本次 commit |
 | CA-129 | 2026-12-25 | Claude Code（主 agent） | 三項修正：不補單位、多種尺寸不自選、僅供參考仍讀出（extractor 0.9.0） | Completed（本機，未部署，未盲測） | 本次 commit |
 | CA-128 | 2026-12-25 | Claude Code（主 agent） | 四項修正（extractor 0.8.0）；第四次 AI 盲測：第 2 半 | Completed（未達標；API US$0.0126） | `c60401e`、本次 commit |
 | CA-127 | 2026-12-25 | Claude Code（主 agent） | 第三次 AI 盲測：十種新材料，第 1 半 | Completed（未達標；API US$0.0122） | 本次 commit |
@@ -278,6 +279,13 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-130 — 第四批測試集（進行中）
+
+- 日期：2026-12-25；依據：ADR-052，Owner「開始找約 30～40 份新的公開文件，並標註、鎖定」；付費 API 0
+- 找文件之前已固定：10 種新材料 92 個品項、標註與裁決規則、比對與分半程式（雜湊在 `/workspace/spec-independent-testset/11-label-v4/`，Git 之外）
+- 與第三批不同：標註者看不到買方限值；上次的裁決通則先寫進規則；要求更多中文文件
+- 主 agent 會改程式，所以不讀文件、標註與裁決內容，只看數量
 
 ### CA-129 — 三項修正（extractor 0.9.0）
 
