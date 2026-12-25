@@ -43,7 +43,7 @@ The 63 by what the labels say:
 | nothing | 5 | 1 |
 
 - For 16 of them the model is right that the value is only typical: it must not lead to PASS. But the person is not shown the value either.
-- For 46 the labels count the value as a specification of the supplier. Real data sheets seldom say "guaranteed"; they print a table. The labelling rule treats a plain table value as a specification, the prompt lets the model choose "typical" or "specification limit" (meant for the buyer's limits). **Which reading is right is a business decision, not a technical one.**
+- For 46 the labels count the value as a specification of the supplier. Real data sheets seldom say "guaranteed"; they print a table. The labelling rule treats a plain table value as a specification, the prompt lets the model choose "typical" or "specification limit" (meant for the limit column of a certificate). **Which reading is right is a business decision, not a technical one.**
 
 ## 4. What follows (proposal, not approved)
 
