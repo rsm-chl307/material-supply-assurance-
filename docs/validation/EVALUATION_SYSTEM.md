@@ -89,5 +89,5 @@ No reference value was called a supplier specification. 25 supplier specificatio
 
 - Each blind test ran once; the variation between runs is not measured.
 - Labels are made and checked by AI, not by a specification expert.
-- 50 public documents are few, and all are now known. A third set of 35 documents of ten other materials is locked in two halves ([CA-124](SPEC_PUBLIC_TESTSET_V3_CA124.md)). Half 1 was scored in [CA-127](SPEC_PUBLIC_DOCUMENTS_AI_BLIND_CA127.md): goal missed. Half 2 is unused.
+- 50 public documents are few, and all are now known. A third set of 35 documents of ten other materials is locked in two halves ([CA-124](SPEC_PUBLIC_TESTSET_V3_CA124.md)). Half 1 was scored in [CA-127](SPEC_PUBLIC_DOCUMENTS_AI_BLIND_CA127.md): goal missed. Half 2 was scored in [CA-128](SPEC_PUBLIC_DOCUMENTS_AI_BLIND_CA128.md): goal missed narrowly (32 of 65). No unseen real documents are left.
 - No trial with real users, no measured time saving.
