@@ -78,6 +78,8 @@ The worst case the gateway would reserve for the whole pilot is US$0.37.
 - A change of prompt, schema, model or AI sample changes the reply key: update `REPLY_KEYS` in `scripts/build_spec_samples.py`, otherwise the page says that no stored reply exists.
 - Change `PROMPT_VERSION` with every prompt change; stored replies depend on it.
 
+**Update 2026-12-25 (CA-116).** On 21 real public documents the unchanged version showed the right value for 5 of 89 answerable items (goal 50 %). Main cause: the role check. See `docs/validation/SPEC_PUBLIC_DOCUMENTS_AI_BLIND_CA116.md`.
+
 ## 8. Commits
 
 CA-079 to CA-085: see `git log`. Website: `feat/specguard`, local only.
