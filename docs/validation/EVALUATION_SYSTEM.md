@@ -15,7 +15,7 @@ Two errors do not weigh the same. A **false PASS** releases material that does n
 | 1. Automated tests | Is the code broken? | pytest, ruff, mypy; CI on push | `spec_compliance` 970 passed, 2 skipped; backend 255 passed, 15 skipped (CA-117) |
 | 2. Regression | Did a change make known cases worse? | `score_spec_dev.py`, item by item against the last version | 56,146 checks, 0 worse (CA-117) |
 | 3. Synthetic blind test | Does it hold on new layouts? | layouts by a separate agent, once | AI: 400 of 472, 0 false PASS ([CA-083](SPEC_LLM_BLIND_CA083.md)) |
-| 4. Public documents | Does it hold on real supplier documents? | 24 documents, labels checked, locked by hash, once | rules: 2 of 102 decided, both right ([CA-115](SPEC_PUBLIC_DOCUMENTS_BLIND_CA115.md)); AI: 5 of 89, **goal missed** ([CA-116](SPEC_PUBLIC_DOCUMENTS_AI_BLIND_CA116.md)) |
+| 4. Public documents | Does it hold on real supplier documents? | 24 documents, labels checked, locked by hash, once | rules: 2 of 102 decided, both right ([CA-115](SPEC_PUBLIC_DOCUMENTS_BLIND_CA115.md)); AI: 5 of 89, **goal missed** ([CA-116](SPEC_PUBLIC_DOCUMENTS_AI_BLIND_CA116.md)); second set, 26 documents: 18 of 68 (26 %), **goal missed** ([CA-121](SPEC_PUBLIC_DOCUMENTS_AI_BLIND_CA121.md)) |
 | 5. Fault injection | What if the AI is wrong? | stored replies broken in eight ways | 3,876 wrong answers, none used without a person ([CA-117](SPEC_ROLE_CHOICE_AND_FAULTS_CA117.md)) |
 
 Failed holdouts are kept: CA-070 (15 false PASS) and CA-074 (9) led to the rule that unexplained text goes to a person (ADR-039).
@@ -32,7 +32,7 @@ Failed holdouts are kept: CA-070 (15 false PASS) and CA-074 (9) led to the rule 
 
 ## 3a. Pass rule for the next blind test of the AI version (ADR-050)
 
-Fixed before the run; it does not change any earlier result. CA-116 stays "goal missed" (5 of 89).
+**Applied once: missed (CA-121).** Fixed before the run; it does not change any earlier result. CA-116 stays "goal missed" (5 of 89).
 
 **Classes of value worth**
 
@@ -59,7 +59,7 @@ Test results in certificates (`TEST_RESULT`) are a separate matter and not part 
 - `NOT_DECLARED` is reported on its own without a limit, including how often it was called a supplier specification. There is no experience with this class yet.
 - Every report gives items **and** documents per class. A class with no items makes measure 3 "not measurable", not passed.
 
-**Before the run:** the prompt, the reply format, the label rules and the scorer have the third class since CA-119 ([report](SPEC_SECOND_READING_CA119.md)). 26 new unseen real documents are labelled with these rules, checked and locked ([CA-120](SPEC_PUBLIC_TESTSET_V2_CA120.md)). The report also gives the share of all stated items, including those not sent. The paid run needs separate approval.
+**Before the run:** the prompt, the reply format, the label rules and the scorer have the third class since CA-119 ([report](SPEC_SECOND_READING_CA119.md)). 26 new unseen real documents are labelled with these rules, checked and locked ([CA-120](SPEC_PUBLIC_TESTSET_V2_CA120.md)). The report also gives the share of all stated items, including those not sent. The run was made in [CA-121](SPEC_PUBLIC_DOCUMENTS_AI_BLIND_CA121.md).
 
 **Trial on the known CA-116 documents** (stored replies, 89 items with a reply, old labels without `NOT_DECLARED`; development only, not a result of this rule):
 

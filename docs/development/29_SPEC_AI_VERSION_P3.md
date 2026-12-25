@@ -130,5 +130,5 @@ The AI samples show the AI where it helps. They are not a measure of its accurac
 - **Pitfall:** `written_value` returns nothing for `TYPICAL`; the service replaces the authority before writing the text, and `may_be_spec` carries the real state.
 - **Next blind test (CA-118, ADR-050):** the pass rule is fixed in `docs/validation/EVALUATION_SYSTEM.md` §3a. Prompt, reply format, label rules and scorer have the class `NOT_DECLARED` since CA-119.
 - **Prompt versions (CA-119):** a change of the prompt changes the key of every stored reply. Keep the old text in `request._SENT`, so the website samples and old runs still replay.
-- **Next blind set (CA-120):** 26 new public documents, locked and not scored; see `docs/validation/SPEC_PUBLIC_TESTSET_V2_CA120.md`.
+- **Next blind set (CA-120):** 26 new public documents, see `docs/validation/SPEC_PUBLIC_TESTSET_V2_CA120.md`. Scored once in CA-121: 18 of 68 shown right, goal missed (`SPEC_PUBLIC_DOCUMENTS_AI_BLIND_CA121.md`).
 - **Second reading (CA-119):** `spelling.py` holds rewrites with one meaning only. Add one only with a real document that shows it, never for a guess; results in `docs/validation/SPEC_SECOND_READING_CA119.md`.
