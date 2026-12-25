@@ -9,7 +9,7 @@ substitutions:
   # Live AI: deploy.sh PROJECT_ID live sets both. Otherwise only stored replies are shown.
   _KILL_SWITCH: '1'
   _LIVE_SECRETS: ''
-  _ORIGINS: https://operations-intelligence.pages.dev,https://supplychain-control-tower-dataco.pages.dev
+  _ORIGINS: https://operations-intelligence.pages.dev
 
 steps:
   - id: build

@@ -51,6 +51,8 @@ Editions D and E are the same product, and one of them was used for the setup. T
 
 24 public documents of the five materials wait in the independent test set (outside Git). The author of the extractor has not read their content. They are labelled by a second party first; then 0.5.0 is scored once, with Owner approval.
 
+**Update 2026-12-25 (CA-114).** The labels exist, but an independent check of 8 documents found 11 of 95 labels wrong (limit set before: 5 %). Not scored yet. Scorer: `scripts/score_labelled_documents.py`.
+
 ## 5. Reproduce
 
 ```bash

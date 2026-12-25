@@ -67,7 +67,7 @@ SPEC_PROXY_KEY=... SPEC_AI_PASSWORD=... python3 scripts/accept_spec_web.py URL -
 ## 7. Limitations and open items
 
 - There is no Docker and no `gcloud` here: only the Owner can run `setup.sh`, `deploy.sh` and `check.sh`, in Cloud Shell.
-- `supplychain-control-tower-dataco.pages.dev` serves an older website version without the product portal and without SPEC (`/api/spec/*` answers 404). It was not changed by step 6. Why it is not updated is unknown; the Owner can see it in Cloudflare.
+- `supplychain-control-tower-dataco.pages.dev` serves an older website version without the product portal and without SPEC (`/api/spec/*` answers 404). It was not changed by step 6. Why it is not updated is unknown. **The Owner decided on 2026-12-25 not to keep it (CA-114):** the Owner deletes the project in Cloudflare; the SPEC service no longer allows it from the next deployment on.
 - Cloud Shell can keep an old bundle under the same name. Before `deploy.sh`, compare the SHA-256 with the local file (section 6, CA-092). The acceptance script does not compare page counts.
 - A restart of the instance deletes all workspaces and resets the limits and the AI password lockout.
 - Visitors behind one company address share the limits.

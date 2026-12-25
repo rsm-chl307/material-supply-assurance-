@@ -121,6 +121,7 @@
 | CA-109 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 真實 Google 登入成功；開啟登入的 Cloud Shell 腳本 | Completed（本機）；腳本尚未在雲端執行 | 本次 commit |
 | CA-110 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 新增材料的 AI 建議：登入即可使用，本機開啟 | Completed；等 Owner 試用後才部署 | 本次 commit |
 | CA-111 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 登出後回到預設畫面，草稿與審查文件跟著帳號 | Completed（本機）；等 Owner 確認 | 本次 commit |
+| CA-114 | 2026-12-25 | Claude Code（主 agent，Opus 5.6） | 抽查公開文件標註、評分工具、停用舊網址 | 標註抽查未達標，評分 Blocked（等 Owner） | 本次 commit |
 | CA-113 | 2026-12-25 | Claude Code（主 agent，Opus 5.6） | 更新履歷能力盤點 | Completed | 本次 commit |
 | CA-112 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 登入、新增材料與 AI 建議上線 | Completed；等 Owner 在正式網站確認儲存 | 本次 commit |
 | CA-107 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | Google 登入與個人設定（M4，本機）、修改視窗改版、M3 背板實測、刪除 `ZZ_TEST` | Completed（本機，未公開）；M3 讀取未達標 | 本次 commit |
@@ -262,6 +263,18 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-114 — 抽查公開文件標註（未達標，尚未評分）
+
+- 日期：2026-12-25；依據：Owner 選擇「先抽查，再評分」，並決定不保留舊網址 `supplychain-control-tower-dataco.pages.dev`
+- Codex 已標註 24 份公開文件（273 項），`build_truth.py`、`validate.py` 無錯誤
+- 抽查：由子代理先獨立標註 8 份再比對；3 份因有明確數值的項目少而指定，5 份以種子 20261225 隨機抽出。看到結果前定下的標準：影響評分的錯誤超過 5 % 就停止
+- 結果：95 項中 11 項錯誤（11.6 %），隨機 5 份為 59 項中 5 項（8.5 %）。套用修正後（暫存副本）標準答案改變 5 項（5.3 %）、隨機部分 3 項（5.1 %）。沒有抄錯的數值；主要是漏標，以及「有寫明」與「無法確定」的判斷。沒有鎖定、沒有評分、沒有改動標註檔
+- 限制：抽查者也是 AI；圖片無法放大，`A-002` 主要依文字檔核對。主 agent 沒有看文件與答案，細節在 `3-label/review/`（Git 以外）
+- 新增 `scripts/score_labelled_documents.py`：先鎖定雜湊、只能評分一次；以已知合成文件自我測試 60 份 684 項、103 份 1,176 項，與原基準程式 0 項不同
+- 合成測試集：`validate.py` 無錯誤，`audit.py` 82／84（未過項目數符合已接受的兩項）；寫了較短的收尾 Prompt `1-author/PROMPT-FINISH.md`
+- 舊網址：從 SPEC 服務的允許來源移除（下次部署生效）；Cloudflare 專案須由 Owner 刪除。後端相關測試 10 passed，其餘未執行
+- 費用：付費 API 0；委派：標註抽查（唯讀來源，只寫入 `review/`）
 
 ### CA-113 — 更新履歷能力盤點
 
@@ -1701,6 +1714,8 @@
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
 
+> CA-114（2026-12-25）：公開文件標註抽查未達標；等 Owner 決定是否核對其餘 16 份，之後才鎖定與評分。
+>
 > CA-112（2026-12-24）：已上線；等 Owner 在正式網站確認材料儲存。
 >
 > CA-109（2026-12-24）：等 Owner 核准部署與開啟登入（stage 34 §7）。
