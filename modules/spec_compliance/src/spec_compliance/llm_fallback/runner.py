@@ -20,6 +20,7 @@ from llm_gateway import (
 from llm_gateway.provider import ProviderResponse, ResponseStatus
 from spec_compliance.assessment.plausibility import (
     PlausibleRange,
+    listed_categories,
     load_category_forms,
     register_ranges,
 )
@@ -231,6 +232,7 @@ def _judge(
     ranges: Mapping[str, PlausibleRange],
     forms: Mapping[str, re.Pattern[str]],
     marker: str,
+    listed: Mapping[str, tuple[str, ...]],
 ) -> tuple[ItemOutcome, Extraction | None]:
     if len(answers) != 1:
         code = "ANSWER_MISSING" if not answers else "ANSWER_DUPLICATED"
@@ -243,7 +245,7 @@ def _judge(
             return ItemOutcome(ctq.ctq_id, "REJECTED", "ANSWER_CONTRADICTS_ITSELF", "", said), None
         return ItemOutcome(ctq.ctq_id, ans.answer, answer=said), None
     try:
-        ext, warnings = check_answer(view, names, ctq, ans, ranges, forms, marker)
+        ext, warnings = check_answer(view, names, ctq, ans, ranges, forms, marker, listed)
     except CheckFailed as why:
         if why.code in AS_WRITTEN:
             try:
@@ -297,12 +299,13 @@ def run_fallback(
     marker = f"{MARKER}: value proposed by {config.model}, prompt {audit.prompt_version}, checked"
     names = Names(view.family.ctqs)
     ranges, forms = register_ranges(register), load_category_forms()
+    listed = listed_categories(register)
     filled: dict[str, Extraction] = {}
     warned: dict[str, Extraction] = {}
     rejected: dict[str, str] = {}
     for c in items:
         answers = [a for a in reply.items if a.item_id == c.ctq_id]
-        outcome, ext = _judge(view, names, c, answers, ranges, forms, marker)
+        outcome, ext = _judge(view, names, c, answers, ranges, forms, marker, listed)
         audit.items.append(outcome)
         if ext is not None and outcome.result == "FILLED":
             filled[c.ctq_id] = ext

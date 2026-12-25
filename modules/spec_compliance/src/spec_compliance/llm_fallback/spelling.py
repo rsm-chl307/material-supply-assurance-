@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Sequence
 from decimal import Decimal
 
 from spec_compliance.llm_fallback.wording import unit_forms
@@ -77,10 +78,26 @@ def title_unit(rows: list[Row], row: Row, col: int, unit: str) -> str:
     return "%" if any(_PERCENT_TITLE.search(clean(t)) for t in titles) else ""
 
 
-def reread(text: str, c: CtqSpec) -> str:
+# "g/cm 3": the raised figure stands apart. "5...10" and "5…10" are ranges.
+_POWER_APART = re.compile(r"(?<=[a-z]/)(mm|cm|m|in|ft)\s([23])(?!\d)")
+_DOTS = re.compile(r"(?<=\d)\s*\.{2,3}\s*(?=\d)")
+_THOUSANDS = re.compile(r"(?<![\d.,])([1-9]\d{0,2}(?:,\d{3})+)(?![\d,])")
+_BOUND_LAST = re.compile(r"^(\d.*?)\s*\b(min|max)imum\.?$", re.I)
+_FOOTNOTE = re.compile(r"(?<=[^\W\d_])\s*[*†‡]+$")
+_WORDS = ("one", "two", "three", "four", "five", "six")
+_YEARS = re.compile(rf"\b({'|'.join(_WORDS)})(?=\s+(?:years?|months?)\b)", re.I)
+
+
+def reread(text: str, c: CtqSpec, *, decimal_comma: bool = False) -> str:
     """``text`` in a spelling the parser knows; unchanged if no rule applies."""
     t = " ".join(unicodedata.normalize("NFKC", text).replace("−", "-").split())  # noqa: RUF001
     t = _APPROVED_BY.sub("", t)
+    t = _FOOTNOTE.sub("", _DOTS.sub(" ~ ", _POWER_APART.sub(r"\1\2", t)))
+    if not decimal_comma:
+        t = _THOUSANDS.sub(lambda m: m[0].replace(",", ""), t)
+    t = _BOUND_LAST.sub(lambda m: f"{m[2].lower()} {m[1]}", t)  # "5 minimum" is not 5 minutes
+    if c.unit == "month":
+        t = _YEARS.sub(lambda m: str(_WORDS.index(m[0].lower()) + 1), t)
     if ".DYI_" in c.ctq_id:
         t = _INDEX_SIGN.sub("", t)
     if m := _UNIT_TWICE.match(t):
@@ -124,3 +141,19 @@ def one_category(text: str, form: re.Pattern[str]) -> str | None:
         if known:
             return known.pop() if len(known) == 1 else None
     return None
+
+
+_FLAME_TEST = re.compile(r"\bUL\s*-?\s*94\s*[:,-]?\s*(?=5?V|H)", re.I)
+
+
+def listed_category(text: str, allowed: Sequence[str]) -> str | None:
+    """The one accepted value that ``text`` names: "Neutral-curing", "TYPE 304", "UL 94V-0".
+
+    For items an administrator added: only the accepted values are known, so another type is
+    never recognised. None if a second one or any other code or number stands beside it."""
+    rest = _FLAME_TEST.sub(" ", re.sub(r"\s*\([^()]*\)", " ", clean(text)))
+    found = []
+    for a in sorted(allowed, key=len, reverse=True):
+        rest, n = re.subn(rf"(?<![\w.]){re.escape(clean(a))}(?![\w.])", " ", rest, flags=re.I)
+        found += [a] if n else []
+    return found[0] if len(found) == 1 and not re.search(r"[\d/]", rest) else None

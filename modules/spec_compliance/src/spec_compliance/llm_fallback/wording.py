@@ -11,7 +11,7 @@ import re
 
 from spec_compliance.v3.extract import _NOT_A_PROMISE, OVERRIDE
 from spec_compliance.v3.reader import clean
-from spec_compliance.v3.values import ALT, UNIT_FORMS, normalise
+from spec_compliance.v3.values import ALT, ASKED, UNIT_FORMS, normalise
 
 _COMMON = """
 a an the of for in on at as by with and or we our you your this that these it its is are be been
@@ -139,7 +139,8 @@ def unit_forms(unit: str) -> tuple[str, ...]:
     """Accepted spellings, as they look after ``reader.clean``."""
     if unit == "1":
         return _COUNT_UNITS
-    return tuple(dict.fromkeys(clean(f) for f in (*UNIT_FORMS.get(unit, ()), *ALT.get(unit, ()))))
+    known = (*UNIT_FORMS.get(unit, ()), *ALT.get(unit, ()), *ASKED.get(unit, ()))
+    return tuple(dict.fromkeys(clean(f) for f in known))
 
 
 def written_units(text: str, unit: str, *, keep: bool = False) -> tuple[set[str], str]:
@@ -164,7 +165,7 @@ def written_units(text: str, unit: str, *, keep: bool = False) -> tuple[set[str]
 
 def number_count(value_text: str, decimal_comma: bool, unit: str = "") -> int:
     for form in sorted(unit_forms(unit), key=len, reverse=True):
-        if re.search(r"\d\d", form):  # the 10 of "g/10min" is not a value
+        if re.search(r"\d", form):  # the 10 of "g/10min" or the 3 of "g/cm3" is not a value
             value_text = re.sub(rf"{re.escape(form)}(?![A-Za-z\d])", " ", value_text)
     text = normalise(value_text, decimal_comma)
     return len(_NUMBER.findall(re.sub(r"(?:mm|cm|m)²", " ", text)))

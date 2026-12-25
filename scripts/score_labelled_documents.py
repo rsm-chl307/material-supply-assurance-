@@ -33,6 +33,7 @@ from spec_compliance.assessment import ASSESSMENT_VERSION
 from spec_compliance.assessment.benchmark import judge
 from spec_compliance.assessment.bridge import SUPPLIER_GENRES
 from spec_compliance.assessment.products import extract_own
+from spec_compliance.llm_fallback.spelling import listed_category
 from spec_compliance.v3 import V3_EXTRACTOR_VERSION
 from spec_compliance.v3.benchmark import _query
 from spec_compliance.v3.material import detect_material
@@ -81,6 +82,11 @@ def same_value(fact: dict[str, Any], read: dict[str, Any] | None) -> bool:
     if fact["status"] != "STATED" or not read:
         return False
     strict = {k: read[k] for k in ("lower_inclusive", "upper_inclusive") if k in read}
+    if fact.get("comparator") == "CATEGORICAL" and len(read.get("allowed") or ()) == 1:
+        # "Type 304" and "Neutral-curing" name the accepted value the program shows (CA-128).
+        one = read["allowed"][0]
+        if listed_category(fact["allowed"][0], [one]) == one:
+            return True
     if fact.get("converted"):
         for k in NUMBERS:
             if fact.get(k) is None or read.get(k) is None:

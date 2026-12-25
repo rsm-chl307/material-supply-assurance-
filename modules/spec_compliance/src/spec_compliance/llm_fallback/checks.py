@@ -15,6 +15,7 @@ from spec_compliance.assessment.plausibility import PlausibleRange, from_conditi
 from spec_compliance.llm_fallback.request import ItemAnswer, row_id
 from spec_compliance.llm_fallback.select import RulesView
 from spec_compliance.llm_fallback.spelling import (
+    listed_category,
     one_category,
     reread,
     same_unit,
@@ -64,7 +65,7 @@ from spec_compliance.v3.lots import _ids, _norm, lot_columns
 from spec_compliance.v3.names import NAME, Names
 from spec_compliance.v3.reader import Row, clean
 from spec_compliance.v3.register import CtqSpec
-from spec_compliance.v3.values import Parsed, is_unit, normalise, parse_value
+from spec_compliance.v3.values import ASKED, UNIT_FORMS, Parsed, is_unit, normalise, parse_value
 from spec_compliance.values import normalise_text
 
 MASK = "\x00"  # stands for text that is already explained: the value, the product, the lot
@@ -75,6 +76,9 @@ _METHOD_COLUMN = re.compile(
     re.I,
 )
 _LIMIT_LABEL = re.compile(r"(?:min|max)(?:imum)?\.?|最小值?|最大值?|下限|上限|[≥≤]", re.I)
+_LIMIT_TITLE = re.compile(
+    r"\bspecif(?:ied|ications?)\b|\bguarante|\blimits?\b|\brequirements?\b|规格|保证|指标", re.I
+)
 _OLD_COLUMN = re.compile(r"\b(?:was|old|previous|bidder|offer|class|grade)\b", re.I)
 _NUMBERS = re.compile(r"\d+(?:[.,]\d+)*(?:\s*E\s*[-+]?\d+)?")
 _COUNTS = {"MIN": (1,), "MAX": (1,), "POINT": (1,), "RANGE": (2,), "NOMINAL_TOL": (2, 3)}
@@ -239,7 +243,8 @@ def _number_and_unit_cell(cells: list[str], start: int, value: str, c: CtqSpec) 
         if cell and begin <= start < begin + len(cell):
             number = cell[start - begin :]
             following = next((x for x in cells[i + 1 :] if x), "")
-            if value == f"{number} {following}" and same_unit(following, c.unit):
+            known = same_unit(following, c.unit) or same_unit(following.rstrip("*†‡ "), c.unit)
+            if value == f"{number} {following}" and known:
                 return i, number
         begin += len(cell) + 1 if cell else 0
     raise CheckFailed("VALUE_SPANS_CELLS")
@@ -279,8 +284,9 @@ def _statement(p: _Place) -> None:
             p.parts[i] = c
 
 
-def _check_cut(names: Names, p: _Place, numeric: bool) -> None:
+def _check_cut(names: Names, p: _Place, c: CtqSpec) -> None:
     """The value text must be the whole value: "3.5 %" of "93.5 %" or of "≥ 3.5 %" is not."""
+    numeric = c.kind == "NUMERIC"
     if any(s < p.end and p.start < e for s, e, _ in names.find(p.clause)):
         if numeric:
             raise CheckFailed("VALUE_OVERLAPS_NAME")
@@ -298,6 +304,8 @@ def _check_cut(names: Names, p: _Place, numeric: bool) -> None:
         if numeric or re.search(r"[-/,&+\d]\s*$", left) or CATEGORY_CUT.search(right):
             raise CheckFailed("VALUE_CUT", why)
         p.warn("VALUE_CUT", why)  # "光伏POE胶膜": a type between other words
+    if c.unit == "min":  # "5...10 min": the unit, not a limit
+        right = re.sub(r"^\s*min\b\.?", "", right)
     if RIGHT_CUT.search(right) or (not numeric and CATEGORY_CUT.search(right)):
         raise CheckFailed("VALUE_CUT", f"after: {right[:20].strip()}")
     if numeric and not re.search(r"[≥≤<>±~–]|\b(?:min|max|to)\b", p.value, re.I):  # noqa: RUF001
@@ -317,7 +325,132 @@ def _name_before_sign(left: str, value: str) -> bool:
     return value[0] in "≥≤<>" and bool(re.search(r"[\u4e00-\u9fff]$", left))
 
 
-def _parse(view: RulesView, p: _Place, c: CtqSpec, forms: Mapping[str, re.Pattern[str]]) -> Parsed:
+def _titles(view: RulesView, row: Row) -> list[str]:
+    """The titles above each cell. A reader may take a section line for the header, so the
+    nearest block of rows without any number counts as titles too."""
+    out = [""] * len(row.cells)
+    if row.header and len(row.header) == len(row.cells):
+        out = [clean(h) for h in row.header]
+    if row.kind != "table":
+        return out
+    block: list[Row] = []
+    for r in reversed(view.doc.rows[: row.index]):
+        if r.table != row.table or len(r.cells) != len(row.cells):
+            break
+        filled = [x for x in r.cells if x]
+        if len(filled) > 1 and not any(re.search(r"\d", x) for x in filled):
+            block.insert(0, r)
+        elif block:
+            break
+    for r in block:
+        for i, x in enumerate(r.cells):
+            if x and clean(x) not in out[i]:
+                out[i] = f"{out[i]} {clean(x)}".strip()
+    return out
+
+
+def _specified(view: RulesView, p: _Place, ans: ItemAnswer) -> ItemAnswer | None:
+    """The same row read in its specification column, if the model took the typical one."""
+    titles = _titles(view, p.row)
+    if not TYPICAL.search(titles[p.col]):
+        return None
+    limits = [
+        i
+        for i, t in enumerate(titles)
+        if _LIMIT_TITLE.search(t) and not TYPICAL.search(t) and re.search(r"\d", p.cells[i])
+    ]
+    if len(limits) != 1:
+        return None
+    text = " ".join(x for x in p.cells if x)
+    said = {"value_text": p.cells[limits[0]], "quote": text, "role": "GUARANTEE"}
+    return ans.model_copy(update=said)
+
+
+def _unit_of(text: str, unit: str) -> str:
+    """The item's unit if ``text`` is nothing but it, "?" if it is another unit, else ""."""
+    text = text.rstrip("*†‡ ")
+    return same_unit(text, unit) or ("?" if is_unit(text) else "")
+
+
+_TWO = re.compile(r"^([^()]*[^()\s])\s*\(([^()]+)\)$")
+
+
+def _two_units(p: _Place, text: str, unit: str) -> str:
+    """ "6 (1.05)" beside "lb/in (N/mm)": the number that belongs to the item's unit."""
+    value = _TWO.match(text)
+    if value is None or not re.match(r"[-+≥≤<>\s]*\d", value[2]):
+        return ""
+    after = p.clause[p.end :].strip()
+    for x in (after, *(x for i, x in enumerate(p.cells) if i != p.col)):
+        if m := _TWO.match(x):
+            units = [_unit_of(m[1], unit), _unit_of(m[2], unit)]
+            own = [i for i, u in enumerate(units) if u in UNIT_FORMS.get(unit, ())]
+            own = own or [i for i, u in enumerate(units) if u and u != "?"]
+            if all(units) and own:
+                return f"{value[own[0] + 1]} {units[own[0]]}"
+    return ""
+
+
+def _in_title(text: str, unit: str) -> str:
+    """The unit in brackets or at the end of a title: "Oil absorption (g/100g):", "Yield, ksi"."""
+    found = set()
+    for m in re.finditer(r"[(\[]([^()\[\]]+)[)\]]|[,\s]([^\s,()]+)\s*:?\s*$", text):
+        found |= {_unit_of((m[1] or m[2]).strip(" :"), unit)} - {""}
+    if (two := _TWO.match(text)) and _unit_of(two[1], unit):
+        return "?"  # "lb/in (N/mm)": two units for two numbers
+    return found.pop() if len(found) == 1 else "?" if found else ""
+
+
+def _near_unit(view: RulesView, names: Names, p: _Place, c: CtqSpec) -> tuple[str, str]:
+    """(the item's unit written near the number, the limit word of its column title).
+
+    The nearest place that names any unit decides; another unit there means no unit here."""
+    if c.unit == "1":
+        return "", ""
+    forms = "|".join(re.escape(f) for f in sorted(unit_forms(c.unit), key=len, reverse=True))
+    after = p.clause[p.end :]
+    if m := re.match(rf"\s*(?:wt\.?\s*)?({forms})(?![\w/·²³])", after):
+        return m[1], ""
+    if (word := after.split()[:1]) and is_unit(word[0].strip("()[],;")):
+        return "", ""
+    others = [x for i, x in enumerate(p.cells) if x and i != p.col]
+    cells = {_unit_of(x, c.unit) for x in others} - {""}
+    if cells:
+        return (cells.pop().replace("?", "") if len(cells) == 1 else ""), ""
+    labels = {_in_title(x, c.unit) for x in (*others, p.clause[: p.start])} - {""}
+    if labels:
+        return (labels.pop().replace("?", "") if len(labels) == 1 else ""), ""
+    title = _titles(view, p.row)[p.col]
+    words = {w.strip("()[],;:") for w in title.split()} - {"min", "Min", "MIN", "in"}
+    found = {_unit_of(w, c.unit) for w in words} - {""}
+    if found:
+        limit = re.findall(r"\b(min|max)(?:imum)?\b", title, re.I)
+        one = found.pop() if len(found) == 1 else "?"
+        return one.replace("?", ""), limit[0].lower() if len(limit) == 1 else ""
+    # A table torn apart: "ASTM D792 | kg/m3" on the line before "Density | 1200".
+    before = next((r for r in reversed(view.doc.rows[: p.row.index]) if any(r.cells)), None)
+    if before is not None and before.page == p.row.page and not names.find(clean(before.text)):
+        cells_before = [clean(x) for x in before.cells if x]
+        rest = [x for x in cells_before if not same_unit(x, c.unit)]
+        if len(rest) == len(cells_before) - 1 and all(STANDARD_ID.match(x) for x in rest):
+            return next(u for x in cells_before if (u := same_unit(x, c.unit))), ""
+    return "", ""
+
+
+def _parse(
+    view: RulesView,
+    names: Names,
+    p: _Place,
+    c: CtqSpec,
+    forms: Mapping[str, re.Pattern[str]],
+    listed: Mapping[str, tuple[str, ...]],
+) -> Parsed:
+    if c.ctq_id in listed:
+        one = listed_category(p.value, listed[c.ctq_id])
+        if one is None:
+            raise CheckFailed("CATEGORY_NOT_RECOGNISED", p.value)
+        p.warn("READ_AS", one)  # only accepted values are known, so a person always confirms
+        return Parsed("CATEGORICAL", allowed=(one,))
     if c.kind == "CATEGORICAL":
         value, form = p.value, forms.get(c.ctq_id)
         parsed, why = parse_value(value, c.unit, c.comparator)
@@ -344,13 +477,21 @@ def _parse(view: RulesView, p: _Place, c: CtqSpec, forms: Mapping[str, re.Patter
         # "typically 94.6 %": the model quoted the word with the number. It decides the worth.
         p.authority, text = "TYPICAL", text[m.end() :]
     try:
-        return _number(view, text, hint, c)
+        parsed = _number(view, text, hint, c)
+        if clean(parsed.unit_written or "") in {clean(f) for f in ASKED.get(c.unit, ())}:
+            p.warn("READ_AS", text if written_units(text, c.unit)[0] else f"{text} {hint}")
+        return parsed
     except CheckFailed as first:
-        again = reread(text, c)
+        both = _two_units(p, text, c.unit)
+        again = reread(both or text, c, decimal_comma=view.decimal_comma)
         if hint:
             unit = same_unit(hint, c.unit) or hint
         else:
             unit = unit_cell(p.row, c.unit) or title_unit(view.doc.rows, p.row, p.col, c.unit)
+            if not unit and not written_units(again, c.unit)[0]:
+                unit, limit = _near_unit(view, names, p, c)
+                if limit and re.fullmatch(r"\d[\d.,]*", again):
+                    again = f"{limit} {again}"
         reason = first
         if (again, unit) != (text, hint):
             try:
@@ -358,9 +499,9 @@ def _parse(view: RulesView, p: _Place, c: CtqSpec, forms: Mapping[str, re.Patter
             except CheckFailed as second:
                 reason = second
             else:
-                p.warn("READ_AS", again if again != text else f"{text} {unit}")
+                p.warn("READ_AS", again if written_units(again, c.unit)[0] else f"{again} {unit}")
                 return parsed
-        if reason.code != "UNIT_NOT_WRITTEN" or _names_a_unit(p):
+        if reason.code != "UNIT_NOT_WRITTEN" or _names_a_unit(p, _titles(view, p.row)[p.col]):
             raise  # the first reason: it speaks of the text as written
         parsed = _number(view, again, unit_forms(c.unit)[0], c)
         if again != text:
@@ -369,9 +510,9 @@ def _parse(view: RulesView, p: _Place, c: CtqSpec, forms: Mapping[str, re.Patter
         return parsed
 
 
-def _names_a_unit(p: _Place) -> bool:
+def _names_a_unit(p: _Place, title: str) -> bool:
     """A unit stands somewhere in the row or its titles: "94" beside "ppm" is not 94 %."""
-    texts = [*p.cells, *(p.header or []), p.row.caption or ""]
+    texts = [*p.cells, *(p.header or []), p.row.caption or "", title]
     return any(is_unit(w.strip("()[],;:")) for t in texts for w in (t, *t.split()) if w)
 
 
@@ -388,7 +529,12 @@ def _number(view: RulesView, text: str, hint: str, c: CtqSpec) -> Parsed:
     elif hint and hint not in unit_forms(c.unit):
         raise CheckFailed("UNIT_NOT_VALID", hint)
     parsed, why = parse_value(
-        text, c.unit, c.comparator, decimal_comma=view.decimal_comma, unit_hint=hint or None
+        text,
+        c.unit,
+        c.comparator,
+        decimal_comma=view.decimal_comma,
+        unit_hint=hint or None,
+        asked=True,
     )
     if parsed is None:
         raise CheckFailed("VALUE_UNPARSEABLE", why)
@@ -720,6 +866,7 @@ def check_answer(
     ranges: Mapping[str, PlausibleRange],
     forms: Mapping[str, re.Pattern[str]],
     marker: str,
+    listed: Mapping[str, tuple[str, ...]] | None = None,
 ) -> tuple[Extraction, list[tuple[str, str]]]:
     """The answer as a STATED extraction with its warnings, or ``CheckFailed``.
 
@@ -730,10 +877,14 @@ def check_answer(
         raise CheckFailed("ROLE_NOT_ACCEPTED", str(ans.role))
     p = _locate(view, ans, c)
     numeric = c.kind == "NUMERIC"
-    _check_cut(names, p, numeric)
+    if numeric and not certificate and (better := _specified(view, p, ans)) is not None:
+        ans = better
+        p = _locate(view, ans, c)
+        p.warn("READ_AS", p.value)
+    _check_cut(names, p, c)
     if not certificate and ans.role != "GUARANTEE":
         p.authority = "UNDECLARED"  # the model's opinion only; the wording may still say more
-    parsed = _parse(view, p, c, forms)
+    parsed = _parse(view, names, p, c, forms, listed or {})
     name_row = _check_name(view, names, p, c)
     _check_owner(view, names, p, name_row)
     if certificate:
@@ -750,6 +901,9 @@ def check_answer(
         if rng is None:
             raise CheckFailed("NO_PLAUSIBLE_RANGE")
         if why := implausible(value, rng):
+            if "UNIT_NOT_WRITTEN" in {code for code, _ in p.warnings}:
+                # "30,000" of a column in psi is not 30,000 MPa: two doubts, no value (CA-127).
+                raise CheckFailed("UNIT_NOT_WRITTEN", why)
             p.warn("IMPLAUSIBLE_VALUE", why)
     quote = p.clause if len(p.cells) == 1 else " ".join(x for x in p.cells if x)
     if len(quote) > _MAX_QUOTE:  # keep the part that holds the value

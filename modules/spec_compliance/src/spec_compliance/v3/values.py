@@ -94,6 +94,33 @@ ALT: dict[str, dict[str, Decimal]] = {
         "min": ((("h", "hr", "hrs", "hour", "hours"), "60"),),
     }.items()
 }
+# Read only for an answer of the model, and then a person confirms the reading (0.8.0): units of
+# other systems, and spellings that say something else in another place.
+ASKED: dict[str, dict[str, Decimal]] = {
+    unit: {f: Decimal(factor) for forms, factor in groups for f in forms}
+    for unit, groups in {
+        "MPa": (
+            (("psi", "PSI", "Psi"), "0.006894757"),
+            (("ksi", "KSI", "Ksi", "kpsi", "Kpsi"), "6.894757"),
+            (("Kgf/cm²", "Kgf/cm2", "kg/cm²", "kg/cm2"), "0.0980665"),
+            (("Kgf/mm²", "Kgf/mm2", "kg/mm²", "kg/mm2"), "9.80665"),
+            (("bar",), "0.1"),
+        ),
+        "GPa": ((("Msi", "msi"), "6.894757"), (("ksi",), "0.006894757")),
+        "g/cm3": (
+            (("lb/in³", "lb/in3", "lbs/in³", "lbs/in3"), "27.67990"),
+            (("lb/ft³", "lb/ft3", "lbs/ft³", "lbs/ft3"), "0.01601846"),
+        ),
+        "N/mm": ((("lb/in", "lbs/in", "lbf/in", "lb/inch", "lbf/inch", "pli"), "0.1751268"),),
+        "kV/mm": ((("V/µm", "V/μm", "V/um"), "1"), (("V/mil",), "0.03937008")),
+        "mm": ((("inch", "inches", "in"), "25.4"), (("mil", "mils"), "0.0254")),
+        "um": ((("mil", "mils"), "25.4"),),
+        "%": ((("mm/mm", "in/in", "cm/cm"), "100"),),
+        "g/eq": ((("g/equivalent", "g/Eq", "g/EQ", "g/mol"), "1"),),
+        "month": ((("mon.", "mon", "mos."), "1"), (("years", "year", "yrs", "yr", "年"), "12")),
+        "ppm": ((("wt%", "wt.%"), "10000"),),
+    }.items()
+}
 _NUM = r"(?<![A-Za-z\d.])[-−]?\d+(?:\.\d+)?(?:E[-+]?\d+)?"  # not inside "MC4" or "A50"  # noqa: RUF001
 _SIGNS = str.maketrans({"≧": "≥", "≦": "≤", "−": "-", "～": "~", "〜": "~", "—": "–"})  # noqa: RUF001
 
@@ -234,7 +261,9 @@ def is_unit(text: str) -> bool:
     return bool(_OTHER_UNIT.match(text) and re.fullmatch(r"[^\s/]+/\S{1,10}", text))
 
 
-def _unit_factor(rest: str, unit: str, hint: str | None) -> tuple[Decimal | None, str | None]:
+def _unit_factor(
+    rest: str, unit: str, hint: str | None, asked: bool = False
+) -> tuple[Decimal | None, str | None]:
     """Factor from the unit written after the number (or in a unit column) to ``unit``."""
     candidates = [rest.strip()]
     if hint:
@@ -245,6 +274,7 @@ def _unit_factor(rest: str, unit: str, hint: str | None) -> tuple[Decimal | None
         # Longest forms first so "mm²" is not read as "mm" and "mΩ" not as "Ω".
         forms = [(f, Decimal(1)) for f in UNIT_FORMS.get(unit, ())]
         forms += ALT.get(unit, {}).items()
+        forms += ASKED.get(unit, {}).items() if asked else ()
         for form, factor in sorted(forms, key=lambda x: -len(x[0])):
             # The whole unit: not the V of "KV", the N/cm of "N/cm²" or the ° of "°C" (0.5.0).
             if re.match(
@@ -273,9 +303,11 @@ def parse_value(
     *,
     decimal_comma: bool = False,
     unit_hint: str | None = None,
+    asked: bool = False,
 ) -> tuple[Parsed | None, str]:
     """Parse ``text`` for a CTQ with canonical ``unit`` and register ``comparator``.
 
+    ``asked`` also reads the units of ``ASKED``; a person has to confirm such a reading.
     Returns ``(parsed, "")`` or ``(None, reason)``.
     """
     if comparator == "CATEGORICAL":
@@ -305,7 +337,7 @@ def parse_value(
         return None, "UNPARSEABLE"
     parsed, rest = p
     rest = re.sub(r"[\ue000-\ue0ff]", lambda m: hidden[ord(m[0]) - 0xE000], rest)
-    factor, written = _unit_factor(rest, unit, unit_hint)
+    factor, written = _unit_factor(rest, unit, unit_hint, asked)
     if factor is None:
         if UNIT_FORMS.get(unit):
             other = _OTHER_UNIT.match(rest.strip()) or (unit_hint or "").strip(" -—–")  # noqa: RUF001

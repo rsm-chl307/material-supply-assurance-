@@ -27,6 +27,7 @@ __all__ = [
     "PlausibleRange",
     "from_condition",
     "implausible",
+    "listed_categories",
     "load_category_forms",
     "load_ranges",
     "other_product",
@@ -60,6 +61,18 @@ def load_ranges(path: Path | None = None) -> dict[str, PlausibleRange]:
         if rng.lower >= rng.upper:
             raise ValueError(f"{ctq_id}: empty plausible range")
         out[ctq_id] = rng
+    return out
+
+
+def listed_categories(register: Path) -> dict[str, tuple[str, ...]]:
+    """Accepted values of the items without a shipped form (added by an administrator)."""
+    shipped, out = load_category_forms(), {}
+    for family in json.loads(register.read_text("utf-8"))["families"].values():
+        for c in family["ctqs"]:
+            if c["kind"] == "CATEGORICAL" and c["ctq_id"] not in shipped:
+                own = [c["requirement"], *c.get("variant_requirements", {}).values()]
+                values = [a for r in own if r for a in r.get("allowed", ())]
+                out[c["ctq_id"]] = tuple(dict.fromkeys(values))
     return out
 
 
