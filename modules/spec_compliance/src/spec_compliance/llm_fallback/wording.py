@@ -63,21 +63,6 @@ TYPICAL = re.compile(
     re.I,
 )
 # A remark about all values of the document: "The values above are typical test results ...".
-_VALUES = (
-    r"(?:\b(?:values?|data|figures|results|properties|parameters|specifications?)\b"
-    r"|数值|數值|数据|數據|参数|參數)"
-)
-_ONLY_TYPICAL = (
-    r"(?:\btypical\b|\baverages?\b|\bfor (?:your )?(?:reference|information|guidance)\b"
-    r"|\b(?:reference|information|guidance) (?:values?|only)\b|典型|平均|参考|參考)"
-)
-TYPICAL_NOTE = re.compile(
-    rf"{_VALUES}[^.。]{{0,80}}?(?<!not )(?<!no ){_ONLY_TYPICAL}"
-    rf"|\b(?:these|above|listed|given|stated)\b[^.。]{{0,40}}?(?<!not )(?<!no ){_ONLY_TYPICAL}"
-    rf"[^.。]{{0,30}}?{_VALUES}"
-    r"|\ball (?:the )?typical (?:values|data)\b|(?:仅|僅)供参考|(?:仅|僅)供參考",
-    re.I,
-)
 _HEDGE = re.compile(
     r"\b(?:target(?:s|ed)?|goal|expected|estimated|preliminary|draft|example|e\.g\.|optional"
     r"|(?:for|as) (?:reference|information|guidance)|competitor|obsolete|withdrawn|if|unless)\b"

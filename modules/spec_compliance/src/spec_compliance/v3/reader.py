@@ -65,10 +65,15 @@ class Document:
 
 
 _TICKS = str.maketrans({"☒": "■", "☑": "■", "☐": "□"})  # Word checkbox glyphs
+# "x 10¹⁵": NFKC would fold the exponent into "1015" (0.6.0).
+_EXPONENT = re.compile(r"([x×*·]\s*10)([⁺⁻]?[⁰¹²³⁴-⁹]+)", re.I)  # noqa: RUF001
+_SPLIT_MICRO = re.compile(r"(?<![^\W\d_])μ m(?!\w)")
 
 
 def clean(text: object) -> str:
-    return " ".join(unicodedata.normalize("NFKC", str(text or "")).translate(_TICKS).split())
+    raw = _EXPONENT.sub(r"\1^\2", str(text or ""))
+    out = " ".join(unicodedata.normalize("NFKC", raw).translate(_TICKS).split())
+    return _SPLIT_MICRO.sub("μm", out)
 
 
 def _level_for(size: float) -> int:
@@ -130,21 +135,29 @@ def read_pdf(path: Path) -> Document:
     with pdfplumber.open(path) as pdf:
         doc.pages = len(pdf.pages)
         for pno, page in enumerate(pdf.pages, start=1):
+            _mark_exponents(page)
             words = page.extract_words(extra_attrs=["fontname", "size"], keep_blank_chars=False)
+            words = [w for w in words if w["text"]]
             if words:
                 any_words = True
-            if words and (all("GlyphLess" in w["fontname"] for w in words) or _page_image(page)):
+            if words and (
+                all("GlyphLess" in w["fontname"] for w in words)
+                or (_page_image(page) and not _printed_text(path, pno, page))
+            ):
                 doc.ocr_layer = True  # text over a page-sized scan image: an OCR text layer
             boxes = []
             for t in page.find_tables() if not doc.ocr_layer else []:
                 table_no += 1
                 boxes.append(t.bbox)
-                data = t.extract()
+                data = _with_open_cells(t, words)
+                weights = [_row_bold(page, r.bbox) for r in t.rows]
+                all_bold = len(weights) >= 4 and sum(weights) > len(weights) / 2
                 for k, (cells, prow) in enumerate(zip(data, t.rows, strict=False)):
                     texts = [clean(c) for c in cells]
                     if not any(texts):
                         continue
-                    bold = _row_bold(page, prow.bbox)
+                    # In a table set in bold throughout, weight does not tell a header (0.6.0).
+                    bold = weights[k] and not (all_bold and _holds_value(texts))
                     row = Row(0, texts, "table", page=pno, table=table_no, is_header=bold)
                     rows.append((pno, float(prow.bbox[1]) + k * 1e-3, row))
             free = [
@@ -175,6 +188,128 @@ def read_pdf(path: Path) -> Document:
         r.index = i
     _assign_sections(doc)
     return doc
+
+
+def _mark_exponents(page: Any) -> None:
+    """Write a raised exponent as "10^15": the plain text of the page would read "1015" (0.6.0).
+
+    Only after "x 10", with two smaller digits set higher: a footnote mark looks different."""
+    chars = page.chars
+    for i in range(2, len(chars) - 2):
+        zero = chars[i]
+        if zero["text"] != "0" or chars[i - 1]["text"] != "1":
+            continue
+        before = "".join(c["text"] for c in chars[max(0, i - 5) : i - 1]).rstrip()
+        if not before.endswith(("x", "X", "×", "*", "·")):  # noqa: RUF001
+            continue
+        raised = []
+        for c in chars[i + 1 : i + 6]:
+            if c["text"].isspace():
+                continue
+            higher = c["bottom"] < zero["bottom"] - 0.15 * zero["size"]
+            if not (c["text"].isdigit() and c["size"] < 0.85 * zero["size"] and higher):
+                break
+            raised.append(c)
+        if len(raised) == 2:
+            zero["text"] = "0^" + "".join(c["text"] for c in raised)
+            for c in raised:
+                c["text"] = ""
+
+
+_SUBSET_FONT = re.compile(r"[A-Z]{6}\+(?!Fd\d)")  # "Fd12": fonts that OCR software builds
+
+
+def _printed_text(path: Path, pno: int, page: Any) -> bool:
+    """The page has a picture as its background and real text on top of it (0.6.0).
+
+    An OCR layer is invisible, lies under the scan, or uses fonts that are not embedded. If any of
+    this holds, or cannot be found out, the page stays a scan."""
+    import pypdfium2 as pdfium
+    import pypdfium2.raw as raw
+
+    if not all(_SUBSET_FONT.match(c["fontname"]) for c in page.chars if c["text"].strip()):
+        return False
+    area = 0.9 * float(page.width * page.height)
+    pdf = pdfium.PdfDocument(path)
+    try:
+        sheet = pdf[pno - 1]
+        text_page = sheet.get_textpage()
+        seen_text = False
+        for obj in sheet.get_objects(max_depth=5):
+            if obj.type == raw.FPDF_PAGEOBJ_IMAGE:
+                left, bottom, right, top = obj.get_bounds()
+                if seen_text and (right - left) * (top - bottom) >= area:
+                    return False  # the picture covers text
+            elif obj.type == raw.FPDF_PAGEOBJ_TEXT:
+                if raw.FPDFTextObj_GetTextRenderMode(obj.raw) not in (0, 1, 2):
+                    return False
+                size = raw.FPDFTextObj_GetText(obj.raw, text_page.raw, None, 0)
+                buffer = (raw.FPDF_WCHAR * size)()
+                raw.FPDFTextObj_GetText(obj.raw, text_page.raw, buffer, size)
+                seen_text |= bool("".join(map(chr, buffer)).strip("\0 \r\n\t"))
+        return seen_text
+    except pdfium.PdfiumError:
+        return False
+    finally:
+        pdf.close()
+
+
+def _with_open_cells(table: Any, words: list[dict[str, Any]]) -> list[list[str | None]]:
+    """The cells of a table, with the text that stands in a row but in no ruled cell (0.6.0).
+
+    A table without outer lines loses its first and last columns: names and values. Each piece of
+    text goes to the column it stands in; one across several columns to the first of them."""
+    data: list[list[str | None]] = [list(r) for r in table.extract()]
+    x0, _, x1, _ = table.bbox
+    # A cell merged over several rows owns its text, whichever row the text stands beside.
+    free = [
+        w for w in words if w.get("upright", True) and not any(_within(w, c) for c in table.cells)
+    ]
+    columns: list[tuple[float, float] | None] = []
+    for i in range(max((len(r.cells) for r in table.rows), default=0)):
+        known = [r.cells[i] for r in table.rows if i < len(r.cells) and r.cells[i]]
+        # The narrowest cell: a merged one covers its neighbours too.
+        spans = sorted(((c[0], c[2]) for c in known), key=lambda s: s[1] - s[0])
+        columns.append(spans[0] if spans else None)
+    for cells, row in zip(data, table.rows, strict=True):
+        ruled = [c for c in row.cells if c]
+        if not ruled:
+            continue
+        top, bottom = min(c[1] for c in ruled), max(c[3] for c in ruled)
+        band = (x0, top, x1, bottom)
+        loose = [w for w in free if _within(w, band)]
+        runs: list[list[dict[str, Any]]] = []
+        for w in sorted(loose, key=lambda w: (round(w["top"]), w["x0"])):
+            last = runs[-1][-1] if runs else None
+            if last and abs(last["top"] - w["top"]) <= 2.5 and w["x0"] - last["x1"] <= _GAP:
+                runs[-1].append(w)
+            else:
+                runs.append([w])
+        for run in runs:
+            left, right = run[0]["x0"], run[-1]["x1"]
+            text = " ".join(w["text"] for w in run)
+            for i, span in enumerate(columns):
+                open_cell = span and i < len(cells) and row.cells[i] is None
+                if open_cell and span and min(right, span[1]) > max(left, span[0]):
+                    cells[i] = f"{cells[i]} {text}" if cells[i] else text
+                    break
+            else:
+                if left >= max(c[2] for c in ruled):
+                    cells.append(text)  # right of the last line of the table
+    width = max((len(r) for r in data), default=0)
+    return [r + [None] * (width - len(r)) for r in data]
+
+
+def _within(w: dict[str, Any], box: tuple[float, float, float, float]) -> bool:
+    cx, cy = (w["x0"] + w["x1"]) / 2, (w["top"] + w["bottom"]) / 2
+    return bool(box[0] <= cx <= box[2] and box[1] <= cy <= box[3])
+
+
+_LIMIT_CELL = re.compile(r"^(?:[≥≤<>±]|(?:MD|TD|min|max|up to)\b\.?)?\s*\d[\d.,]*(?!\w)", re.I)
+
+
+def _holds_value(cells: list[str]) -> bool:
+    return any(_LIMIT_CELL.match(c) for c in cells[1:]) or any("≥" in c or "≤" in c for c in cells)
 
 
 _NEW_PARA = re.compile(

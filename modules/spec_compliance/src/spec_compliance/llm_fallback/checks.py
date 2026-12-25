@@ -13,7 +13,13 @@ from dataclasses import dataclass, field
 from spec_compliance.assessment.plausibility import PlausibleRange, from_condition, implausible
 from spec_compliance.llm_fallback.request import ItemAnswer, row_id
 from spec_compliance.llm_fallback.select import RulesView
-from spec_compliance.llm_fallback.spelling import one_category, reread, same_unit, unit_cell
+from spec_compliance.llm_fallback.spelling import (
+    one_category,
+    reread,
+    same_unit,
+    title_unit,
+    unit_cell,
+)
 from spec_compliance.llm_fallback.wording import (
     CATEGORY_CUT,
     CONDITION_BEFORE,
@@ -23,7 +29,6 @@ from spec_compliance.llm_fallback.wording import (
     PARENTHESES,
     RIGHT_CUT,
     TYPICAL,
-    TYPICAL_NOTE,
     WORDS_GUARANTEE,
     WORDS_PARENTHESES,
     WORDS_RESULT,
@@ -35,6 +40,7 @@ from spec_compliance.llm_fallback.wording import (
     unknown_word,
     written_units,
 )
+from spec_compliance.v3.explained import TYPICAL_NOTE
 from spec_compliance.v3.extract import (
     _BOUND,
     _LIMIT_WORD,
@@ -67,6 +73,7 @@ _METHOD_COLUMN = re.compile(
     r"\b(?:method|standard|unit|units|clause|no|frequency|sampling|conditions?)\b|单位|方法|条件",
     re.I,
 )
+_LIMIT_LABEL = re.compile(r"(?:min|max)(?:imum)?\.?|最小值?|最大值?|下限|上限|[≥≤]", re.I)
 _OLD_COLUMN = re.compile(r"\b(?:was|old|previous|bidder|offer|class|grade)\b", re.I)
 _NUMBERS = re.compile(r"\d+(?:[.,]\d+)*(?:\s*E\s*[-+]?\d+)?")
 _COUNTS = {"MIN": (1,), "MAX": (1,), "POINT": (1,), "RANGE": (2,), "NOMINAL_TOL": (2, 3)}
@@ -136,14 +143,15 @@ class _Place:
             self.warnings.append((code, detail))
 
 
-def _locate(view: RulesView, ans: ItemAnswer) -> _Place:
+def _locate(view: RulesView, ans: ItemAnswer, c: CtqSpec) -> _Place:
     quote, value = clean(ans.quote), clean(ans.value_text)
     if not quote or not value:
         raise CheckFailed("ANSWER_INCOMPLETE")
     row = next((r for r in view.doc.rows if row_id(r) == ans.row_id and any(r.cells)), None)
     if row is None:
         raise CheckFailed("ROW_NOT_FOUND", str(ans.row_id))
-    if row.is_header or row.kind == "heading":
+    # A title may name the type ("EVA ENCAPSULANT"), but a number in a title is not a statement.
+    if row.is_header or (row.kind == "heading" and c.kind != "CATEGORICAL"):
         raise CheckFailed("ROW_IS_A_HEADING")
     # A note such as "For <our product> the value is ..." inside another product's part.
     if row.index in view.excluded and not _names_only_our_product(view, row):
@@ -174,8 +182,9 @@ def _locate(view: RulesView, ans: ItemAnswer) -> _Place:
         if cell and begin <= start and start + len(value) <= begin + len(cell):
             col, offset = i, begin
         begin += len(cell) + 1 if cell else 0
-    if col < 0:
-        raise CheckFailed("VALUE_SPANS_CELLS")
+    if col < 0:  # "460 μm": the number in its cell and the unit in the next one
+        col, value = _number_and_unit_cell(cells, start, value, c)
+        offset = sum(len(x) + 1 for x in cells[:col] if x)
     header = [clean(h) for h in row.header] if row.header else None
     if header is not None and len(header) != len(cells):
         raise CheckFailed("COLUMN_NOT_CERTAIN")
@@ -186,6 +195,18 @@ def _locate(view: RulesView, ans: ItemAnswer) -> _Place:
         p.warn("VALUE_REPEATED", value)
     _statement(p)
     return p
+
+
+def _number_and_unit_cell(cells: list[str], start: int, value: str, c: CtqSpec) -> tuple[int, str]:
+    begin = 0
+    for i, cell in enumerate(cells):
+        if cell and begin <= start < begin + len(cell):
+            number = cell[start - begin :]
+            following = next((x for x in cells[i + 1 :] if x), "")
+            if value == f"{number} {following}" and same_unit(following, c.unit):
+                return i, number
+        begin += len(cell) + 1 if cell else 0
+    raise CheckFailed("VALUE_SPANS_CELLS")
 
 
 def _names_only_our_product(view: RulesView, row: Row) -> bool:
@@ -231,12 +252,16 @@ def _check_cut(names: Names, p: _Place, numeric: bool) -> None:
     starts_with_number = bool(re.match(r"[-+−.\d]", p.value))  # noqa: RUF001
     if (
         (LEFT_CUT.search(left) and not plain_to(left, p.value))
-        or re.search(r"[\w.,/-]$", left)
+        or (re.search(r"[\w.,/-]$", left) and not _name_before_sign(left, p.value))
         or (starts_with_number and LEFT_CUT_NUMBER.search(left))
     ):
         raise CheckFailed("VALUE_CUT", f"before: {left[-20:].strip()}")
     if RIGHT_CUT.search(right) or (not numeric and CATEGORY_CUT.search(right)):
         raise CheckFailed("VALUE_CUT", f"after: {right[:20].strip()}")
+    if numeric and not re.search(r"[≥≤<>±~–]|\b(?:min|max|to)\b", p.value, re.I):  # noqa: RUF001
+        for i, cell in enumerate(p.cells):  # a row "min." of a table that also has a row "max."
+            if i != p.col and _LIMIT_LABEL.fullmatch(cell):
+                raise CheckFailed("VALUE_CUT", f"before: {cell}")
     if any(m.start() < p.end and p.start < m.end() for m in STANDARD_ID.finditer(p.clause)):
         raise CheckFailed("VALUE_IN_STANDARD_ID")
     if CONDITION_BEFORE.search(left):
@@ -245,15 +270,24 @@ def _check_cut(names: Names, p: _Place, numeric: bool) -> None:
         raise CheckFailed("VALUE_IN_PARENTHESES")  # usually a condition or a remark
 
 
+def _name_before_sign(left: str, value: str) -> bool:
+    """Chinese has no spaces: in "双面率≥80%" the name ends where the sign begins."""
+    return value[0] in "≥≤<>" and bool(re.search(r"[\u4e00-\u9fff]$", left))
+
+
 def _parse(view: RulesView, p: _Place, c: CtqSpec, forms: Mapping[str, re.Pattern[str]]) -> Parsed:
     if c.kind == "CATEGORICAL":
         value, form = p.value, forms.get(c.ctq_id)
         parsed, why = parse_value(value, c.unit, c.comparator)
-        if parsed is None or parsed.allowed != (value,):
+        plain = form is not None and form.fullmatch(normalise_text(value))
+        if parsed is None or parsed.allowed != (value,) or not plain:
             known = one_category(value, form) if form is not None else None
-            parsed = parse_value(known, c.unit, c.comparator)[0] if known else None
-            if known is None or parsed is None or parsed.allowed != (known,):
+            second = parse_value(known, c.unit, c.comparator)[0] if known else None
+            if known is None or second is None or second.allowed != (known,):
+                if parsed is not None and parsed.allowed == (value,):
+                    raise CheckFailed("CATEGORY_NOT_RECOGNISED", value)
                 raise CheckFailed("VALUE_UNPARSEABLE", why)
+            parsed = second
             value = known
             p.warn("READ_AS", value)
         # "is EPE", or a word an OCR layer misread
@@ -262,7 +296,7 @@ def _parse(view: RulesView, p: _Place, c: CtqSpec, forms: Mapping[str, re.Patter
         if view.doc.ocr_layer and not _ocr_categorical_ok(value, c, set(view.alias_skeletons)):
             raise CheckFailed("VALUE_UNPARSEABLE", "OCR_CATEGORY_SHAPE")
         return parsed
-    hint = clean(_unit_hint(p.row))
+    hint = clean(_unit_hint(p.row, p.col))
     text = p.value
     if view.genre != "COA_OR_CERT" and (m := _TYPICAL_PREFIX.match(text)):
         # "typically 94.6 %": the model quoted the word with the number. It decides the worth.
@@ -271,7 +305,10 @@ def _parse(view: RulesView, p: _Place, c: CtqSpec, forms: Mapping[str, re.Patter
         return _number(view, text, hint, c)
     except CheckFailed:
         again = reread(text, c)
-        unit = (same_unit(hint, c.unit) if hint else unit_cell(p.row, c.unit)) or hint
+        if hint:
+            unit = same_unit(hint, c.unit) or hint
+        else:
+            unit = unit_cell(p.row, c.unit) or title_unit(view.doc.rows, p.row, p.col, c.unit)
         if (again, unit) == (text, hint):
             raise
         try:
@@ -613,7 +650,7 @@ def check_answer(
     certificate = view.genre == "COA_OR_CERT"
     if (ans.role != "MEASURED_RESULT") if certificate else (ans.role == "MEASURED_RESULT"):
         raise CheckFailed("ROLE_NOT_ACCEPTED", str(ans.role))
-    p = _locate(view, ans)
+    p = _locate(view, ans, c)
     numeric = c.kind == "NUMERIC"
     _check_cut(names, p, numeric)
     if not certificate and ans.role != "GUARANTEE":

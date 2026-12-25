@@ -67,9 +67,11 @@ By a reading of the answers after the run (done by the main agent, not an offici
 The rules read four stated items; two were wrong. Neither led to PASS or FAIL (`NEEDS_REVIEW`).
 
 - E-103 volume resistivity: read as `≥ 1`, the power of ten was lost.
-- J-104 flammability: read from another product in the same document.
+- J-104 flammability: taken from another product in the same document. The value happens to be the same.
 
-A third item, J-104 protection class, was decided FAIL although the document contradicts itself (label: a person). No false PASS.
+A third item, J-104 protection class, was decided FAIL with a value of another product (label: a person). No false PASS.
+
+Repaired in CA-122: [extractor 0.6.0](SPEC_EXTRACTOR_0_6_0.md). The figures of this report do not change.
 
 ## 6. Limitations
 

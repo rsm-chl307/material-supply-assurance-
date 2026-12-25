@@ -46,6 +46,35 @@ DOUBT = re.compile(
     r"|\b(?:previous|former|earlier|old)\s+(?:values?|limits?|editions?|lots?|revisions?)\b",
     re.I,
 )
+_VALUES = (
+    r"(?:\b(?:values?|data|figures|results|properties|parameters|specifications?)\b"
+    r"|数值|數值|数据|數據|参数|參數)"
+)
+_ONLY_TYPICAL = (
+    r"(?:\btypical\b|\baverages?\b|\bfor (?:your )?(?:reference|information|guidance)\b"
+    r"|\b(?:reference|information|guidance) (?:values?|only)\b|典型|平均|参考|參考)"
+)
+TYPICAL_NOTE = re.compile(
+    rf"{_VALUES}[^.。]{{0,80}}?(?<!not )(?<!no ){_ONLY_TYPICAL}"
+    rf"|\b(?:these|above|listed|given|stated)\b[^.。]{{0,40}}?(?<!not )(?<!no ){_ONLY_TYPICAL}"
+    rf"[^.。]{{0,30}}?{_VALUES}"
+    r"|\ball (?:the )?typical (?:values|data)\b|(?:仅|僅)供参考|(?:仅|僅)供參考",
+    re.I,
+)
+# "The figures under 'Lots of last year' are for information": about one part of the document.
+_ONE_PART = re.compile(
+    r"[\"“”]|\b(?:under|last|previous|former|annex|appendix|section|column)\b", re.I
+)
+# "This data does not constitute any guarantee of properties": the document promises nothing.
+NO_PROMISE = re.compile(
+    r"\b(?:no|not|without|nor)\b[^.。;\d]{0,60}\b(?:warrant\w*|guarantee[sd]?)\b[^.。;\d]{0,40}"
+    r"\b(?:propert\w+|values?|data|information|accura\w+|characteristics?|specifications?)\b"
+    r"|\b(?:values?|data|information|figures?)\b[^.。;\d]{0,80}"
+    r"\b(?:do(?:es)? not|are not|is not|without|no)\b[^.。;\d]{0,40}"
+    r"\b(?:warrant\w*|guarantee[sd]?)\b"
+    r"|不(?:作为|構成|构成)[^。]{0,12}(?:保证|保證|承诺|承諾)",
+    re.I,
+)
 # Said about the ordered product: it is not like the others.
 DIFFERENT = re.compile(
     r"\bexcept\w*|\bdeviat\w*|\binstead\b|\bdiffer(?:s|ent|ing)?\b|\bunless\b"
@@ -103,10 +132,10 @@ _NOT_REAL = re.compile(r"SYNTHETIC DOCUMENT\b[^.]*\.?")
 _COLUMN = re.compile(r"\bcolumns?\b", re.I)
 ABOUT_VALUES = re.compile(r"\b(?:values?|figures|data|limits|results|properties)\b|数值", re.I)
 SCOPE = re.compile(r"^\W*(?:\w\)\s*)?(?:valid|applicable|appl(?:y|ies)|only|not)\b", re.I)
-_INDEX_HEAD = re.compile(r"\b(?:no|clause|page|date|units?)\b|序号|条款|单位", re.I)
+_INDEX_HEAD = re.compile(r"\b(?:no|clause|page|date|units?|uom)\b|序号|条款|单位", re.I)
 REMARK_HEAD = re.compile(r"\b(?:remarks?|notes?|comments?)\b|备注", re.I)
 METHOD_HEAD = re.compile(
-    r"\b(?:method|standard|unit|units|clause|no|frequency|sampling|conditions?|remarks?|notes?"
+    r"\b(?:method|standard|unit|units|uom|clause|no|frequency|sampling|conditions?|remarks?|notes?"
     r"|state|equipment|instrument|date|page)\b|单位|方法|条件|备注|标准|条款|序号",
     re.I,
 )
@@ -145,7 +174,7 @@ _NUMBER = r"(?<![\w.,-])[-−]?\d+(?:[.,]\d+)*(?:\s*(?:E|[x×*]\s*10\^?)\s*[-+]?
 _NUMBERING = re.compile(
     r"^\W*\d{1,2}(?:\.\d{1,2})*[.):]?\s+(?=[^\W\d])"
 )  # "(8) Yellowing", "3.10 Length"
-_UNIT_HEAD = re.compile(r"^\W*units?\W*$|单位", re.I)
+_UNIT_HEAD = re.compile(r"^\W*(?:units?(?: SI)?|uom)\W*$|单位", re.I)
 _BARE_VALUE = re.compile(
     r"(?=.*\d)(?:(?:min|max|minimum|maximum|not|less|more|than|at|least|most|between|and|to"
     r"|tolerance)\b\.?|[-−–~±≥≤<>+/(),\s]"  # noqa: RUF001
@@ -177,6 +206,26 @@ class Around:
 
     known_orphans: list[tuple[Row, frozenset[str] | None]] | None = None
     known_beside: dict[int, list[str]] = field(default_factory=dict)
+    known_disclaimer: str | None = None
+
+    def disclaimer(self) -> str:
+        """A remark that the values of the whole document are only typical, or not promised.
+
+        Only running text counts: a column "Typical value" says nothing about the others. "Typical
+        values are for information" sets those apart and leaves the limits as they are (0.6.0)."""
+        if self.known_disclaimer is None:
+            found = [
+                m[0]
+                for r in self.doc.rows
+                if r.kind == "text" and len(r.cells) == 1
+                for form in (TYPICAL_NOTE, NO_PROMISE)
+                for m in form.finditer(r.text)
+                if not re.search(r"\btypical\s+$", r.text[: m.start()], re.I)
+                and not _ONE_PART.search(m[0])
+                and not re.search(r"\d", m[0])  # about one value: "not less than 16 μm (average)"
+            ]
+            self.known_disclaimer = found[0][:60] if found else ""
+        return self.known_disclaimer
 
     def parts(self, r: Row, c: CtqSpec, split: Callable[[str], list[str]]) -> list[str]:
         """The statements of a row that name an item; for a table row its cells that count."""

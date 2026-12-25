@@ -27,8 +27,13 @@ _LAST_PARENTHESES = re.compile(r"^(.*\d.*?)\s*\(([^()]*)\)$")
 _AREA = re.compile(r"(?<=\d)\s*mm2(?!\w)")
 _PER_KELVIN = re.compile(r"%\s*/\s*°?\s*[KC](?!\w)")
 _DIRECT_CURRENT = re.compile(r"(?<=\d)\s*V\s*DC$", re.I)
-_POWER = re.compile(rf"({_N})\s*[x×*]\s*10\s?(\d{{2}})(?!\d)", re.I)  # noqa: RUF001
-_HYPHEN = re.compile(rf"^({_N})\s*-\s*({_N})(?!\d)([^\d-]*)$")
+_POWER = re.compile(rf"({_N})\s*[x×*]\s*10\s?(\d)\s?(\d)(?!\d)", re.I)  # noqa: RUF001
+_HYPHEN = re.compile(rf"^({_N})\s*-\s*({_N})(?!\d)(\s*mm2|[^\d-]*)$")
+# "75%~90%", "3 mm - 4 mm": the unit after both numbers.
+_UNIT_TWICE = re.compile(rf"^({_N})\s*(%|[a-zA-Zμ]+)\s*([~-])\s*({_N})\s*\2$")
+# "TUV/UL:1500V": who approved the value; "△YI ≤5": the sign of the index itself.
+_APPROVED_BY = re.compile(r"^(?:(?:TUV|TÜV|UL|IEC|CE)\s*/?\s*)+:\s*(?=\d)", re.I)
+_INDEX_SIGN = re.compile(r"^[△Δ∆]\s*YI\s*:?\s*(?=[≥≤<>\d])", re.I)
 _PERCENT_TOLERANCE = re.compile(rf"^({_N})\s*±\s*({_N})\s*%\s*([^\d%]*)$")
 _SIDES = re.compile(rf"^({_N})\s*(?:mm)?\s*[x×*]\s*({_N})\s*(?:mm)?\s*±\s*({_N})\s*(?:mm)?$", re.I)  # noqa: RUF001
 
@@ -39,6 +44,8 @@ def _unit_key(text: str) -> str:
 
 def same_unit(hint: str, unit: str) -> str | None:
     """The known spelling of a unit column such as "Ω*cm" or "ohm cm"."""
+    if unit == "%" and hint == "%T":
+        return "%"  # per cent of transmitted light
     return next((f for f in unit_forms(unit) if _unit_key(f) == _unit_key(hint)), None)
 
 
@@ -51,9 +58,33 @@ def unit_cell(row: Row, unit: str) -> str:
     return found[0] if len(found) == 1 else ""
 
 
+_PERCENT_TITLE = re.compile(r"^%\s*(?:present|weight)?$|\((?:weight|wt\.?|mass)?\s*%\)", re.I)
+
+
+def title_unit(rows: list[Row], row: Row, col: int, unit: str) -> str:
+    """Per cent, if the title of the column, the table or its section says so.
+
+    "Chemical composition (weight %)" gives the unit once for a whole table."""
+    if unit != "%" or row.kind != "table":
+        return ""
+    titles = [row.section[-1]] if row.section else []
+    if row.header and len(row.header) == len(row.cells):
+        titles.append(row.header[col])
+    for r in rows:
+        if r.table == row.table and r.kind == "table" and r.index < row.index:
+            filled = [x for x in r.cells if x]
+            titles += filled if len(filled) == 1 else []
+    return "%" if any(_PERCENT_TITLE.search(clean(t)) for t in titles) else ""
+
+
 def reread(text: str, c: CtqSpec) -> str:
     """``text`` in a spelling the parser knows; unchanged if no rule applies."""
     t = " ".join(unicodedata.normalize("NFKC", text).replace("−", "-").split())  # noqa: RUF001
+    t = _APPROVED_BY.sub("", t)
+    if ".DYI_" in c.ctq_id:
+        t = _INDEX_SIGN.sub("", t)
+    if m := _UNIT_TWICE.match(t):
+        t = f"{m[1]}{m[3]}{m[4]} {m[2]}"
     if (m := _LAST_PARENTHESES.match(t)) and _CONDITION.fullmatch(m[2].strip()):
         t = m[1]
     if c.unit == "mm2":
@@ -63,7 +94,7 @@ def reread(text: str, c: CtqSpec) -> str:
     elif c.unit == "V":
         t = _DIRECT_CURRENT.sub(" V", t)
     elif c.unit == "ohm*cm":
-        t = _POWER.sub(r"\1 × 10^\2", t)  # noqa: RUF001
+        t = _POWER.sub(r"\1 × 10^\2\3", t)  # noqa: RUF001
     if (m := _HYPHEN.match(t)) and Decimal(m[1]) < Decimal(m[2]):
         t = f"{m[1]} ~ {m[2]}{m[3]}"
     elif c.unit != "%" and (m := _PERCENT_TOLERANCE.match(t)):
@@ -78,7 +109,18 @@ def reread(text: str, c: CtqSpec) -> str:
 
 
 def one_category(text: str, form: re.Pattern[str]) -> str | None:
-    """The only part of ``text`` that is a known form: "16 busbars, 12 pads", "IP68 (potted)"."""
-    parts = re.split(r"\s*[,;]\s*", re.sub(r"\s*\([^()]*\)", " ", clean(text)))
-    known = {p.strip() for p in parts if form.fullmatch(normalise_text(p.strip()))}
-    return known.pop() if len(known) == 1 else None
+    """The only part of ``text`` that is a known form: "16 busbars, 12 pads", "IP68 (potted)",
+    "EVA ENCAPSULANT", "polyolefin elastomer (POE)"."""
+    text = re.sub(r"(?<=\w)\s+-\s+(?=T\d)", "-", clean(text))  # "6005A - T6"
+    outside = re.sub(r"\s*\([^()]*\)", " ", text)
+    for by_word, parts in (
+        (False, re.split(r"\s*[,;]\s*", outside)),
+        (True, outside.split()),
+        (False, re.findall(r"\(([^()]*)\)", text)),
+    ):
+        known = {p.strip() for p in parts if form.fullmatch(normalise_text(p.strip()))}
+        if by_word and any(not re.fullmatch(r"[^\W\d_]{2,}", p) for p in parts if p not in known):
+            return None  # "V-0 -": more than names stands beside it
+        if known:
+            return known.pop() if len(known) == 1 else None
+    return None

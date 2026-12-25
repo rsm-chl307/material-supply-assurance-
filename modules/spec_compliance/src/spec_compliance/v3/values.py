@@ -21,12 +21,15 @@ from decimal import Decimal, InvalidOperation
 # written number to reach the canonical unit.
 UNIT_FORMS: dict[str, tuple[str, ...]] = {
     "mm": ("mm",),
-    "um": ("µm", "μm", "um"),
+    "um": ("µm", "μm", "um", "micron", "microns", "Micron", "Microns"),
     "%": ("%",),
     "ppm": ("ppm",),
     "MPa": ("MPa",),
     "N/cm": ("N/cm",),
-    "ohm*cm": ("Ω·cm", "Ω.cm", "Ω cm", "ohm·cm", "ohm*cm", "Ωcm"),
+    "ohm*cm": (
+        *("Ω·cm", "Ω.cm", "Ω cm", "Ω-cm", "Ωcm"),
+        *("ohm·cm", "ohm.cm", "ohm*cm", "ohm-cm", "ohm cm"),
+    ),
     "1": (),
     "month": ("months", "month", "个月"),
     "degC": ("°C",),
@@ -175,6 +178,10 @@ _OTHER_UNIT = re.compile(
 )
 
 
+# "1x1015", "1 x 10 15": a power of ten that lost its raised exponent. "2 x 10 A" is not one.
+_LOST_POWER = re.compile(r"\d\s*[x×*]\s*10\s?\d{1,2}(?![\d.])", re.I)  # noqa: RUF001
+
+
 def is_unit(text: str) -> bool:
     """``text`` is a unit this module knows, usable for the register or not."""
     known = {f for forms in UNIT_FORMS.values() for f in forms} | {
@@ -234,6 +241,8 @@ def parse_value(
     if unclear_comparison(text):
         return None, "COMPARISON_UNCLEAR"
     t = normalise(text, decimal_comma)
+    if unit != "mm" and _LOST_POWER.search(t):
+        return None, "UNPARSEABLE"  # reading the "1" of "1x1015" would be wrong by 10^15 (0.6.0)
     p = _shape(t)
     if p is None:
         return None, "UNPARSEABLE"

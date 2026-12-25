@@ -1081,6 +1081,16 @@ def test_unit_in_a_column_without_a_title(reject: Callable[..., str]) -> None:
     assert reject(doc, "≥ 94", "Solar transmittance ppm ≥ 94", "R1") == "UNIT_NOT_WRITTEN"
 
 
+def test_layouts_of_real_documents(reject: Callable[..., str]) -> None:
+    doc = table(["Property", "Value", ""], ["Solar transmittance", "≥ 94", "%"])
+    assert reject(doc, "≥ 94 %", "Solar transmittance ≥ 94 %", "R1") == "READ_AS"
+    assert reject(doc, "≥ 94 ppm", "Solar transmittance ≥ 94 ppm", "R1") == "QUOTE_NOT_IN_ROW"
+    assert reject(text("双面率≥94%"), "≥94%", "双面率≥94%") == "NAME_NOT_FOUND"
+    # "min." stands in its own cell: the row "max." below may hold the other limit.
+    doc = table(["", "Solar transmittance"], ["min.", "94 %"])
+    assert reject(doc, "94 %", "min. 94 %", "R1") == "VALUE_CUT"
+
+
 # -- store and dry run -------------------------------------------------------------------------
 
 

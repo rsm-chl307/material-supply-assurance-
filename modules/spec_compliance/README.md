@@ -205,6 +205,10 @@ Tests: `tests/test_v3_extract_030.py`. Results: `docs/validation/SPEC_EXTRACTOR_
 - Errors found in real backsheet sheets: quoted standard taken for the value, tables without a header on the next page, spread-out Chinese heads, touching names, two directions in one cell, part of a unit read as the unit.
 - Results: `docs/validation/SPEC_EXTRACTOR_0_5_0.md`. Tests: `tests/test_v3_extract_050.py`. The limits of 0.4.0 below still hold.
 
+## Extractor 0.6.0 (CA-122, ADR-051)
+
+Repairs after the second blind test on public documents: lost exponents, open and bold tables, text on a background picture, catalogue entries named without a code, and remarks that cover the whole document. Results and limits: `docs/validation/SPEC_EXTRACTOR_0_6_0.md`. Tests: `tests/test_v3_extract_060.py`, `tests/test_v3_reader_pdf.py`.
+
 ## Extractor 0.4.0 (CA-075, ADR-039)
 
 - A value counts only if everything in and beside its row is understood (`v3/explained.py`, `v3/vocabulary.py`); otherwise the item is `NEEDS_REVIEW` with `UNEXPLAINED: ...`. Adding a word to the vocabulary weakens this check: only add words that can never mark a value as void, requested or belonging to something else.

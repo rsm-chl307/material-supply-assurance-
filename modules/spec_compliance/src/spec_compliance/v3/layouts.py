@@ -32,9 +32,12 @@ PRODUCT = re.compile(
 )
 
 
+_STANDARD = re.compile(r"(?:ISO|IEC|EN|DIN|ASTM|JIS|GB|UL|SEMI|OHSAS)-?\d")  # "ISO14001"
+
+
 def _code(text: str) -> str | None:
     m = PRODUCT.match(text.strip())
-    return m.group(1) if m else None
+    return m.group(1) if m and not _STANDARD.match(m.group(1)) else None
 
 
 def _card_code(row: Row) -> str | None:
@@ -102,7 +105,36 @@ def product_view(doc: Document, product: str | None) -> tuple[Document, set[int]
             flagged |= {r.index for r in doc.rows if r.kind == "text"}
         return doc, set(), flagged
     view = replace(doc, rows=rows)
-    return view, excluded, ambiguous
+    return view, excluded | _other_entries(doc, product), ambiguous
+
+
+def _other_entries(doc: Document, product: str) -> set[int]:
+    """Rows of other entries in a catalogue whose products have names, not codes (0.6.0).
+
+    There every entry repeats the same subheading: "<name> / Description / Specification". The
+    entry of the ordered product ends at the title above the next first subheading. Sentences
+    without a number stay visible: one of them may be a remark on all products."""
+    heads = [r for r in doc.rows if r.kind == "heading"]
+    want = " ".join(product.split()).lower()
+    if _CODE.fullmatch(product.strip().upper()):
+        return set()
+    mine = [i for i, r in enumerate(heads) if r.text.lower() == want]
+    if len(mine) != 1 or mine[0] + 1 >= len(heads):
+        return set()
+    at = mine[0]
+    first = heads[at + 1].text.lower()
+    again = [i for i in range(len(heads)) if heads[i].text.lower() == first and i != at + 1]
+    if not again:
+        return set()
+    later = [i for i in again if i > at + 1]
+    end = heads[later[0] - 1].index if later else len(doc.rows)
+    begin = heads[at].index
+    return {
+        r.index
+        for r in doc.rows
+        if not begin <= r.index < end
+        and (r.kind != "text" or len(r.cells) > 1 or re.search(r"\d", r.text))
+    }
 
 
 def _names_siblings(row: Row, product: str) -> bool:

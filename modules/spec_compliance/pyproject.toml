@@ -80,6 +80,11 @@ mypy_path = "src"
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
+# comes with pdfplumber and ships no type information
+module = ["pypdfium2", "pypdfium2.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
 # reportlab ships no type information; it is only used by the test fixture builders.
 module = ["reportlab", "reportlab.*", "sentence_transformers", "sentence_transformers.*"]
 ignore_missing_imports = true

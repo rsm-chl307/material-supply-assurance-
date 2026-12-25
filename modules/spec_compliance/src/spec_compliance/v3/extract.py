@@ -432,6 +432,11 @@ def _only_standard(cell: str) -> bool:
     return rest != cell and not re.search(r"\w", rest)
 
 
+_UNIT_HEADS = frozenset(
+    skeleton(h) for h in ("unit", "units", "单位", "单位 unit", "unit 单位", "UoM", "unit SI")
+)
+
+
 def _unit_hint(row: Row, col: int | None = None) -> str | None:
     if not row.header or len(row.header) != len(row.cells):
         # A table goes on without its header: the cell that is nothing but a unit (0.5.0).
@@ -440,7 +445,7 @@ def _unit_hint(row: Row, col: int | None = None) -> str | None:
     if col is not None and (unit := _head_role(row.header[col])[1]):
         return unit
     for h, c in zip(row.header, row.cells, strict=True):
-        if skeleton(h) in ("unit", "units", "单位", "单位 unit", "unit 单位"):
+        if skeleton(h) in _UNIT_HEADS:
             return c
     return None
 
@@ -634,6 +639,8 @@ class Extractor:
             why += orphans(around, c, {w.row.index for w in self.winner.values()}, mine)
         if x.typical:  # it is reported as a typical value, which is never a guarantee
             why = [w for w in why if not re.search(r": typ(?:ical)?$", w, re.I)]
+        elif said := around.disclaimer():
+            why.append(f"DISCLAIMER: {said}")
         if not why:
             return ext
         return replace(ext, status="NEEDS_REVIEW", value=None, reason=f"UNEXPLAINED: {why[0]}")

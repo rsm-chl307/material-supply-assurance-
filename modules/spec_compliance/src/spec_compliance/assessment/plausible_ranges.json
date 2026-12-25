@@ -54,7 +54,7 @@
   },
   "category_forms": {
     "EN.TYPE": "EVA|POE|EPE",
-    "AF.ALLOY_TEMPER": "[1-9]\\d{3}-(?:T\\d{1,3}|H\\d{1,3}|O)",
+    "AF.ALLOY_TEMPER": "[1-9]\\d{3}[A-Z]?-(?:T\\d{1,3}|H\\d{1,3}|O)",
     "CE.BUSBARS": "\\d{1,2}BB",
     "JB.IP_RATING": "IP\\d{2}",
     "JB.CONNECTOR": "MC4(?:-[A-Z0-9]+)?|H4|T4",
