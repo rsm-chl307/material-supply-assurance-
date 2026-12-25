@@ -30,6 +30,8 @@ Failed holdouts are kept: CA-070 (15 false PASS) and CA-074 (9) led to the rule 
 | right value shown | AI version: share of the items sent and stated for which the person sees the right value |
 | if accepted unread | worst case: every suggestion is accepted without reading |
 
+**Complete breakdown (since ADR-053, always reported first).** Every item of the set, sent or not, falls into one group: right value; needs a person and went to one (right); **missed**, which means clearly stated but left to a person (error); wrong value (error); value without a clear basis (error). "Needs a person" comes from the locked label only. The share handled right is reported beside the share of a program that reads nothing. Calculated by `spec_compliance.llm_fallback.worth.handling`; example: [CA-125](SPEC_UNITS_AND_ANSWER_LEVELS_CA125.md) §1.
+
 ## 3a. Pass rule for the next blind test of the AI version (ADR-050)
 
 **Applied once: missed (CA-121).** Fixed before the run; it does not change any earlier result. CA-116 stays "goal missed" (5 of 89).
@@ -55,6 +57,7 @@ Test results in certificates (`TEST_RESULT`) are a separate matter and not part 
 | 5 | Handling of AI answers (since ADR-052): right value shown, or wrong value refused | every item for which the model gave a value, also where the document states none | reported, no limit yet |
 
 - **Measure 5 in detail.** Right: a right value that is shown; a wrong or incomplete value that is refused; a value refused for an item the document leaves out or leaves unclear. Wrong: a right value that is refused; any value shown that the label does not support, also with a warning. The four groups are always reported with their counts. It never replaces measure 2: a program that refuses everything can score well here and still be of no use. "Refused rightly" needs a comparison of the refused answer with the label, made by a fixed rule or by two readers, before the figure counts as a result.
+- An answer shown only as text (ADR-053) is no shown value: it does not count in measure 2 and is its own group in measure 5.
 - A stated type or class of the product (IP68, POE) counts as `GUARANTEE`.
 - A missing answer counts as wrong in measures 2 to 4. The model's `SPECIFICATION_LIMIT` counts as `GUARANTEE`.
 - Measure 3 is an average of classes because always answering "supplier specification" would reach 81 % on the CA-116 documents as a plain share, but only 50 % as an average.

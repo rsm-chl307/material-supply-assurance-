@@ -39,7 +39,7 @@ from spec_compliance.v3.reader import Document, Row, clean
 from spec_compliance.v3.register import skeleton
 from spec_compliance.v3.values import ALT, UNIT_FORMS, parse_value
 
-PROMPT_VERSION = "setup-1.2.0"
+PROMPT_VERSION = "setup-1.3.0"  # 1.3.0: more units; not tried with the model yet
 COMPANY = "COMPANY_SPEC"
 READABLE_UNITS = tuple(u for u in UNIT_FORMS if u in {m.value for m in MeasureUnit})
 MAX_ITEMS = 15
@@ -264,14 +264,14 @@ SHAPES = {"AT_LEAST": "MIN", "AT_MOST": "MAX", "BETWEEN": "RANGE", "TOLERANCE": 
 def _unit_cell(row: Row) -> str | None:
     """The unit column of a table row ("Thickness | mm | 0.30 +/- 0.02")."""
     known = {f for forms in UNIT_FORMS.values() for f in forms}
-    known |= {f for forms, _ in ALT.values() for f in forms}
+    known |= {f for forms in ALT.values() for f in forms}
     return next((c.strip() for c in row.cells if c.strip() in known), None)
 
 
 def _same_unit(text: str) -> str:
     """The readable unit that the program converts ``text`` to (N/mm2 to MPa, kV to V)."""
     want = clean(text).strip().casefold()
-    forms = {u: {*UNIT_FORMS[u], *(ALT[u][0] if u in ALT else ())} for u in READABLE_UNITS}
+    forms = {u: {*UNIT_FORMS[u], *ALT.get(u, ())} for u in READABLE_UNITS}
     exact = (u for u in READABLE_UNITS if want in {clean(f).casefold() for f in UNIT_FORMS[u]})
     other = (u for u in READABLE_UNITS if want in {clean(f).casefold() for f in forms[u]})
     return next(exact, None) or next(other, "OTHER")

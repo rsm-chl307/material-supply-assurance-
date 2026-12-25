@@ -69,6 +69,20 @@ class MeasureUnit(StrEnum):
     HOUR = "h"
     MINUTE = "min"
     SECOND = "s"
+    # 0.9.0 (ADR-053): units of materials beyond the first five
+    NEWTON_PER_MM = "N/mm"
+    GRAM_FORCE = "gf"
+    KILOVOLT_PER_MM = "kV/mm"
+    MILLIPASCAL_SECOND = "mPa*s"
+    KILOJOULE_PER_M2 = "kJ/m2"
+    WATT_PER_METER_KELVIN = "W/(m*K)"
+    PPM_PER_DEGC = "ppm/degC"
+    TEX = "tex"  # linear density, g/km
+    GRAM_PER_EQUIVALENT = "g/eq"  # epoxy equivalent weight
+    OHM_GRAM_PER_M2 = "ohm*g/m2"  # mass resistivity
+    GRAM_PER_10MIN = "g/10min"  # melt flow rate
+    GRAM_PER_100G = "g/100g"  # oil absorption
+    SECOND_PER_100ML = "s/100mL"  # air permeability (Gurley)
     DIMENSIONLESS = "1"
 
 

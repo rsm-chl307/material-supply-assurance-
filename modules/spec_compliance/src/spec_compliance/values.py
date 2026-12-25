@@ -70,7 +70,10 @@ class ParsedValue:
 
 _SUPERSCRIPT = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺", "0123456789-+")
 _NUM = r"[-+]?\d+(?:,\d+)*(?:\.\d+)?(?:\s*(?:[eE][-+]?\d+|[x×*]\s*10\s*\^\s*[-+]?\d+))?"
-_UNIT = r"[A-Za-z%°µμΩ℃][A-Za-z0-9%°µμΩ℃/*^.·\-]*(?:\s*[·*/]\s*[A-Za-z0-9^]+)*"
+_UNIT = (
+    r"[A-Za-z%°µμΩ℃][A-Za-z0-9%°µμΩ℃/*^.·\-]*(?:\s*[·*/]\s*[A-Za-z0-9^]+)*"
+    r"(?:\([A-Za-z]+[*·][A-Za-z]+\))?"  # "W/(m*K)"
+)
 
 _PREFIXES: tuple[tuple[str, Shape, bool], ...] = (
     ("not less than", Shape.MIN, True),

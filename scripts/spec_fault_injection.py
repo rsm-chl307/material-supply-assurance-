@@ -7,7 +7,8 @@ Takes stored replies of the model, breaks every answer on purpose in one way at 
 the broken reply through the real checks. A fault counts only if the broken value is really wrong
 according to the answer key. For each fault it reports what happened to the wrong value:
 
-    refused   the person never sees it
+    refused   not shown as a value; the answer is named with the reason it was refused
+    as_text   the text is shown with the reason; nothing can be taken over (ADR-053)
     warned    shown, with a warning or a question the person must answer first
     silent    shown without any warning
     counted   used by the rule engine without a person (must be 0)
@@ -232,7 +233,7 @@ def break_document(task: tuple[str, dict[str, Any], Path]) -> list[dict[str, Any
             elif item.result == "FILLED":
                 fate = "counted"
             elif shown is None:
-                fate = "refused"
+                fate = "as_text" if item.result == "AS_WRITTEN" else "refused"
             else:
                 asked = item.warnings or item.result in ("BASIS_OPEN", "REFERENCE")
                 fate = "warned" if asked else "silent"

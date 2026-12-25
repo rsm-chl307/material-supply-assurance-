@@ -220,7 +220,9 @@ _BARE_VALUE = re.compile(
     re.I,
 )
 _UNITS = sorted(
-    {f for fs in UNIT_FORMS.values() for f in fs} | {f for fs, _ in ALT.values() for f in fs},
+    # Not the forms of "min" and "h": they are words of limits and of test times elsewhere.
+    {f for u, fs in UNIT_FORMS.items() if u != "min" for f in fs}
+    | {f for u, fs in ALT.items() if u != "min" for f in fs},
     key=len,
     reverse=True,
 )
@@ -313,7 +315,7 @@ def unknown_words(text: str, around: Around) -> list[str]:
 def numbers(text: str, c: CtqSpec) -> set[str]:
     """Numbers in the unit of the item."""
     text = STANDARD.sub(" ", _PARENS.sub(" ", text))
-    forms = [*UNIT_FORMS.get(c.unit, ()), *(ALT[c.unit][0] if c.unit in ALT else ())]
+    forms = [*UNIT_FORMS.get(c.unit, ()), *ALT.get(c.unit, ())]
     if not forms:  # a count or an index: any number without a unit
         text = _NUMBERING.sub(" ", text)
         return {_norm(n) for n in re.findall(rf"({_NUMBER})(?!\s*-?\s*[A-Za-z%°µμΩ℃\d])", text)}

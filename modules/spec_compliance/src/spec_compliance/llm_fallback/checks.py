@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from typing import Any
 
 from spec_compliance.assessment.plausibility import PlausibleRange, from_condition, implausible
 from spec_compliance.llm_fallback.request import ItemAnswer, row_id
@@ -63,7 +64,7 @@ from spec_compliance.v3.lots import _ids, _norm, lot_columns
 from spec_compliance.v3.names import NAME, Names
 from spec_compliance.v3.reader import Row, clean
 from spec_compliance.v3.register import CtqSpec
-from spec_compliance.v3.values import Parsed, normalise, parse_value
+from spec_compliance.v3.values import Parsed, is_unit, normalise, parse_value
 from spec_compliance.values import normalise_text
 
 MASK = "\x00"  # stands for text that is already explained: the value, the product, the lot
@@ -83,13 +84,28 @@ _TYPICAL_PREFIX = re.compile(rf"(?:{TYPICAL.pattern})(?:\s*(?:value|值))?\s*[:\
 
 # Doubts about what the text means, not about what it says. A person who sees the quote can settle
 # them, so such an answer may be shown with the warning. It never counts without a person.
-# Everything else is a refusal: text or number not as written, wrong unit, a limit offered as a
-# result, a value of another product or lot, a value outside the plausible range.
+# The strong ones (ADR-053) were refusals before: a value that stands in a title or in brackets,
+# without a unit, or outside the plausible range.
+#
+# ``AS_WRITTEN``: the text is in the document, but this program cannot make a safe value of it.
+# It is shown as text with the reason, and a person types the value. Nothing is filled in.
+# Everything else stays a refusal: text that is not in the document, a value of another product or
+# lot, a limit offered as a result, a number of a standard.
 #
 # What the value is worth is a separate question (ADR-049), kept in ``Extraction.authority``:
 # GUARANTEED  the model and the wording agree on a promised limit;
 # UNDECLARED  the document does not say: a person decides whether the supplier stands by it;
 # TYPICAL     the document itself calls it typical, average or a reference value: never evidence.
+STRONG = frozenset(
+    {
+        "IMPLAUSIBLE_VALUE",
+        "ROW_IS_A_HEADING",
+        "UNIT_NOT_WRITTEN",
+        "VALUE_CUT",
+        "VALUE_IN_PARENTHESES",
+        "VALUE_OVERLAPS_NAME",
+    }
+)
 WARNINGS = frozenset(
     {
         "NAME_NOT_FOUND",
@@ -106,6 +122,24 @@ WARNINGS = frozenset(
         "UNKNOWN_WORD",
         "VALUE_FROM_CONDITION",
         "VALUE_REPEATED",
+        *STRONG,
+    }
+)
+AS_WRITTEN = frozenset(
+    {
+        "CATEGORY_NOT_RECOGNISED",
+        "COLUMN_NOT_CERTAIN",
+        "QUOTE_NOT_UNIQUE",
+        "ROW_IS_A_HEADING",
+        "UNIT_NOT_VALID",
+        "UNIT_NOT_WRITTEN",
+        "VALUE_CUT",
+        "VALUE_HAS_OTHER_TEXT",
+        "VALUE_NOT_UNIQUE",
+        "VALUE_OVERLAPS_NAME",
+        "VALUE_SPANS_CELLS",
+        "VALUE_SPANS_SENTENCES",
+        "VALUE_UNPARSEABLE",
     }
 )
 
@@ -151,7 +185,7 @@ def _locate(view: RulesView, ans: ItemAnswer, c: CtqSpec) -> _Place:
     if row is None:
         raise CheckFailed("ROW_NOT_FOUND", str(ans.row_id))
     # A title may name the type ("EVA ENCAPSULANT"), but a number in a title is not a statement.
-    if row.is_header or (row.kind == "heading" and c.kind != "CATEGORICAL"):
+    if (row.is_header or row.kind == "heading") and c.kind != "CATEGORICAL":
         raise CheckFailed("ROW_IS_A_HEADING")
     # A note such as "For <our product> the value is ..." inside another product's part.
     if row.index in view.excluded and not _names_only_our_product(view, row):
@@ -191,6 +225,8 @@ def _locate(view: RulesView, ans: ItemAnswer, c: CtqSpec) -> _Place:
     p = _Place(row, cells, header, col, start - offset, start - offset + len(value), value)
     if row.index in view.excluded | view.ambiguous:
         p.warn("PRODUCT_NOT_CERTAIN")
+    if row.is_header:
+        p.warn("ROW_IS_A_HEADING")
     if repeated:
         p.warn("VALUE_REPEATED", value)
     _statement(p)
@@ -246,7 +282,10 @@ def _statement(p: _Place) -> None:
 def _check_cut(names: Names, p: _Place, numeric: bool) -> None:
     """The value text must be the whole value: "3.5 %" of "93.5 %" or of "≥ 3.5 %" is not."""
     if any(s < p.end and p.start < e for s, e, _ in names.find(p.clause)):
-        raise CheckFailed("VALUE_OVERLAPS_NAME")
+        if numeric:
+            raise CheckFailed("VALUE_OVERLAPS_NAME")
+        p.warn("VALUE_OVERLAPS_NAME")
+        return
     text = names.mask(p.clause)[0]  # "A50" and "Tj max" are names, not a number or a limit
     left, right = text[: p.start], text[p.end :]
     starts_with_number = bool(re.match(r"[-+−.\d]", p.value))  # noqa: RUF001
@@ -255,7 +294,10 @@ def _check_cut(names: Names, p: _Place, numeric: bool) -> None:
         or (re.search(r"[\w.,/-]$", left) and not _name_before_sign(left, p.value))
         or (starts_with_number and LEFT_CUT_NUMBER.search(left))
     ):
-        raise CheckFailed("VALUE_CUT", f"before: {left[-20:].strip()}")
+        why = f"before: {left[-20:].strip()}"
+        if numeric or re.search(r"[-/,&+\d]\s*$", left) or CATEGORY_CUT.search(right):
+            raise CheckFailed("VALUE_CUT", why)
+        p.warn("VALUE_CUT", why)  # "光伏POE胶膜": a type between other words
     if RIGHT_CUT.search(right) or (not numeric and CATEGORY_CUT.search(right)):
         raise CheckFailed("VALUE_CUT", f"after: {right[:20].strip()}")
     if numeric and not re.search(r"[≥≤<>±~–]|\b(?:min|max|to)\b", p.value, re.I):  # noqa: RUF001
@@ -267,7 +309,7 @@ def _check_cut(names: Names, p: _Place, numeric: bool) -> None:
     if CONDITION_BEFORE.search(left):
         p.warn("VALUE_FROM_CONDITION", left[-20:].strip())
     if any(m.start() < p.start and p.end < m.end() for m in PARENTHESES.finditer(p.clause)):
-        raise CheckFailed("VALUE_IN_PARENTHESES")  # usually a condition or a remark
+        p.warn("VALUE_IN_PARENTHESES")  # usually a condition or a remark
 
 
 def _name_before_sign(left: str, value: str) -> bool:
@@ -303,22 +345,34 @@ def _parse(view: RulesView, p: _Place, c: CtqSpec, forms: Mapping[str, re.Patter
         p.authority, text = "TYPICAL", text[m.end() :]
     try:
         return _number(view, text, hint, c)
-    except CheckFailed:
+    except CheckFailed as first:
         again = reread(text, c)
         if hint:
             unit = same_unit(hint, c.unit) or hint
         else:
             unit = unit_cell(p.row, c.unit) or title_unit(view.doc.rows, p.row, p.col, c.unit)
-        if (again, unit) == (text, hint):
-            raise
-        try:
-            parsed = _number(view, again, unit, c)
-        except CheckFailed:
-            parsed = None
-        if parsed is None:
+        reason = first
+        if (again, unit) != (text, hint):
+            try:
+                parsed = _number(view, again, unit, c)
+            except CheckFailed as second:
+                reason = second
+            else:
+                p.warn("READ_AS", again if again != text else f"{text} {unit}")
+                return parsed
+        if reason.code != "UNIT_NOT_WRITTEN" or _names_a_unit(p):
             raise  # the first reason: it speaks of the text as written
-        p.warn("READ_AS", again if again != text else f"{text} {unit}")
+        parsed = _number(view, again, unit_forms(c.unit)[0], c)
+        if again != text:
+            p.warn("READ_AS", again)
+        p.warn("UNIT_NOT_WRITTEN", c.unit)  # a person says whether the item's unit is meant
         return parsed
+
+
+def _names_a_unit(p: _Place) -> bool:
+    """A unit stands somewhere in the row or its titles: "94" beside "ppm" is not 94 %."""
+    texts = [*p.cells, *(p.header or []), p.row.caption or ""]
+    return any(is_unit(w.strip("()[],;:")) for t in texts for w in (t, *t.split()) if w)
 
 
 def _number(view: RulesView, text: str, hint: str, c: CtqSpec) -> Parsed:
@@ -338,7 +392,7 @@ def _number(view: RulesView, text: str, hint: str, c: CtqSpec) -> Parsed:
     )
     if parsed is None:
         raise CheckFailed("VALUE_UNPARSEABLE", why)
-    if number_count(text, view.decimal_comma) not in _COUNTS.get(parsed.comparator, ()):
+    if number_count(text, view.decimal_comma, c.unit) not in _COUNTS.get(parsed.comparator, ()):
         raise CheckFailed("VALUE_UNPARSEABLE", f"numbers do not fit {parsed.comparator}")
     return parsed
 
@@ -639,6 +693,25 @@ def _check_elsewhere(view: RulesView, names: Names, p: _Place, c: CtqSpec) -> No
                 p.warn("OTHER_VALUE_FOR_ITEM", f"{row_id(r)}: {m[0].strip()}")
 
 
+def as_written(view: RulesView, names: Names, c: CtqSpec, ans: ItemAnswer) -> dict[str, Any]:
+    """Where the quoted text stands, for an answer that failed one of ``AS_WRITTEN``.
+
+    The checks behind the failed one did not run, so product and lot are looked at here. Without
+    a certain column every title counts. Raises ``CheckFailed`` if the text may not be shown."""
+    row = next(r for r in view.doc.rows if row_id(r) == ans.row_id and any(r.cells))
+    cells = [clean(x) for x in row.cells]
+    quote, value = clean(ans.quote), clean(ans.value_text)
+    if quote not in " ".join(x for x in cells if x) or value not in quote:
+        raise CheckFailed("QUOTE_NOT_IN_ROW")
+    header = [clean(h) for h in row.header] if row.header else None
+    if header is not None and len(header) != len(cells):
+        header = None
+    holding = [i for i, x in enumerate(cells) if value in x]
+    for col in holding[:1] if len(holding) == 1 else range(len(cells)):
+        _check_owner(view, names, _Place(row, cells, header, col, 0, 0, value), None)
+    return {"where": row.where(), "quote": quote}
+
+
 def check_answer(
     view: RulesView,
     names: Names,
@@ -677,7 +750,7 @@ def check_answer(
         if rng is None:
             raise CheckFailed("NO_PLAUSIBLE_RANGE")
         if why := implausible(value, rng):
-            raise CheckFailed("IMPLAUSIBLE_VALUE", why)
+            p.warn("IMPLAUSIBLE_VALUE", why)
     quote = p.clause if len(p.cells) == 1 else " ".join(x for x in p.cells if x)
     if len(quote) > _MAX_QUOTE:  # keep the part that holds the value
         end = max(quote.index(p.value) + len(p.value), _MAX_QUOTE)

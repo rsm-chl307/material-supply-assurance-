@@ -139,8 +139,7 @@ def unit_forms(unit: str) -> tuple[str, ...]:
     """Accepted spellings, as they look after ``reader.clean``."""
     if unit == "1":
         return _COUNT_UNITS
-    alt = ALT[unit][0] if unit in ALT else ()
-    return tuple(dict.fromkeys(clean(f) for f in (*UNIT_FORMS.get(unit, ()), *alt)))
+    return tuple(dict.fromkeys(clean(f) for f in (*UNIT_FORMS.get(unit, ()), *ALT.get(unit, ()))))
 
 
 def written_units(text: str, unit: str, *, keep: bool = False) -> tuple[set[str], str]:
@@ -163,6 +162,9 @@ def written_units(text: str, unit: str, *, keep: bool = False) -> tuple[set[str]
     return found, re.sub(r"[\s≥≤<>±~–—−+/():.,-]", "", text)  # noqa: RUF001
 
 
-def number_count(value_text: str, decimal_comma: bool) -> int:
+def number_count(value_text: str, decimal_comma: bool, unit: str = "") -> int:
+    for form in sorted(unit_forms(unit), key=len, reverse=True):
+        if re.search(r"\d\d", form):  # the 10 of "g/10min" is not a value
+            value_text = re.sub(rf"{re.escape(form)}(?![A-Za-z\d])", " ", value_text)
     text = normalise(value_text, decimal_comma)
     return len(_NUMBER.findall(re.sub(r"(?:mm|cm|m)²", " ", text)))

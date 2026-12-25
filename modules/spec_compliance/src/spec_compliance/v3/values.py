@@ -17,8 +17,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 
-# Display forms of each register unit; the first entry of ALT gives the factor applied to the
-# written number to reach the canonical unit.
+# Written forms of each register unit. ``ALT``: other units and the factor to the register unit.
 UNIT_FORMS: dict[str, tuple[str, ...]] = {
     "mm": ("mm",),
     "um": ("µm", "μm", "um", "micron", "microns", "Micron", "Microns"),
@@ -41,15 +40,59 @@ UNIT_FORMS: dict[str, tuple[str, ...]] = {
     "A": ("A",),
     "W": ("W",),
     "%/degC": ("%/°C", "%/K"),
+    # Units of other materials (0.7.0, ADR-053)
+    "g/m2": ("g/m²", "g/m2", "gsm"),
+    "GPa": ("GPa",),
+    "g/cm3": ("g/cm³", "g/cm3", "g/cc", "g/ml", "g/mL"),
+    "N/mm": ("N/mm", "kN/m"),
+    "gf": ("gf",),
+    "kV/mm": ("kV/mm", "KV/mm", "MV/m"),
+    "mPa*s": ("mPa·s", "mPa.s", "mPa*s", "mPa-s", "mPa s", "mPas", "cP", "cps", "cPs"),
+    "kJ/m2": ("kJ/m²", "kJ/m2", "KJ/m²", "KJ/m2"),
+    "W/(m*K)": ("W/(m·K)", "W/(m.K)", "W/(m*K)", "W/m·K", "W/m.K", "W/m*K", "W/m-K", "W/mK"),
+    "ppm/degC": ("ppm/°C", "ppm/K"),
+    "tex": ("tex", "Tex", "g/km", "g/1000m", "g/1000 m", "mg/m"),
+    "g/eq": ("g/eq", "g/eq.", "gm/eq", "g/equiv", "g/equiv."),
+    "ohm*g/m2": ("Ω·g/m²", "Ω·g/m2", "Ω.g/m²", "Ω.g/m2", "Ω g/m²", "Ω g/m2", "ohm*g/m2"),
+    "g/10min": ("g/10min", "g/10 min", "g/10min.", "g/10 min."),
+    "g/100g": ("g/100g", "g/100 g"),
+    "s/100mL": tuple(
+        f"{s}/100{gap}{v}"
+        for s in ("s", "sec", "S")
+        for gap in ("", " ")
+        for v in ("mL", "ml", "cc")
+    ),
+    "min": ("min", "mins", "minutes", "minute", "分钟", "分鐘"),
 }
-ALT: dict[str, tuple[tuple[str, ...], Decimal]] = {
-    "mm": (("µm", "μm", "um"), Decimal("0.001")),
-    "um": (("mm",), Decimal(1000)),
-    "ppm": (("%",), Decimal(10000)),
-    "MPa": (("N/mm²", "N/mm2", "Mpa", "MPA"), Decimal(1)),
-    "N/cm": (("N/10mm", "N/10 mm"), Decimal(1)),
-    "mohm": (("Ω",), Decimal(1000)),
-    "V": (("kV", "KV", "Kv"), Decimal(1000)),
+ALT: dict[str, dict[str, Decimal]] = {
+    unit: {f: Decimal(factor) for forms, factor in groups for f in forms}
+    for unit, groups in {
+        "mm": ((("µm", "μm", "um", "micron", "microns", "Micron", "Microns"), "0.001"),),
+        "um": ((("mm",), "1000"), (("nm",), "0.001")),
+        "ppm": ((("%",), "10000"), (("mg/kg",), "1")),
+        "MPa": (
+            (("N/mm²", "N/mm2", "Mpa", "MPA"), "1"),
+            (("GPa",), "1000"),
+            (("kgf/mm²", "kgf/mm2"), "9.80665"),
+            (("kgf/cm²", "kgf/cm2"), "0.0980665"),
+        ),
+        "GPa": ((("MPa", "N/mm²", "N/mm2"), "0.001"), (("kN/mm²", "kN/mm2"), "1")),
+        "N/cm": ((("N/10mm", "N/10 mm"), "1"),),
+        "N/mm": (
+            (("N/cm", "N/10mm", "N/10 mm"), "0.1"),
+            (("kgf/cm",), "0.980665"),
+            (("N/m",), "0.001"),
+        ),
+        "mohm": ((("Ω",), "1000"),),
+        "V": ((("kV", "KV", "Kv"), "1000"),),
+        "g/m2": ((("kg/m²", "kg/m2"), "1000"),),
+        "g/cm3": ((("kg/m³", "kg/m3"), "0.001"), (("kg/L", "kg/l"), "1")),
+        "gf": ((("kgf",), "1000"),),
+        "kV/mm": ((("kV/cm",), "0.1"),),
+        "mPa*s": ((("Pa·s", "Pa.s", "Pa*s", "Pa s"), "1000"),),
+        "tex": ((("g/m",), "1000"),),
+        "min": ((("h", "hr", "hrs", "hour", "hours"), "60"),),
+    }.items()
 }
 _NUM = r"(?<![A-Za-z\d.])[-−]?\d+(?:\.\d+)?(?:E[-+]?\d+)?"  # not inside "MC4" or "A50"  # noqa: RUF001
 _SIGNS = str.maketrans({"≧": "≥", "≦": "≤", "−": "-", "～": "~", "〜": "~", "—": "–"})  # noqa: RUF001
@@ -184,9 +227,7 @@ _LOST_POWER = re.compile(r"\d\s*[x×*]\s*10\s?\d{1,2}(?![\d.])", re.I)  # noqa: 
 
 def is_unit(text: str) -> bool:
     """``text`` is a unit this module knows, usable for the register or not."""
-    known = {f for forms in UNIT_FORMS.values() for f in forms} | {
-        f for forms, _ in ALT.values() for f in forms
-    }
+    known = {f for table in (UNIT_FORMS, ALT) for forms in table.values() for f in forms}
     text = text.strip()
     if text in known or _OTHER_UNIT.fullmatch(text):
         return True
@@ -201,11 +242,9 @@ def _unit_factor(rest: str, unit: str, hint: str | None) -> tuple[Decimal | None
     for cand in candidates:
         if not cand:
             continue
-        alt = ALT.get(unit)
         # Longest forms first so "mm²" is not read as "mm" and "mΩ" not as "Ω".
         forms = [(f, Decimal(1)) for f in UNIT_FORMS.get(unit, ())]
-        if alt:
-            forms += [(f, alt[1]) for f in alt[0]]
+        forms += ALT.get(unit, {}).items()
         for form, factor in sorted(forms, key=lambda x: -len(x[0])):
             # The whole unit: not the V of "KV", the N/cm of "N/cm²" or the ° of "°C" (0.5.0).
             if re.match(
@@ -214,6 +253,17 @@ def _unit_factor(rest: str, unit: str, hint: str | None) -> tuple[Decimal | None
             ):
                 return factor, form
     return None, None
+
+
+def _forms_with_a_number(unit: str) -> list[str]:
+    """Units such as "g/10min" and "s/100mL", whose own number is not a value. Longest first."""
+    forms = [
+        unicodedata.normalize("NFKC", f) for f in (*UNIT_FORMS.get(unit, ()), *ALT.get(unit, {}))
+    ]
+    return sorted((f for f in forms if re.search(r"\d\d", f)), key=len, reverse=True)
+
+
+_MINUTES = re.compile(r"(?<=\d)\s*min(?:s|utes?)?\b\.?")
 
 
 def parse_value(
@@ -243,10 +293,18 @@ def parse_value(
     t = normalise(text, decimal_comma)
     if unit != "mm" and _LOST_POWER.search(t):
         return None, "UNPARSEABLE"  # reading the "1" of "1x1015" would be wrong by 10^15 (0.6.0)
+    hidden = _forms_with_a_number(unit)
+    for i, form in enumerate(hidden):
+        t = re.sub(rf"{re.escape(form)}(?![A-Za-z\d])", chr(0xE000 + i), t)
+    if unit == "min":  # "30 min" is a time, never "at least 30"
+        if (unit_hint or "").strip() and _MINUTES.search(t):
+            return None, "UNPARSEABLE"  # "10 min" in a column of minutes may be a minimum
+        t = _MINUTES.sub(" minutes", t)
     p = _shape(t)
     if p is None:
         return None, "UNPARSEABLE"
     parsed, rest = p
+    rest = re.sub(r"[\ue000-\ue0ff]", lambda m: hidden[ord(m[0]) - 0xE000], rest)
     factor, written = _unit_factor(rest, unit, unit_hint)
     if factor is None:
         if UNIT_FORMS.get(unit):

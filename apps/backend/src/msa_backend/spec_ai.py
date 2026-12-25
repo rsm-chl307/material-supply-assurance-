@@ -76,6 +76,7 @@ from msa_backend.spec_password import PasswordGate
 
 RESULT = "ai.json"
 SUGGESTED = ("FILLED", "WARNED")
+IMPLAUSIBLE = "IMPLAUSIBLE_VALUE"
 # Shown with its source, but what it is worth is open or is not a guarantee (ADR-049).
 TO_CLASSIFY = ("BASIS_OPEN", "REFERENCE")
 MAX_CALLS = 2  # per run: the question, and once more if no answer is usable
@@ -387,7 +388,8 @@ def _result(env: Configured, state: CaseState, done: Any, path: Path) -> dict[st
                     c.genre,
                     text,
                     env.register,
-                    implausible_ok=False,
+                    # Shown with a warning that a person has to confirm (ADR-053).
+                    implausible_ok=IMPLAUSIBLE in {code for code, _ in item.warnings},
                     supplier_spec=item.result == "BASIS_OPEN",
                 )
                 out["may_be_spec"] = item.result == "BASIS_OPEN"
@@ -404,6 +406,11 @@ def _result(env: Configured, state: CaseState, done: Any, path: Path) -> dict[st
                 out.setdefault("may_be_spec", False)
                 out |= {"value": text, "page": page, "cell": cell}
                 out["quote"] = ext.citation.quote if ext.citation else None
+        elif item.result == "AS_WRITTEN":  # text and place only: a person types the value
+            where = item.source["where"]
+            out |= {"said": said.get("value_text"), "quote": item.source["quote"]}
+            out["page"] = next(iter(where.get("pages") or []), None)
+            out["cell"] = next((str(x) for x in where.get("cells") or []), None)
         elif item.result == "REJECTED":
             out["said"] = said.get("value_text")
         items.append(out)
@@ -543,6 +550,7 @@ def ai_accept(env: Env, case_id: str, body: AcceptIn) -> dict[str, Any]:
         value=None if reference else item["value"],
         page=None if reference else item["page"],
         cell=None if reference else item["cell"],
+        implausible_ok=not reference and IMPLAUSIBLE in body.confirmed_warnings,
     )
     keys = ("model", "prompt_version", "reply_sha256", "attempt_id")
     origin = {"kind": "AI_SUGGESTION", **{k: result[k] for k in keys}}

@@ -205,6 +205,10 @@ Tests: `tests/test_v3_extract_030.py`. Results: `docs/validation/SPEC_EXTRACTOR_
 - Errors found in real backsheet sheets: quoted standard taken for the value, tables without a header on the next page, spread-out Chinese heads, touching names, two directions in one cell, part of a unit read as the unit.
 - Results: `docs/validation/SPEC_EXTRACTOR_0_5_0.md`. Tests: `tests/test_v3_extract_050.py`. The limits of 0.4.0 below still hold.
 
+## Extractor 0.7.0 (CA-125, ADR-053)
+
+More units, and three levels for an answer of the model: value with a warning, text as written (`AS_WRITTEN`, no value), refused. `checks.STRONG` and `checks.AS_WRITTEN` hold the codes. Report: `docs/validation/SPEC_UNITS_AND_ANSWER_LEVELS_CA125.md`.
+
 ## Extractor 0.6.0 (CA-122, ADR-051)
 
 Repairs after the second blind test on public documents: lost exponents, open and bold tables, text on a background picture, catalogue entries named without a code, and remarks that cover the whole document. Results and limits: `docs/validation/SPEC_EXTRACTOR_0_6_0.md`. Tests: `tests/test_v3_extract_060.py`, `tests/test_v3_reader_pdf.py`.

@@ -65,3 +65,39 @@ def pass_rule(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         "met": met,
         "passed": all(x is True for x in met.values()),
     }
+
+
+def handling(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """What happened to every item, whether it was sent to the model or not (ADR-053).
+
+    An item that needs a person and went to one is handled right. "Needs a person" comes from the
+    locked label only: the document does not state the item or leaves it unclear, or the item is
+    a statement that a person always judges (``want`` is None). A value the document states but
+    that was left to a person is missed.
+
+    ``nothing_read`` is the share a program would reach that leaves every item to a person. Read
+    the share handled right only beside it."""
+    groups = dict.fromkeys(
+        ("value_right", "rightly_to_a_person", "missed", "value_wrong", "value_without_basis"), 0
+    )
+    text_only = needs_person = 0
+    for r in rows:
+        given = bool(r["shown"] or r["read"])
+        person = r["want"] is None or r["status"] != "STATED"
+        needs_person += person
+        if person:
+            groups["value_without_basis" if given else "rightly_to_a_person"] += 1
+        elif given:
+            groups["value_right" if r["shown_right"] or r["read_right"] else "value_wrong"] += 1
+        else:
+            groups["missed"] += 1
+            text_only += r["result"] == "AS_WRITTEN"
+    right = groups["value_right"] + groups["rightly_to_a_person"]
+    return {
+        "items": len(rows),
+        **groups,
+        "missed_but_text_shown": text_only,
+        "handled_right_share": _share(right, len(rows)),
+        "nothing_read": _share(needs_person, len(rows)),
+        "found_of_stated": _share(groups["value_right"], len(rows) - needs_person),
+    }

@@ -121,6 +121,7 @@
 | CA-109 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 真實 Google 登入成功；開啟登入的 Cloud Shell 腳本 | Completed（本機）；腳本尚未在雲端執行 | 本次 commit |
 | CA-110 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 新增材料的 AI 建議：登入即可使用，本機開啟 | Completed；等 Owner 試用後才部署 | 本次 commit |
 | CA-111 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 登出後回到預設畫面，草稿與審查文件跟著帳號 | Completed（本機）；等 Owner 確認 | 本次 commit |
+| CA-125 | 2026-12-25 | Claude Code（主 agent） | 補 17 種單位；有疑慮的值改為附警告顯示；完整表現拆解 | Completed（本機，未部署） | 本次 commit |
 | CA-124 | 2026-12-25 | Claude Code（主 agent＋子代理） | 第五項評測指標；第三批測試集（其他原物料） | In progress | 本次 commit |
 | CA-123 | 2026-12-25 | Claude Code（主 agent） | 全文聲明改判參考值；重問 2 份文件並修正系列名稱誤擋 | Completed（本機，未部署；API US$0.0015） | 本次 commit |
 | CA-122 | 2026-12-25 | Claude Code（主 agent） | 修正讀取器、規則與檢查，extractor 0.6.0 | Completed（本機，未部署） | 本次 commit |
@@ -273,6 +274,16 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-125 — 補單位、三種顯示層級、完整拆解（extractor 0.7.0、contracts 0.9.0）
+
+- 日期：2026-12-25；依據：ADR-053（Owner 指示）；本機，未部署，付費 API 0
+- 單位：17 種可用於項目（契約新增 13 種）；第三批 91 個項目的單位全部可讀（原 69）。只看項目清單，沒有讀第三批文件
+- 三層：有疑慮但讀得懂 → 顯示值、附警告、人逐項確認；讀不懂 → 只顯示原文與位置，人自行填寫；原文找不到、其他產品、標準編號等 → 仍擋下
+- 完整拆解（300 項）：盲測當時處理正確 209（70%），漏讀 80、錯值 2、無明確依據卻給值 9；「全部交給人」的基準是 66%。同一批文件現在 230（77%），漏讀 55、錯值 0、無明確依據 15（開發數字，非盲測）
+- 測試：`modules/spec_compliance` 1,101 passed、2 skipped；`apps/backend` 257 passed、15 skipped，之後改 gf 只重跑相關 62 項；其餘 9 個元件通過；回歸 0 變差；錯誤注入 3,693 個，0 個無提醒、0 個未經人採用；網站 108 passed
+- 限制：設定用提示詞 1.3.0 未用模型試過；沒有真人試用警告；對沒看過的文件效果未知
+- 報告：`docs/validation/SPEC_UNITS_AND_ANSWER_LEVELS_CA125.md`
 
 ### CA-124 — 第五項指標；開始建立第三批測試集（進行中）
 

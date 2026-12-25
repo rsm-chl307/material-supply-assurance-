@@ -23,7 +23,13 @@ from spec_compliance.assessment.plausibility import (
     load_category_forms,
     register_ranges,
 )
-from spec_compliance.llm_fallback.checks import CheckFailed, check_answer
+from spec_compliance.llm_fallback.checks import (
+    AS_WRITTEN,
+    STRONG,
+    CheckFailed,
+    as_written,
+    check_answer,
+)
 from spec_compliance.llm_fallback.request import (
     EARLIER_VERSIONS,
     PROMPT_VERSION,
@@ -59,12 +65,14 @@ class Job:
 @dataclass(frozen=True, slots=True)
 class ItemOutcome:
     ctq_id: str
-    # FILLED | WARNED | BASIS_OPEN | REFERENCE | NOT_STATED | UNCLEAR | REJECTED | NO_REPLY
+    # FILLED | WARNED | BASIS_OPEN | REFERENCE | AS_WRITTEN | NOT_STATED | UNCLEAR | REJECTED
+    # | NO_REPLY. AS_WRITTEN: only text, no value (ADR-053); it never enters ``suggestions``.
     result: str
     failed_check: str = ""
     detail: str = ""
     answer: dict[str, Any] | None = None  # what the model said; never used as evidence
     warnings: tuple[tuple[str, str], ...] = ()  # (code, detail)
+    source: dict[str, Any] | None = None  # AS_WRITTEN: {"where": ..., "quote": ...}
 
 
 @dataclass(slots=True)
@@ -237,9 +245,18 @@ def _judge(
     try:
         ext, warnings = check_answer(view, names, ctq, ans, ranges, forms, marker)
     except CheckFailed as why:
+        if why.code in AS_WRITTEN:
+            try:
+                source = as_written(view, names, ctq, ans)
+            except CheckFailed as harder:
+                why = harder
+            else:
+                shown = ItemOutcome(ctq.ctq_id, "AS_WRITTEN", why.code, why.detail, said)
+                return replace(shown, source=source), None
         return ItemOutcome(ctq.ctq_id, "REJECTED", why.code, why.detail, said), None
     except Exception as err:  # an unforeseen text must never become a value or stop the review
         return ItemOutcome(ctq.ctq_id, "REJECTED", "CHECK_ERROR", type(err).__name__, said), None
+    warnings = sorted(warnings, key=lambda w: w[0] not in STRONG)  # stable: strong ones first
     if kind := NEEDS_PERSON.get(str(ext.authority)):
         return ItemOutcome(ctq.ctq_id, kind, "", "", said, tuple(warnings)), ext
     if warnings:
@@ -292,7 +309,7 @@ def run_fallback(
         elif ext is not None:
             warned[c.ctq_id] = ext
             rejected[c.ctq_id] = f"LLM_WARNING: {outcome.failed_check or outcome.result}"
-        elif outcome.result == "REJECTED":
+        elif outcome.result in ("REJECTED", "AS_WRITTEN"):
             rejected[c.ctq_id] = f"LLM_REJECTED: {outcome.failed_check}"
     out = []
     for e in unchanged:

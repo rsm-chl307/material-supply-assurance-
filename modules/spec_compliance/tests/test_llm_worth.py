@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from spec_compliance.llm_fallback.worth import pass_rule
+from spec_compliance.llm_fallback.worth import handling, pass_rule
 
 
 def row(basis: str | None, role: str | None, right: bool = True, **more: Any) -> dict[str, Any]:
@@ -83,3 +83,30 @@ def test_test_results_count_for_the_value_only() -> None:
 def test_an_unknown_label_is_refused() -> None:
     with pytest.raises(ValueError, match="unknown label"):
         pass_rule([row("GUESS", "GUARANTEE")])
+
+
+def outcome(status: str, want: str | None = "PASS", **more: object) -> dict[str, object]:
+    empty = {"shown": False, "shown_right": False, "read": False, "read_right": False}
+    return {"status": status, "want": want, "result": "NOT_SENT", **empty, **more}
+
+
+def test_every_item_falls_into_one_group() -> None:
+    got = handling(
+        [
+            outcome("STATED", shown=True, shown_right=True),
+            outcome("STATED", read=True, read_right=True),
+            outcome("STATED", shown=True),
+            outcome("STATED"),
+            outcome("STATED", result="AS_WRITTEN"),
+            outcome("UNCLEAR", "PERSON"),
+            outcome("NOT_STATED", "PERSON"),
+            outcome("UNCLEAR", "PERSON", shown=True),
+            outcome("STATED", None),  # a statement such as a certificate: always a person
+            outcome("NOT_STATED", "PERSON", result="REJECTED"),
+        ]
+    )
+    groups = ("value_right", "rightly_to_a_person", "missed", "value_wrong", "value_without_basis")
+    assert [got[k] for k in groups] == [2, 4, 2, 1, 1]
+    assert (got["items"], got["missed_but_text_shown"]) == (10, 1)
+    assert (got["handled_right_share"], got["nothing_read"]) == (0.6, 0.5)
+    assert got["found_of_stated"] == 0.4

@@ -37,7 +37,7 @@ import spec_llm_pilot as llm
 from spec_compliance.assessment.benchmark import approve, judge
 from spec_compliance.assessment.requirements import register_spec
 from spec_compliance.llm_fallback import PROMPT_VERSION, FallbackResult, ReplyStore, run_fallback
-from spec_compliance.llm_fallback.worth import pass_rule
+from spec_compliance.llm_fallback.worth import handling, pass_rule
 from spec_compliance.v3 import V3_EXTRACTOR_VERSION
 from spec_compliance.v3.extract import Extraction
 
@@ -75,6 +75,7 @@ def judge_document(
     unread = {r["ctq_id"]: r["got"] for r in judge(rec, register, offered)["rows"]}
     facts = {f["ctq_id"]: f for f in rec["facts"]}
     asked = {i.ctq_id: i for i in res.audit.items}
+    own = {e.ctq_id: e for e in res.extractions if e.status == "STATED" and e.value is not None}
     rows = []
     for label in doc["items"]:
         item = label["item_id"]
@@ -95,6 +96,9 @@ def judge_document(
                 "role": ((said.answer if said else None) or {}).get("role"),
                 "shown": shown is not None,
                 "shown_right": shown is not None and labels.same_value(facts[item], shown.value),
+                # Read by the rules or used without a doubt.
+                "read": item in own,
+                "read_right": item in own and labels.same_value(facts[item], own[item].value),
                 "alone": alone[item],
                 "if_accepted": unread[item],
                 "alone_false_pass": label["expected"] is not None
@@ -180,6 +184,7 @@ def main() -> int:
         "cost_usd": sum(r.audit.actual_micro_usd for r in results) / 1e6,
         "calls": sum(r.audit.source == "CALL" for r in results),
         "problems": dict(Counter(r.audit.problem for r in results if r.audit.problem)),
+        "handling": handling(rows),
         "rule": pass_rule(rows),
         "totals": totals(rows),
         "results": dict(Counter(f"{r['status']} {r['result']}" for r in rows)),

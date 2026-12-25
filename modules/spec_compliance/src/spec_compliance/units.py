@@ -39,6 +39,18 @@ class Dimension(StrEnum):
     AREA = "AREA"
     CALENDAR_TIME = "CALENDAR_TIME"  # a month has no fixed number of hours
     TEMPERATURE_COEFFICIENT = "TEMPERATURE_COEFFICIENT"
+    GRAM_FORCE = "GRAM_FORCE"  # not FORCE: N -> gf has no exact decimal value
+    FIELD_STRENGTH = "FIELD_STRENGTH"
+    VISCOSITY = "VISCOSITY"
+    IMPACT_STRENGTH = "IMPACT_STRENGTH"
+    THERMAL_CONDUCTIVITY = "THERMAL_CONDUCTIVITY"
+    EXPANSION = "EXPANSION"
+    LINEAR_DENSITY = "LINEAR_DENSITY"
+    EQUIVALENT_WEIGHT = "EQUIVALENT_WEIGHT"
+    MASS_RESISTIVITY = "MASS_RESISTIVITY"
+    MELT_FLOW = "MELT_FLOW"
+    ABSORPTION = "ABSORPTION"
+    AIR_RESISTANCE = "AIR_RESISTANCE"
     DIMENSIONLESS = "DIMENSIONLESS"
 
 
@@ -92,6 +104,19 @@ UNITS: dict[U, UnitDef] = {
     U.MONTH: UnitDef(Dimension.CALENDAR_TIME, _d("1")),
     U.PERCENT_PER_DEGC: UnitDef(Dimension.TEMPERATURE_COEFFICIENT, _d("1")),
     U.SQUARE_MILLIMETER: UnitDef(Dimension.AREA, _d("0.000001")),  # base m2
+    U.NEWTON_PER_MM: UnitDef(Dimension.LINEAR_FORCE, _d("1000")),
+    U.GRAM_FORCE: UnitDef(Dimension.GRAM_FORCE, _d("1")),
+    U.KILOVOLT_PER_MM: UnitDef(Dimension.FIELD_STRENGTH, _d("1")),
+    U.MILLIPASCAL_SECOND: UnitDef(Dimension.VISCOSITY, _d("0.001")),
+    U.KILOJOULE_PER_M2: UnitDef(Dimension.IMPACT_STRENGTH, _d("1")),
+    U.WATT_PER_METER_KELVIN: UnitDef(Dimension.THERMAL_CONDUCTIVITY, _d("1")),
+    U.PPM_PER_DEGC: UnitDef(Dimension.EXPANSION, _d("1")),
+    U.TEX: UnitDef(Dimension.LINEAR_DENSITY, _d("1")),
+    U.GRAM_PER_EQUIVALENT: UnitDef(Dimension.EQUIVALENT_WEIGHT, _d("1")),
+    U.OHM_GRAM_PER_M2: UnitDef(Dimension.MASS_RESISTIVITY, _d("1")),
+    U.GRAM_PER_10MIN: UnitDef(Dimension.MELT_FLOW, _d("1")),
+    U.GRAM_PER_100G: UnitDef(Dimension.ABSORPTION, _d("1")),
+    U.SECOND_PER_100ML: UnitDef(Dimension.AIR_RESISTANCE, _d("1")),
     U.DIMENSIONLESS: UnitDef(Dimension.DIMENSIONLESS, _d("1")),
 }
 
@@ -103,6 +128,7 @@ _CASE_SENSITIVE: dict[str, U] = {
     "MPa": U.MEGAPASCAL,
     "mV": U.MILLIVOLT,
     "mA": U.MILLIAMPERE,
+    "mPa*s": U.MILLIPASCAL_SECOND,
 }
 
 # Case-insensitive aliases (keys lower-case); only spellings whose meaning cannot depend on case.
@@ -182,6 +208,22 @@ _ALIASES: dict[str, U] = {
     "mm2": U.SQUARE_MILLIMETER,
     "mm^2": U.SQUARE_MILLIMETER,
     "sqmm": U.SQUARE_MILLIMETER,
+    "n/mm": U.NEWTON_PER_MM,
+    "gf": U.GRAM_FORCE,
+    "kv/mm": U.KILOVOLT_PER_MM,
+    "cp": U.MILLIPASCAL_SECOND,
+    "kj/m2": U.KILOJOULE_PER_M2,
+    "kj/m^2": U.KILOJOULE_PER_M2,
+    "w/(m*k)": U.WATT_PER_METER_KELVIN,
+    "w/m*k": U.WATT_PER_METER_KELVIN,
+    "ppm/degc": U.PPM_PER_DEGC,
+    "ppm/k": U.PPM_PER_DEGC,
+    "tex": U.TEX,
+    "g/eq": U.GRAM_PER_EQUIVALENT,
+    "ohm*g/m2": U.OHM_GRAM_PER_M2,
+    "g/10min": U.GRAM_PER_10MIN,
+    "g/100g": U.GRAM_PER_100G,
+    "s/100ml": U.SECOND_PER_100ML,
     "1": U.DIMENSIONLESS,
     "-": U.DIMENSIONLESS,
 }

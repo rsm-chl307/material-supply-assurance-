@@ -42,7 +42,7 @@ from spec_compliance.llm_fallback import (
     dry_run,
     run_fallback,
 )
-from spec_compliance.llm_fallback.checks import WARNINGS
+from spec_compliance.llm_fallback.checks import AS_WRITTEN, WARNINGS
 from spec_compliance.llm_fallback.request import (
     ANSWER_SCHEMA,
     EARLIER_VERSIONS,
@@ -55,7 +55,7 @@ from spec_compliance.llm_fallback.runner import MARKER
 from spec_compliance.llm_fallback.select import rules_view, select
 from spec_compliance.rules import Context
 from spec_compliance.v3.extract import Extraction, Query
-from spec_compliance.v3.reader import Document, Row
+from spec_compliance.v3.reader import Document, Row, clean
 
 AT = datetime(2026, 1, 1, tzinfo=UTC)
 CONFIG = ModelConfig("gpt-6-luna")
@@ -243,7 +243,14 @@ def reject(gateway: LLMGateway, model: FakeModel, register: Path) -> Callable[..
         outcome = next(i for i in result.audit.items if i.ctq_id == item)
         classify = outcome.result in ("BASIS_OPEN", "REFERENCE")
         code = outcome.result if classify else outcome.failed_check
-        offered = classify or code in WARNINGS
+        offered = classify or outcome.result == "WARNED"
+        run.last_offer = {code} if offered else set()  # type: ignore[attr-defined]
+        assert offered or outcome.result in ("REJECTED", "AS_WRITTEN")
+        # Text without a value (ADR-053): the source is shown, nothing can be taken over.
+        assert (outcome.source is not None) == (outcome.result == "AS_WRITTEN")
+        if outcome.source is not None:
+            assert code in AS_WRITTEN and clean(value) in outcome.source["quote"]
+        assert not offered or classify or code in WARNINGS
         assert ext.reason.endswith(f"{'LLM_WARNING' if offered else 'LLM_REJECTED'}: {code}")
         assert (item in result.suggestions) == offered
         if classify:  # even fed to the rule engine by mistake it decides nothing
@@ -642,19 +649,46 @@ def test_warned_value_is_offered_but_never_decided(
     assert decide(result, j, register, TRANS) is OC.NEEDS_REVIEW
 
 
+def test_a_doubt_does_not_hide_a_refusal(reject: Callable[..., str]) -> None:
+    line = "Example: SG-211AR has min. 93.6 % Haze"
+    assert reject(text(line), "min. 93.6 %", line) == "OTHER_PRODUCT_OR_LOT"
+
+
 @pytest.mark.parametrize(
-    ("line", "value", "code"),
-    [  # every line also raises a doubt first; the later refusal must still win
-        ("Example: we never promise 9.36 % Haze", "9.36 %", "IMPLAUSIBLE_VALUE"),
-        ("Example: min. 9.36 % Haze is typical", "min. 9.36 %", "IMPLAUSIBLE_VALUE"),
-        ("Example: min. 9.36 % Haze", "min. 9.36 %", "IMPLAUSIBLE_VALUE"),
-        ("Example: SG-211AR has min. 93.6 % Haze", "min. 93.6 %", "OTHER_PRODUCT_OR_LOT"),
+    ("line", "value", "result"),
+    [
+        ("Example: we never promise 9.36 % Haze", "9.36 %", "BASIS_OPEN"),
+        ("Example: min. 9.36 % Haze is typical", "min. 9.36 %", "REFERENCE"),
+        ("Example: min. 9.36 % Haze", "min. 9.36 %", "WARNED"),
     ],
 )
-def test_a_doubt_does_not_hide_a_refusal(
-    reject: Callable[..., str], line: str, value: str, code: str
+def test_an_unusual_number_is_the_first_doubt(
+    gateway: LLMGateway, model: FakeModel, register: Path, line: str, value: str, result: str
 ) -> None:
-    assert reject(text(line), value, line) == code
+    fresh = {"status": "NOT_STATED", "value": None, "authority": None, "citation": None}
+    j = altered(job(text(line), register), TRANS, **fresh, reason="")
+    got = ask(gateway, model, j, register, said(TRANS, value, line))
+    item = next(i for i in got.audit.items if i.ctq_id == TRANS)
+    assert item.result == result and item.warnings[0][0] == "IMPLAUSIBLE_VALUE"
+    assert one(got, TRANS).value is None  # a person must confirm it
+    assert decide(got, j, register, TRANS) is OC.NEEDS_REVIEW
+
+
+def test_a_value_without_a_unit(reject: Callable[..., str]) -> None:
+    """Offered with the question whether the item's unit is meant, unless another one is near."""
+    doc = table(["Property", "Value"], ["Solar transmittance", "≥ 94"])
+    assert reject(doc, "≥ 94", "Solar transmittance ≥ 94", "R1") == "UNIT_NOT_WRITTEN"
+    for head, cell in (("Value", "ppm"), ("ppm", "x")):
+        doc = table(["Property", "Value", head], ["Solar transmittance", "≥ 94", cell])
+        got = reject(doc, "≥ 94", "Solar transmittance ≥ 94", "R1")
+        assert got == "UNIT_NOT_WRITTEN" and got not in reject.last_offer  # type: ignore[attr-defined]
+
+
+def test_text_of_another_product_is_not_shown_as_written(reject: Callable[..., str]) -> None:
+    line = "SG-211AR has about 93.6 % Solar transmittance"
+    assert reject(text(line), "about 93.6 %", line) == "OTHER_PRODUCT_OR_LOT"
+    line = "Every sheet has about 93.6 % Solar transmittance"
+    assert reject(text(line), "about 93.6 %", line) == "VALUE_HAS_OTHER_TEXT"
 
 
 @pytest.mark.parametrize(
@@ -754,7 +788,7 @@ def test_value_of_another_place_is_rejected(
     ("line", "value", "code"),
     [
         (RESULT_LINE.format("92.0 %"), "93.5 %", "VALUE_CUT"),  # the limit
-        (RESULT_LINE.format("92.0 %"), "min. 93.5 %", "VALUE_IN_PARENTHESES"),
+        (RESULT_LINE.format("92.0 %"), "min. 93.5 %", "LIMIT_IS_NOT_A_RESULT"),
         ("specified 93.6 %, found 92 % - Solar transmittance", "93.6 %", "LIMIT_IS_NOT_A_RESULT"),
         ("93.6 % specified, 92 % found: Solar transmittance", "93.6 %", "LIMIT_IS_NOT_A_RESULT"),
         ("Result passed: min. 93.6 % Solar transmittance", "min. 93.6 %", "LIMIT_IS_NOT_A_RESULT"),
@@ -1058,7 +1092,7 @@ def test_second_reading(
     assert one(result, TRANS).status == "NEEDS_REVIEW"
     assert decide(result, j, register, TRANS) is OC.NEEDS_REVIEW
     if shown is None:
-        assert item.result == "REJECTED" and TRANS not in result.suggestions
+        assert item.result == "AS_WRITTEN" and TRANS not in result.suggestions
         return
     got = result.suggestions[TRANS].value
     assert got is not None and {k: got[k] for k in shown} == shown

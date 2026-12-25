@@ -226,6 +226,39 @@ def test_a_reference_value_is_recorded_but_never_decides(site: Site, model: Serv
     assert review["origin"]["shown_value"] == item["value"]
 
 
+def test_an_unusual_number_counts_only_after_its_warning(site: Site, model: Server) -> None:
+    switch_on(site, model)
+    c = site.visitor()
+    unlock(c)
+    line = b"We promise that every sheet has min. 9.36 % Solar transmittance.\n"
+    case = confirmed(c, b"Solar glass SG-111AR data sheet\n" + line)
+    item = next(i for i in ask(c, case).json()["items"] if i["ctq_id"] == TRANS)
+    codes = [w["code"] for w in item["warnings"]]
+    assert item["result"] == "WARNED" and codes[0] == "IMPLAUSIBLE_VALUE"
+    body = {"actor": "Lin", "expected_seq": case["seq"], "ctq_id": TRANS, "reason": "read it"}
+    got = c.post(url(case, "/accept"), json={**body, "confirmed_warnings": codes[1:]})
+    assert error(got) == (409, "ai_warnings_not_confirmed")
+    done = c.post(url(case, "/accept"), json={**body, "confirmed_warnings": codes}).json()
+    # Taken over as read. A promised minimum below the requirement stays with a person.
+    found = next(f for f in done["findings"] if f["ctq_id"] == TRANS)
+    assert found["reason"] == "PARTIAL_OVERLAP"
+    assert done["reviews"][TRANS]["implausible_confirmed"] is True
+
+
+def test_text_without_a_value_is_shown_but_cannot_be_taken_over(site: Site, model: Server) -> None:
+    switch_on(site, model)
+    c = site.visitor()
+    unlock(c)
+    line = b"We promise that every sheet has min. 93.6 %/K Solar transmittance.\n"
+    case = confirmed(c, b"Solar glass SG-111AR data sheet\n" + line)
+    item = next(i for i in ask(c, case).json()["items"] if i["ctq_id"] == TRANS)
+    assert item["result"] == "AS_WRITTEN" and "value" not in item
+    assert "93.6 %" in item["said"] and "Solar transmittance" in item["quote"]
+    assert item["page"] is not None or item["cell"] is not None
+    body = {"actor": "Lin", "expected_seq": case["seq"], "ctq_id": TRANS, "reason": "read it"}
+    assert error(c.post(url(case, "/accept"), json=body)) == (404, "ai_no_suggestion")
+
+
 def test_what_leaves_the_service(site: Site, model: Server) -> None:
     switch_on(site, model)
     c = site.visitor()
