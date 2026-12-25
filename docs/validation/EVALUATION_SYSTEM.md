@@ -59,7 +59,7 @@ Test results in certificates (`TEST_RESULT`) are a separate matter and not part 
 - `NOT_DECLARED` is reported on its own without a limit, including how often it was called a supplier specification. There is no experience with this class yet.
 - Every report gives items **and** documents per class. A class with no items makes measure 3 "not measurable", not passed.
 
-**Before the run:** the prompt, the reply format, the label rules and the scorer have the third class since CA-119 ([report](SPEC_SECOND_READING_CA119.md)). New unseen real documents are labelled with these rules, checked and locked. The paid run needs separate approval.
+**Before the run:** the prompt, the reply format, the label rules and the scorer have the third class since CA-119 ([report](SPEC_SECOND_READING_CA119.md)). 26 new unseen real documents are labelled with these rules, checked and locked ([CA-120](SPEC_PUBLIC_TESTSET_V2_CA120.md)). The report also gives the share of all stated items, including those not sent. The paid run needs separate approval.
 
 **Trial on the known CA-116 documents** (stored replies, 89 items with a reply, old labels without `NOT_DECLARED`; development only, not a result of this rule):
 
