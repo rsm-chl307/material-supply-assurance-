@@ -128,3 +128,4 @@ The AI samples show the AI where it helps. They are not a measure of its accurac
 - **Local test with a public document (free):** `SPEC_SAMPLES_DIR=<copy of the samples with the CA-116 replies in ai_replies/> scripts/run_spec_web.sh 8771`, website with `SPECGUARD_ORIGIN=http://127.0.0.1:8771 npx vite --port 5180`.
 - **Results and limits:** `docs/validation/SPEC_ROLE_CHOICE_AND_FAULTS_CA117.md`.
 - **Pitfall:** `written_value` returns nothing for `TYPICAL`; the service replaces the authority before writing the text, and `may_be_spec` carries the real state.
+- **Next blind test (CA-118, ADR-050):** the pass rule is fixed in `docs/validation/EVALUATION_SYSTEM.md` §3a. Prompt, reply format, label rules and scorer do not have the class `NOT_DECLARED` yet.

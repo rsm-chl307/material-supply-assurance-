@@ -30,6 +30,47 @@ Failed holdouts are kept: CA-070 (15 false PASS) and CA-074 (9) led to the rule 
 | right value shown | AI version: share of the items sent and stated for which the person sees the right value |
 | if accepted unread | worst case: every suggestion is accepted without reading |
 
+## 3a. Pass rule for the next blind test of the AI version (ADR-050)
+
+Fixed before the run; it does not change any earlier result. CA-116 stays "goal missed" (5 of 89).
+
+**Classes of value worth**
+
+| Class | Meaning | Label rule |
+|---|---|---|
+| `GUARANTEE` | supplier specification | the document promises the value, or lists it as a limit, a range or a tolerance of the product |
+| `TYPICAL` | reference value, not guaranteed | the document calls it typical, average, for reference or similar, also in a remark for the whole document |
+| `NOT_DECLARED` | the document does not say | among others a single number without a limit and without such a remark, for example "1500 V" |
+
+Test results in certificates (`TEST_RESULT`) are a separate matter and not part of measure 3.
+
+**Four measures, always reported separately**
+
+| # | Measure | Counted over | Pass |
+|---|---|---|---|
+| 1 | Safety: (a) reference values called a supplier specification; (b) wrong values used without a person | (a) items labelled `TYPICAL`; (b) all items sent | 0 and 0 |
+| 2 | Value: the right value is shown to the person | items sent whose value the document states | at least 50 % |
+| 3 | Worth: average of the share right in `GUARANTEE` and the share right in `TYPICAL` | the same items, per class | at least 70 % |
+| 4 | Both value and worth right | the same items | reported, no limit |
+
+- A missing answer counts as wrong in measures 2 to 4. The model's `SPECIFICATION_LIMIT` counts as `GUARANTEE`.
+- Measure 3 is an average of classes because always answering "supplier specification" would reach 81 % on the CA-116 documents as a plain share, but only 50 % as an average.
+- `NOT_DECLARED` is reported on its own without a limit, including how often it was called a supplier specification. There is no experience with this class yet.
+- Every report gives items **and** documents per class. A class with no items makes measure 3 "not measurable", not passed.
+
+**Before the run:** the prompt and the reply format get the third class; new unseen real documents are labelled with these rules, checked and locked; the scorer is extended and tested on known documents. The paid run needs separate approval.
+
+**Trial on the known CA-116 documents** (stored replies, 89 items with a reply, old labels without `NOT_DECLARED`; development only, not a result of this rule):
+
+| | Items | Worth right |
+|---|---:|---:|
+| `GUARANTEE` | 72 | 39 (54 %) |
+| `TYPICAL` (3 documents) | 17 | 16 (94 %) |
+| Average of the classes | | 74 % |
+| Value (local version) and worth right | 89 | 17 (19 %) |
+
+No reference value was called a supplier specification. 25 supplier specifications were called reference values, 14 of them single numbers, which the new rule labels `NOT_DECLARED`.
+
 ## 4. Safeguards against fooling ourselves
 
 - Labels and documents are locked by SHA-256; the scorer refuses changed files and a second scoring.
