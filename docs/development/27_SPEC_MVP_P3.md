@@ -172,6 +172,8 @@ SYNTHETIC; details in `docs/validation/SPEC_V3_FORMATS_MATERIAL_SYNTHETIC.md`.
 - Retrieval vectors, run JSON files and `build_report.py` are git-ignored; see the validation report §5. Exported texts stay valid only while chunking and query text are unchanged.
 - `check_all.sh` removes the optional embedding extra; `--embedder precomputed` does not need it.
 
+**Update 2026-12-25 (CA-115).** On 24 public supplier documents the rules version (0.5.0) decided 2 of 102 items, both right. Results on synthetic documents do not carry over to real ones. See `docs/validation/SPEC_PUBLIC_DOCUMENTS_BLIND_CA115.md`.
+
 ## 8. Commits
 
 - CA-061: `6e5967c`.
