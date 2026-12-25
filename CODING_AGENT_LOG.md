@@ -121,6 +121,7 @@
 | CA-109 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 真實 Google 登入成功；開啟登入的 Cloud Shell 腳本 | Completed（本機）；腳本尚未在雲端執行 | 本次 commit |
 | CA-110 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 新增材料的 AI 建議：登入即可使用，本機開啟 | Completed；等 Owner 試用後才部署 | 本次 commit |
 | CA-111 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 登出後回到預設畫面，草稿與審查文件跟著帳號 | Completed（本機）；等 Owner 確認 | 本次 commit |
+| CA-113 | 2026-12-25 | Claude Code（主 agent，Opus 5.6） | 更新履歷能力盤點 | Completed | 本次 commit |
 | CA-112 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 登入、新增材料與 AI 建議上線 | Completed；等 Owner 在正式網站確認儲存 | 本次 commit |
 | CA-107 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | Google 登入與個人設定（M4，本機）、修改視窗改版、M3 背板實測、刪除 `ZZ_TEST` | Completed（本機，未公開）；M3 讀取未達標 | 本次 commit |
 | CA-106 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | SpecGuard 移除示範提示、新增材料入口、改寫試用說法；Google 登入提案 | Completed（畫面，本機）；提案待審；M3 等真實文件 | 本次 commit |
@@ -261,6 +262,12 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-113 — 更新履歷能力盤點
+
+- 日期：2026-12-25；依據：Owner 要求依最新內容整理履歷可寫的技術能力，並確認是否已有類似文件
+- 產出：更新 `tmp/RESUME_CAPABILITY_INVENTORY.md`（不進 Git）：新增技能總覽（中英文）、CA-099 之後的功能、第三個專案的定位；階段文件 19 已註記
+- 數字取自既有報告；測試：未執行（只改文件）；付費 API：0；委派：無
 
 ### CA-112 — 登入與新增材料上線
 

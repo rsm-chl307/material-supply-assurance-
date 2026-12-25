@@ -58,7 +58,7 @@ Use this section as the entry point for current progress. These identifiers desc
 | 16 | [Backend specification authority boundary](16_BACKEND_SPEC_AUTHORITY_P8.md) | Stage 6, P8-WP2 | Done (internal service and local SYNTHETIC tests; authenticated HTTP binding pending) |
 | 17 | [Context-efficient agent handover](17_CONTEXT_EFFICIENT_HANDOFF_P0.md) | Cross-stage documentation workflow | Done; CA-049 refreshed Claude Code transfer, verified state and next task cards |
 | 18 | [Offline LangGraph workflows and local durable checkpoint](18_LANGGRAPH_WORKFLOWS_P8.md) | Stage 6, P8-WP3 | Offline graph and local PostgreSQL saver done; production identity/retention pending |
-| 19 | [Resume technology reference](19_RESUME_TECH_REFERENCE.md) | Owner-requested documentation task | Done; local Traditional Chinese reference at `tmp/RESUME_TECH_REFERENCE.md` (git-ignored) |
+| 19 | [Resume technology reference](19_RESUME_TECH_REFERENCE.md) | Owner-requested documentation task | Done; local Traditional Chinese reference at `tmp/RESUME_CAPABILITY_INVENTORY.md` (git-ignored) |
 | 20 | [Offline demo access and trusted-index design](20_DEMO_ACCESS_P9.md) | P9-WP2 | Offline policy and design done; production identity/UI binding open |
 | 21 | [Versioned offline shipment replay](21_REPLAY_DEMO_P9.md) | P9-WP1 | Artifact 2.0.0 done (CA-050): eight frames with per-frame ETA, decision-point shortage/advice and quality-gate panels, pinned hash; product dashboard and SPEC/COA link open |
 | 22 | [Internal MCP tool contracts](22_INTERNAL_MCP_P8.md) | P8-WP4 | In-process tool contracts done; actual SDK transport and trusted loaders open |

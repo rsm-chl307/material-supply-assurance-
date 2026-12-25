@@ -39,6 +39,8 @@ Use the linked source and validation documents to refresh metrics before using t
 
 **Update 2026-12-24 (CA-098).** `tmp/RESUME_CAPABILITY_INVENTORY.md` (Traditional Chinese, git-ignored) replaces the older reference. It covers this project and the planning website, separates live from offline work, and groups the capabilities by job type. Retrieval is not part of the live SPEC flow (the model receives the whole document), so the file does not describe that flow as RAG. Figures were copied from existing reports; nothing was rerun.
 
+**Update 2026-12-25 (CA-113).** The same file now starts with a skills overview (Chinese and English) with the evidence and status of each skill. It adds the work after CA-098 (library search, material settings, accounts, real backsheet sheets) and the procurement decision project, whose LLM, RAG and user interface parts have not started. Skills that come only from the Owner's CV are marked as not checked. Figures were copied from existing reports; nothing was rerun.
+
 ## 8. Commits
 
 See `CODING_AGENT_LOG.md` CA-039 for the documentation commit on `dev/foundation`. `tmp/RESUME_TECH_REFERENCE.md` is not committed.
