@@ -12,8 +12,8 @@ Two errors do not weigh the same. A **false PASS** releases material that does n
 
 | Layer | Question | How | Latest result |
 |---|---|---|---|
-| 1. Automated tests | Is the code broken? | pytest, ruff, mypy; CI on push | `spec_compliance` 970 passed, 2 skipped; backend 255 passed, 15 skipped (CA-117) |
-| 2. Regression | Did a change make known cases worse? | `score_spec_dev.py`, item by item against the last version | 56,146 checks, 0 worse (CA-117) |
+| 1. Automated tests | Is the code broken? | pytest, ruff, mypy; CI on push | `spec_compliance` 1,073 passed, 2 skipped; backend 255 passed, 15 skipped (CA-123) |
+| 2. Regression | Did a change make known cases worse? | `score_spec_dev.py`, item by item against the last version | 56,146 checks, 0 worse (CA-123) |
 | 3. Synthetic blind test | Does it hold on new layouts? | layouts by a separate agent, once | AI: 400 of 472, 0 false PASS ([CA-083](SPEC_LLM_BLIND_CA083.md)) |
 | 4. Public documents | Does it hold on real supplier documents? | 24 documents, labels checked, locked by hash, once | rules: 2 of 102 decided, both right ([CA-115](SPEC_PUBLIC_DOCUMENTS_BLIND_CA115.md)); AI: 5 of 89, **goal missed** ([CA-116](SPEC_PUBLIC_DOCUMENTS_AI_BLIND_CA116.md)); second set, 26 documents: 18 of 68 (26 %), **goal missed** ([CA-121](SPEC_PUBLIC_DOCUMENTS_AI_BLIND_CA121.md)) |
 | 5. Fault injection | What if the AI is wrong? | stored replies broken in eight ways | 3,876 wrong answers, none used without a person ([CA-117](SPEC_ROLE_CHOICE_AND_FAULTS_CA117.md)) |
@@ -44,7 +44,7 @@ Failed holdouts are kept: CA-070 (15 false PASS) and CA-074 (9) led to the rule 
 
 Test results in certificates (`TEST_RESULT`) are a separate matter and not part of measure 3.
 
-**Four measures, always reported separately**
+**Five measures, always reported separately**
 
 | # | Measure | Counted over | Pass |
 |---|---|---|---|
@@ -52,7 +52,9 @@ Test results in certificates (`TEST_RESULT`) are a separate matter and not part 
 | 2 | Value: the right value is shown to the person | items sent whose value the document states | at least 50 % |
 | 3 | Worth: average of the share right in `GUARANTEE` and the share right in `TYPICAL` | the same items, per class | at least 70 % |
 | 4 | Both value and worth right | the same items | reported, no limit |
+| 5 | Handling of AI answers (since ADR-052): right value shown, or wrong value refused | every item for which the model gave a value, also where the document states none | reported, no limit yet |
 
+- **Measure 5 in detail.** Right: a right value that is shown; a wrong or incomplete value that is refused; a value refused for an item the document leaves out or leaves unclear. Wrong: a right value that is refused; any value shown that the label does not support, also with a warning. The four groups are always reported with their counts. It never replaces measure 2: a program that refuses everything can score well here and still be of no use. "Refused rightly" needs a comparison of the refused answer with the label, made by a fixed rule or by two readers, before the figure counts as a result.
 - A stated type or class of the product (IP68, POE) counts as `GUARANTEE`.
 - A missing answer counts as wrong in measures 2 to 4. The model's `SPECIFICATION_LIMIT` counts as `GUARANTEE`.
 - Measure 3 is an average of classes because always answering "supplier specification" would reach 81 % on the CA-116 documents as a plain share, but only 50 % as an average.
@@ -84,5 +86,5 @@ No reference value was called a supplier specification. 25 supplier specificatio
 
 - Each blind test ran once; the variation between runs is not measured.
 - Labels are made and checked by AI, not by a specification expert.
-- 24 public documents are few, and all are now known.
+- 50 public documents are few, and all are now known. A third set is being collected (ADR-052).
 - No trial with real users, no measured time saving.

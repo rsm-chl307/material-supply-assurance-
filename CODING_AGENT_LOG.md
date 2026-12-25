@@ -121,6 +121,7 @@
 | CA-109 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 真實 Google 登入成功；開啟登入的 Cloud Shell 腳本 | Completed（本機）；腳本尚未在雲端執行 | 本次 commit |
 | CA-110 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 新增材料的 AI 建議：登入即可使用，本機開啟 | Completed；等 Owner 試用後才部署 | 本次 commit |
 | CA-111 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 登出後回到預設畫面，草稿與審查文件跟著帳號 | Completed（本機）；等 Owner 確認 | 本次 commit |
+| CA-124 | 2026-12-25 | Claude Code（主 agent＋子代理） | 第五項評測指標；第三批測試集（其他原物料） | In progress | 本次 commit |
 | CA-123 | 2026-12-25 | Claude Code（主 agent） | 全文聲明改判參考值；重問 2 份文件並修正系列名稱誤擋 | Completed（本機，未部署；API US$0.0015） | 本次 commit |
 | CA-122 | 2026-12-25 | Claude Code（主 agent） | 修正讀取器、規則與檢查，extractor 0.6.0 | Completed（本機，未部署） | 本次 commit |
 | CA-121 | 2026-12-25 | Claude Code（主 agent） | 第二次 AI 盲測（真實公開文件） | Completed（未達標） | 本次 commit |
@@ -272,6 +273,14 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-124 — 第五項指標；開始建立第三批測試集（進行中）
+
+- 日期：2026-12-25；依據：ADR-052（Owner 同意）
+- 評測規範新增第五項「AI 答案處理正確率」：只報告、不設及格線，不取代「正確顯示」
+- 第三批：10 種五大材料以外的原物料，每種目標 4 份；91 個項目的清單在找文件之前鎖定（`items.json` SHA-256 `975bf610…`）；其中 22 項的單位目前程式讀不了
+- 進行中：兩個子代理蒐集文件（各 5 種材料）。之後：雙人獨立標註、第三人裁決、分成兩半鎖定
+- 測試：未執行（只改文件，沒有改程式）；付費 API 0
 
 ### CA-123 — 全文「僅供參考」改判參考值；重問「沒寫」的 2 份文件
 
