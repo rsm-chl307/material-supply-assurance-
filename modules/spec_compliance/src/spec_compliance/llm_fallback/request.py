@@ -195,6 +195,18 @@ def build_request(
             ],
         }
     )
+    return finish_request(prompt, schema, task, document, config, version)
+
+
+def finish_request(
+    prompt: str,
+    schema: dict[str, Any],
+    task: str,
+    document: str,
+    config: ModelConfig,
+    version: tuple[str, str],
+) -> BuiltRequest:
+    """The request for one prompt, schema, task and document, with its key."""
     # A document cannot contain its own hash, so it cannot forge the closing marker.
     mark = hashlib.sha256(document.encode()).hexdigest()[:24]
     content = (

@@ -1,0 +1,247 @@
+"""Second design of the AI version (ADR-058), offline. SYNTHETIC rows, scripted replies.
+
+A wrong value without a warning is the worst error, so most tests try to get one through.
+"""
+
+from __future__ import annotations
+
+import json
+from decimal import Decimal
+from importlib import resources
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from llm_gateway import BudgetConfig, LLMGateway, PriceTable, SqliteLedger
+from llm_gateway.pricing import default_price_table_path
+from llm_gateway.provider import ProviderRequest, ProviderResponse, ResponseStatus, Usage
+from spec_compliance.assessment.products import extract_own
+from spec_compliance.llm_fallback import Job, ModelConfig
+from spec_compliance.llm_fallback.combined import CombinedResult, run_combined
+from spec_compliance.llm_fallback.fields_request import (
+    KINDS,
+    SCHEMA,
+    WORTHS,
+    FieldAnswer,
+    Written,
+)
+from spec_compliance.v3.extract import Query
+from spec_compliance.v3.reader import Document, Row
+
+PRODUCT = "SG-221AR"
+TRANS, STRESS = "GL.TRANSMITTANCE", "GL.SURFACE_STRESS"
+Answer = dict[str, Any]
+
+
+class Model:
+    def __init__(self, reply: str) -> None:
+        self.reply, self.calls = reply, list[ProviderRequest]()
+
+    def send(self, request: ProviderRequest) -> ProviderResponse:
+        self.calls.append(request)
+        return ProviderResponse(ResponseStatus.COMPLETED, Usage(1000, 200), self.reply)
+
+
+@pytest.fixture(scope="module")
+def register() -> Path:
+    with resources.as_file(resources.files("synthetic_data.spec_v3") / "ctq_register.json") as p:
+        return Path(p)
+
+
+def table(*rows: list[str], above: tuple[str, ...] = ()) -> Document:
+    out = [Row(i, [t], "text", 1) for i, t in enumerate((PRODUCT, *above))]
+    for cells in rows:
+        out.append(Row(len(out), cells, "table", 1, table=1, header=rows[0]))
+    out[len(above) + 1].is_header = True
+    return Document("synthetic.pdf", "pdf", out, 1)
+
+
+def said(item: str, row: int, kind: str, *values: tuple[str, int], **more: Any) -> Answer:
+    base: Answer = dict.fromkeys(FieldAnswer.model_fields)
+    base |= {"item_id": item, "answer": "STATED", "kind": kind, "row_id": f"R{row}"}
+    base |= {"values": [{"text": t, "column": c} for t, c in values], "worth": "GUARANTEE"}
+    return base | more
+
+
+@pytest.fixture
+def ask(register: Path, tmp_path: Path) -> Any:
+    def run(doc: Document, *answers: Answer) -> CombinedResult:
+        query = Query(
+            {"SOLAR_GLASS": "FRONT_AR"}, target_product=PRODUCT, genre="SUPPLIER_DATASHEET"
+        )
+        exts = extract_own(doc, register, query)
+        given = {a["item_id"] for a in answers}
+        empty: Answer = dict.fromkeys(FieldAnswer.model_fields)
+        rest = [
+            empty | {"item_id": e.ctq_id, "answer": "NOT_STATED"}
+            for e in exts
+            if e.ctq_id not in given
+        ]
+        model = Model(json.dumps({"items": [*answers, *rest]}))
+        one = Decimal("1.00")
+        budget = BudgetConfig(
+            global_lifetime_usd=one,
+            global_daily_usd=one,
+            per_user_daily_usd=one,
+            per_agent_daily_usd=one,
+            per_request_max_usd=Decimal("0.05"),
+            max_output_tokens_cap=25_000,
+        )
+        gateway = LLMGateway(
+            model,
+            SqliteLedger(tmp_path / "ledger.sqlite3"),
+            PriceTable.from_toml(default_price_table_path()),
+            budget,
+            environ={},
+        )
+        got = run_combined(gateway, Job(doc, query, exts), register, ModelConfig("gpt-6-luna"))
+        assert isinstance(got, CombinedResult) and not got.audit.problem
+        assert (got.audit.input_tokens, got.audit.output_tokens) == (1000, 200)
+        return got
+
+    return run
+
+
+def outcome(res: CombinedResult, item: str = TRANS) -> tuple[str, str, set[str]]:
+    o = next(i for i in res.audit.items if i.ctq_id == item)
+    return o.result, o.failed_check, {w[0] for w in o.warnings}
+
+
+SPANISH = table(
+    ["ELEMENTOS", "TÍPICO (%)", "GARANTIZADO (%)"], ["Transmitancia", "94.1", "93.5 mín."]
+)
+RIGHT = said(
+    TRANS, 2, "MIN", ("93.5", 3), name_text="Transmitancia", limit_text="mín.", unit_text="%",
+    worth_text="GARANTIZADO",
+)  # fmt: skip
+
+
+def test_the_schema_and_the_classes_agree() -> None:
+    item = SCHEMA["properties"]["items"]["items"]
+    assert item["required"] == list(FieldAnswer.model_fields)
+    written = item["properties"]["values"]["anyOf"][0]["items"]
+    assert written["required"] == list(Written.model_fields)
+    assert item["properties"]["kind"]["anyOf"][0]["enum"] == list(KINDS)
+    assert item["properties"]["worth"]["anyOf"][0]["enum"] == list(WORTHS)
+
+
+def test_a_limit_in_another_language_is_shown_and_not_used_alone(ask: Any) -> None:
+    res = ask(SPANISH, RIGHT)
+    value = res.suggestions[TRANS].value
+    assert (value["comparator"], value["lower"]) == ("MIN", "93.5")
+    assert res.suggestions[TRANS].authority == "GUARANTEED"
+    result, _, warnings = outcome(res)
+    assert result == "WARNED" and "NAME_BY_MODEL" in warnings
+    kept = next(e for e in res.extractions if e.ctq_id == TRANS)
+    assert kept.status == "NEEDS_REVIEW" and kept.value is None
+
+
+def test_an_unknown_limit_word_becomes_a_question(ask: Any) -> None:
+    doc = table(["Größe", "Wert"], ["Transmission", "93.5 % wenigstens"])
+    got = ask(doc, RIGHT | {"values": [{"text": "93.5", "column": 2}], "limit_text": "wenigstens",
+                            "name_text": "Transmission", "worth_text": None})  # fmt: skip
+    assert "LIMIT_BY_MODEL" in outcome(got)[2]
+    # The model turns it round: the program cannot know, so the person is asked about the word.
+    turned = ask(doc, RIGHT | {"kind": "MAX", "values": [{"text": "93.5", "column": 2}],
+                               "limit_text": "wenigstens", "worth_text": None})  # fmt: skip
+    assert "LIMIT_BY_MODEL" in outcome(turned)[2]
+
+
+@pytest.mark.parametrize(
+    ("change", "code"),
+    [
+        ({"kind": "MAX"}, "LIMIT_CONTRADICTED"),
+        ({"values": [{"text": "95.3", "column": 3}]}, "NUMBER_NOT_IN_ROW"),
+        ({"values": [{"text": "3.5", "column": 3}]}, "NUMBER_NOT_IN_ROW"),
+        ({"limit_text": "garantizado siempre"}, "EVIDENCE_NOT_FOUND"),
+        ({"unit_text": "MPa"}, "EVIDENCE_NOT_FOUND"),
+        ({"row_id": "R99"}, "ROW_NOT_FOUND"),
+        ({"values": []}, "ANSWER_INCOMPLETE"),
+        ({"kind": "CATEGORY"}, "ANSWER_INCOMPLETE"),
+    ],
+)
+def test_what_the_document_does_not_say_is_refused(ask: Any, change: Answer, code: str) -> None:
+    res = ask(SPANISH, RIGHT | change)
+    assert outcome(res)[:2] == ("REJECTED", code) and TRANS not in res.suggestions
+
+
+def test_a_dropped_limit_is_only_text(ask: Any) -> None:
+    res = ask(SPANISH, RIGHT | {"kind": "SINGLE", "limit_text": None})
+    assert outcome(res)[:2] == ("AS_WRITTEN", "LIMIT_LEFT_OUT") and TRANS not in res.suggestions
+
+
+def test_the_typical_column_cannot_borrow_the_limit(ask: Any) -> None:
+    doc = table(["Item", "Typical (%)", "Guaranteed (%)"], ["Transmitancia", "94.1", "93.5 min"])
+    res = ask(doc, RIGHT | {"values": [{"text": "94.1", "column": 2}], "limit_text": "min"})
+    assert TRANS not in res.suggestions and outcome(res)[0] in ("REJECTED", "AS_WRITTEN")
+    single = RIGHT | {"kind": "SINGLE", "values": [{"text": "94.1", "column": 2}]}
+    got = ask(doc, single | {"limit_text": None, "worth_text": None})
+    assert got.suggestions[TRANS].authority == "TYPICAL"  # the program knows this title
+
+
+def test_unit_and_sign_may_stand_in_the_name_of_the_row(ask: Any) -> None:
+    doc = table(["Item", PRODUCT], ["Lichtdurchgang % ≥", "93.5"])
+    res = ask(doc, RIGHT | {"values": [{"text": "93.5", "column": 2}], "limit_text": "≥",
+                            "name_text": "Lichtdurchgang", "worth_text": None})  # fmt: skip
+    value = res.suggestions[TRANS].value
+    assert (value["comparator"], value["lower"]) == ("MIN", "93.5")
+    other = table(["Item", "SG-300", PRODUCT], ["Lichtdurchgang % ≥", "93.5", "91.0"])
+    res = ask(other, RIGHT | {"values": [{"text": "93.5", "column": 2}], "limit_text": "≥"})
+    assert TRANS not in res.suggestions
+
+
+def test_a_unit_is_never_filled_in(ask: Any) -> None:
+    doc = table(["Größe", "Wert"], ["Druckspannung", "≥ 95"])
+    ans = said(STRESS, 2, "MIN", ("95", 2), name_text="Druckspannung", limit_text="≥")
+    res = ask(doc, ans)
+    assert outcome(res, STRESS)[:2] == ("AS_WRITTEN", "UNIT_NOT_WRITTEN")
+    doc = table(["Größe", "Wert"], ["Druckspannung", "≥ 13.5 ksi"])
+    ans |= {"values": [{"text": "13.5", "column": 2}], "unit_text": "ksi"}
+    value = ask(doc, ans).suggestions[STRESS].value
+    assert Decimal(value["lower"]).quantize(Decimal("0.1")) == Decimal("93.1")
+
+
+def test_a_range_with_a_lost_sign_is_a_question(ask: Any) -> None:
+    doc = table(["Name", "Value"], ["Durchgang", "93,5 \uf0b8 94,5 %"])
+    ans = said(TRANS, 2, "RANGE", ("93,5", 2), ("94,5", 2), name_text="Durchgang", unit_text="%")
+    res = ask(doc, ans)
+    value = res.suggestions[TRANS].value
+    assert (value["lower"], value["upper"]) == ("93.5", "94.5")
+    assert "LIMIT_BY_MODEL" in outcome(res)[2]
+    turned = ans | {"values": list(reversed(ans["values"]))}
+    assert TRANS not in ask(doc, turned).suggestions
+    one = said(TRANS, 2, "SINGLE", ("93,5", 2), name_text="Durchgang", unit_text="%")
+    doc = table(["Name", "Value"], ["Durchgang", "93.5 - 94.5 %"])
+    one |= {"values": [{"text": "93.5", "column": 2}]}
+    assert TRANS not in ask(doc, one).suggestions
+
+
+KNOWN = table(["Item", "Specification"], ["Solar transmittance", "≥ 93.5 %"])
+SAME = said(TRANS, 2, "MIN", ("93.5", 2), name_text="Solar transmittance", limit_text="≥",
+            unit_text="%")  # fmt: skip
+
+
+def test_the_rules_count_alone_only_if_the_model_agrees(ask: Any) -> None:
+    agreed = ask(KNOWN, SAME)
+    kept = next(e for e in agreed.extractions if e.ctq_id == TRANS)
+    assert outcome(agreed)[0] == "AGREED" and kept.status == "STATED"
+    silent = ask(KNOWN)
+    assert outcome(silent) == ("RULES_ONLY", "", {"RULES_ONLY"})
+    assert silent.suggestions[TRANS].value["lower"] == "93.5"
+    assert next(e for e in silent.extractions if e.ctq_id == TRANS).status == "NEEDS_REVIEW"
+
+
+def test_two_readings_are_both_shown_and_none_is_used(ask: Any) -> None:
+    doc = table(["Item", "Specification"], ["Solar transmittance", "≥ 93.5 %"], ["Bow", "≤ 0.3 %"])
+    wrong = SAME | {"row_id": "R3", "kind": "MAX", "limit_text": "≤", "name_text": "Bow"}
+    res = ask(doc, wrong | {"values": [{"text": "0.3", "column": 2}]})
+    assert outcome(res)[0] == "TWO_VALUES" and TRANS not in res.suggestions
+    assert [x.value["comparator"] for x in res.both[TRANS]] == ["MIN", "MAX"]
+    assert next(e for e in res.extractions if e.ctq_id == TRANS).value is None
+
+
+def test_no_value_is_ever_used_without_the_rules(ask: Any) -> None:
+    for doc, ans in ((SPANISH, RIGHT), (KNOWN, SAME | {"worth": "NOT_DECLARED"})):
+        for e in ask(doc, ans).extractions:
+            assert e.status != "STATED" or not e.reason.startswith("LLM_FALLBACK")

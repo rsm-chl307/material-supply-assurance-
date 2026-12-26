@@ -1133,6 +1133,20 @@ def check_answer(
     if not certificate:
         _check_notes(view, p, c)
     _check_elsewhere(view, names, p, c)
+    return finish(view, p, c, parsed, name_row, ranges, marker), p.warnings
+
+
+def finish(
+    view: RulesView,
+    p: _Place,
+    c: CtqSpec,
+    parsed: Parsed,
+    name_row: Row | None,
+    ranges: Mapping[str, PlausibleRange],
+    marker: str,
+) -> Extraction:
+    """The last doubts (size of the value) and the extraction with its source and warnings."""
+    numeric = c.kind == "NUMERIC"
     value = value_dict(parsed)
     if numeric:
         rng = ranges.get(c.ctq_id)
@@ -1150,14 +1164,13 @@ def check_answer(
     if view.lots is not None and view.lots.multi:
         lot = f"lot {view.lots.selected} ({view.lots.how.lower()})"
         context = "; ".join(x for x in (context, lot) if x)
-    ext = Extraction(
+    return Extraction(
         c.ctq_id,
         "STATED",
-        authority="MEASURED" if certificate else p.authority,
+        authority="MEASURED" if view.genre == "COA_OR_CERT" else p.authority,
         value=value,
         context=context,
         citation=Citation("VALUE", p.row.where(), list(p.row.section), _anchor(p.row), quote),
         chain=[_cite("POINTER", name_row, name_row.text)] if name_row else [],
         reason="; ".join([marker, *(f"LLM_WARNING: {code}" for code, _ in p.warnings)]),
     )
-    return ext, p.warnings

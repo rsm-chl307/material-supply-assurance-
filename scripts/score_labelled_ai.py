@@ -34,9 +34,18 @@ from typing import Any
 import score_labelled_documents as labels
 import spec_llm_pilot as llm
 
+from llm_gateway import LLMGateway
 from spec_compliance.assessment.benchmark import approve, judge
 from spec_compliance.assessment.requirements import register_spec
-from spec_compliance.llm_fallback import PROMPT_VERSION, FallbackResult, ReplyStore, run_fallback
+from spec_compliance.llm_fallback import (
+    PROMPT_VERSION,
+    FallbackResult,
+    ReplyStore,
+    combined,
+    run_fallback,
+)
+from spec_compliance.llm_fallback.combined import run_combined
+from spec_compliance.llm_fallback.fields_request import VERSION
 from spec_compliance.llm_fallback.worth import handling, pass_rule
 from spec_compliance.v3 import V3_EXTRACTOR_VERSION
 from spec_compliance.v3.extract import Extraction
@@ -89,6 +98,11 @@ def judge_document(
                 "basis": label.get("basis"),
                 "want": label["expected"],
                 "asked": said is not None,
+                # Both readings are listed; a person sees the right one if it is among them.
+                "both_hold_right": any(
+                    labels.same_value(facts[item], x.value)
+                    for x in getattr(res, "both", {}).get(item, ())
+                ),
                 "result": said.result if said else "NOT_SENT",
                 "check": said.failed_check if said else res.audit.not_sent.get(item, ""),
                 "warnings": [w[0] for w in said.warnings] if said else [],
@@ -106,6 +120,21 @@ def judge_document(
             }
         )
     return rows
+
+
+def cost_fields(prepared: list[dict[str, Any]], gw: LLMGateway) -> dict[str, Any]:
+    """The free estimate for the second design: reserve and size of the requests."""
+    built = [combined.prepare(d["job"], labels.REGISTER, llm.CONFIG) for d in prepared]
+    sent = [b for b in built if not isinstance(b, str) and b[3] is not None]
+    return {
+        "documents": len(prepared),
+        "requests": len(sent),
+        "items": sum(len(b[1]) for b in sent),
+        "characters": sum(len(b[3].request.input_text) for b in sent if b[3]),
+        "usd_worst_case_reserve": round(
+            sum(gw.preflight_reserve_micro(b[3].request) for b in sent if b[3]) / 1e6, 4
+        ),
+    }
 
 
 def totals(rows: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
@@ -137,6 +166,7 @@ def main() -> int:
     ap.add_argument("folder", type=Path)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--approved-cap-usd", type=Decimal, help="the cap the Owner approved")
+    ap.add_argument("--design", choices=("text", "fields"), default="text", help="ADR-058")
     ap.add_argument("--stored", action="store_true", help="score the stored replies again: free")
     args = ap.parse_args()
     docs, hashes = labels.load(args.folder)
@@ -144,7 +174,9 @@ def main() -> int:
         raise SystemExit("changed since it was locked")
     with ProcessPoolExecutor(8) as pool:
         prepared = list(pool.map(llm.prepare, [(str(args.folder), record(d)) for d in docs]))
-    print(json.dumps(llm.cost(prepared, llm.gateway(None))))
+    fields = args.design == "fields"
+    run = run_combined if fields else run_fallback
+    print(json.dumps((cost_fields if fields else llm.cost)(prepared, llm.gateway(None))))
     target, cap = args.out / "results.json", args.approved_cap_usd
     if args.stored:
         # A missing reply must stop here, before the gateway reserves money in the ledger.
@@ -162,9 +194,7 @@ def main() -> int:
     store = ReplyStore(args.out / "replies")
     with ThreadPoolExecutor(4) as threads:
         results = list(
-            threads.map(
-                lambda d: run_fallback(gw, d["job"], labels.REGISTER, llm.CONFIG, store), prepared
-            )
+            threads.map(lambda d: run(gw, d["job"], labels.REGISTER, llm.CONFIG, store), prepared)
         )
     rows = [
         r
@@ -175,13 +205,16 @@ def main() -> int:
         "evidence_class": "PUBLIC_PROXY",
         "model": llm.CONFIG.model,
         "effort": llm.CONFIG.reasoning_effort,
-        "prompt": PROMPT_VERSION,
+        "design": args.design,
+        "prompt": VERSION[0] if fields else PROMPT_VERSION,
         "prompts_of_the_replies": dict(
             Counter(r.audit.prompt_version for r in results if r.audit.source != "NONE")
         ),
         "extractor_version": V3_EXTRACTOR_VERSION,
         "truth_sha256": hashes["truth.jsonl"],
         "cost_usd": sum(r.audit.actual_micro_usd for r in results) / 1e6,
+        "input_tokens": sum(r.audit.input_tokens for r in results),
+        "output_tokens": sum(r.audit.output_tokens for r in results),
         "calls": sum(r.audit.source == "CALL" for r in results),
         "problems": dict(Counter(r.audit.problem for r in results if r.audit.problem)),
         "handling": handling(rows),

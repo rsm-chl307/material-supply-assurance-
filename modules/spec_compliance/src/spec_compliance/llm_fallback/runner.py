@@ -85,6 +85,8 @@ class Audit:
     source: str = "NONE"  # CALL | STORE | NONE
     attempt_id: str | None = None  # ledger reference
     actual_micro_usd: int = 0
+    input_tokens: int = 0  # of the call; 0 for a stored reply
+    output_tokens: int = 0  # with the hidden reasoning tokens
     reply_sha256: str | None = None
     problem: str = ""  # why there is no usable reply
     store_problem: str = ""
@@ -211,6 +213,8 @@ def _fetch(
         return None
     audit.source, audit.attempt_id = "CALL", result.attempt_id
     audit.actual_micro_usd = result.actual_micro
+    if (usage := result.response.usage) is not None:
+        audit.input_tokens, audit.output_tokens = usage.input_tokens, usage.output_tokens
     text, audit.problem = _reply_text(result.response)
     if text is None:
         return None
