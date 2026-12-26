@@ -122,7 +122,7 @@
 | CA-110 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 新增材料的 AI 建議：登入即可使用，本機開啟 | Completed；等 Owner 試用後才部署 | 本次 commit |
 | CA-111 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 登出後回到預設畫面，草稿與審查文件跟著帳號 | Completed（本機）；等 Owner 確認 | 本次 commit |
 | CA-134 | 2026-12-26 | Claude Code（主 agent） | 三項修正：產品標題誤判、單位寫法、第二個數值的警告（extractor 0.11.0） | Completed（本機，未部署，未盲測） | 本次 commit |
-| CA-135 | 2026-12-26 | Claude Code（子代理蒐集，主 agent 整合） | 第五批測試集（十種新材料）：蒐集公開文件 | In progress（品項與規則已鎖定） | — |
+| CA-135 | 2026-12-26 | Claude Code（子代理蒐集，主 agent 整合） | 第五批測試集（十種新材料 37 份）：蒐集公開文件 | Completed（蒐集；未標註、未鎖定） | 本次 commit |
 | CA-133 | 2026-12-26 | Claude Code（主 agent） | 第六次 AI 版盲測：第四批第 2 半 | Completed（未達標：49/102，差 2 項） | 本次 commit |
 | CA-132 | 2026-12-26 | Claude Code（主 agent） | 五項修正：單位寫法、測試方法編號、測試條件警告、上下限與公差、數字寫法（extractor 0.10.0） | Completed（本機，未部署，未盲測） | 本次 commit |
 | CA-131 | 2026-12-26 | Claude Code（主 agent） | 第五次 AI 版盲測：第四批第 1 半（九種新材料） | Completed（未達標：37/109） | 本次 commit |
@@ -284,6 +284,16 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-135 — 第五批測試集：蒐集 37 份新文件
+
+- 日期：2026-12-26；授權：Owner「…另外開始蒐集新文件」；ADR-057；兩個子代理蒐集，主 agent 驗證；API 費用 US$0
+- 先鎖定 90 個品項與規則，才開始搜尋；交回 39 份，主 agent 移出 2 份（PV-2 看不出原廠授權、PO-2 條款限制交給第三方），留下 37 份、35 家發行者
+- 驗證：帳冊與檔案雜湊一致、沒有重複、和前幾批沒有重複；主 agent 沒有打開任何文件
+- 測試：未執行（沒有改程式）
+- 限制：條款 36 份不明確、1 份限制出版；PVC 只有 2 份、POM 3 份；中文不足；子代理的小疏失見報告
+- 報告：`docs/validation/SPEC_PUBLIC_TESTSET_V5_CA135.md`
+- 下一步：Owner 同意後，兩位標註者、裁判、分兩半鎖定
 
 ### CA-134 — 三項修正（extractor 0.11.0）
 
