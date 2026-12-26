@@ -102,9 +102,11 @@ ASKED: dict[str, dict[str, Decimal]] = {
         "MPa": (
             (("psi", "PSI", "Psi"), "0.006894757"),
             (("ksi", "KSI", "Ksi", "kpsi", "Kpsi"), "6.894757"),
-            (("Kgf/cm²", "Kgf/cm2", "kg/cm²", "kg/cm2"), "0.0980665"),
+            (("Kgf/cm²", "Kgf/cm2", "kg/cm²", "kg/cm2", "Kg/cm²", "Kg/cm2"), "0.0980665"),
             (("Kgf/mm²", "Kgf/mm2", "kg/mm²", "kg/mm2"), "9.80665"),
             (("bar",), "0.1"),
+            (("kPa", "KPa"), "0.001"),
+            (("gf/cm²", "gf/cm2", "g/cm²", "g/cm2"), "0.0000980665"),
         ),
         "GPa": ((("Msi", "msi"), "6.894757"), (("ksi",), "0.006894757")),
         "g/cm3": (
@@ -120,12 +122,16 @@ ASKED: dict[str, dict[str, Decimal]] = {
         "um": ((("mil", "mils", "Mil", "Mils"), "25.4"),),
         "%": (
             (("mm/mm", "in/in", "cm/cm"), "100"),
-            (("wt%", "wt.%", "wt %", "wt. %", "%wt", "% w/w", "%w/w", "mass%", "weight%"), "1"),
+            (
+                ("wt%", "wt.%", "wt %", "wt. %", "%wt", "% w/w", "%w/w", "mass%", "weight%", "w%"),
+                "1",
+            ),
         ),
         "ohm*cm": (
             (("Ohm·cm", "Ohm.cm", "Ohm*cm", "Ohm-cm", "Ohm cm"), "1"),
             (("Ω·m", "Ω.m", "Ω-m", "Ohm·m", "Ohm.m", "Ohm*m", "Ohm-m", "ohm·m", "ohm-m"), "100"),
         ),
+        "kJ/m2": ((("Kj/m²", "Kj/m2", "KJ/m²", "KJ/m2"), "1"),),
         "g/eq": ((("g/equivalent", "g/Eq", "g/EQ", "g/mol"), "1"),),
         "month": ((("mon.", "mon", "mos."), "1"), (("years", "year", "yrs", "yr", "年"), "12")),
         "ppm": ((("wt%", "wt.%"), "10000"),),

@@ -71,7 +71,7 @@ The levels must not be offered as a sign of safety. Every value has to be compar
 | Cause | Items |
 |---|---:|
 | Row taken for another product: all 6 items of IP-2, 2 of FT-3 | 8 |
-| Unit not readable: unit and limit in one cell (`% / max`), `Pt/Co`, `w%`, `g/cm2` | 6 |
+| Unit not readable: "% w/w" torn apart (`% /`; corrected in [CA-141](SPEC_EXTRACTOR_0_12_0.md)), `Pt/Co`, `w%`, `g/cm2` | 6 |
 | AI says "unclear" or "not stated" | 5 |
 | Unit beside the table, not found where expected (BR-4) | 2 |
 | Other: no unit printed, unit torn (`g/cm 3`), several grades in one row | 3 |

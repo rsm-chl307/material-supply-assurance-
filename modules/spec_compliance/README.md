@@ -205,6 +205,13 @@ Tests: `tests/test_v3_extract_030.py`. Results: `docs/validation/SPEC_EXTRACTOR_
 - Errors found in real backsheet sheets: quoted standard taken for the value, tables without a header on the next page, spread-out Chinese heads, touching names, two directions in one cell, part of a unit read as the unit.
 - Results: `docs/validation/SPEC_EXTRACTOR_0_5_0.md`. Tests: `tests/test_v3_extract_050.py`. The limits of 0.4.0 below still hold.
 
+## Extractor 0.12.0 (CA-141, ADR-060)
+
+- `v3/layouts.py`: `_VERSION` (version mark of a sheet) is no product; `_other_entries` ignores headings without a letter or digit.
+- `llm_fallback/fields_checks.py`: `_check_whose_limit` (limit sign in the name of the row), `_by_weight` ("% w/w" torn apart), `_COLOUR_SCALE`.
+- `v3/values.py`: new spellings in `ASKED` only, so a person confirms them.
+- Results: `docs/validation/SPEC_EXTRACTOR_0_12_0.md`.
+
 ## Extractor 0.11.0 (CA-134, ADR-057)
 
 - `v3/layouts.py`: `_names_us` and `_own_other_name` decide whether a code above the data is our own sheet; also used by the rules.

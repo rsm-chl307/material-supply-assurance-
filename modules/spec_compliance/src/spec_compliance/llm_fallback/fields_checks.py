@@ -55,7 +55,7 @@ _NOT_READ = re.compile(
     r"UNEXPLAINED: (?:WORD|HEAD): |VALUE_UNREADABLE: (?:LIMIT_FORM_MISSING|UNPARSEABLE)$"
 )
 # The text is there, but the program cannot make a safe value of it: shown as text only.
-AS_WRITTEN = base.AS_WRITTEN | {"LIMIT_LEFT_OUT", "LIMIT_NOT_WRITTEN"}
+AS_WRITTEN = base.AS_WRITTEN | {"LIMIT_LEFT_OUT", "LIMIT_NOT_WRITTEN", "LIMIT_OF_OTHER_COLUMN"}
 
 
 def is_alarm(warnings: Iterable[tuple[str, str]]) -> bool:
@@ -236,7 +236,32 @@ def _without(text: str, *gone: str | None) -> str:
     return text
 
 
-def _check_limit(p: _Place, ans: FieldAnswer, around: _Around, numbers: list[_Number]) -> None:
+def _check_whose_limit(
+    view: RulesView, p: _Place, ans: FieldAnswer, around: _Around, mine: str
+) -> None:
+    """ "Bulk density (≥) | 0.45 | 0.55": limit and result, or two grades. The sign in the name of
+    the row says only that one of the numbers is a limit, not that ours is.
+
+    Ours is if its own cell or title says so, or if the title names our product."""
+    label = next((i for i, x in enumerate(p.cells) if x), 0)
+    title = around.title
+    if p.col == label or not _side(p.cells[label]) or _side(p.cells[p.col]) or _side(title):
+        return
+    ours, named = _squeeze(view.product), _squeeze(title)
+    if base._LIMIT_TITLE.search(title) or (named and (ours in named or named in ours)):
+        return
+    titles = base._titles(view, p.row)
+    for i, x in enumerate(p.cells):
+        if i in (label, p.col) or base._METHOD_COLUMN.search(titles[i]) or is_unit(x):
+            continue
+        left = _without(STANDARD_ID.sub(" ", x), ans.unit_text, ans.condition_text)
+        if any(n != mine for n in re.findall(r"(?<![\w.,])\d+(?:[.,]\d+)?(?!\w)", left)):
+            raise CheckFailed("LIMIT_OF_OTHER_COLUMN", f"{p.cells[label][:40]}: {x[:30]} | {mine}")
+
+
+def _check_limit(
+    view: RulesView, p: _Place, ans: FieldAnswer, around: _Around, numbers: list[_Number]
+) -> None:
     kind = str(ans.kind)
     if kind in ("RANGE", "NOMINAL_TOLERANCE"):
         _check_pair(p, ans, around, numbers)
@@ -251,6 +276,7 @@ def _check_limit(p: _Place, ans: FieldAnswer, around: _Around, numbers: list[_Nu
         if known:
             raise CheckFailed("LIMIT_LEFT_OUT", ", ".join(sorted(known)))
         return
+    _check_whose_limit(view, p, ans, around, numbers[0].text)
     if known - {kind}:
         raise CheckFailed("LIMIT_CONTRADICTED", ", ".join(sorted(known)))
     word = _without(clean(ans.limit_text), *(n.text for n in numbers), ans.unit_text).strip()
@@ -298,6 +324,20 @@ def _known_unit(text: str, unit: str) -> str:
     return ""
 
 
+_COLOUR_SCALE = re.compile(r"APHA|Hazen|Pt\s*[/-]\s*Co", re.I)
+
+
+def _by_weight(view: RulesView, p: _Place, said: str, unit: str) -> str:
+    """ "% w/w" printed as a fraction: the reader finds "% /" with a lone "w" above and below."""
+    if unit != "%" or not re.fullmatch(r"%\s*/", said):
+        return ""
+    rows = [r for r in view.doc.rows if any(r.cells)]
+    at = next(i for i, r in enumerate(rows) if r.index == p.row.index)
+    near = [rows[i].text.strip().lower() for i in (at - 1, at + 1) if 0 <= i < len(rows)]
+    # Two such rows one below the other: the lower "w" of one and the upper "w" of the next.
+    return "% w/w" if len(near) == 2 and all(x in ("w", "w w") for x in near) else ""
+
+
 def _factor(form: str, unit: str) -> Decimal | None:
     if form in unit_forms(unit) and form not in ASKED.get(unit, {}) | ALT.get(unit, {}):
         return Decimal(1)
@@ -310,6 +350,9 @@ def _unit(
     said = clean(ans.unit_text)
     if c.unit == "1":
         plain = said in ("", "-", "–", "—", "1", *unit_forms("1"))  # noqa: RUF001
+        if _COLOUR_SCALE.fullmatch(said) and around.holds(said):
+            p.warn("READ_AS", said)  # one scale with several names (ISO 6271, ASTM D1209)
+            plain = True
         named = bool(said) and any(c.ctq_id in ids for ids in names.mask(said)[1])
         if not plain and not named and without_scale(f"1 {said}", c) == f"1 {said}":
             raise CheckFailed("UNIT_NOT_VALID", said)
@@ -321,11 +364,13 @@ def _unit(
         return near
     if not around.holds(said):
         raise CheckFailed("EVIDENCE_NOT_FOUND", f"unit: {said[:40]}")
-    unit = _known_unit(said, c.unit)
+    unit = _known_unit(said, c.unit) or _by_weight(view, p, said, c.unit)
     if not unit:
         raise CheckFailed("UNIT_NOT_VALID", said)
     word = next(iter(p.clause[p.end :].split()), "").strip("()[],;:")
-    if word and is_unit(word):
+    if word == "%" and ans.kind == "NOMINAL_TOLERANCE":
+        word = ""  # "1.10 mm (±5 %)": the tolerance in per cent
+    if word and is_unit(word) and not p.clause[p.end :].strip().startswith(said):  # "g/cm 3"
         beside = _known_unit(word, c.unit)
         if not beside or _factor(beside, c.unit) != _factor(unit, c.unit):
             raise CheckFailed("UNIT_CONTRADICTED", f"{said} / {word}")
@@ -436,7 +481,7 @@ def check_fields(
     around = _around(view, p, numbers)
     base._check_owner(view, names, p, None)
     if numeric:
-        _check_limit(p, ans, around, numbers)
+        _check_limit(view, p, ans, around, numbers)
         unit = _unit(view, names, p, c, ans, around)
         parsed = _value(view, p, c, ans, numbers, unit)
         if len({n.col for n in numbers}) == 1:

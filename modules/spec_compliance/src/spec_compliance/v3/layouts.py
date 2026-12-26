@@ -47,6 +47,8 @@ def _card_code(row: Row) -> str | None:
     words = row.cells[0].split()
     if not words or len(words) > 5 or _SENTENCE.search(row.cells[0]):
         return None
+    if _VERSION.fullmatch(row.cells[0].strip()):
+        return None
     if _POSTCODE.search(row.cells[0]) or len(_CJK_TEXT.findall(row.cells[0])) > 20:
         return None
     return _code(words[0]) or (_code(" ".join(words[:2])) if len(words) > 1 else None)
@@ -58,6 +60,10 @@ _SENTENCE = re.compile(r"\s(?:is|are|has|have|was|were|can|may|will|shall|offers
 
 # "FTP-305 系列锡膏采用球形度好,粒度均匀": Chinese has no gaps, so a sentence looks like few words.
 _CJK_TEXT = re.compile(r"[\u4e00-\u9fff]")
+# "V5 (11/24)", "Rev2 (03/2021)": the version of the sheet with its date, not a product (0.12.0).
+_VERSION = re.compile(
+    r"(?:V|VER|REV)\.?\s?\d{1,2}(?:\.\d+)?\s*\((?:\d{1,2}[/.-]){1,2}\d{2,4}\)", re.I
+)
 _POSTCODE = re.compile(r"^[A-Z]{1,2}\d[A-Z\d]? \d[A-Z]{2}\b")  # "TS22 5FD, UK"
 
 
@@ -210,7 +216,8 @@ def _other_entries(doc: Document, product: str) -> set[int]:
     There every entry repeats the same subheading: "<name> / Description / Specification". The
     entry of the ordered product ends at the title above the next first subheading. Sentences
     without a number stay visible: one of them may be a remark on all products."""
-    heads = [r for r in doc.rows if r.kind == "heading"]
+    # A drawn line ("______") is a heading for the reader, but no title of anything (0.12.0).
+    heads = [r for r in doc.rows if r.kind == "heading" and re.search(r"[^\W_]", r.text)]
     want = " ".join(product.split()).lower()
     if _CODE.fullmatch(product.strip().upper()):
         return set()

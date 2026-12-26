@@ -286,3 +286,43 @@ def test_a_comma_that_can_mean_two_numbers_is_an_alarm(ask: Any) -> None:
     ans = said(STRESS, 2, "MIN", ("1,200", 2), name_text="Druckspannung", limit_text="≥")
     res = ask(doc, ans | {"unit_text": "MPa"})
     assert outcome(res, STRESS)[0] == "WARNED" and "NUMBER_AMBIGUOUS" in outcome(res, STRESS)[2]
+
+
+RESULT = ["Lichtdurchgang % (≥)", "Grade A: 93.0", "95.2"]
+
+
+def test_a_limit_sign_in_the_name_is_not_given_to_a_result(ask: Any) -> None:
+    ans = said(TRANS, 2, "MIN", ("95.2", 3), name_text="Lichtdurchgang", limit_text="≥",
+               unit_text="%")  # fmt: skip
+    res = ask(table(["Item", "Guide line", "Standard"], RESULT), ans)
+    assert outcome(res)[:2] == ("AS_WRITTEN", "LIMIT_OF_OTHER_COLUMN")
+    assert TRANS not in res.suggestions
+    for title in ("Specification", PRODUCT, "Min."):  # the title says that the limit is ours
+        assert TRANS in ask(table(["Item", "Other", title], RESULT), ans).suggestions
+    # Only one number in the row, beside its unit and the method: nothing else can be the limit.
+    alone = table(["Item", "Unit", "Value", "Test"], [RESULT[0], "%", "95.2", "ISO 9050"])
+    assert TRANS in ask(alone, ans).suggestions
+
+
+def test_a_fraction_by_weight_that_the_reader_tore_apart(ask: Any) -> None:
+    row = ["Lichtdurchgang", "% /", "min", "93.5"]
+    ans = said(TRANS, 3, "MIN", ("93.5", 4), name_text="Lichtdurchgang", limit_text="min",
+               unit_text="% /")  # fmt: skip
+
+    def torn(above: str, below: str) -> Document:
+        cells = [[PRODUCT], ["Issue: 1", "Page 1 of 1"], [above], row, [below]]
+        return Document("s.pdf", "pdf", [Row(i, x, "text", 1) for i, x in enumerate(cells)], 1)
+
+    assert ask(torn("w", "w w"), ans).suggestions[TRANS].value["lower"] == "93.5"
+    # "%/K" is a temperature coefficient and no share.
+    assert outcome(ask(torn("w", "K"), ans))[:2] == ("AS_WRITTEN", "UNIT_NOT_VALID")
+
+
+def test_a_raised_figure_apart_and_a_tolerance_in_per_cent_are_no_other_unit(ask: Any) -> None:
+    doc = table(["Item", "Value"], ["Druckspannung", "100 N/mm 2"], ["Dicke", "3.2 mm (±5%)"])
+    one = said(STRESS, 2, "SINGLE", ("100", 2), name_text="Druckspannung", unit_text="N/mm 2")
+    assert ask(doc, one).suggestions[STRESS].value["value"] == "100"
+    two = said("GL.THICKNESS", 3, "NOMINAL_TOLERANCE", ("3.2", 2), ("5", 2), name_text="Dicke",
+               unit_text="mm")  # fmt: skip
+    value = ask(doc, two).suggestions["GL.THICKNESS"].value
+    assert (value["nominal"], value["tol_plus"]) == ("3.2", "0.16")
