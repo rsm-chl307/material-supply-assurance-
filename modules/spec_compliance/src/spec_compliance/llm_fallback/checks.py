@@ -7,7 +7,7 @@ unit, product, lot, negation) is read from the document row, never from the mode
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
@@ -16,12 +16,14 @@ from spec_compliance.assessment.plausibility import PlausibleRange, from_conditi
 from spec_compliance.llm_fallback.request import ItemAnswer, row_id
 from spec_compliance.llm_fallback.select import RulesView
 from spec_compliance.llm_fallback.spelling import (
+    cell_unit,
     listed_category,
     one_category,
     reread,
     same_unit,
     title_unit,
     unit_cell,
+    without_scale,
 )
 from spec_compliance.llm_fallback.wording import (
     CATEGORY_CUT,
@@ -118,6 +120,7 @@ WARNINGS = frozenset(
         "NOT_A_PROMISE",
         "TYPICAL_NOTE",
         "NOT_CALLED_A_RESULT",
+        "OTHER_TEST_CONDITION",
         "OTHER_VALUE_FOR_ITEM",
         "PRODUCT_NOT_CERTAIN",
         "READ_AS",
@@ -174,6 +177,7 @@ class _Place:
     rest: str = ""  # other sentences of the same cell
     warnings: list[tuple[str, str]] = field(default_factory=list)
     authority: str = "GUARANTEED"
+    reading: str = ""  # the value with its limit or tolerance, if that stands in another cell
 
     def warn(self, code: str, detail: str = "") -> None:
         """Note a doubt and go on, so that a later check can still refuse the answer."""
@@ -244,7 +248,7 @@ def _number_and_unit_cell(cells: list[str], start: int, value: str, c: CtqSpec) 
         if cell and begin <= start < begin + len(cell):
             number = cell[start - begin :]
             following = next((x for x in cells[i + 1 :] if x), "")
-            known = same_unit(following, c.unit) or same_unit(following.rstrip("*†‡ "), c.unit)
+            known = cell_unit(following, c.unit) or cell_unit(following.rstrip("*†‡ "), c.unit)
             if value == f"{number} {following}" and known:
                 return i, number
         begin += len(cell) + 1 if cell else 0
@@ -332,11 +336,18 @@ def _titles(view: RulesView, row: Row) -> list[str]:
     out = [""] * len(row.cells)
     if row.header and len(row.header) == len(row.cells):
         out = [clean(h) for h in row.header]
-    if row.kind != "table":
+    if row.kind not in ("table", "text") or len(row.cells) < 2:
         return out
     blocks: list[list[Row]] = [[]]
     for r in reversed(view.doc.rows[: row.index]):
-        if r.table != row.table or len(r.cells) != len(row.cells):
+        if row.kind == "text":  # lines set in columns: the title line has as many cells
+            if r.kind != "text" or r.page != row.page:
+                break
+            if len(r.cells) != len(row.cells):
+                continue
+        elif r.kind == "table" and r.table != row.table and r.page == row.page:
+            continue  # two tables side by side: their rows come in turn
+        elif r.table != row.table or len(r.cells) != len(row.cells):
             break
         filled = [x for x in r.cells if x]
         if len(filled) > 1 and not any(_VALUE_CELL.match(x) for x in filled):
@@ -361,13 +372,75 @@ _ROLE_TITLE = re.compile(
 )
 
 
+_MIN_TITLE = re.compile(r"\bmin(?:imum)?\b|最小|下限", re.I)
+_MAX_TITLE = re.compile(r"\bmax(?:imum)?\b|最大|上限", re.I)
+_TOLERANCE_TITLE = re.compile(r"\btol(?:erance)?s?\b|公差|允差", re.I)
+_BARE = re.compile(r"(\d[\d.,]*)\s*([^\d\s]\S*)?")
+
+
+def _whole_statement(view: RulesView, names: Names, p: _Place, c: CtqSpec) -> str:
+    """The value with the limit or tolerance that the table keeps in another cell, or "".
+
+    "Minimum 2.2 % | Maximum 2.8 %" is one range, "3.5 | 10 %" under "Tolerance" is 3.5 ± 10 %,
+    and "Ash content % max. | 0.20" is a maximum."""
+    own = _BARE.fullmatch(p.value)
+    if own is None or c.unit == "min" or p.value != p.cells[p.col]:
+        return ""
+    filled = [i for i, x in enumerate(p.cells) if x]
+    titles = list(p.header) if p.header is not None else _titles(view, p.row)
+    head = [h for h in p.header or [] if h]
+    if len(head) == len(filled) and not titles[p.col]:
+        # The titles stand one column beside their values, and there is one for each value.
+        titles = [""] * len(p.cells)
+        for i, h in zip(filled, head, strict=True):
+            titles[i] = h
+    titles = ["" if re.search(r"\d", t) else t for t in titles]  # "Maximum 3 mm" is a value
+    low, high = (
+        [i for i, t in enumerate(titles) if this.search(t) and not other.search(t)]
+        for this, other in ((_MIN_TITLE, _MAX_TITLE), (_MAX_TITLE, _MIN_TITLE))
+    )
+    if p.col in (*low, *high) and len(low) < 2 and len(high) < 2:
+        if TYPICAL.search(titles[p.col]):
+            return ""
+        pair = [p.cells[side[0]] if side else "" for side in (low, high)]
+        ends = [_BARE.fullmatch(x) for x in pair]
+        if any(x and re.search(r"\d", x) and e is None for x, e in zip(pair, ends, strict=True)):
+            return ""
+        if ends[0] and ends[1]:
+            return f"{ends[0][1]} ~ {ends[1][1]} {ends[1][2] or ends[0][2] or ''}".strip()
+        return f"{'min' if p.col in low else 'max'} {p.value}"
+    after = next((i for i in filled if i > p.col), None)
+    if after is not None and _TOLERANCE_TITLE.search(titles[after]):
+        tolerance = re.fullmatch(r"±?\s*(\d[\d.,]*\s*%?)", p.cells[after])
+        if tolerance and not (c.unit == "%" and "%" in tolerance[1]):
+            return f"{own[1]} ± {tolerance[1]}"
+    limits = set()
+    for i, x in enumerate(p.cells):
+        masked, ids = names.mask(x)
+        ours = not ids or any(c.ctq_id in s for s in ids)  # the label of the row, known or not
+        if i < p.col and ours and (m := _NAME_LIMIT.search(masked)):
+            limits.add(m[1].lower())
+    return f"{limits.pop()} {p.value}" if len(limits) == 1 else ""
+
+
+# "Ash content % max.", "Purity, min. (%)": the limit at the end of the item's own cell.
+# Not "g/10 min", which is a time.
+_NAME_LIMIT = re.compile(
+    r"(?:^|[\s,%)\]])(?<!\d\s)(min|max)(?:imum)?\b\.?[\s,]*(?:[(\[]?%[)\]]?)?\s*$", re.I
+)
+
+
 def _several_columns(view: RulesView, names: Names, p: _Place, c: CtqSpec) -> None:
     """One column for each size or type, and the document does not say which one is ours."""
     if view.lots is not None or (p.header is None and len(p.cells) < 3):
         return
     titles = _titles(view, p.row)
     mine = titles[p.col]
-    if names.find(mine) or _norm(view.product) in _norm(mine) or _ROLE_TITLE.search(mine):
+    if names.find(mine) or _norm(view.product) in _norm(mine):
+        return
+    right = next((i for i, x in enumerate(p.cells) if i > p.col and x), None)
+    spans = right is not None and not titles[right] and bool(_VALUE_CELL.match(p.cells[right]))
+    if _ROLE_TITLE.search(mine) and not spans:  # "Typical value" over three columns says nothing
         return
     named = [i for i, x in enumerate(p.cells) if any(c.ctq_id in s for s in names.mask(x)[1])]
 
@@ -447,7 +520,11 @@ def _two_units(p: _Place, text: str, unit: str) -> str:
 
 
 def _in_title(text: str, unit: str) -> str:
-    """The unit in brackets or at the end of a title: "Oil absorption (g/100g):", "Yield, ksi"."""
+    """The unit in brackets or at the end of a title: "Oil absorption (g/100g):", "Yield, ksi",
+    "Ash content % max."."""
+    if unit != "min":
+        text = re.sub(r"[\s,]*\b(?:min|max)(?:imum)?\b\.?\s*$", "", text, flags=re.I)
+    text = text.rstrip(" ,")
     found = set()
     for m in re.finditer(
         r"[(\[]([^()\[\]]+)[)\]]|(?:[,\s]|[\u4e00-\u9fff]/)([^\s,()]+)\s*:?\s*$", text
@@ -471,10 +548,11 @@ def _near_unit(view: RulesView, names: Names, p: _Place, c: CtqSpec) -> tuple[st
     if (word := after.split()[:1]) and is_unit(word[0].strip("()[],;")):
         return "", ""
     others = [x for i, x in enumerate(p.cells) if x and i != p.col]
-    cells = {_unit_of(x, c.unit) for x in others} - {""}
+    cells = {cell_unit(x, c.unit) or _unit_of(x, c.unit) for x in others} - {""}
     if cells:
         return (cells.pop().replace("?", "") if len(cells) == 1 else ""), ""
-    labels = {_in_title(x, c.unit) for x in (*others, p.clause[: p.start])} - {""}
+    names_only = [x for x in others if not _VALUE_CELL.match(x)]  # "605 °C" is another value
+    labels = {_in_title(x, c.unit) for x in (*names_only, p.clause[: p.start])} - {""}
     if labels:
         return (labels.pop().replace("?", "") if len(labels) == 1 else ""), ""
     title = _titles(view, p.row)[p.col]
@@ -533,7 +611,12 @@ def _parse(
             raise CheckFailed("VALUE_UNPARSEABLE", "OCR_CATEGORY_SHAPE")
         return parsed
     hint = clean(_unit_hint(p.row, p.col))
-    text = p.value
+    text = p.reading or p.value
+    if p.reading:
+        p.warn("READ_AS", p.reading)
+    if (bare := without_scale(text, c)) != text:
+        p.warn("READ_AS", text)
+        text = bare
     if view.genre != "COA_OR_CERT" and (m := _TYPICAL_PREFIX.match(text)):
         # "typically 94.6 %": the model quoted the word with the number. It decides the worth.
         p.authority, text = "TYPICAL", text[m.end() :]
@@ -546,7 +629,7 @@ def _parse(
         both = _two_units(p, text, c.unit)
         again = reread(both or text, c, decimal_comma=view.decimal_comma)
         if hint:
-            unit = same_unit(hint, c.unit) or hint
+            unit = cell_unit(hint, c.unit) or hint
         else:
             unit = unit_cell(p.row, c.unit) or title_unit(view.doc.rows, p.row, p.col, c.unit)
             if not unit and not written_units(again, c.unit)[0]:
@@ -674,9 +757,37 @@ def _mask_known(view: RulesView, text: str) -> str:
     return text
 
 
+_ASTM_NUMBER = re.compile(r"[A-G]-?\d{2,4}(?:[-/]\d{2,4})?[a-z]?", re.I)
+_OTHER_METHOD = re.compile(r"(?:IPC|J-?STD|MIL-STD)\b.*\d", re.I)
+
+
+_METHOD_TITLE = re.compile(r"\D*(?:\b(?:method|standard|norm|ASTM)s?\b|方法|标准|標準)\D*", re.I)
+
+
+def _is_method(view: RulesView, text: str, title: str) -> bool:
+    """A standard or test method, not a product: "ASTM D1512", or "D1512" under "Test method".
+
+    A bare number counts only if the document names ASTM and has a second one of its kind, and
+    never if our own product is named in the same way."""
+    if STANDARD_ID.match(text) or _OTHER_METHOD.match(text):
+        return True
+    ours = _CODE.match(clean(view.product).upper())
+    if (
+        not _ASTM_NUMBER.fullmatch(text)
+        or not _METHOD_TITLE.fullmatch(title)
+        or (ours and ours[1] == text[0].upper())
+    ):
+        return False
+    cells = {clean(x) for r in view.doc.rows for x in r.cells}
+    alike = {x for x in cells if x[:1] == text[0] and _ASTM_NUMBER.fullmatch(x)}
+    return len(alike) > 1 and any(re.search(r"\bASTM\b", x) for x in cells)
+
+
 def _check_owner(view: RulesView, names: Names, p: _Place, name_row: Row | None) -> None:
     """No other product or lot may be named next to the value."""
     texts = [*p.cells, p.header[p.col] if p.header else "", name_row.text if name_row else ""]
+    titles = [*_titles(view, p.row), ""]
+    texts.insert(-2, titles[p.col])  # a title line that the reader did not mark
     want = clean(view.product).upper()
     prefix = _CODE.match(want)
     for text in texts:
@@ -689,7 +800,8 @@ def _check_owner(view: RulesView, names: Names, p: _Place, name_row: Row | None)
                 raise CheckFailed("OTHER_PRODUCT_OR_LOT", other[0])
     for i, cell in enumerate([*p.cells, texts[-2]]):
         left = names.mask(_mask_known(view, cell))[0]
-        if i != p.col and PRODUCT_CODE.match(left.strip()) and not STANDARD_ID.match(left.strip()):
+        code = left.strip()
+        if i != p.col and PRODUCT_CODE.match(code) and not _is_method(view, code, titles[i]):
             raise CheckFailed("OTHER_PRODUCT_OR_LOT", cell)
     if view.lots is not None:
         is_lot_table, selected = lot_columns(view.lots, p.row)
@@ -864,13 +976,25 @@ def _check_result(view: RulesView, p: _Place, c: CtqSpec, parsed: Parsed) -> Non
         p.warn("NOT_CALLED_A_RESULT")
 
 
+# "(1.8 MPa)", "@ 23 °C", "(10 N)": a number with a unit, in brackets or after "at".
+_TEST_CONDITION = re.compile(
+    r"(?:[(@]|\bat\b)\s*[+-]?(\d[\d.,]*\s*(?:°C|K|k?N|[MG]?Pa|kgf?|mm(?:/min)?|h|min|[kMG]?Hz|%))",
+)
+
+
+def _conditions(cells: Sequence[str]) -> list[str]:
+    """The test conditions written in a row, for a comparison with another row of the item."""
+    text = " ".join(clean(x) for x in cells)
+    return sorted({re.sub(r"\s+", " ", m) for m in _TEST_CONDITION.findall(text)})
+
+
 def _check_elsewhere(view: RulesView, names: Names, p: _Place, c: CtqSpec) -> None:
     """The document must not give another number for the item: the model would hide it."""
     if c.kind != "NUMERIC":
         return
     mine = set(_NUMBERS.findall(p.value))
     unit = "|".join(re.escape(f) for f in unit_forms(c.unit)) if c.unit != "1" else ""
-    pattern = re.compile(rf"({_NUMBERS.pattern})\s*(?:{unit})")
+    pattern = re.compile(rf"({_NUMBERS.pattern})[\s|]*(?:{unit})")  # the unit may have its cell
     texts = [(p.row, p.rest)]
     texts += [
         (r, " | ".join(clean(x) for x in r.cells))
@@ -885,7 +1009,16 @@ def _check_elsewhere(view: RulesView, names: Names, p: _Place, c: CtqSpec) -> No
         for m in pattern.finditer(_strip_number(masked)):
             limit = "LIMIT" in _marks(_strip_number(masked), m.start(), m.end())
             if m[1] not in mine and not (view.genre == "COA_OR_CERT" and limit):
-                p.warn("OTHER_VALUE_FOR_ITEM", f"{row_id(r)}: {m[0].strip()}")
+                other = m[0].replace(" |", "").strip()
+                here, there = (
+                    _conditions(x)
+                    for x in ([x for i, x in enumerate(p.cells) if i != p.col], r.cells)
+                )
+                if r is not p.row and here and there and here != there:
+                    said = f"{', '.join(here)}; {row_id(r)}: {other} at {', '.join(there)}"
+                    p.warn("OTHER_TEST_CONDITION", said)
+                else:
+                    p.warn("OTHER_VALUE_FOR_ITEM", f"{row_id(r)}: {other}")
 
 
 def as_written(view: RulesView, names: Names, c: CtqSpec, ans: ItemAnswer) -> dict[str, Any]:
@@ -930,7 +1063,9 @@ def check_answer(
         ans = better
         p = _locate(view, ans, c)
         p.warn("READ_AS", p.value)
-    if numeric:
+    if numeric and not certificate:
+        p.reading = _whole_statement(view, names, p, c)
+    if numeric and " ~ " not in p.reading:
         _several_columns(view, names, p, c)
     _check_cut(names, p, c)
     if not certificate and ans.role != "GUARANTEE":

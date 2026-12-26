@@ -205,6 +205,13 @@ Tests: `tests/test_v3_extract_030.py`. Results: `docs/validation/SPEC_EXTRACTOR_
 - Errors found in real backsheet sheets: quoted standard taken for the value, tables without a header on the next page, spread-out Chinese heads, touching names, two directions in one cell, part of a unit read as the unit.
 - Results: `docs/validation/SPEC_EXTRACTOR_0_5_0.md`. Tests: `tests/test_v3_extract_050.py`. The limits of 0.4.0 below still hold.
 
+## Extractor 0.10.0 (CA-132, ADR-056)
+
+- `llm_fallback/spelling.py`: `cell_unit` for a cell that holds only a unit, `without_scale` for "61 HB"; torn powers and `gm` in `_unit_key`.
+- `llm_fallback/checks.py`: `_whole_statement` joins limits and tolerances from other cells; `_is_method` separates `D1512` from a product; `_conditions` gives the warning `OTHER_TEST_CONDITION`.
+- `v3/layouts.py`: a sentence about a product is not the title of its card (also changes the rules version).
+- Results: `docs/validation/SPEC_EXTRACTOR_0_10_0.md`.
+
 ## Extractor 0.9.0 (CA-129, ADR-055)
 
 - `llm_fallback/checks.py`: a missing unit always raises `UNIT_NOT_WRITTEN` (text only); `_several_columns` raises `SEVERAL_COLUMNS`; `_titles` joins the first and the nearest title rows.

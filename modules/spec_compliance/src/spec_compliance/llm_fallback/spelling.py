@@ -41,6 +41,8 @@ _SIDES = re.compile(rf"^({_N})\s*(?:mm)?\s*[x×*]\s*({_N})\s*(?:mm)?\s*±\s*({_N
 
 def _unit_key(text: str) -> str:
     text = re.sub(r"\s*\u030a\s*C", "°C", clean(text))  # the ring apart from its letter
+    text = re.sub(r"(?<=[a-z])\s([23])$", r"\1", text)  # "kg/cm 2": the raised figure torn off
+    text = re.sub(r"^gm(?=\s*/)", "g", re.sub(r"\s*/\s*", "/", text))  # "gm/cm3", "g /cm3"
     return re.sub(r"[\s*.·⋅]+", "·", text).replace("Ohm", "Ω").replace("ohm", "Ω")
 
 
@@ -51,12 +53,26 @@ def same_unit(hint: str, unit: str) -> str | None:
     return next((f for f in unit_forms(unit) if _unit_key(f) == _unit_key(hint)), None)
 
 
+_DEGREE_LETTER = re.compile(r"(?:[oO0º°˚]\s*)?C")
+
+
+def cell_unit(text: str, unit: str) -> str | None:
+    """As ``same_unit``, for a cell that holds nothing but a unit: "[oC]", "0C", "C".
+
+    There a lone C beside a number is a temperature whose raised ring was lost. Only for a whole
+    cell: "type C" in a title is not one."""
+    text = re.sub(r"^\[([^\[\]]+)\]$", r"\1", clean(text)).strip()
+    if unit == "degC" and _DEGREE_LETTER.fullmatch(text):
+        return "°C"
+    return same_unit(text, unit)
+
+
 def unit_cell(row: Row, unit: str) -> str:
     """The unit from the only cell that is nothing but this unit, in a column without a title."""
     if not row.header or len(row.header) != len(row.cells):
         return ""
     cells = [x for h, x in zip(row.header, row.cells, strict=True) if x and not clean(h)]
-    found = [f for x in cells if (f := same_unit(x, unit))]
+    found = [f for x in cells if (f := cell_unit(x, unit))]
     return found[0] if len(found) == 1 else ""
 
 
@@ -84,7 +100,11 @@ _POWER_APART = re.compile(r"(?<=[a-z]/)(mm|cm|m|in|ft)\s([23])(?!\d)")
 _DOTS = re.compile(r"(?<=\d)\s*\.{2,3}\s*(?=\d)")
 _THOUSANDS = re.compile(r"(?<![\d.,])([1-9]\d{0,2}(?:,\d{3})+)(?![\d,])")
 _BOUND_LAST = re.compile(r"^(\d.*?)\s*\b(min|max)imum\.?$", re.I)
-_FOOTNOTE = re.compile(r"(?<=[^\W\d_])\s*[*†‡]+$")
+_FOOTNOTE = re.compile(r"(?<=\w)\s*[*†‡]+$")
+# "130 Min Mpa": the limit word between the number and its unit.
+_BOUND_INSIDE = re.compile(r"^(\d[\d.,]*)\s*\b(min|max)(?:imum)?\b\.?\s+([^\s\d]\S*)$", re.I)
+# "3,8 - 4,3": decimal commas on both sides of a range. A list such as "25,30" is not one.
+_COMMA_RANGE = re.compile(r"^(\d+),(\d{1,2})\s*([-–~])\s*(\d+),(\d{1,2})(?!\d)")  # noqa: RUF001
 _WORDS = ("one", "two", "three", "four", "five", "six")
 _YEARS = re.compile(rf"\b({'|'.join(_WORDS)})(?=\s+(?:years?|months?)\b)", re.I)
 
@@ -97,6 +117,9 @@ def reread(text: str, c: CtqSpec, *, decimal_comma: bool = False) -> str:
     if not decimal_comma:
         t = _THOUSANDS.sub(lambda m: m[0].replace(",", ""), t)
     t = _BOUND_LAST.sub(lambda m: f"{m[2].lower()} {m[1]}", t)  # "5 minimum" is not 5 minutes
+    if c.unit != "min":
+        t = _BOUND_INSIDE.sub(lambda m: f"{m[2].lower()} {m[1]} {m[3]}", t)
+    t = _COMMA_RANGE.sub(r"\1.\2 \3 \4.\5", t)
     if c.unit == "month":
         t = _YEARS.sub(lambda m: str(_WORDS.index(m[0].lower()) + 1), t)
     if ".DYI_" in c.ctq_id:
@@ -124,6 +147,22 @@ def reread(text: str, c: CtqSpec, *, decimal_comma: bool = False) -> str:
         if m and Decimal(m[1]) == Decimal(m[2]):
             t = f"{m[1]} ± {m[3]} mm"
     return t
+
+
+_SCALE = re.compile(r"^(.*\d)\s*(HBW?|HR[ABC]|HV|Shore\s*(?:A|D|OO|00))$", re.I)
+
+
+def without_scale(text: str, c: CtqSpec) -> str:
+    """ "61 HB" of an item called "Brinell hardness" is 61. Another scale stays refused."""
+    m = _SCALE.match(clean(text))
+    if c.unit != "1" or m is None:
+        return text
+    mark = re.sub(r"\s+", " ", m[2].upper().replace("00", "OO"))
+    mark = "HB" if mark == "HBW" else mark
+    known = {"HB": "BRINELL", "HV": "VICKERS"}.get(mark, f"ROCKWELL {mark[-1]}")
+    names = " | ".join((c.name, *c.aliases)).upper().replace("SHORE 00", "SHORE OO")
+    same = re.search(rf"\b(?:{re.escape(mark)}|{known})\b", names)
+    return m[1] if same else text
 
 
 def one_category(text: str, form: re.Pattern[str]) -> str | None:

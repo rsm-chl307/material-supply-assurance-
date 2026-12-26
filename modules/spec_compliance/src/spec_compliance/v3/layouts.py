@@ -45,9 +45,13 @@ def _card_code(row: Row) -> str | None:
     if row.kind != "text" or len(row.cells) != 1:
         return None
     words = row.cells[0].split()
-    if not words or len(words) > 5:
+    if not words or len(words) > 5 or _SENTENCE.search(row.cells[0]):
         return None
     return _code(words[0]) or (_code(" ".join(words[:2])) if len(words) > 1 else None)
+
+
+# "AA-5052 is typically used in:" speaks of a product and is not the title of its card (0.10.0).
+_SENTENCE = re.compile(r"\s(?:is|are|has|have|was|were|can|may|will|shall|offers|provides)\s")
 
 
 def _squeezed(text: str) -> str:
