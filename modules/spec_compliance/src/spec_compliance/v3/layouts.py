@@ -47,6 +47,8 @@ def _card_code(row: Row) -> str | None:
     words = row.cells[0].split()
     if not words or len(words) > 5 or _SENTENCE.search(row.cells[0]):
         return None
+    if _POSTCODE.search(row.cells[0]) or len(_CJK_TEXT.findall(row.cells[0])) > 20:
+        return None
     return _code(words[0]) or (_code(" ".join(words[:2])) if len(words) > 1 else None)
 
 
@@ -54,8 +56,13 @@ def _card_code(row: Row) -> str | None:
 _SENTENCE = re.compile(r"\s(?:is|are|has|have|was|were|can|may|will|shall|offers|provides)\s")
 
 
+# "FTP-305 系列锡膏采用球形度好,粒度均匀": Chinese has no gaps, so a sentence looks like few words.
+_CJK_TEXT = re.compile(r"[\u4e00-\u9fff]")
+_POSTCODE = re.compile(r"^[A-Z]{1,2}\d[A-Z\d]? \d[A-Z]{2}\b")  # "TS22 5FD, UK"
+
+
 def _squeezed(text: str) -> str:
-    return re.sub(r"\s+", "", text).upper()
+    return re.sub(r"[\s®™]+", "", text).upper()
 
 
 def _series_title(doc: Document, product: str) -> int | None:
@@ -72,6 +79,46 @@ def _series_title(doc: Document, product: str) -> int | None:
 
 
 _SERIES = re.compile(r"\S+\s*(?:series|系列)", re.I)
+
+
+def _names_us(row: Row, product: str) -> bool:
+    """The title is our product, a part of its name, or its name with more words. Whole words:
+    "HG-32" is neither "HG-320" nor "HG-32-A"."""
+    ours, title = (" ".join(re.sub("[®™]", " ", x).split()) for x in (product, row.text))
+    return any(
+        re.search(rf"(?<![\w-]){re.escape(x)}(?![\w-])", y, re.I)
+        for x, y in ((ours, title), (title, ours))
+    )
+
+
+# Common names of materials: a plastic with its filler (ISO 1043), a lead-free solder alloy.
+_MATERIAL = re.compile(
+    r"(?:PA\d{0,3}|PP|PE|PC|PBT|PET|POM|ABS|PPS|PPA|PEEK|PVC|TPU)-?(?:GF|GB|CF|MF|MD|T)\d{1,2}|SAC\d{3}"
+)
+
+
+def _own_other_name(doc: Document, product: str) -> str | None:
+    """The one code above all data that names the material or the series of our own sheet:
+    "PA66-GF30" under "BADAMID A70 GF30", "NC-998" above "SAC305 solder paste".
+
+    Only if the sheet names our product as a title above the first table too (after the code,
+    unless that is a common name of a material), no other code has a card anywhere, and the code
+    is no sibling ("HG-330" for "HG-320"): a sheet about HG-330 that
+    mentions HG-320 stays excluded."""
+    first = next((r.index for r in doc.rows if r.kind == "table"), None)
+    codes = {c for r in doc.rows if (c := _card_code(r)) and not _names_us(r, product)}
+    if first is None or len(codes) != 1:
+        return None
+    code = codes.pop()
+    above = [r for r in doc.rows if r.index < first and len(r.text.split()) <= 8]
+    titled = [r.index for r in above if _squeezed(product) in _squeezed(r.text)]
+    cards = [r.index for r in above if _card_code(r) == code]
+    if not titled or not cards:
+        return None
+    if titled[0] < cards[0] and not _MATERIAL.fullmatch(code):
+        return None  # our own sheet may end there and the one of the other product begin
+    ours, theirs = _CODE.match(product.upper()), _CODE.match(code)
+    return None if ours and theirs and ours[1] == theirs[1] else code
 
 
 def _sibling_columns(doc: Document, product: str) -> set[int]:
@@ -107,6 +154,7 @@ def product_view(doc: Document, product: str | None) -> tuple[Document, set[int]
     card: str | None = None
     grid: list[str] | None = None
     family = _series_title(doc, product)
+    other_name = _own_other_name(doc, product)
     for row in doc.rows:
         if row.kind == "heading":
             card = None
@@ -121,7 +169,8 @@ def product_view(doc: Document, product: str | None) -> tuple[Document, set[int]
             continue
         code = _card_code(row)
         if code is not None and row.index != family:
-            card = code
+            mine = code == other_name or _names_us(row, product)
+            card = product if mine else code
             grid = None
             rows.append(row)
             continue

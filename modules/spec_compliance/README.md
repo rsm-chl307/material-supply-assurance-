@@ -205,6 +205,13 @@ Tests: `tests/test_v3_extract_030.py`. Results: `docs/validation/SPEC_EXTRACTOR_
 - Errors found in real backsheet sheets: quoted standard taken for the value, tables without a header on the next page, spread-out Chinese heads, touching names, two directions in one cell, part of a unit read as the unit.
 - Results: `docs/validation/SPEC_EXTRACTOR_0_5_0.md`. Tests: `tests/test_v3_extract_050.py`. The limits of 0.4.0 below still hold.
 
+## Extractor 0.11.0 (CA-134, ADR-057)
+
+- `v3/layouts.py`: `_names_us` and `_own_other_name` decide whether a code above the data is our own sheet; also used by the rules.
+- `llm_fallback/checks.py`: `_other_statement` warns of a second value, `_LOST_POWER` refuses "1013 Ω·cm".
+- `v3/values.py`: new spellings in `ASKED` only, so a person confirms them.
+- Results: `docs/validation/SPEC_EXTRACTOR_0_11_0.md`.
+
 ## Extractor 0.10.0 (CA-132, ADR-056)
 
 - `llm_fallback/spelling.py`: `cell_unit` for a cell that holds only a unit, `without_scale` for "61 HB"; torn powers and `gm` in `_unit_key`.

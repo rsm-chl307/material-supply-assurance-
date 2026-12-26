@@ -121,6 +121,8 @@
 | CA-109 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 真實 Google 登入成功；開啟登入的 Cloud Shell 腳本 | Completed（本機）；腳本尚未在雲端執行 | 本次 commit |
 | CA-110 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 新增材料的 AI 建議：登入即可使用，本機開啟 | Completed；等 Owner 試用後才部署 | 本次 commit |
 | CA-111 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 登出後回到預設畫面，草稿與審查文件跟著帳號 | Completed（本機）；等 Owner 確認 | 本次 commit |
+| CA-134 | 2026-12-26 | Claude Code（主 agent） | 三項修正：產品標題誤判、單位寫法、第二個數值的警告（extractor 0.11.0） | Completed（本機，未部署，未盲測） | 本次 commit |
+| CA-135 | 2026-12-26 | Claude Code（子代理蒐集，主 agent 整合） | 第五批測試集（十種新材料）：蒐集公開文件 | In progress（品項與規則已鎖定） | — |
 | CA-133 | 2026-12-26 | Claude Code（主 agent） | 第六次 AI 版盲測：第四批第 2 半 | Completed（未達標：49/102，差 2 項） | 本次 commit |
 | CA-132 | 2026-12-26 | Claude Code（主 agent） | 五項修正：單位寫法、測試方法編號、測試條件警告、上下限與公差、數字寫法（extractor 0.10.0） | Completed（本機，未部署，未盲測） | 本次 commit |
 | CA-131 | 2026-12-26 | Claude Code（主 agent） | 第五次 AI 版盲測：第四批第 1 半（九種新材料） | Completed（未達標：37/109） | 本次 commit |
@@ -282,6 +284,17 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-134 — 三項修正（extractor 0.11.0）
+
+- 日期：2026-12-26；授權：Owner「在本機進行這三項修正，另外開始蒐集新文件」；ADR-057；API 費用 US$0
+- 內容：材料名或系列名不再當成別的產品標題（條件嚴格）；更多單位寫法；電阻率疑似遺失指數時不給值；同一項目有第二個數值時警告
+- 六套已知文件（1,243 項，同一批回答）：正確 322 → 341、該交給人且有交 566 → 566、漏讀 311 → 291、錯值 13 → 14、無明確依據 31 → 31；原本正確的值沒有變壞
+- **這是開發數字**：新增 19 項全部在 CA-133 那套，其他五套沒有變化
+- 既有測試 `test_a_series_title_may_begin_another_card` 抓到第一版規則的漏洞；收緊規則，測試未改
+- 測試：`modules/spec_compliance` 1,210 passed、2 skipped（新增 33 個）；`apps/backend` 257 passed、15 skipped；其他 9 個元件通過；合成回歸 26/26 組 0 退步；錯誤注入 3,661 個錯答案、0 個沒有警告、不看就採用的錯誤 PASS 10；網站未改，未執行
+- 報告：`docs/validation/SPEC_EXTRACTOR_0_11_0.md`
+- 下一步：完成第五批文件的蒐集（CA-135），再標註、鎖定
 
 ### CA-133 — 第六次 AI 版盲測：第四批第 2 半
 

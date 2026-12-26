@@ -17,6 +17,7 @@ from spec_compliance.llm_fallback.request import ItemAnswer, row_id
 from spec_compliance.llm_fallback.select import RulesView
 from spec_compliance.llm_fallback.spelling import (
     cell_unit,
+    joined,
     listed_category,
     one_category,
     reread,
@@ -383,7 +384,8 @@ def _whole_statement(view: RulesView, names: Names, p: _Place, c: CtqSpec) -> st
 
     "Minimum 2.2 % | Maximum 2.8 %" is one range, "3.5 | 10 %" under "Tolerance" is 3.5 ± 10 %,
     and "Ash content % max. | 0.20" is a maximum."""
-    own = _BARE.fullmatch(p.value)
+    value = joined(p.value)
+    own = _BARE.fullmatch(value)
     if own is None or c.unit == "min" or p.value != p.cells[p.col]:
         return ""
     filled = [i for i, x in enumerate(p.cells) if x]
@@ -403,12 +405,12 @@ def _whole_statement(view: RulesView, names: Names, p: _Place, c: CtqSpec) -> st
         if TYPICAL.search(titles[p.col]):
             return ""
         pair = [p.cells[side[0]] if side else "" for side in (low, high)]
-        ends = [_BARE.fullmatch(x) for x in pair]
+        ends = [_BARE.fullmatch(joined(x)) for x in pair]
         if any(x and re.search(r"\d", x) and e is None for x, e in zip(pair, ends, strict=True)):
             return ""
         if ends[0] and ends[1]:
             return f"{ends[0][1]} ~ {ends[1][1]} {ends[1][2] or ends[0][2] or ''}".strip()
-        return f"{'min' if p.col in low else 'max'} {p.value}"
+        return f"{'min' if p.col in low else 'max'} {value}"
     after = next((i for i in filled if i > p.col), None)
     if after is not None and _TOLERANCE_TITLE.search(titles[after]):
         tolerance = re.fullmatch(r"±?\s*(\d[\d.,]*\s*%?)", p.cells[after])
@@ -420,13 +422,13 @@ def _whole_statement(view: RulesView, names: Names, p: _Place, c: CtqSpec) -> st
         ours = not ids or any(c.ctq_id in s for s in ids)  # the label of the row, known or not
         if i < p.col and ours and (m := _NAME_LIMIT.search(masked)):
             limits.add(m[1].lower())
-    return f"{limits.pop()} {p.value}" if len(limits) == 1 else ""
+    return f"{limits.pop()} {value}" if len(limits) == 1 else ""
 
 
 # "Ash content % max.", "Purity, min. (%)": the limit at the end of the item's own cell.
-# Not "g/10 min", which is a time.
+# Not "g/10 min" or "(50 mm / min)", which is a time.
 _NAME_LIMIT = re.compile(
-    r"(?:^|[\s,%)\]])(?<!\d\s)(min|max)(?:imum)?\b\.?[\s,]*(?:[(\[]?%[)\]]?)?\s*$", re.I
+    r"(?:^|[\s,%)\]])(?<!\d\s)(?<!/\s)(min|max)(?:imum)?\b\.?[\s,]*(?:[(\[]?%)?[)\]]?\s*$", re.I
 )
 
 
@@ -519,6 +521,9 @@ def _two_units(p: _Place, text: str, unit: str) -> str:
     return ""
 
 
+_LIMIT_IN_TITLE = re.compile(r"(?<=\S)[\s,]+(?:min|max)(?:imum)?\.?$", re.I)
+
+
 def _in_title(text: str, unit: str) -> str:
     """The unit in brackets or at the end of a title: "Oil absorption (g/100g):", "Yield, ksi",
     "Ash content % max."."""
@@ -527,9 +532,13 @@ def _in_title(text: str, unit: str) -> str:
     text = text.rstrip(" ,")
     found = set()
     for m in re.finditer(
-        r"[(\[]([^()\[\]]+)[)\]]|(?:[,\s]|[\u4e00-\u9fff]/)([^\s,()]+)\s*:?\s*$", text
+        r"[(\[]((?:[^()\[\]]|\([^()]*\))+)[)\]]|(?:[,\s]|[\u4e00-\u9fff]/)([^\s,()]+)\s*:?\s*$",
+        text,
     ):
-        found |= {_unit_of((m[1] or m[2]).strip(" :"), unit)} - {""}
+        part = (m[1] or m[2]).strip(" :")
+        if unit != "min":
+            part = _LIMIT_IN_TITLE.sub("", part)  # "Ash (% max.)"
+        found |= {_unit_of(part, unit)} - {""}
     if (two := _TWO.match(text)) and _unit_of(two[1], unit):
         return "?"  # "lb/in (N/mm)": two units for two numbers
     return found.pop() if len(found) == 1 else "?" if found else ""
@@ -648,8 +657,14 @@ def _parse(
         return parsed
 
 
+# "1013 Ω·cm" is 10¹³ with its raised figure on the line. As a number it would look normal.
+_LOST_POWER = re.compile(r"[≥≤<>\s]*10(?:[5-9]|1\d)(?![\d.,])")
+
+
 def _number(view: RulesView, text: str, hint: str, c: CtqSpec) -> Parsed:
     """The number, its limits and its unit, all as written."""
+    if c.unit in ("ohm*cm", "Mohm") and _LOST_POWER.match(text):
+        raise CheckFailed("VALUE_UNPARSEABLE", "the power of ten may be lost")
     units, other = written_units(text, c.unit)
     if other:
         raise CheckFailed("VALUE_HAS_OTHER_TEXT", other)
@@ -992,7 +1007,7 @@ def _check_elsewhere(view: RulesView, names: Names, p: _Place, c: CtqSpec) -> No
     """The document must not give another number for the item: the model would hide it."""
     if c.kind != "NUMERIC":
         return
-    mine = set(_NUMBERS.findall(p.value))
+    mine = _numbers(p.value)
     unit = "|".join(re.escape(f) for f in unit_forms(c.unit)) if c.unit != "1" else ""
     pattern = re.compile(rf"({_NUMBERS.pattern})[\s|]*(?:{unit})")  # the unit may have its cell
     texts = [(p.row, p.rest)]
@@ -1003,22 +1018,59 @@ def _check_elsewhere(view: RulesView, names: Names, p: _Place, c: CtqSpec) -> No
     ]
     for r, text in texts:
         masked, ids = names.mask(text)
-        if not any(c.ctq_id in i for i in ids):
+        named = any(c.ctq_id in i for i in ids)
+        if r is not p.row and (named or _torn_name(r, c)):
+            _other_statement(names, p, r, c)
+        if not named:
             continue
         masked = _conditions_removed(STANDARD_ID.sub(" ", _mask_known(view, masked)), c)
         for m in pattern.finditer(_strip_number(masked)):
             limit = "LIMIT" in _marks(_strip_number(masked), m.start(), m.end())
-            if m[1] not in mine and not (view.genre == "COA_OR_CERT" and limit):
-                other = m[0].replace(" |", "").strip()
-                here, there = (
-                    _conditions(x)
-                    for x in ([x for i, x in enumerate(p.cells) if i != p.col], r.cells)
-                )
-                if r is not p.row and here and there and here != there:
-                    said = f"{', '.join(here)}; {row_id(r)}: {other} at {', '.join(there)}"
-                    p.warn("OTHER_TEST_CONDITION", said)
-                else:
-                    p.warn("OTHER_VALUE_FOR_ITEM", f"{row_id(r)}: {other}")
+            if not _numbers(m[1]) <= mine and not (view.genre == "COA_OR_CERT" and limit):
+                _warn_of_other(p, r, m[0].replace(" |", "").strip())
+
+
+def _warn_of_other(p: _Place, r: Row, other: str) -> None:
+    here, there = (
+        _conditions(x) for x in ([x for i, x in enumerate(p.cells) if i != p.col], r.cells)
+    )
+    if r is not p.row and here and there and here != there:
+        said = f"{', '.join(here)}; {row_id(r)}: {other} at {', '.join(there)}"
+        p.warn("OTHER_TEST_CONDITION", said)
+    else:
+        p.warn("OTHER_VALUE_FOR_ITEM", f"{row_id(r)}: {other}")
+
+
+def _torn_name(r: Row, c: CtqSpec) -> bool:
+    """The label of the row is a name of the item with a gap in a word or a condition stuck to
+    it: "Thermal C onductivity", "Dielectric constant@1GHz". Enough for a warning, not to read."""
+    label = re.sub(r"\s+", "", next((clean(x) for x in r.cells if x), "")).lower()
+    for name in (c.name, *c.aliases):
+        squeezed = re.sub(r"\s+", "", clean(name)).lower()
+        if len(squeezed) >= 8 and re.match(rf"{re.escape(squeezed)}(?![^\W\d_])", label):
+            return True
+    return False
+
+
+def _numbers(text: str) -> set[str]:
+    """Without trailing zeros and with one decimal sign: only to compare two statements."""
+    found = (n.replace(",", ".") for n in _NUMBERS.findall(joined(text)))
+    return {n.rstrip("0").rstrip(".") if "." in n else n for n in found}
+
+
+def _other_statement(names: Names, p: _Place, r: Row, c: CtqSpec) -> None:
+    """Warn if a value cell of the row says something else than ours: "12 %" for "4 - 12 %",
+    or a number whose unit stands behind another cell."""
+    cells = [clean(x) for x in r.cells]
+    mine = _numbers(p.value)
+    unit_beside = c.unit == "1" or any(cell_unit(x, c.unit) for x in cells)
+    for x in cells[1:]:
+        if not _VALUE_CELL.match(x) or STANDARD_ID.match(x) or names.mask(x)[1]:
+            continue
+        units, rest = written_units(joined(x), c.unit)
+        said = _numbers(x)
+        if said and said != mine and not rest and (units or unit_beside):
+            _warn_of_other(p, r, x)
 
 
 def as_written(view: RulesView, names: Names, c: CtqSpec, ans: ItemAnswer) -> dict[str, Any]:

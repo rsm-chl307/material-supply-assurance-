@@ -105,14 +105,24 @@ _FOOTNOTE = re.compile(r"(?<=\w)\s*[*†‡]+$")
 _BOUND_INSIDE = re.compile(r"^(\d[\d.,]*)\s*\b(min|max)(?:imum)?\b\.?\s+([^\s\d]\S*)$", re.I)
 # "3,8 - 4,3": decimal commas on both sides of a range. A list such as "25,30" is not one.
 _COMMA_RANGE = re.compile(r"^(\d+),(\d{1,2})\s*([-–~])\s*(\d+),(\d{1,2})(?!\d)")  # noqa: RUF001
+_APART = re.compile(r"(?<=\d)(?: \. ?| ?\. )(?=\d)")
 _WORDS = ("one", "two", "three", "four", "five", "six")
 _YEARS = re.compile(rf"\b({'|'.join(_WORDS)})(?=\s+(?:years?|months?)\b)", re.I)
+
+
+def joined(text: str) -> str:
+    """ "5 . 5" and "2 .5": a decimal point torn off its digits."""
+    return _APART.sub(".", text)
 
 
 def reread(text: str, c: CtqSpec, *, decimal_comma: bool = False) -> str:
     """``text`` in a spelling the parser knows; unchanged if no rule applies."""
     t = " ".join(unicodedata.normalize("NFKC", text).replace("−", "-").split())  # noqa: RUF001
-    t = _APPROVED_BY.sub("", t)
+    t = _APPROVED_BY.sub("", joined(t))
+    if c.unit == "1":
+        t = re.sub(r"(?<=\d)\s*\[-\]$", "", t)  # "60 [-]": no unit, said in brackets
+    elif c.unit != "month":
+        t = re.sub(r"(?<=\d)(\s*[^\W\d_]{2,})\.$", r"\1", t)  # "10 Mil."
     t = _FOOTNOTE.sub("", _DOTS.sub(" ~ ", _POWER_APART.sub(r"\1\2", t)))
     if not decimal_comma:
         t = _THOUSANDS.sub(lambda m: m[0].replace(",", ""), t)
