@@ -1,6 +1,6 @@
 # Fourth set of unseen public documents: nine new materials, two locked halves (CA-130, 2026-12-25)
 
-**State:** locked, not scored. A paid run needs separate Owner approval. Decision: ADR-052. Evidence class: `PUBLIC_PROXY`. Files stay outside Git (`/workspace/spec-independent-testset/11-label-v4/final-1` and `final-2`), because no issuer's terms clearly allow copying.
+**State:** half 1 scored once in [CA-131](SPEC_PUBLIC_DOCUMENTS_AI_BLIND_CA131.md) and now development material; half 2 locked, not scored. A paid run needs separate Owner approval. Decision: ADR-052. Evidence class: `PUBLIC_PROXY`. Files stay outside Git (`/workspace/spec-independent-testset/11-label-v4/final-1` and `final-2`), because no issuer's terms clearly allow copying.
 
 | | Half 1 | Half 2 | Both |
 |---|---:|---:|---:|
