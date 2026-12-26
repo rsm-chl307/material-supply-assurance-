@@ -1,6 +1,6 @@
 # Fifth set of unseen public documents: ten new materials, two locked halves (CA-135 and CA-136, 2026-12-26)
 
-**State: labelled, split into two halves and locked; not scored.** A paid run needs separate Owner approval. Decision: ADR-057. Evidence class: `PUBLIC_PROXY`. Files stay outside Git (`/workspace/spec-independent-testset/12-documents-v5`), because no issuer clearly allows copying. **Whoever changes the program must not open that folder, or any document, text or label in `13-label-v5`.**
+**State:** half 1 scored once in [CA-137](SPEC_PUBLIC_DOCUMENTS_AI_BLIND_CA137.md) and now development material; half 2 locked, not scored. A paid run needs separate Owner approval. Decision: ADR-057. Evidence class: `PUBLIC_PROXY`. Files stay outside Git (`/workspace/spec-independent-testset/12-documents-v5`), because no issuer clearly allows copying. **Whoever changes the program must not open that folder, or any document, text or label in `13-label-v5`.**
 
 37 documents of 35 issuers, 1 to 15 pages, all with a text layer. No file appears twice or in an earlier set (SHA-256). List of file hashes: `documents.sha256`, itself `81dff1109ec77dc1d63f88d1f5c0a4bc281911fc049791268864419ba1e78866`.
 
