@@ -5,4 +5,4 @@ the extraction is unambiguous (``STATED``), plausible and expressible in the sha
 everything else is withheld and reported as NEEDS_REVIEW or UNKNOWN, never as PASS.
 """
 
-ASSESSMENT_VERSION = "spec-assessment-0.5.0"
+ASSESSMENT_VERSION = "spec-assessment-0.6.0"

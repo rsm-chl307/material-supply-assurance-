@@ -9,7 +9,7 @@ design, because there the question is which number is the result.
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
@@ -28,11 +28,15 @@ from spec_compliance.llm_fallback.runner import (
     MARKER,
     NEEDS_PERSON,
     Audit,
+    DryRun,
     FallbackResult,
     ItemOutcome,
     Job,
+    Prepared,
+    _prepare,
     _problem,
     _reply_text,
+    dry_run,
     run_fallback,
 )
 from spec_compliance.llm_fallback.select import RulesView, rules_view
@@ -77,6 +81,32 @@ def prepare(
         return view
     items, closed = items_to_ask(view, job)
     return view, items, closed, build(view, items, config) if items else None
+
+
+def _requests(job: Job, register: Path, config: ModelConfig) -> Prepared | str:
+    if job.query.genre == "COA_OR_CERT":  # as ``run_combined``
+        return _prepare(job, register, config)
+    prepared = prepare(job, register, config)
+    if isinstance(prepared, str):
+        return prepared
+    view, items, closed, built = prepared
+    return view, items, closed, [built] if built else []
+
+
+def dry_run_combined(
+    gateway: LLMGateway,
+    jobs: Iterable[Job],
+    register: Path,
+    config: ModelConfig,
+    store: ReplyStore | None = None,
+) -> DryRun:
+    """What ``run_combined`` would need. Calls nothing and reserves nothing."""
+    return dry_run(gateway, jobs, register, config, store, _requests)
+
+
+def same_worth(a: Extraction, b: Extraction) -> bool:
+    """Both call it a promise, both a reference value, or both leave it open."""
+    return NEEDS_PERSON.get(str(a.authority)) == NEEDS_PERSON.get(str(b.authority))
 
 
 def same_value(a: Mapping[str, Any] | None, b: Mapping[str, Any] | None) -> bool:
@@ -189,7 +219,7 @@ def run_combined(
         outcome, ext = _judge(view, names, c, answers, known)
         read = e.status == "STATED" and e.value is not None
         if read and ext is not None:
-            if same_value(e.value, ext.value):
+            if same_value(e.value, ext.value) and same_worth(e, ext):
                 outcome = replace(outcome, result="AGREED")
             else:
                 outcome = replace(outcome, result="TWO_VALUES")

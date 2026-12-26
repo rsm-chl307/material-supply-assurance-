@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any
@@ -117,9 +117,10 @@ class DryRun:
     not_sent: tuple[str, ...] = ()  # why a whole document stays with a person
 
 
-def _prepare(
-    job: Job, register: Path, config: ModelConfig
-) -> tuple[RulesView, tuple[CtqSpec, ...], dict[str, str], list[BuiltRequest]] | str:
+type Prepared = tuple[RulesView, tuple[CtqSpec, ...], dict[str, str], list[BuiltRequest]]
+
+
+def _prepare(job: Job, register: Path, config: ModelConfig) -> Prepared | str:
     """The view, the open items, the closed ones, and the request: the current version first,
     then the earlier ones, which are only looked up in the store."""
     view = rules_view(job.doc, register, job.query)
@@ -138,6 +139,7 @@ def dry_run(
     register: Path,
     config: ModelConfig,
     store: ReplyStore | None = None,
+    prepare: Callable[[Job, Path, ModelConfig], Prepared | str] | None = None,
 ) -> DryRun:
     """What a run would need. Calls nothing and reserves nothing."""
     requests = stored = items = reserve = 0
@@ -145,7 +147,7 @@ def dry_run(
     not_sent: list[str] = []
     seen: set[str] = set()
     for job in jobs:
-        prepared = _prepare(job, register, config)
+        prepared = (prepare or _prepare)(job, register, config)
         if isinstance(prepared, str):
             not_sent.append(prepared)
             continue

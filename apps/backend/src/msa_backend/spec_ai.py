@@ -1,9 +1,12 @@
 """AI-assisted version of the SPEC website: password, spending limits, suggestions (ADR-040).
 
-The model only proposes values for items the rules could not read. The program checks each
-proposal against the document: it refuses what is not written there and warns where the meaning
-is in doubt. A person must accept a proposal, and confirm its warnings one by one by name; then
-the rule engine decides. A suggestion therefore never changes a result by itself.
+The model proposes values. The program checks each proposal against the document: it refuses
+what is not written there and warns where the meaning is in doubt. A person must accept a
+proposal, and confirm its warnings one by one by name; then the rule engine decides.
+
+There are two designs. In the first, only items the rules could not read are asked, so a
+suggestion never changes a result by itself. In the second (ADR-058) every item is asked: where
+the model does not confirm a value of the rules, that result is withdrawn until a person chooses.
 
 Off by default. It needs ``MSA_SPEC_AI_ENABLED`` and a password verifier. With an API key and
 the LLM kill switch off it is "live". Without a key it is "replay": it can only show the stored
@@ -22,7 +25,7 @@ import os
 import tempfile
 import threading
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from decimal import Decimal
 from pathlib import Path
@@ -52,14 +55,20 @@ from spec_compliance.assessment.review import (
 )
 from spec_compliance.assessment.view import add_page_boxes
 from spec_compliance.llm_fallback import (
+    CombinedResult,
+    DryRun,
     FallbackResult,
     Job,
     ModelConfig,
     ReplyStore,
     dry_run,
+    dry_run_combined,
+    run_combined,
     run_fallback,
 )
+from spec_compliance.llm_fallback.runner import NEEDS_PERSON
 from spec_compliance.material_setup import wording
+from spec_compliance.v3.extract import Extraction
 
 from msa_backend.errors import ApiError
 from msa_backend.routers.spec_cases import (
@@ -75,10 +84,12 @@ from msa_backend.spec_cases import StoreError
 from msa_backend.spec_password import PasswordGate
 
 RESULT = "ai.json"
-SUGGESTED = ("FILLED", "WARNED")
+SUGGESTED = ("FILLED", "WARNED", "CHECKED")
 IMPLAUSIBLE = "IMPLAUSIBLE_VALUE"
 # Shown with its source, but what it is worth is open or is not a guarantee (ADR-049).
 TO_CLASSIFY = ("BASIS_OPEN", "REFERENCE")
+# Not shown as a doubt: it says nothing about the value, and every value has to be compared.
+SILENT = ("RULES_NOT_READ", "RULES_ONLY")
 MAX_CALLS = 2  # per run: the question, and once more if no answer is usable
 # Declared origins that may be sent; everything except a shipped sample also needs consent.
 MAY_BE_SENT = ("SYNTHETIC", "PUBLIC_PROXY", "UNVERIFIED")
@@ -114,6 +125,9 @@ class AiSettings(BaseSettings):
     ledger_object: str = ""  # gs://bucket/object; used instead of ``ledger``, survives a restart
     model: str = "gpt-6-luna"
     api_url: str = OPENAI_URL  # another address only for a local test server
+    # text: first design, only the items the rules left open. fields: second design (ADR-058),
+    # every item, and the rules are the second opinion.
+    design: Literal["text", "fields"] = "text"
     total_usd: Decimal = Field(default=Decimal("0.50"), gt=0, le=Decimal("4.50"))
     daily_usd: Decimal = Field(default=Decimal("0.10"), gt=0)
     visitor_daily_usd: Decimal = Field(default=Decimal("0.03"), gt=0)
@@ -212,6 +226,7 @@ class AiService:
             "until": until,
             "blocked": self.password.blocked(visitor),
             "model": self.settings.model,
+            "design": self.settings.design,
         }
 
     def unlock(self, visitor: str, password: str) -> None:
@@ -228,6 +243,14 @@ class AiService:
             raise ApiError(403, "ai_locked", "Unlock the AI version first")
         return self.gateway
 
+    def _need(self, gw: LLMGateway, job: Job, *more: Any) -> DryRun:
+        look = dry_run_combined if self.settings.design == "fields" else dry_run
+        return look(gw, [job], *more)
+
+    def _ask(self, gw: LLMGateway, job: Job, *more: Any) -> FallbackResult:
+        ask = run_combined if self.settings.design == "fields" else run_fallback
+        return ask(gw, job, *more)
+
     def _config(self, visitor: str) -> ModelConfig:
         return ModelConfig(self.settings.model, user_id=f"visitor-{visitor[:16]}", agent="spec_web")
 
@@ -241,14 +264,14 @@ class AiService:
         if origin.refused:
             return nothing | {"not_sent": "ORIGIN_NOT_APPROVED"}
         config = self._config(visitor)
-        need = dry_run(gw, [job], env.register, config, self._replies(env, case_id))
+        need = self._need(gw, job, env.register, config, self._replies(env, case_id))
         limit = usd_to_micro_ceil(self.settings.per_request_usd)
         if need.refused or need.reserve_micro_usd > limit:
             return nothing | {"not_sent": "TOO_LONG"}
         shipped = need.requests > 0 and self.shipped is not None and origin.sample
         if shipped and self.shipped is not None:
             store = ReplyStore(self.shipped)
-            shipped = dry_run(gw, [job], env.register, config, store).requests == 0
+            shipped = self._need(gw, job, env.register, config, store).requests == 0
         return {
             "open_items": need.open_items,
             "calls": need.requests,
@@ -293,18 +316,18 @@ class AiService:
                     )
                 folder = env.store.folder(case_id)
                 config, own = self._config(visitor), self._replies(env, case_id)
-                done = run_fallback(gw, job, env.register, config, own)
+                done = self._ask(gw, job, env.register, config, own)
                 spent, stored_because = done.audit.actual_micro_usd, None
                 if done.audit.source == "CALL" and _unusable(done):  # ask once more
                     own.path(str(done.audit.request_key)).unlink(missing_ok=True)
-                    second = run_fallback(gw, job, env.register, config, own)
+                    second = self._ask(gw, job, env.register, config, own)
                     spent += second.audit.actual_micro_usd
                     done = done if second.audit.problem else second
                 problem = done.audit.problem or ("NO_USABLE_ANSWER" if _unusable(done) else "")
                 if problem and self.live and origin.sample and self.shipped is not None:
                     stored = ReplyStore(self.shipped)
-                    if dry_run(gw, [job], env.register, config, stored).requests == 0:
-                        done = run_fallback(gw, job, env.register, config, stored)
+                    if self._need(gw, job, env.register, config, stored).requests == 0:
+                        done = self._ask(gw, job, env.register, config, stored)
                         stored_because = problem
                 if done.audit.problem:
                     raise ApiError(*_failure(done.audit.problem))
@@ -313,6 +336,7 @@ class AiService:
                 result["stored_because"] = stored_because
                 if self.live and not origin.sample:
                     result["consent"] = {"actor": actor, "at": self.clock()}
+                result["seq"] = _withdraw(env, case_id, state, done, actor)
                 part = folder / f"{RESULT}.part"
                 part.write_text(json.dumps(result, ensure_ascii=False), "utf-8")
                 part.replace(folder / RESULT)
@@ -323,9 +347,27 @@ class AiService:
 
 def _unusable(done: FallbackResult) -> bool:
     """The model found passages but left the values out, and nothing can be suggested (CA-093)."""
-    return not done.suggestions and any(
-        i.failed_check == "ANSWER_INCOMPLETE" for i in done.audit.items
+    items = done.audit.items
+    read = (*SUGGESTED, *TO_CLASSIFY, "AGREED", "TWO_VALUES")
+    return not any(i.result in read for i in items) and any(
+        i.failed_check == "ANSWER_INCOMPLETE" for i in items
     )
+
+
+def _withdraw(
+    env: Configured, case_id: str, state: CaseState, done: FallbackResult, actor: str
+) -> int:
+    """Note in the history which values of the rules the AI did not confirm; call inside
+    ``locked``. They decide nothing any more until a person has chosen. Returns the new state."""
+    differ = {i.ctq_id for i in done.audit.items if i.result in ("TWO_VALUES", "RULES_ONLY")}
+    doubted = state.doubted | (differ - set(state.reviews))
+    if doubted == state.doubted:
+        return state.seq
+    data: dict[str, Any] = {"doubted": sorted(doubted), "model": done.audit.model}
+    data |= {"prompt_version": done.audit.prompt_version, "reply_sha256": done.audit.reply_sha256}
+    events = env.store.events(case_id)
+    env.store.append(case_id, events, "SECOND_READING", actor or "-", data)
+    return state.seq + 1
 
 
 def _failure(problem: str) -> tuple[int, str, str]:
@@ -356,78 +398,142 @@ def _job(env: Configured, case_id: str) -> tuple[Job, int, CaseState, _Origin]:
     return Job(cached_document(path), query, found), state.seq, state, origin
 
 
-def _result(env: Configured, state: CaseState, done: Any, path: Path) -> dict[str, Any]:
+def _reading(
+    env: Configured,
+    genre: str,
+    req: Any,
+    ext: Extraction,
+    result: str,
+    warnings: Sequence[tuple[str, str]],
+) -> dict[str, Any] | None:
+    """One value as a person can take it over, or None if it cannot be compared or cited."""
+    plain = replace(ext, authority="MEASURED" if genre == "COA_OR_CERT" else "GUARANTEED")
+    text = req and written_value(plain, req.unit.value if req.unit else None)
+    where = ext.citation.where if ext.citation else {}
+    page = next(iter(where.get("pages") or []), None)
+    cell = next((str(x) for x in where.get("cells") or []), None)
+    if req is None or not text or (page is None and cell is None):
+        return None
+    may_be_spec = result == "BASIS_OPEN"
+    try:
+        check_value(
+            req,
+            genre,
+            text,
+            env.register,
+            # Shown with a warning that a person has to confirm (ADR-053).
+            implausible_ok=IMPLAUSIBLE in {code for code, _ in warnings},
+            supplier_spec=may_be_spec,
+        )
+    except ReviewError as why:
+        # Worth showing although it cannot be compared: it may still be a reference.
+        if result not in TO_CLASSIFY or why.code not in (
+            "POINT_IS_NOT_A_GUARANTEE",
+            "POINT_HAS_NO_TOLERANCE",
+        ):
+            return None
+        may_be_spec = False
+    out = {"result": result, "may_be_spec": may_be_spec, "value": text, "page": page}
+    return out | {"cell": cell, "quote": ext.citation.quote if ext.citation else None}
+
+
+def _kind(ext: Extraction, genre: str) -> str:
+    """What a value of the rules needs from a person, in the words of the AI's results."""
+    point = ext.value is not None and ext.value.get("comparator") == "POINT"
+    bare = "BASIS_OPEN" if point and genre != "COA_OR_CERT" else "CHECKED"
+    return NEEDS_PERSON.get(str(ext.authority), bare)
+
+
+def _said(answer: Mapping[str, Any]) -> str | None:
+    """The value in the words of the answer; the second design names each number."""
+    if answer.get("value_text"):
+        return str(answer["value_text"])
+    return " ~ ".join(v["text"] for v in answer.get("values") or []) or None
+
+
+def _result(env: Configured, state: CaseState, done: FallbackResult, path: Path) -> dict[str, Any]:
     assert state.choice is not None and state.confirmed_at is not None
     c, at = state.choice, state.confirmed_at
     reqs = {
         r.parameter: r
         for r in approve_demo(register_spec(env.register, c.family, c.variant, at), at)
     }
+    both = done.both if isinstance(done, CombinedResult) else {}
+    read = {e.ctq_id: e for e in done.extractions}
     items = []
     for item in done.audit.items:
+        shown = [w for w in item.warnings if w[0] not in SILENT]
+        said, req = item.answer or {}, reqs.get(item.ctq_id)
         out: dict[str, Any] = {
             "ctq_id": item.ctq_id,
             "result": item.result,
             "check": item.failed_check,
-            "warnings": [{"code": code, "detail": detail} for code, detail in item.warnings],
+            "warnings": [{"code": code, "detail": detail} for code, detail in shown],
+            "quote": said.get("quote"),
+            # The words of the document the answer rests on (second design only).
+            "name": said.get("name_text"),
+            "limit": said.get("limit_text"),
+            "worth": said.get("worth_text"),
+            "condition": said.get("condition_text"),
         }
-        said = item.answer or {}
-        out["quote"] = said.get("quote")
-        if item.result in SUGGESTED + TO_CLASSIFY:
-            ext, req = done.suggestions[item.ctq_id], reqs.get(item.ctq_id)
-            plain = replace(ext, authority="MEASURED" if c.genre == "COA_OR_CERT" else "GUARANTEED")
-            text = req and written_value(plain, req.unit.value if req.unit else None)
-            where = ext.citation.where if ext.citation else {}
-            page = next(iter(where.get("pages") or []), None)
-            cell = next((str(x) for x in where.get("cells") or []), None)
-            try:
-                if req is None or not text or (page is None and cell is None):
-                    raise ReviewError("NO_FORM", "")
-                check_value(
-                    req,
-                    c.genre,
-                    text,
-                    env.register,
-                    # Shown with a warning that a person has to confirm (ADR-053).
-                    implausible_ok=IMPLAUSIBLE in {code for code, _ in item.warnings},
-                    supplier_spec=item.result == "BASIS_OPEN",
-                )
-                out["may_be_spec"] = item.result == "BASIS_OPEN"
-            except ReviewError as why:
-                # Worth showing although it cannot be compared: it may still be a reference.
-                only_shown = why.code in ("POINT_IS_NOT_A_GUARANTEE", "POINT_HAS_NO_TOLERANCE")
-                shown = item.result in TO_CLASSIFY and only_shown
-            else:
-                shown = True
-            if not shown:
+        value = None
+        if item.result == "TWO_VALUES":
+            rules, model = both[item.ctq_id]
+            readings = []
+            for by, ext, warned in (("RULES", rules, []), ("AI", model, shown)):
+                kind = _kind(ext, c.genre)
+                if kind == "CHECKED" and warned:
+                    kind = "WARNED"
+                one = _reading(env, c.genre, req, ext, kind, warned)
+                one = one or {"result": "REJECTED", "quote": ext.citation and ext.citation.quote}
+                noted = out["warnings"] if by == "AI" else []
+                readings.append(one | {"by": by, "warnings": noted})
+            out |= {"readings": readings, "quote": None, "warnings": []}
+        elif item.result == "AGREED":
+            # Read twice alike. A promise is judged as the rules read it; anything else is not.
+            kind = _kind(read[item.ctq_id], c.genre)
+            if kind in TO_CLASSIFY:
+                value = _reading(env, c.genre, req, read[item.ctq_id], kind, shown)
+            if value is None:
+                source = read[item.ctq_id].citation
+                out["quote"] = source and source.quote
+        elif item.result == "RULES_ONLY":
+            ext = done.suggestions[item.ctq_id]
+            value = _reading(env, c.genre, req, ext, _kind(ext, c.genre), [])
+            out |= {"by": "RULES", "warnings": [], "quote": ext.citation and ext.citation.quote}
+            if value is None:
+                out |= {"result": "REJECTED", "check": "RULES_ONLY"}
+        elif item.result in SUGGESTED + TO_CLASSIFY:
+            ext = done.suggestions[item.ctq_id]
+            value = _reading(env, c.genre, req, ext, item.result, item.warnings)
+            if value is None:
                 out |= {"result": "REJECTED", "check": "NOT_COMPARABLE", "warnings": []}
-                out["said"] = said.get("value_text")
-            else:
-                out.setdefault("may_be_spec", False)
-                out |= {"value": text, "page": page, "cell": cell}
-                out["quote"] = ext.citation.quote if ext.citation else None
+                out["said"] = _said(said)
         elif item.result == "AS_WRITTEN":  # text and place only: a person types the value
+            assert item.source is not None
             where = item.source["where"]
-            out |= {"said": said.get("value_text"), "quote": item.source["quote"]}
+            out |= {"said": _said(said), "quote": item.source["quote"]}
             out["page"] = next(iter(where.get("pages") or []), None)
             out["cell"] = next((str(x) for x in where.get("cells") or []), None)
         elif item.result == "REJECTED":
-            out["said"] = said.get("value_text")
-        items.append(out)
+            out["said"] = _said(said)
+        items.append(out | (value or {}))
     # The same marking on the page image as for a citation of the rules.
-    cited = {
-        i["ctq_id"]: {"pages": [i["page"]], "quote": i["quote"]} for i in items if i.get("page")
-    }
-    images = add_page_boxes(path, [{"extraction": {"citation": c}} for c in cited.values()])
+    placed = [x for i in items for x in (i, *i.get("readings", [])) if x.get("page")]
+    cited: list[dict[str, Any]] = [{"pages": [x["page"]], "quote": x["quote"]} for x in placed]
+    images = add_page_boxes(path, [{"extraction": {"citation": c}} for c in cited])
     for number, image in images.items():
         image["src"] = f"{env.base}/cases/{path.parent.name}/pages/{number}.png"
-    for i in items:
-        i["box"] = cited.get(i["ctq_id"], {}).get("box")
+    for x in items:
+        x["box"] = None
+    for x, citation in zip(placed, cited, strict=True):
+        x["box"] = citation.get("box")
     return {
         "source": done.audit.source,  # CALL: just now; STORE: an earlier reply, no cost
         "images": images,
         "confirmed_at": at.isoformat(),
         "model": done.audit.model,
+        "design": "fields" if isinstance(done, CombinedResult) else "text",
         "prompt_version": done.audit.prompt_version,
         "reply_sha256": done.audit.reply_sha256,
         "attempt_id": done.audit.attempt_id,
@@ -480,6 +586,8 @@ class AcceptIn(Command):
     )
     # Needed if the document does not say what the value is worth.
     basis: Literal["SUPPLIER_SPEC", "REFERENCE"] | None = None
+    # Needed if the rules and the AI read different values: which one is right.
+    reading: Literal["RULES", "AI"] | None = None
 
 
 @ai_router.get("/ai")
@@ -521,7 +629,13 @@ def ai_accept(env: Env, case_id: str, body: AcceptIn) -> dict[str, Any]:
         item = next(
             (i for i in (result or {}).get("items", []) if i["ctq_id"] == body.ctq_id), None
         )
-        if result is None or item is None or item["result"] not in SUGGESTED + TO_CLASSIFY:
+        if item is not None and item.get("readings"):
+            if body.reading is None:
+                raise StoreError(409, "ai_reading_required", "Say which of the two values is right")
+            item = next(r for r in item["readings"] if r["by"] == body.reading)
+        elif body.reading is not None:
+            raise StoreError(409, "ai_reading_required", "There is only one reading of this item")
+        if result is None or item is None or not item.get("value"):
             raise StoreError(
                 404, "ai_no_suggestion", "There is no checked suggestion for this item"
             )
@@ -553,14 +667,16 @@ def ai_accept(env: Env, case_id: str, body: AcceptIn) -> dict[str, Any]:
         implausible_ok=not reference and IMPLAUSIBLE in body.confirmed_warnings,
     )
     keys = ("model", "prompt_version", "reply_sha256", "attempt_id")
-    origin = {"kind": "AI_SUGGESTION", **{k: result[k] for k in keys}}
+    by_rules = item.get("by") == "RULES"  # a person chose it although the AI did not confirm it
+    origin: dict[str, Any] = {"kind": "RULES_READING" if by_rules else "AI_SUGGESTION"}
+    origin |= {k: result[k] for k in keys}
     origin["confirmed_warnings"] = sorted(body.confirmed_warnings)
     if body.basis:
         origin |= {"basis": body.basis, "shown_value": item["value"], "quote": item["quote"]}
     if consent := result.get("consent"):
         origin["consent"] = consent
     saved = save_review(env, case_id, review, origin)
-    if not reference and env.learn is not None and (choice := saved["choice"]):
+    if not (reference or by_rules) and env.learn is not None and (choice := saved["choice"]):
         # The name used here may help the rules next time; the administrator decides (ADR-046).
         path = env.store.source(case_id, env.store.events(case_id))
         quote = str(item["quote"])

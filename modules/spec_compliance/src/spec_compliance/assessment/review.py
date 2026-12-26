@@ -106,6 +106,7 @@ class CaseState:
     supplier: str | None = None  # asked only for a material in trial mode
     register: str | None = None  # SHA-256 of the material settings the confirmation used
     reviews: dict[str, dict[str, Any]] = field(default_factory=dict)  # ctq_id -> latest event
+    doubted: frozenset[str] = frozenset()  # read by the rules, not confirmed by the second reading
     sign_off: dict[str, Any] | None = None
 
 
@@ -128,9 +129,12 @@ def fold(events: Sequence[Mapping[str, Any]]) -> CaseState:
             s.confirmed_at = datetime.fromisoformat(e["at"])
             s.confirmed_by = e["actor"]
             s.reviews = {}
+            s.doubted = frozenset()
             s.status = "IN_REVIEW"
         elif kind == "REVIEWED" and s.choice is not None:
             s.reviews[data["ctq_id"]] = {**data, "actor": e["actor"], "at": e["at"]}
+        elif kind == "SECOND_READING" and s.choice is not None:
+            s.doubted = frozenset(data["doubted"])
         elif kind == "SIGNED_OFF" and s.choice is not None:
             s.sign_off = {**data, "actor": e["actor"], "at": e["at"]}
             s.status = "SIGNED_OFF"
@@ -210,7 +214,7 @@ def assess_case(
     return assess(
         document_id,
         c.genre,
-        _extract(path, register, c),
+        [_doubt(e) if e.ctq_id in state.doubted else e for e in _extract(path, register, c)],
         spec,
         [specification_version(spec, date(2025, 1, 1), at)],
         approved,
@@ -223,6 +227,11 @@ def assess_case(
         manual=manual,
         confirmed={k for k, r in state.reviews.items() if r["action"] == Action.CONFIRM},
     )
+
+
+def _doubt(e: Extraction) -> Extraction:
+    """The rules read it, the AI read something else or nothing: neither reading may decide."""
+    return replace(e, status="NEEDS_REVIEW", value=None, reason="SECOND_READING_DIFFERS")
 
 
 def _measurement(

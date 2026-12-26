@@ -37,6 +37,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from spec_compliance.assessment import ASSESSMENT_VERSION
 from spec_compliance.assessment.review import Choice, forget_documents
 
+from domain_contracts.provenance import DataOrigin
 from msa_backend.errors import ApiError, error_body, install_error_handlers
 from msa_backend.logging_config import configure_logging
 from msa_backend.middleware import RequestIdMiddleware
@@ -129,7 +130,10 @@ def load_samples(folder: Path | None) -> dict[str, Sample]:
         path = folder / s["file"]
         if hashlib.sha256(path.read_bytes()).hexdigest() != s["sha256"]:
             raise ValueError(f"sample {s['id']} does not match its hash")
-        out[s["id"]] = Sample(path, Choice(**s["choice"]), s.get("group", "basic"))
+        origin = DataOrigin(s.get("origin", "SYNTHETIC")).value
+        if origin != "SYNTHETIC" and os.environ.get("K_SERVICE"):
+            raise ValueError("only SYNTHETIC samples may be shown on the website")
+        out[s["id"]] = Sample(path, Choice(**s["choice"]), s.get("group", "basic"), origin)
     return out
 
 

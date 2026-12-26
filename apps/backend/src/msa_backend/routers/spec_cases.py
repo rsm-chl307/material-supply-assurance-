@@ -82,6 +82,8 @@ class Sample:
     path: Path
     choice: Choice
     group: str = "basic"  # basic: rules version only; standard: both versions
+    # Other documents than SYNTHETIC ones only on this computer (``spec_web.load_samples``).
+    origin: str = "SYNTHETIC"
 
 
 @dataclass(frozen=True, slots=True)
@@ -327,7 +329,7 @@ def add_sample(env: Env, sample_id: str, actor: Annotated[Name, Query()]) -> dic
     sample = ready_samples(env).get(sample_id)
     if sample is None:
         raise ApiError(404, "sample_not_found", "No such sample")
-    more = {"data_origin": "SYNTHETIC", "sample": sample_id}
+    more = {"data_origin": sample.origin, "sample": sample_id}
     return _guard(
         lambda: _create(env, sample.path.name, sample.path.read_bytes(), actor, more, trusted=True)
     )

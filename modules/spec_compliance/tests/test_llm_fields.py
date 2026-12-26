@@ -6,6 +6,7 @@ A wrong value without a warning is the worst error, so most tests try to get one
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from decimal import Decimal
 from importlib import resources
 from pathlib import Path
@@ -17,7 +18,13 @@ from llm_gateway import BudgetConfig, LLMGateway, PriceTable, SqliteLedger
 from llm_gateway.pricing import default_price_table_path
 from llm_gateway.provider import ProviderRequest, ProviderResponse, ResponseStatus, Usage
 from spec_compliance.assessment.products import extract_own
-from spec_compliance.llm_fallback import Job, ModelConfig
+from spec_compliance.llm_fallback import (
+    Job,
+    ModelConfig,
+    ReplyStore,
+    dry_run,
+    dry_run_combined,
+)
 from spec_compliance.llm_fallback.checks import WARNINGS
 from spec_compliance.llm_fallback.combined import CombinedResult, run_combined
 from spec_compliance.llm_fallback.fields_checks import (
@@ -237,6 +244,45 @@ def test_the_rules_count_alone_only_if_the_model_agrees(ask: Any) -> None:
     assert outcome(silent) == ("RULES_ONLY", "", {"RULES_ONLY"})
     assert silent.suggestions[TRANS].value["lower"] == "93.5"
     assert next(e for e in silent.extractions if e.ctq_id == TRANS).status == "NEEDS_REVIEW"
+
+
+@pytest.mark.parametrize("worth", ["TYPICAL", "NOT_DECLARED"])
+def test_the_same_number_with_another_worth_is_a_difference(ask: Any, worth: str) -> None:
+    """The rules must not call a value a promise if the model reads that it is none."""
+    res = ask(KNOWN, SAME | {"worth": worth})
+    assert outcome(res)[0] == "TWO_VALUES"
+    assert [x.authority for x in res.both[TRANS]] == [
+        "GUARANTEED",
+        "UNDECLARED",  # the document holds no word such as "typical"
+    ]
+    assert next(e for e in res.extractions if e.ctq_id == TRANS).value is None
+
+
+def test_the_estimate_of_the_second_design_asks_for_every_item(
+    register: Path, tmp_path: Path
+) -> None:
+    doc = KNOWN
+    query = Query({"SOLAR_GLASS": "FRONT_AR"}, target_product=PRODUCT, genre="SUPPLIER_DATASHEET")
+    job = Job(doc, query, extract_own(doc, register, query))
+    one = Decimal(1)
+    budget = BudgetConfig(
+        global_lifetime_usd=one,
+        global_daily_usd=one,
+        per_user_daily_usd=one,
+        per_agent_daily_usd=one,
+        per_request_max_usd=one,
+        max_output_tokens_cap=25_000,
+    )
+    prices = PriceTable.from_toml(default_price_table_path())
+    ledger = SqliteLedger(tmp_path / "l.sqlite3")
+    gateway = LLMGateway(Model(""), ledger, prices, budget, environ={})
+    more = (gateway, [job], register, ModelConfig("gpt-6-luna"))
+    first, second = dry_run(*more), dry_run_combined(*more)
+    assert second.open_items > first.open_items  # also what the rules have read
+    assert (second.requests, second.reserve_micro_usd > 0) == (1, True)
+    assert dry_run_combined(*more, store=ReplyStore(tmp_path)).requests == 1
+    result = Job(doc, replace(query, genre="COA_OR_CERT"), job.extractions)
+    assert dry_run_combined(gateway, [result], *more[2:]) == dry_run(gateway, [result], *more[2:])
 
 
 def test_two_readings_are_both_shown_and_none_is_used(ask: Any) -> None:

@@ -323,4 +323,6 @@ uv run pytest && uv run ruff check . && uv run ruff format --check . && uv run m
 
 `llm_fallback/combined.py` `run_combined` sends every item with a value and compares the answer with the rules; `fields_request.py` holds prompt 2.0.0 and the answer in separate fields; `fields_checks.py` tests it. Outcomes besides those of the first design: `AGREED`, `TWO_VALUES` (both readings in `CombinedResult.both`), `RULES_ONLY`, `CHECKED`. It is not the default: `run_fallback` is unchanged and is what the website uses. Results: `docs/validation/SPEC_AI_FIELDS_DESIGN_CA138.md`.
 
+`dry_run_combined` gives the free estimate. A value that both read alike but judge differently (promise or not) counts as a difference (`same_worth`, ADR-061). The website does not show the levels below.
+
 Warnings of this design have two levels (ADR-059): `fields_checks.NOTES` are light notes, all other codes are alarms. `WARNED` means at least one alarm. `Extraction.doubts` holds all doubts of the rules and is not part of `as_dict()`. Results: `docs/validation/SPEC_WARNING_LEVELS_CA139.md`.

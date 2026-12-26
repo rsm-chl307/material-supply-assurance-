@@ -100,6 +100,27 @@ def test_fold_states_and_history_rules() -> None:
     assert code(lambda: fold([*confirmed(), event(3, "UPLOADED", {})])) == "BROKEN_HISTORY"
 
 
+def test_a_value_the_second_reading_did_not_confirm_decides_nothing(
+    sheet: Path, register: Path
+) -> None:
+    ctq = "GL.THICKNESS"
+    before = fold(confirmed())
+    assert item(run(sheet, register, before), ctq).outcome is OC.PASS
+    doubt = event(3, "SECOND_READING", {"doubted": [ctq]})
+    state = fold([*confirmed(), doubt])
+    found = item(run(sheet, register, state), ctq)
+    assert (found.outcome, found.reason) == (OC.NEEDS_REVIEW, "SECOND_READING_DIFFERS")
+    assert found.extraction is not None and found.extraction.citation is not None  # still shown
+    assert ctq in open_items(run(sheet, register, state), state)
+    done = reviewed(sheet, register, state, ctq, Action.CORRECT, value="2.0 ± 0.10 mm", cell="A3")
+    assert item(run(sheet, register, done), ctq).outcome is OC.PASS
+    again = [*confirmed(), doubt, event(4, "MATERIAL_CONFIRMED", CHOICE.as_dict())]
+    assert fold(again).doubted == frozenset()
+    assert code(lambda: fold([event(1, "UPLOADED", {}), event(2, "SECOND_READING", {})])) == (
+        "BROKEN_HISTORY"
+    )
+
+
 def test_choice_is_checked(sheet: Path, register: Path) -> None:
     check_choice(sheet, register, CHOICE)
 

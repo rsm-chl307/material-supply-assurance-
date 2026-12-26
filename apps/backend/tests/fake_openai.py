@@ -33,6 +33,25 @@ def answer(payload: dict[str, Any]) -> dict[str, Any]:
     return {"items": items}
 
 
+def answer_fields(payload: dict[str, Any], says: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """The second design (ADR-058): ``says`` holds the answer per item, with the words of its row
+    in ``row``; every other item is not stated."""
+    text = payload["input"][0]["content"][0]["text"]
+    task = json.loads(text.split("Task:\n", 1)[1].split("\n\n<<<DOCUMENT", 1)[0])
+    rows = [x for x in text.splitlines() if x.startswith('{"') and '"cells"' in x]
+    names = ("kind", "row_id", "values", "name_text", "limit_text", "unit_text")
+    items = []
+    for item in task["items"]:
+        out = {"item_id": item["id"], "answer": "NOT_STATED"}
+        out |= dict.fromkeys((*names, "worth", "worth_text", "condition_text"))
+        if own := dict(says.get(item["id"], {})):
+            words = own.pop("row")
+            out |= {"answer": "STATED", "worth": "GUARANTEE", **own}
+            out["row_id"] = json.loads(next(r for r in rows if words in r))["id"]
+        items.append(out)
+    return {"items": items}
+
+
 class Server(ThreadingHTTPServer):
     daemon_threads = True
 
@@ -40,6 +59,7 @@ class Server(ThreadingHTTPServer):
         self.payloads: list[dict[str, Any]] = []
         self.fail: tuple[int, str] | None = None
         self.setup: dict[str, Any] = {"material_en": "", "material_zh": "", "items": []}
+        self.says: dict[str, dict[str, Any]] | None = None  # answers of the second design
         self.blank = 0  # so many next answers name the passage but leave the value out
         super().__init__(("127.0.0.1", port), Handler)
 
@@ -62,6 +82,8 @@ class Handler(BaseHTTPRequestHandler):
         else:
             if payload["text"]["format"]["name"] == "material_setup":
                 reply = {**self.server.setup, "items": list(self.server.setup["items"])}
+            elif self.server.says is not None:
+                reply = answer_fields(payload, self.server.says)
             else:
                 reply = answer(payload)
             if self.server.blank > 0:

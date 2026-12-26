@@ -6,6 +6,8 @@
 # The AI version replays stored model replies for its samples. Its local password is "local-demo".
 # The website's dev server (http://localhost:5173/specguard) forwards /api/spec to this port.
 # Usage: scripts/run_spec_web.sh [port]
+#   SPEC_AI_DESIGN=fields: the second design of the AI version (every item, ADR-058; default: text).
+#   SPEC_SAMPLES_DIR=DIR: other documents, for example of build_spec_local_demo.py; no sign-in then.
 #   SPEC_LIVE_USD=0.05 scripts/run_spec_web.sh [port]   PAID calls up to that total; needs Owner
 #   approval. The key comes from the local secrets file and is never shown.
 set -euo pipefail
@@ -16,7 +18,7 @@ if curl -fs -m 3 "http://127.0.0.1:$port/api/spec/health" 2>/dev/null | grep -q 
   exit 0
 fi
 samples="${SPEC_SAMPLES_DIR:-$root/data/processed/spec-web/samples}"  # another folder: local tests only
-if [ "$root/scripts/build_spec_samples.py" -nt "$samples/samples.json" ]; then  # new or changed list
+if [ -z "${SPEC_SAMPLES_DIR:-}" ] && [ "$root/scripts/build_spec_samples.py" -nt "$samples/samples.json" ]; then  # new or changed list
   python3 "$root/scripts/build_spec_samples.py" "$root/data/synthetic" "$samples"
 fi
 export MSA_SPEC_WEB_ROOT="$root/data/processed/spec-web/visitors${1:+-$1}"  # one service, one folder
@@ -32,7 +34,10 @@ print(hashlib.scrypt(sys.argv[1].encode(), salt=bytes.fromhex(sys.argv[2]), n=2*
 }
 settings="Material settings: off (local PostgreSQL is not running)."
 from_secrets() { (set -a; . "$secrets" >/dev/null 2>&1; printf %s "${!1:-}"); }
-if [ -f "$secrets" ] && [ -n "$(from_secrets SPEC_GOOGLE_CLIENT_ID)" ]; then
+if [ -n "${SPEC_SAMPLES_DIR:-}" ]; then
+  settings="Material settings: off (own folder of documents)."
+  export MSA_SPEC_WEB_MAX_DOCUMENTS=20
+elif [ -f "$secrets" ] && [ -n "$(from_secrets SPEC_GOOGLE_CLIENT_ID)" ]; then
   # Sign in with Google (stage M4); the settings of the account stay on this computer.
   MSA_SPEC_WEB_GOOGLE_CLIENT_ID="$(from_secrets SPEC_GOOGLE_CLIENT_ID)"
   MSA_SPEC_WEB_ACCOUNT_EMAILS="$(from_secrets SPEC_ACCOUNT_EMAILS)"
@@ -57,6 +62,7 @@ if [ -n "${SPEC_LIVE_USD:-}" ]; then
   note="AI version: LIVE, paid calls up to US\$$SPEC_LIVE_USD in total."
 fi
 export MSA_SPEC_AI_ENABLED=true
+export MSA_SPEC_AI_DESIGN="${SPEC_AI_DESIGN:-text}"
 export MSA_SPEC_AI_LEDGER="$root/data/processed/spec-web/ai-ledger${SPEC_LIVE_USD:+-live}.sqlite3"
 export MSA_SPEC_AI_PASSWORD_SALT_HEX="6c6f63616c2d64656d6f2d73616c7421"
 MSA_SPEC_AI_PASSWORD_SCRYPT_HEX="$(hash_password local-demo "$MSA_SPEC_AI_PASSWORD_SALT_HEX")"

@@ -64,3 +64,28 @@ cd /workspace/SupplyChain_Control_Tower_DataCo_specguard/web && npm test && npm 
 ## 8. Commits
 
 CA-077, CA-078: see `git log`; website commit on `feat/specguard` (local only).
+
+## 9. Second design of the AI version on the local website (CA-142, ADR-061)
+
+- **Status:** local only. The public site runs the first design; `MSA_SPEC_AI_DESIGN` is `text` unless set.
+- **Service** (`spec_ai.py`): `design = "fields"` uses `run_combined` and `dry_run_combined`. The plan counts every item, not only the open ones. Each item carries the printed words (`name`, `limit`, `worth`, `condition`). `readings` holds both values of a `TWO_VALUES` item, and `accept` then needs `reading` (`RULES` or `AI`). `RULES_NOT_READ` and `RULES_ONLY` are not shown as doubts, because a person cannot check anything with them.
+- **Withdrawn results:** `_withdraw` appends a `SECOND_READING` event with the items the AI did not confirm; `assess_case` treats them as `NEEDS_REVIEW` (`SECOND_READING_DIFFERS`). Items a person has already reviewed stay as they are. A new material confirmation clears it. The answer of the run carries the new `seq`; the page then loads the document again.
+- **Same number, other nature:** `same_worth` makes this a difference too. It changed none of the 335 known items.
+- **Page:** `AiSuggestion.tsx` (two cards, printed words), `AiRun.tsx`, `Workspace.tsx`; texts in both languages.
+- **Look at it (free, stored replies):**
+
+```bash
+cd modules/spec_compliance; T=/workspace/spec-independent-testset/13-label-v5; P=../../data/processed
+uv run --no-sync python ../../scripts/build_spec_local_demo.py $P/spec-web-fields-demo \
+  $T/final-1=$P/spec-fields-v5-half1/replies $T/final-2=$P/spec-public-ai-blind-v5-half2-fields/replies \
+  --register $T/ctq_register.json --docs IP-3 CA-3 AH-3 ZO-3 ZO-1 IP-2 CC-3 PV-3 FT-1 PO-1
+cd ../..; SPEC_AI_DESIGN=fields SPEC_SAMPLES_DIR=$PWD/data/processed/spec-web-fields-demo \
+  MSA_SPEC_WEB_ORIGINS=http://localhost:5181 scripts/run_spec_web.sh 8772          # terminal 1
+cd /workspace/SupplyChain_Control_Tower_DataCo_specguard/web
+SPECGUARD_ORIGIN=http://127.0.0.1:8772 npx vite --port 5181 --strictPort          # terminal 2
+# open http://localhost:5181/specguard/ai, password local-demo
+```
+
+- **Demonstration data:** ten public documents (git-ignored, this computer only) and `two-readings`, a SYNTHETIC document with a reply written by hand, because the rules and the AI never differ in the stored replies. It shows the screen, not the model.
+- **Limits:** new uploads get no AI answer in replay mode. The five samples of the website have stored replies of the first design only; new ones need a small paid run. The hint above the sample list describes the website's own samples, not these. Two services on `localhost` share one cookie: use one at a time.
+- **Pitfall:** a new check code needs its texts in both language files; a test lists the codes.
