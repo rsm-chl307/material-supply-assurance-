@@ -84,7 +84,7 @@ None was used without a person. If a person accepted everything without reading,
 
 **Every one of the 82 right values shown carries at least one warning** (first design: 39 of 41). The most frequent one says that the AI, not the program, recognised the name of the item (45 times). "No wrong value without a warning" is therefore a weak statement: a person who sees a warning on everything stops reading them. 27 of the 82 have a warning other than unknown name, unknown word, rewritten number or doubt of the rules.
 
-Before this design is offered to users, the warnings need levels: a quiet note "please compare with the text", and a clear alarm for real doubts. This is not built.
+Before this design is offered to users, the warnings need levels: a quiet note "please compare with the text", and a clear alarm for real doubts. Built afterwards in [CA-139](SPEC_WARNING_LEVELS_CA139.md).
 
 ## 7. What is still missed (39)
 

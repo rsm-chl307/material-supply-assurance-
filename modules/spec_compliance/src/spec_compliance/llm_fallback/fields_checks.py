@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from decimal import Decimal
 from typing import Any
@@ -40,15 +40,33 @@ NEW_WARNINGS = frozenset(
         "COLUMN_NOT_CERTAIN",
         "LIMIT_BY_MODEL",  # the program does not know the word that makes the value a limit
         "NAME_BY_MODEL",  # the program does not know the name; the model says it is the item
-        "RULES_DOUBT",  # the rules found something in the text they could not explain
+        "NUMBER_AMBIGUOUS",  # "1,200" can be 1200 or 1.2
+        "RULES_DOUBT",  # the rules found another number, several rows or a disclaimer
+        "RULES_NOT_READ",  # the rules only met a word, heading or form they do not know
         "RULES_ONLY",  # the rules read a value, the model found none
         "SEVERAL_COLUMNS",
         "WORTH_BY_MODEL",  # the words for the worth are not where they can belong to the value
     }
 )
-STRONG = base.STRONG | {"COLUMN_NOT_CERTAIN", "SEVERAL_COLUMNS", "LIMIT_BY_MODEL"}
+# Two levels (ADR-059). A note says that the program lacks a word or changed only the spelling; it
+# is no sign of an error. Everything else is an alarm, also a code added later and forgotten here.
+NOTES = frozenset({"NAME_BY_MODEL", "READ_AS", "RULES_NOT_READ", "UNKNOWN_WORD"})
+_NOT_READ = re.compile(
+    r"UNEXPLAINED: (?:WORD|HEAD): |VALUE_UNREADABLE: (?:LIMIT_FORM_MISSING|UNPARSEABLE)$"
+)
 # The text is there, but the program cannot make a safe value of it: shown as text only.
 AS_WRITTEN = base.AS_WRITTEN | {"LIMIT_LEFT_OUT", "LIMIT_NOT_WRITTEN"}
+
+
+def is_alarm(warnings: Iterable[tuple[str, str]]) -> bool:
+    return any(code not in NOTES for code, _ in warnings)
+
+
+def rules_doubt(e: Extraction) -> tuple[str, str]:
+    """Why the rules gave no value: a note, or an alarm that names the worst reason first."""
+    reasons = [f"UNEXPLAINED: {x}" for x in e.doubts] or [e.reason]
+    worse = [x for x in reasons if not _NOT_READ.match(x)]
+    return ("RULES_DOUBT", worse[0][:160]) if worse else ("RULES_NOT_READ", reasons[0][:160])
 
 
 class _FieldPlace(_Place):
@@ -325,10 +343,11 @@ def _plain(p: _Place, text: str, comma: bool) -> str:
         t = t[:last].replace(",", "").replace(".", "") + "." + t[last + 1 :]
         p.warn("READ_AS", t)
     elif re.search(r"(?<!\d)[1-9]\d{0,2}(?:,\d{3})+(?!\d)", t):
-        t = t.replace(",", "." if comma else "")
-        p.warn("READ_AS", t)
+        several = t.count(",") > 1
+        t = t.replace(",", "." if comma and not several else "")
+        p.warn("READ_AS" if several else "NUMBER_AMBIGUOUS", t)
     elif comma and re.fullmatch(r"[1-9]\d{0,2}(?:\.\d{3})+", t):
-        p.warn("READ_AS", t)  # "1.200" with decimal commas elsewhere may be 1200
+        p.warn("NUMBER_AMBIGUOUS", t)  # "1.200" with decimal commas elsewhere may be 1200
     return t.replace(",", ".")
 
 

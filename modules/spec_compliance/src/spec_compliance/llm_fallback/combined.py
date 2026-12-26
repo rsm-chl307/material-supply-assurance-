@@ -114,8 +114,10 @@ def _judge(
         return ItemOutcome(c.ctq_id, "REJECTED", why.code, why.detail, said), None
     except Exception as err:  # an unforeseen text must never become a value or stop the review
         return ItemOutcome(c.ctq_id, "REJECTED", "CHECK_ERROR", type(err).__name__, said), None
-    warnings = sorted(warnings, key=lambda w: w[0] not in fields_checks.STRONG)
-    kind = NEEDS_PERSON.get(str(ext.authority)) or ("WARNED" if warnings else "CHECKED")
+    warnings = sorted(warnings, key=lambda w: w[0] in fields_checks.NOTES)  # alarms first
+    alarm = fields_checks.is_alarm(warnings)
+    # CHECKED may carry notes; WARNED has at least one alarm.
+    kind = NEEDS_PERSON.get(str(ext.authority)) or ("WARNED" if alarm else "CHECKED")
     code, detail = warnings[0] if warnings and kind == "WARNED" else ("", "")
     return ItemOutcome(c.ctq_id, kind, code, detail, said, tuple(warnings)), ext
 
@@ -201,9 +203,14 @@ def run_combined(
             out[c.ctq_id] = _to_person(e, f"LLM_RULES_ONLY: {why}")
         elif ext is not None:
             if e.reason:
-                doubt = ("RULES_DOUBT", e.reason[:160])
-                kind = "WARNED" if outcome.result == "CHECKED" else outcome.result
-                outcome = replace(outcome, result=kind, warnings=(*outcome.warnings, doubt))
+                doubt = fields_checks.rules_doubt(e)
+                alarm = fields_checks.is_alarm([doubt])
+                if alarm and outcome.result == "CHECKED":
+                    outcome = replace(
+                        outcome, result="WARNED", failed_check=doubt[0], detail=doubt[1]
+                    )
+                both_ways = (doubt, *outcome.warnings) if alarm else (*outcome.warnings, doubt)
+                outcome = replace(outcome, warnings=both_ways)
             suggestions[c.ctq_id] = ext
             out[c.ctq_id] = _to_person(e, f"LLM_PROPOSAL: {outcome.failed_check or outcome.result}")
         elif outcome.result in ("REJECTED", "AS_WRITTEN"):

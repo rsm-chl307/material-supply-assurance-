@@ -45,6 +45,7 @@ from spec_compliance.llm_fallback import (
     run_fallback,
 )
 from spec_compliance.llm_fallback.combined import run_combined
+from spec_compliance.llm_fallback.fields_checks import is_alarm
 from spec_compliance.llm_fallback.fields_request import VERSION
 from spec_compliance.llm_fallback.worth import handling, pass_rule
 from spec_compliance.v3 import V3_EXTRACTOR_VERSION
@@ -106,6 +107,7 @@ def judge_document(
                 "result": said.result if said else "NOT_SENT",
                 "check": said.failed_check if said else res.audit.not_sent.get(item, ""),
                 "warnings": [w[0] for w in said.warnings] if said else [],
+                "alarm": is_alarm(said.warnings) if said else False,  # levels: ADR-059
                 "answer": said.answer if said else None,
                 "role": ((said.answer if said else None) or {}).get("role"),
                 "shown": shown is not None,
@@ -151,6 +153,9 @@ def totals(rows: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
             c["claimed_on_not_stated"] += claimed and r["status"] == "NOT_STATED"
             c["shown"] += r["shown"]
             c["shown_right"] += r["shown_right"]
+            if r["shown"]:
+                level = "alarm" if r["alarm"] else "note" if r["warnings"] else "no_warning"
+                c[f"{level}_{'right' if r['shown_right'] else 'not_right'}"] += 1
             c["shown_without_warning"] += r["result"] == "FILLED"
             c["filled_wrong"] += r["result"] == "FILLED" and not r["shown_right"]
             c["decidable"] += r["want"] in labels.DECIDED

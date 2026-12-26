@@ -211,6 +211,7 @@ class Extraction:
     chain: list[Citation] = field(default_factory=list)
     reason: str = ""
     singles: list[str] = field(default_factory=list)
+    doubts: list[str] = field(default_factory=list)  # all of them; ``reason`` names the first
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -656,7 +657,8 @@ class Extractor:
             why.append(f"DISCLAIMER: {said}")
         if not why:
             return replace(ext, authority="TYPICAL") if typical else ext
-        return replace(ext, status="NEEDS_REVIEW", value=None, reason=f"UNEXPLAINED: {why[0]}")
+        reason = f"UNEXPLAINED: {why[0]}"
+        return replace(ext, status="NEEDS_REVIEW", value=None, reason=reason, doubts=why)
 
     def _lot_guard(self, ext: Extraction) -> Extraction:
         """A result is evidence only for a known delivered lot (multi-lot certificates)."""

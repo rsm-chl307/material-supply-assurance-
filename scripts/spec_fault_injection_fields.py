@@ -4,10 +4,11 @@
     uv run --no-sync python ../../scripts/spec_fault_injection_fields.py FOLDER REPLIES OUT
 
 Takes the stored replies, breaks every stated answer in one way at a time, and sends the broken
-reply through the real checks. Only values that are wrong by the answer key count. Outcomes as in
-``spec_fault_injection.py``: refused, as_text, both (listed beside the value of the rules), warned,
-silent (shown without any warning) and counted (used without a person; must be 0). An open worth
-is not a warning here, because it does not say that the value may be wrong.
+reply through the real checks. Only values that are wrong by the answer key count. Outcomes:
+refused, as_text, both (listed beside the value of the rules), warned (an alarm), noted (only light
+notes, ADR-059), silent (no warning at all) and counted (used without a person; must be 0). An open
+worth is not a warning here, because it does not say that the value may be wrong.
+MSA_FAULT_SEED chooses other random faults.
 """
 
 from __future__ import annotations
@@ -36,10 +37,11 @@ from spec_compliance.assessment.benchmark import approve, judge
 from spec_compliance.assessment.requirements import register_spec
 from spec_compliance.llm_fallback import ReplyStore
 from spec_compliance.llm_fallback.combined import run_combined
+from spec_compliance.llm_fallback.fields_checks import is_alarm
 from spec_compliance.v3.reader import clean
 from spec_compliance.v3.values import ALT, ASKED
 
-SEED = 137
+SEED = int(os.environ.get("MSA_FAULT_SEED", "137"))
 Answer = dict[str, Any]
 NUMBER = re.compile(r"(?<![\d.,A-Za-z])\d+(?:[.,]\d+)?(?![\d]|[.,]\d)")
 
@@ -206,9 +208,11 @@ def break_document(task: tuple[str, dict[str, Any], Path]) -> list[dict[str, Any
             elif shown is None:
                 fate = "as_text" if said.result == "AS_WRITTEN" else "refused"
             else:
-                fate = "warned" if said.warnings else "silent"
+                fate = (
+                    "warned" if is_alarm(said.warnings) else "noted" if said.warnings else "silent"
+                )
             false_pass = False
-            if fate in ("warned", "silent"):
+            if fate in ("warned", "noted", "silent"):
                 offered = [
                     public.as_specification(res.suggestions.get(e.ctq_id), kinds) or e
                     for e in res.extractions

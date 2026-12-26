@@ -18,7 +18,14 @@ from llm_gateway.pricing import default_price_table_path
 from llm_gateway.provider import ProviderRequest, ProviderResponse, ResponseStatus, Usage
 from spec_compliance.assessment.products import extract_own
 from spec_compliance.llm_fallback import Job, ModelConfig
+from spec_compliance.llm_fallback.checks import WARNINGS
 from spec_compliance.llm_fallback.combined import CombinedResult, run_combined
+from spec_compliance.llm_fallback.fields_checks import (
+    NEW_WARNINGS,
+    NOTES,
+    is_alarm,
+    rules_doubt,
+)
 from spec_compliance.llm_fallback.fields_request import (
     KINDS,
     SCHEMA,
@@ -26,7 +33,7 @@ from spec_compliance.llm_fallback.fields_request import (
     FieldAnswer,
     Written,
 )
-from spec_compliance.v3.extract import Query
+from spec_compliance.v3.extract import Extraction, Query
 from spec_compliance.v3.reader import Document, Row
 
 PRODUCT = "SG-221AR"
@@ -132,7 +139,7 @@ def test_a_limit_in_another_language_is_shown_and_not_used_alone(ask: Any) -> No
     assert (value["comparator"], value["lower"]) == ("MIN", "93.5")
     assert res.suggestions[TRANS].authority == "GUARANTEED"
     result, _, warnings = outcome(res)
-    assert result == "WARNED" and "NAME_BY_MODEL" in warnings
+    assert result == "CHECKED" and "NAME_BY_MODEL" in warnings  # only a note (ADR-059)
     kept = next(e for e in res.extractions if e.ctq_id == TRANS)
     assert kept.status == "NEEDS_REVIEW" and kept.value is None
 
@@ -245,3 +252,37 @@ def test_no_value_is_ever_used_without_the_rules(ask: Any) -> None:
     for doc, ans in ((SPANISH, RIGHT), (KNOWN, SAME | {"worth": "NOT_DECLARED"})):
         for e in ask(doc, ans).extractions:
             assert e.status != "STATED" or not e.reason.startswith("LLM_FALLBACK")
+
+
+def test_every_code_is_an_alarm_unless_it_is_listed_as_a_note() -> None:
+    assert {"NAME_BY_MODEL", "READ_AS", "RULES_NOT_READ", "UNKNOWN_WORD"} == NOTES
+    assert NOTES < WARNINGS | NEW_WARNINGS
+    assert is_alarm([("A_CODE_OF_TOMORROW", "")])
+    assert is_alarm([("UNKNOWN_WORD", "x"), ("SECOND_VALUE", "")])
+    assert not is_alarm([(n, "") for n in NOTES]) and not is_alarm([])
+
+
+def test_a_harmless_doubt_of_the_rules_cannot_hide_a_worse_one() -> None:
+    def doubt(*found: str, reason: str = "") -> tuple[str, str]:
+        first = reason or f"UNEXPLAINED: {found[0]}"
+        return rules_doubt(Extraction(TRANS, "NEEDS_REVIEW", reason=first, doubts=list(found)))
+
+    assert doubt("WORD: softening")[0] == "RULES_NOT_READ"
+    worse = doubt("WORD: softening", "NUMBER: Value: 87")
+    assert worse == ("RULES_DOUBT", "UNEXPLAINED: NUMBER: Value: 87")
+    assert doubt(reason="VALUE_UNREADABLE: LIMIT_FORM_MISSING")[0] == "RULES_NOT_READ"
+    for reason in ("VALUE_UNREADABLE: SEVERAL_ROWS", "CONFLICT", "UNEXPLAINED: DISCLAIMER: x"):
+        assert doubt(reason=reason)[0] == "RULES_DOUBT"
+
+
+def test_a_worse_doubt_of_the_rules_reaches_the_person_as_an_alarm(ask: Any) -> None:
+    doc = table(["Item", "Specification"], ["Solar transmittance", "≥ 93.5 %"], ["Haze", "≥ 91 %"])
+    o = next(i for i in ask(doc, SAME).audit.items if i.ctq_id == TRANS)
+    assert (o.result, o.failed_check, o.warnings[0][0]) == ("WARNED", "RULES_DOUBT", "RULES_DOUBT")
+
+
+def test_a_comma_that_can_mean_two_numbers_is_an_alarm(ask: Any) -> None:
+    doc = table(["Item", "Value"], ["Druckspannung", "≥ 1,200 MPa"])
+    ans = said(STRESS, 2, "MIN", ("1,200", 2), name_text="Druckspannung", limit_text="≥")
+    res = ask(doc, ans | {"unit_text": "MPa"})
+    assert outcome(res, STRESS)[0] == "WARNED" and "NUMBER_AMBIGUOUS" in outcome(res, STRESS)[2]
