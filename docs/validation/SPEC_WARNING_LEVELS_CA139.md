@@ -4,6 +4,8 @@
 
 **The split is not safe enough to skip the notes.** The one plainly wrong value in these documents (CA-4 oxalate) has only a light note. A person still has to compare every value with its text.
 
+**Later finding ([CA-140](SPEC_PUBLIC_DOCUMENTS_AI_BLIND_CA140.md)): on 18 unseen documents the split did not hold.** 7 of 11 values that were not right had only a light note.
+
 A development result: the same 19 known documents (`PUBLIC_PROXY`), and the levels were chosen after looking at their warnings.
 
 ## 1. The levels (ADR-059)
