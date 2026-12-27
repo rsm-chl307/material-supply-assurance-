@@ -54,6 +54,22 @@ SPEC_PROXY_KEY=... SPEC_AI_PASSWORD=... python3 scripts/accept_spec_web.py URL -
 | 6 | after a separate approval | merge `feat/specguard` into `main` of the website repository; this publishes the site | revert the merge |
 | 7 | after 6 | acceptance script on the website address, browser check on desktop and phone | |
 
+### Update to the second AI design (checked locally in CA-145, not deployed)
+
+The order matters. Each step needs Owner approval.
+
+| # | Action | State in between |
+|---|---|---|
+| 0 | Stored replies of the second design for the five standard samples (small paid run), then `build_spec_samples.py` and `bundle.sh` | |
+| 1 | `./deploy.sh PROJECT_ID live text`, then `./check.sh PROJECT_ID live text` | published website + new service with the first design: samples and accepting work. A value without a clear basis cannot be accepted there until step 2 |
+| 2 | push `feat/specguard` to the website's `main` | new website + first design: works |
+| 3 | `gcloud run services update spec-web --region=asia-east1 --update-env-vars=MSA_SPEC_AI_DESIGN=fields`, then `./check.sh PROJECT_ID live` | second design. Undo: the same command with `text` |
+
+- **Never the website first:** the published service refuses `basis`, which the new page sends (422), so no AI value can be accepted.
+- **Never `fields` under the published website:** it does not load the document again after a run and would go on showing "pass" for a value the AI did not confirm.
+- A page that was open before step 2 is still the old one; it has to be loaded again.
+- **What people keep:** material settings of an account (Firestore). Documents in review are cleared by every deployment, as the upload page says.
+
 ## 6. Results and evidence (SYNTHETIC documents only)
 
 - Staged service in a clean environment on one CPU core: **22 of 22 checks passed**, start in about 3 s, memory peak 881 MB with 5 visitors at once. The slowest document in that case took 26 s (22-page catalogue); alone it takes about 4 s.
@@ -61,6 +77,13 @@ SPEC_PROXY_KEY=... SPEC_AI_PASSWORD=... python3 scripts/accept_spec_web.py URL -
 - **Steps 4 (again) to 7 on 2026-12-23 (CA-092).** The Owner reported the new deployment and the Cloudflare values, then approved step 6. Website `main` moved from `2ffe1d5` to `094af43` (fast-forward); Cloudflare served it about a minute later. `accept_spec_web.py` on the website address: **17 of 17 checks passed**, 5 visitors at once with 20 documents, slowest 6.4 s. Browser at 1440 px and 390 px wide: a sample was followed to its 12 results, with no page error or failed request; no sideways scrolling on the start, confirm and AI pages. Not tested: a real phone, the AI password flow, a second `check.sh` (no result reported).
 - **Service version corrected on 2026-12-23 (CA-092).** The first new deployment had used an old bundle (07:10 UTC, 1-page samples). The Owner uploaded the bundle of `68e709bfa710` and deployed again. Checked on the website address at 13:55 UTC: the five standard samples have 8, 9, 8, 9 and 9 pages; **17 of 17 checks passed**, 5 visitors at once with 20 documents, slowest 4.6 s. A run just before the new deployment gave 16 of 17: the test with 5 visitors failed, probably because our own tests had passed the limit of 20 workspaces per hour and address.
 - **Website version 2 on 2026-12-24 (CA-104, Owner approved).** Upload-first layout and plain wording; `main` moved from `49e845a` to `6e9bcb8` (fast-forward). Checked on the website address: new texts present, no replay wording, one sample followed to its results, **17 of 17 checks passed** with 3 visitors at once (12 documents, slowest 3.3 s). The service version did not change. The AI password flow was not tested on the public site.
+- **Checks before the update (CA-145, 2026-12-27; local, no cost).**
+  - Bundle of `30b34fc7f5d7` installed in a clean environment, 3 visitors at once: first design **23 of 23** checks; second design **22 of 23**, the missing one being the stored replies of step 0.
+  - The four combinations of published / new website and published / new service in a browser; they gave the order in §5.
+  - Settings made with the published service (`274dd7c`: five example materials, one changed limit, one own material in trial mode) and opened with the new one: materials, settings and export identical, new reviews use them. Tested with the folder store; the Firestore code did not change.
+  - AI limit per visitor and day (US$0.03): the longest document allowed (60 pages) reserves at most US$0.022 per call, a sample about US$0.006. Not blocked; a second question about a 60-page document on the same day can be.
+  - Phone width (390 px): upload, AI, review and sign-off, no sideways scrolling. The label "testing" was hidden there and is shown now. Not tested: a real phone.
+  - Known vulnerabilities: website 0; Python still only `pillow` 13.0.0, CVE-2026-137940, without a fixed version.
 - Known vulnerabilities (2026-12-23): website 0. Python: one, `pillow` 13.0.0, CVE-2026-137940 (crash in `ImageMath`), without a fixed version in PyPI's data. Neither our code nor an installed package calls `ImageMath`. Check again before each deployment (`pip-audit`).
 - **Cost.** Request billing in Tier 1 regions: US$0.000024 per vCPU-second and US$0.0000025 per GiB-second after 180,000 vCPU-seconds and 360,000 GiB-seconds free per month and billing account ([price list](https://cloud.google.com/run/pricing), read 2026-12-23; the figures are for us-central1, asia-east1 is in the same tier). A visit with a few documents uses well under a minute, so a demo should stay within the free part. **Upper bound:** one instance busy all month costs about US$70. A budget alert does not stop this; removing the service does.
 
