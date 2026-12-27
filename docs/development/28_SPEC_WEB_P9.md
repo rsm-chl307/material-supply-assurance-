@@ -72,6 +72,7 @@ CA-077, CA-078: see `git log`; website commit on `feat/specguard` (local only).
 - **Withdrawn results:** `_withdraw` appends a `SECOND_READING` event with the items the AI did not confirm; `assess_case` treats them as `NEEDS_REVIEW` (`SECOND_READING_DIFFERS`). Items a person has already reviewed stay as they are. A new material confirmation clears it. The answer of the run carries the new `seq`; the page then loads the document again.
 - **Same number, other nature:** `same_worth` makes this a difference too. It changed none of the 335 known items.
 - **Page:** `AiSuggestion.tsx` (two cards, printed words), `AiRun.tsx`, `Workspace.tsx`; texts in both languages.
+- **Words and labels (CA-143, Owner request 2026-12-27):** the page says "keyword search" (關鍵字搜尋) instead of "the rules". After the AI has answered, "not found" becomes "read by the AI, please confirm" (`AI_READ`) or "not found by keyword search or AI" (`BOTH_MISSED`); a refused or unclear answer is "needs review". `shownAs` in `format.ts` decides this for the display only; the outcome of the service is unchanged.
 - **Look at it (free, stored replies):**
 
 ```bash
