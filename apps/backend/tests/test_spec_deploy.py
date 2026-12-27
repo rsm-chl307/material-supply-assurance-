@@ -66,10 +66,27 @@ def test_live_is_switched_on_only_by_the_word_live(tmp_path: Path) -> None:
     (tmp_path / "b").mkdir()
     (tmp_path / "c").mkdir()
     code, log = _deploy(tmp_path / "a", "p")
-    assert code == 0 and "--substitutions=^|^_COMMIT=abc|_KILL_SWITCH=1\n" in log
+    assert code == 0 and "--substitutions=^|^_COMMIT=abc|_AI_DESIGN=fields|_KILL_SWITCH=1\n" in log
     code, log = _deploy(tmp_path / "b", "p", "live")
     assert code == 0 and "|_KILL_SWITCH=0|_LIVE_SECRETS=,OPENAI_API_KEY=spec-web-openai-key" in log
     assert _deploy(tmp_path / "c", "p", "Live") == (2, "")
+
+
+def test_the_first_design_can_be_kept_until_the_website_is_new(tmp_path: Path) -> None:
+    for n, (args, want) in enumerate(
+        {
+            ("p", "text"): "_AI_DESIGN=text|_KILL_SWITCH=1\n",
+            ("p", "live", "text"): "_AI_DESIGN=text|_KILL_SWITCH=0|",
+            ("p", "live"): "_AI_DESIGN=fields|_KILL_SWITCH=0|",
+        }.items()
+    ):
+        (tmp_path / str(n)).mkdir()
+        code, log = _deploy(tmp_path / str(n), *args)
+        assert code == 0 and want in log
+    for n, args in enumerate((("p", "text", "live"), ("p", "live", "Text"))):
+        (tmp_path / f"bad{n}").mkdir()
+        assert _deploy(tmp_path / f"bad{n}", *args) == (2, "")
+    assert "MSA_SPEC_AI_DESIGN=${_AI_DESIGN}@" in BUILD
 
 
 def test_all_local_packages_are_staged() -> None:

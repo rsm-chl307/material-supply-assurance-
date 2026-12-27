@@ -102,6 +102,7 @@ def main() -> int:
     p.add_argument("--origin", required=True)
     p.add_argument("--direct", action="store_true")
     p.add_argument("--live", action="store_true", help="the AI version is meant to be live")
+    p.add_argument("--design", choices=("text", "fields"), help="the AI design that must be active")
     p.add_argument("--visitors", type=int, default=5, help="visitors at the same time")
     a = p.parse_args()
     key = os.environ.get("SPEC_PROXY_KEY", "") if a.direct else ""
@@ -157,6 +158,8 @@ def main() -> int:
         check("AI is live and the ledger is readable", ai["mode"] == "live" and ai["available"])
     else:
         check("AI never calls a provider", ai["mode"] in ("replay", None), ai["mode"])
+    if a.design:
+        check("AI design", ai.get("design") == a.design, ai.get("design"))
     got = code(v.call("GET", f"/cases/{case['case_id']}/ai"))
     check("AI is locked without the password", got[1] in ("ai_locked", "ai_not_configured"), got)
     password = os.environ.get("SPEC_AI_PASSWORD", "")
