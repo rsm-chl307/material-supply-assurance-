@@ -35,6 +35,7 @@ from spec_compliance.assessment.review import (
     assess_case,
     cached_document,
     check_choice,
+    check_judgement,
     fold,
     open_items,
     review_data,
@@ -446,7 +447,8 @@ def save_review(
                 data["origin"] = dict(origin)
             at = datetime.now(UTC)
             # The new state must be assessable before it becomes part of the history.
-            _assess(env, case_id, path, events, with_review(state, data, body.actor, at))
+            after = _assess(env, case_id, path, events, with_review(state, data, body.actor, at))
+            check_judgement(after, data)
             events = env.store.append(case_id, events, "REVIEWED", body.actor, data, at)
         return _detail(env, case_id, events)
 

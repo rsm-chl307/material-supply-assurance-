@@ -245,6 +245,56 @@ def test_an_unusual_number_counts_only_after_its_warning(site: Site, model: Serv
     assert done["reviews"][TRANS]["implausible_confirmed"] is True
 
 
+def test_a_person_decides_about_a_promise_below_the_requirement(site: Site, model: Server) -> None:
+    switch_on(site, model)
+    c = site.visitor()
+    unlock(c)
+    line = b"We promise that every sheet has min. 91 % Solar transmittance.\n"
+
+    def start() -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+        case = confirmed(c, b"Solar glass SG-111AR data sheet\n" + line)
+        item = next(i for i in ask(c, case).json()["items"] if i["ctq_id"] == TRANS)
+        body = {"actor": "Lin", "expected_seq": case["seq"], "ctq_id": TRANS, "reason": "too low"}
+        return case, item, body | {"confirmed_warnings": [w["code"] for w in item["warnings"]]}
+
+    case, item, body = start()
+    # What the rules would say is known before, the same after a reload, and nothing is stored.
+    preview = {"outcome": "NEEDS_REVIEW", "reason": "PARTIAL_OVERLAP"}
+    assert item["preview"] == preview
+    again = c.get(url(case)).json()["result"]["items"]
+    assert next(i for i in again if i["ctq_id"] == TRANS)["preview"] == preview
+    assert c.get(f"/api/spec/cases/{case['case_id']}").json()["seq"] == case["seq"]
+    done = c.post(url(case, "/accept"), json={**body, "decision": "NOT_MET"}).json()
+    assert outcome(done) == done["outcome"] == "FAIL"
+    review = done["reviews"][TRANS]
+    assert (review["action"], review["meets"]) == ("CORRECT", False)
+    assert review["value"] == item["value"] and review["origin"]["kind"] == "AI_SUGGESTION"
+
+    case, item, body = start()
+    done = c.post(url(case, "/accept"), json={**body, "decision": "ASK_SUPPLIER"}).json()
+    assert outcome(done) not in ("PASS", "FAIL")
+    review = done["reviews"][TRANS]
+    assert (review["action"], review.get("value")) == ("ASK_SUPPLIER", None)
+    assert review["origin"]["shown_value"] == item["value"]  # what was seen is not lost
+    assert "basis" not in review["origin"]
+
+
+def test_a_person_cannot_fail_a_value_the_rules_accept(site: Site, model: Server) -> None:
+    switch_on(site, model)
+    c = site.visitor()
+    unlock(c)
+    case = confirmed(c)
+    items = {i["ctq_id"]: i for i in ask(c, case).json()["items"]}
+    assert items[TRANS]["preview"] == {"outcome": "PASS", "reason": "WITHIN_LIMITS"}
+    assert "preview" not in items["GL.THICKNESS"]  # a reference value decides nothing
+    body = {"actor": "Lin", "expected_seq": case["seq"], "ctq_id": TRANS, "reason": "x"}
+    got = c.post(url(case, "/accept"), json={**body, "decision": "NOT_MET"})
+    assert error(got) == (422, "judgement_not_allowed")
+    typical = {**body, "ctq_id": "GL.THICKNESS", "basis": "REFERENCE", "decision": "NOT_MET"}
+    assert error(c.post(url(case, "/accept"), json=typical)) == (409, "ai_decision_not_allowed")
+    assert c.get(f"/api/spec/cases/{case['case_id']}").json()["seq"] == case["seq"]
+
+
 def test_text_without_a_value_is_shown_but_cannot_be_taken_over(site: Site, model: Server) -> None:
     switch_on(site, model)
     c = site.visitor()

@@ -2,8 +2,10 @@
 
     UPLOADED -> MATERIAL_CONFIRMED -> REVIEWED (per CTQ, repeatable) -> SIGNED_OFF
 
-A reviewer never sets an outcome. They confirm a reading, correct a value, judge a written
-statement or ask the supplier; the rule engine then decides again. The current state is always
+A reviewer confirms a reading, corrects a value, judges a written statement or asks the supplier;
+the rule engine then decides again. The reviewer sets an outcome in one case only: where a value
+is partly inside the requirement the rules cannot decide, and a person may say "not met"
+(ADR-062), never "met". The current state is always
 derived from the events, so nothing is overwritten. This module holds rules only: storage and
 identity belong to the backend. A sign-off here is a local review record, not the authoritative
 QA verdict (backend ``spec_authority``, which needs an authenticated QA user).
@@ -27,13 +29,14 @@ from domain_contracts.spec import (
     EvidenceRef,
     ExtractionMethod,
     MeasureUnit,
+    ReasonCode,
     SpecMeasurement,
     SpecRequirement,
     ValueKind,
 )
 from spec_compliance import MODULE_NAME
 from spec_compliance.assessment import ASSESSMENT_VERSION
-from spec_compliance.assessment.bridge import SUPPLIER_GENRES, Assessment, assess
+from spec_compliance.assessment.bridge import SUPPLIER_GENRES, Assessment, Finding, assess
 from spec_compliance.assessment.plausibility import (
     implausible,
     load_category_forms,
@@ -60,6 +63,7 @@ from spec_compliance.values import (
 )
 
 OC = ComplianceOutcome
+JUDGED_NOT_MET = "JUDGED_NOT_MET"  # reason of a finding that a person, not the rules, failed
 
 
 class ReviewError(ValueError):
@@ -211,7 +215,7 @@ def assess_case(
         for ctq, r in state.reviews.items()
         if r["action"] in (Action.CORRECT, Action.JUDGE)
     }
-    return assess(
+    result = assess(
         document_id,
         c.genre,
         [_doubt(e) if e.ctq_id in state.doubted else e for e in _extract(path, register, c)],
@@ -227,6 +231,32 @@ def assess_case(
         manual=manual,
         confirmed={k for k, r in state.reviews.items() if r["action"] == Action.CONFIRM},
     )
+    return _with_judgements(result, state)
+
+
+def may_be_judged(f: Finding) -> bool:
+    """The value is read, but only a part of what it allows meets the requirement: a promised
+    minimum of 35 A against 40 A. The rules cannot decide this; a person may say "not met"."""
+    return f.outcome is OC.NEEDS_REVIEW and f.reason == ReasonCode.PARTIAL_OVERLAP
+
+
+def _with_judgements(result: Assessment, state: CaseState) -> Assessment:
+    """A person's "not met" for such a value (ADR-062). ``check`` and ``verdict`` stay what the
+    rule engine said, so the history shows who decided."""
+    against = {
+        k
+        for k, r in state.reviews.items()
+        if r["action"] in (Action.CORRECT, Action.CONFIRM) and r.get("meets") is False
+    }
+    findings = tuple(
+        replace(f, outcome=OC.FAIL, reason=JUDGED_NOT_MET)
+        if f.ctq_id in against and may_be_judged(f)
+        else f
+        for f in result.findings
+    )
+    if findings == result.findings:
+        return result
+    return replace(result, outcome=OC.FAIL, findings=findings)
 
 
 def _doubt(e: Extraction) -> Extraction:
@@ -365,7 +395,18 @@ def review_data(
         raise ReviewError("ACTION_NOT_ALLOWED", "this action does not fit the item")
     if not reason.strip():
         raise ReviewError("REASON_REQUIRED", "a reason is required")
+    if meets is not None and action is not Action.JUDGE:
+        # A value that is only partly inside can be failed by a person, but never passed.
+        if meets or action is Action.ASK_SUPPLIER:
+            raise ReviewError("JUDGEMENT_NOT_ALLOWED", "only 'not met' can be recorded here")
+        earlier = state.reviews.get(ctq_id, {})
+        if action is Action.CONFIRM and earlier.get("action") == Action.CORRECT:
+            # The verdict is about the value a person entered: it must not get lost.
+            kept = {k: v for k, v in earlier.items() if k not in ("actor", "at")}
+            return kept | {"reason": reason.strip(), "meets": False}
     data: dict[str, Any] = {"ctq_id": ctq_id, "action": action.value, "reason": reason.strip()}
+    if meets is False:
+        data["meets"] = False
     if action in (Action.CORRECT, Action.JUDGE):
         cell = (cell or "").strip() or None
         if page is None and cell is None:
@@ -394,6 +435,15 @@ def review_data(
     return data
 
 
+def check_judgement(result: Assessment, data: Mapping[str, Any]) -> None:
+    """``result`` includes the new review. A "not met" that decides nothing is refused: the rules
+    decide alone, or there is no value to judge."""
+    if data["action"] == Action.JUDGE or data.get("meets") is not False:
+        return
+    if not any(f.ctq_id == data["ctq_id"] and f.reason == JUDGED_NOT_MET for f in result.findings):
+        raise ReviewError("JUDGEMENT_NOT_ALLOWED", "the rules decide this value without a person")
+
+
 def open_items(result: Assessment, state: CaseState) -> list[str]:
     """Items that still need a person: everything that is not PASS and has no review."""
     return [
@@ -413,7 +463,7 @@ def sign_off_data(
     changed = {
         actor_key(r["actor"])
         for r in state.reviews.values()
-        if r["action"] in (Action.CORRECT, Action.JUDGE)
+        if r["action"] in (Action.CORRECT, Action.JUDGE) or r.get("meets") is False
     }
     self_approval = actor_key(actor) in changed
     if self_approval and four_eyes:

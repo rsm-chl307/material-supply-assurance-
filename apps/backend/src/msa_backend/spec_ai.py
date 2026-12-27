@@ -27,6 +27,7 @@ import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
+from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -48,10 +49,12 @@ from spec_compliance.assessment.review import (
     Action,
     CaseState,
     ReviewError,
+    assess_case,
     cached_document,
     check_value,
     extractions,
     fold,
+    with_review,
 )
 from spec_compliance.assessment.view import add_page_boxes
 from spec_compliance.llm_fallback import (
@@ -70,6 +73,7 @@ from spec_compliance.llm_fallback.runner import NEEDS_PERSON
 from spec_compliance.material_setup import wording
 from spec_compliance.v3.extract import Extraction
 
+from domain_contracts.provenance import DataOrigin
 from msa_backend.errors import ApiError
 from msa_backend.routers.spec_cases import (
     Command,
@@ -272,6 +276,7 @@ class AiService:
         if shipped and self.shipped is not None:
             store = ReplyStore(self.shipped)
             shipped = self._need(gw, job, env.register, config, store).requests == 0
+        stored = _load(env, case_id, state)
         return {
             "open_items": need.open_items,
             "calls": need.requests,
@@ -280,7 +285,7 @@ class AiService:
             "not_sent": need.not_sent[0] if need.not_sent else None,
             "consent_required": need.requests > 0 and not origin.sample,
             "stored_sample": shipped,  # shown if the model cannot answer now
-            "result": _load(env, case_id, state),
+            "result": stored and _previewed(env, case_id, state, stored),
         }
 
     def _replies(self, env: Configured, case_id: str) -> ReplyStore:
@@ -340,7 +345,7 @@ class AiService:
                 part = folder / f"{RESULT}.part"
                 part.write_text(json.dumps(result, ensure_ascii=False), "utf-8")
                 part.replace(folder / RESULT)
-                return result
+                return _previewed(env, case_id, fold(env.store.events(case_id)), result)
         finally:
             self._running.release()
 
@@ -542,6 +547,37 @@ def _result(env: Configured, state: CaseState, done: FallbackResult, path: Path)
     }
 
 
+def _previewed(
+    env: Configured, case_id: str, state: CaseState, result: dict[str, Any]
+) -> dict[str, Any]:
+    """Each value with what the rules would decide if a person took it over as a specification.
+
+    The page shows it after the person has compared the value with the document. It is worked
+    out by the same rules as the later decision and is not stored."""
+    events = env.store.events(case_id)
+    path, at = env.store.source(case_id, events), datetime.now(UTC)
+    origin = DataOrigin(events[0]["data"]["data_origin"])
+
+    def add(ctq_id: str, item: dict[str, Any]) -> dict[str, Any]:
+        if not item.get("value") or (item["result"] in TO_CLASSIFY and not item["may_be_spec"]):
+            return item
+        taken = {k: item[k] for k in ("value", "page", "cell")}
+        taken |= {"ctq_id": ctq_id, "action": Action.CORRECT.value, "reason": "preview"}
+        after = assess_case(
+            case_id, path, env.register, with_review(state, taken, "preview", at), origin
+        )
+        found = next(f for f in after.findings if f.ctq_id == ctq_id)
+        return item | {"preview": {"outcome": found.outcome.value, "reason": found.reason}}
+
+    items = []
+    for item in result["items"]:
+        new = add(item["ctq_id"], item)
+        if item.get("readings"):
+            new = new | {"readings": [add(item["ctq_id"], r) for r in item["readings"]]}
+        items.append(new)
+    return result | {"items": items}
+
+
 def _load(env: Configured, case_id: str, state: CaseState) -> dict[str, Any] | None:
     """The stored result, unless the material was confirmed again since."""
     path = env.store.folder(case_id) / RESULT
@@ -588,6 +624,8 @@ class AcceptIn(Command):
     basis: Literal["SUPPLIER_SPEC", "REFERENCE"] | None = None
     # Needed if the rules and the AI read different values: which one is right.
     reading: Literal["RULES", "AI"] | None = None
+    # The value is read right, but only partly meets the requirement (ADR-062).
+    decision: Literal["NOT_MET", "ASK_SUPPLIER"] | None = None
 
 
 @ai_router.get("/ai")
@@ -644,6 +682,8 @@ def ai_accept(env: Env, case_id: str, body: AcceptIn) -> dict[str, Any]:
             allowed = ("SUPPLIER_SPEC", "REFERENCE") if item["may_be_spec"] else ("REFERENCE",)
         if body.basis not in allowed:
             raise StoreError(409, "ai_basis_required", "Say what this value is worth")
+        if body.basis == "REFERENCE" and body.decision is not None:
+            raise StoreError(409, "ai_decision_not_allowed", "A reference value decides nothing")
         if body.basis == "REFERENCE":  # nothing is decided with it, so there is nothing to confirm
             return result, item
         if {w["code"] for w in item["warnings"]} != set(body.confirmed_warnings):
@@ -653,18 +693,19 @@ def ai_accept(env: Env, case_id: str, body: AcceptIn) -> dict[str, Any]:
         return result, item
 
     result, item = _guard(find)
-    reference = body.basis == "REFERENCE"
+    # A reference value is no evidence: the item stays open and the supplier is asked.
+    ask = body.basis == "REFERENCE" or body.decision == "ASK_SUPPLIER"
     review = ReviewIn(
         actor=body.actor,
         expected_seq=body.expected_seq,
         ctq_id=body.ctq_id,
-        # A reference value is no evidence: the item stays open and the supplier is asked.
-        action=Action.ASK_SUPPLIER if reference else Action.CORRECT,
+        action=Action.ASK_SUPPLIER if ask else Action.CORRECT,
         reason=body.reason,
-        value=None if reference else item["value"],
-        page=None if reference else item["page"],
-        cell=None if reference else item["cell"],
-        implausible_ok=not reference and IMPLAUSIBLE in body.confirmed_warnings,
+        value=None if ask else item["value"],
+        meets=False if body.decision == "NOT_MET" else None,
+        page=None if ask else item["page"],
+        cell=None if ask else item["cell"],
+        implausible_ok=not ask and IMPLAUSIBLE in body.confirmed_warnings,
     )
     keys = ("model", "prompt_version", "reply_sha256", "attempt_id")
     by_rules = item.get("by") == "RULES"  # a person chose it although the AI did not confirm it
@@ -672,11 +713,13 @@ def ai_accept(env: Env, case_id: str, body: AcceptIn) -> dict[str, Any]:
     origin |= {k: result[k] for k in keys}
     origin["confirmed_warnings"] = sorted(body.confirmed_warnings)
     if body.basis:
-        origin |= {"basis": body.basis, "shown_value": item["value"], "quote": item["quote"]}
+        origin["basis"] = body.basis
+    if body.basis or ask:  # what the person saw, because the review itself may hold no value
+        origin |= {"shown_value": item["value"], "quote": item["quote"]}
     if consent := result.get("consent"):
         origin["consent"] = consent
     saved = save_review(env, case_id, review, origin)
-    if not (reference or by_rules) and env.learn is not None and (choice := saved["choice"]):
+    if not (ask or by_rules) and env.learn is not None and (choice := saved["choice"]):
         # The name used here may help the rules next time; the administrator decides (ADR-046).
         path = env.store.source(case_id, env.store.events(case_id))
         quote = str(item["quote"])
