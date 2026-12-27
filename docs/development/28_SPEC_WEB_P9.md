@@ -105,7 +105,7 @@ SPECGUARD_ORIGIN=http://127.0.0.1:8772 npx vite --port 5181 --strictPort        
 
 ## 11. "Pass, differs from the specification", and the repair of the titles (CA-147, ADR-063)
 
-- **Status:** local only. Assessment 0.8.0, extractor 0.12.1 (checks of the AI answers only; the keyword search did not change).
+- **Status:** public since 2026-12-27 (stage 30 §6). Assessment 0.8.0, extractor 0.12.1 (checks of the AI answers only; the keyword search did not change).
 - **Accept a deviation:** `meets: true` with `CORRECT` or `CONFIRM` turns a `PARTIAL_OVERLAP` into `PASS` / `JUDGED_MET`; `accept` takes `decision: "MET"`. `check_judgement` refuses it where the rules decide. The result of the document is worked out again by `overall()` in `bridge.py`. The sign-off stores `accepted_deviations`. The page never shows such an item as a plain pass (`deviates` in `format.ts`). A consumer of `outcome` must read `reason` too.
 - **Titles:** `_titles` in `llm_fallback/checks.py` no longer takes a row for a title row if a cell holds a word and a number (`min. 1500`, `typ. 45`). A row that the reader marked as header always counts as title.
 - **Effect on the trial document (SYNTHETIC):** reverse voltage `typ. 45` is offered as a reference value, contact resistance `max. 5` as a value with the question about the other 8 mΩ in the document. Both were refused before.
