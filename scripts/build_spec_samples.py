@@ -36,13 +36,29 @@ SAMPLES = {  # id: (group, corpus, document)
     "cell-standard": ("standard", DEMO, "V3-CE-CAT-10-S04"),
     "junction-box-standard": ("standard", DEMO, "V3-JB-CAT-10-S04"),
 }
-# Reply for the items the rules leave open; the key covers document, prompt, schema and model.
+# Replies: first design (items the rules leave open), second design (every item, CA-149, made by
+# spec_sample_replies.py). The key covers document, prompt, schema and model.
 REPLY_KEYS = {
-    "glass-standard": "d12a251478f65e93b74beb47c21a7a36ee6846d98ebea5ef5b7810517399e71a",
-    "encapsulant-standard": "eaa729ce09c0b18dd40bb2eaabd9684f60bdf9566a16aba4a40f64d93f7f96c8",
-    "frame-standard": "8decdfe5d8be978aeb837e218e04df3ef1ecc78bb6d9cc0d50cba908724318aa",
-    "cell-standard": "fb55d5e72cd24dc24e51b820744031ce156b7fd8c6b83fc928695cc34b2bcd62",
-    "junction-box-standard": "c6d60dfcab54b9f0b93fc21f8898fdd0d95c9eb3ec371da36378184cacd078e6",
+    "glass-standard": (
+        "d12a251478f65e93b74beb47c21a7a36ee6846d98ebea5ef5b7810517399e71a",
+        "1c642ef93e1dd7eb19649217b8ca4c8366c92c8d10aaeb9d6332e33583d3356f",
+    ),
+    "encapsulant-standard": (
+        "eaa729ce09c0b18dd40bb2eaabd9684f60bdf9566a16aba4a40f64d93f7f96c8",
+        "c1475fe9ce6f4bf72fbb11861b99adebf2797e460d095350f8a18971242cc02a",
+    ),
+    "frame-standard": (
+        "8decdfe5d8be978aeb837e218e04df3ef1ecc78bb6d9cc0d50cba908724318aa",
+        "452d570d8839608d680c19e1cc0987f7da265cd41e72a341f3918973040f6341",
+    ),
+    "cell-standard": (
+        "fb55d5e72cd24dc24e51b820744031ce156b7fd8c6b83fc928695cc34b2bcd62",
+        "eafbb898fe782d9df1bf104b0db87714e5e0912ad157429f87fea8705c1f45cf",
+    ),
+    "junction-box-standard": (
+        "c6d60dfcab54b9f0b93fc21f8898fdd0d95c9eb3ec371da36378184cacd078e6",
+        "1151cfab5a8dcd9161f450fe0631243befe932a10a48f2babc593feaa3f6c294",
+    ),
 }
 
 
@@ -62,8 +78,8 @@ def main() -> int:
     samples, skipped = [], []
     for sample_id, (group, name, doc_id) in SAMPLES.items():
         corpus = data / f"spec-corpus-v3-{name}-3.2.0"
-        reply = replies / f"{REPLY_KEYS[sample_id]}.json" if sample_id in REPLY_KEYS else None
-        if not corpus.is_dir() or (reply and not reply.is_file()):
+        stored = [replies / f"{key}.json" for key in REPLY_KEYS.get(sample_id, ())]
+        if not corpus.is_dir() or not all(reply.is_file() for reply in stored):
             skipped.append(sample_id)
             continue
         if name not in records:
@@ -80,7 +96,7 @@ def main() -> int:
         source = corpus / rec["file"]
         file = f"{sample_id}{source.suffix}"
         shutil.copyfile(source, out / file)
-        if reply:
+        for reply in stored:
             shutil.copyfile(reply, out / "ai_replies" / reply.name)
         choice = {"family": family, "variant": variant, "genre": rec["genre"]}
         samples.append(
