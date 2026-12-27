@@ -4,8 +4,8 @@
 
 A reviewer confirms a reading, corrects a value, judges a written statement or asks the supplier;
 the rule engine then decides again. The reviewer sets an outcome in one case only: where a value
-is partly inside the requirement the rules cannot decide, and a person may say "not met"
-(ADR-062), never "met". The current state is always
+is partly inside the requirement the rules cannot decide, and a person may fail it (ADR-062) or
+accept it as different from the specification (ADR-063). The current state is always
 derived from the events, so nothing is overwritten. This module holds rules only: storage and
 identity belong to the backend. A sign-off here is a local review record, not the authoritative
 QA verdict (backend ``spec_authority``, which needs an authenticated QA user).
@@ -36,7 +36,13 @@ from domain_contracts.spec import (
 )
 from spec_compliance import MODULE_NAME
 from spec_compliance.assessment import ASSESSMENT_VERSION
-from spec_compliance.assessment.bridge import SUPPLIER_GENRES, Assessment, Finding, assess
+from spec_compliance.assessment.bridge import (
+    SUPPLIER_GENRES,
+    Assessment,
+    Finding,
+    assess,
+    overall,
+)
 from spec_compliance.assessment.plausibility import (
     implausible,
     load_category_forms,
@@ -63,7 +69,9 @@ from spec_compliance.values import (
 )
 
 OC = ComplianceOutcome
-JUDGED_NOT_MET = "JUDGED_NOT_MET"  # reason of a finding that a person, not the rules, failed
+# Reasons of a finding that a person, not the rules, decided.
+JUDGED_NOT_MET = "JUDGED_NOT_MET"
+JUDGED_MET = "JUDGED_MET"  # accepted although a part is outside: never shown as a plain pass
 
 
 class ReviewError(ValueError):
@@ -236,27 +244,30 @@ def assess_case(
 
 def may_be_judged(f: Finding) -> bool:
     """The value is read, but only a part of what it allows meets the requirement: a promised
-    minimum of 35 A against 40 A. The rules cannot decide this; a person may say "not met"."""
+    minimum of 35 A against 40 A. The rules cannot decide this; a person may."""
     return f.outcome is OC.NEEDS_REVIEW and f.reason == ReasonCode.PARTIAL_OVERLAP
 
 
 def _with_judgements(result: Assessment, state: CaseState) -> Assessment:
-    """A person's "not met" for such a value (ADR-062). ``check`` and ``verdict`` stay what the
-    rule engine said, so the history shows who decided."""
-    against = {
-        k
+    """A person's decision about such a value (ADR-062, ADR-063). ``check`` and ``verdict`` stay
+    what the rule engine said, so the history shows who decided."""
+    judged = {
+        k: r["meets"]
         for k, r in state.reviews.items()
-        if r["action"] in (Action.CORRECT, Action.CONFIRM) and r.get("meets") is False
+        if r["action"] in (Action.CORRECT, Action.CONFIRM) and r.get("meets") is not None
     }
-    findings = tuple(
-        replace(f, outcome=OC.FAIL, reason=JUDGED_NOT_MET)
-        if f.ctq_id in against and may_be_judged(f)
-        else f
-        for f in result.findings
-    )
+
+    def decide(f: Finding) -> Finding:
+        if f.ctq_id not in judged or not may_be_judged(f):
+            return f
+        if judged[f.ctq_id]:
+            return replace(f, outcome=OC.PASS, reason=JUDGED_MET)
+        return replace(f, outcome=OC.FAIL, reason=JUDGED_NOT_MET)
+
+    findings = tuple(decide(f) for f in result.findings)
     if findings == result.findings:
         return result
-    return replace(result, outcome=OC.FAIL, findings=findings)
+    return replace(result, outcome=overall(findings), findings=findings)
 
 
 def _doubt(e: Extraction) -> Extraction:
@@ -396,17 +407,16 @@ def review_data(
     if not reason.strip():
         raise ReviewError("REASON_REQUIRED", "a reason is required")
     if meets is not None and action is not Action.JUDGE:
-        # A value that is only partly inside can be failed by a person, but never passed.
-        if meets or action is Action.ASK_SUPPLIER:
-            raise ReviewError("JUDGEMENT_NOT_ALLOWED", "only 'not met' can be recorded here")
+        if action is Action.ASK_SUPPLIER:
+            raise ReviewError("JUDGEMENT_NOT_ALLOWED", "a question to the supplier decides nothing")
         earlier = state.reviews.get(ctq_id, {})
         if action is Action.CONFIRM and earlier.get("action") == Action.CORRECT:
             # The verdict is about the value a person entered: it must not get lost.
             kept = {k: v for k, v in earlier.items() if k not in ("actor", "at")}
-            return kept | {"reason": reason.strip(), "meets": False}
+            return kept | {"reason": reason.strip(), "meets": meets}
     data: dict[str, Any] = {"ctq_id": ctq_id, "action": action.value, "reason": reason.strip()}
-    if meets is False:
-        data["meets"] = False
+    if meets is not None:
+        data["meets"] = meets
     if action in (Action.CORRECT, Action.JUDGE):
         cell = (cell or "").strip() or None
         if page is None and cell is None:
@@ -414,10 +424,8 @@ def review_data(
         if page is not None and not 1 <= page <= max(pages, 1):
             raise ReviewError("LOCATION_REQUIRED", "the document has no such page")
         data |= {"page": page, "cell": cell}
-    if action is Action.JUDGE:
-        if meets is None:
-            raise ReviewError("JUDGEMENT_REQUIRED", "say whether the statement is sufficient")
-        data["meets"] = meets
+    if action is Action.JUDGE and meets is None:
+        raise ReviewError("JUDGEMENT_REQUIRED", "say whether the statement is sufficient")
     if action is Action.CORRECT:
         req = next((r for r in approved if r.parameter == ctq_id), None)
         if req is None:
@@ -436,11 +444,12 @@ def review_data(
 
 
 def check_judgement(result: Assessment, data: Mapping[str, Any]) -> None:
-    """``result`` includes the new review. A "not met" that decides nothing is refused: the rules
+    """``result`` includes the new review. A judgement that decides nothing is refused: the rules
     decide alone, or there is no value to judge."""
-    if data["action"] == Action.JUDGE or data.get("meets") is not False:
+    if data["action"] == Action.JUDGE or data.get("meets") is None:
         return
-    if not any(f.ctq_id == data["ctq_id"] and f.reason == JUDGED_NOT_MET for f in result.findings):
+    want = JUDGED_MET if data["meets"] else JUDGED_NOT_MET
+    if not any(f.ctq_id == data["ctq_id"] and f.reason == want for f in result.findings):
         raise ReviewError("JUDGEMENT_NOT_ALLOWED", "the rules decide this value without a person")
 
 
@@ -463,7 +472,7 @@ def sign_off_data(
     changed = {
         actor_key(r["actor"])
         for r in state.reviews.values()
-        if r["action"] in (Action.CORRECT, Action.JUDGE) or r.get("meets") is False
+        if r["action"] in (Action.CORRECT, Action.JUDGE) or r.get("meets") is not None
     }
     self_approval = actor_key(actor) in changed
     if self_approval and four_eyes:
@@ -471,6 +480,7 @@ def sign_off_data(
     return {
         "outcome": result.outcome.value,
         "outcomes": {f.ctq_id: f.outcome.value for f in result.findings},
+        "accepted_deviations": sorted(f.ctq_id for f in result.findings if f.reason == JUDGED_MET),
         "asked_supplier": sorted(
             k for k, r in state.reviews.items() if r["action"] == Action.ASK_SUPPLIER
         ),

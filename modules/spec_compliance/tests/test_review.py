@@ -240,6 +240,30 @@ def test_a_person_may_fail_a_value_that_is_only_partly_inside(sheet: Path, regis
         assert sign_off_data(end, closed, "Wu", four_eyes=True)["outcomes"][ctq] == "FAIL"
 
 
+def test_a_person_may_accept_a_value_that_is_only_partly_inside(
+    sheet: Path, register: Path
+) -> None:
+    ctq, state = "GL.TRANSMITTANCE", fold(confirmed())  # >= 93.0 promised, >= 93.5 required
+    typed = reviewed(sheet, register, state, ctq, Action.CORRECT, value="≥ 93.1 %", cell="R4")
+    for before in (state, typed):
+        new = reviewed(sheet, register, before, ctq, Action.CONFIRM, meets=True)
+        result = run(sheet, register, new)
+        found = item(result, ctq)
+        assert (found.outcome, found.reason) == (OC.PASS, "JUDGED_MET")  # not a plain pass
+        assert found.check is not None
+        assert found.check.outcome is OC.NEEDS_REVIEW  # what the rules said stays visible
+        assert result.outcome is OC.NEEDS_REVIEW  # other items are still open
+        closed = close_all(sheet, register, new, "Chen")
+        end = run(sheet, register, closed)
+        assert code(lambda s=closed, r=end: sign_off_data(r, s, "Lin", four_eyes=True)) == (
+            "FOUR_EYES"
+        )
+        assert sign_off_data(end, closed, "Wu", four_eyes=True)["accepted_deviations"] == [ctq]
+    # Where another item fails, accepting this one does not hide it.
+    bad = reviewed(sheet, register, new, "GL.VISUAL", Action.JUDGE, meets=False, cell="R1")
+    assert run(sheet, register, bad).outcome is OC.FAIL
+
+
 def test_the_judgement_keeps_the_value_a_person_typed(sheet: Path, register: Path) -> None:
     ctq = "GL.TRANSMITTANCE"
     state = reviewed(
@@ -263,12 +287,11 @@ def test_a_person_cannot_overrule_the_rules(sheet: Path, register: Path) -> None
         return code(call)
 
     want = "JUDGEMENT_NOT_ALLOWED"
-    assert refused(ctq, Action.CONFIRM, meets=True) == want  # never a pass by hand
-    assert refused(ctq, Action.CORRECT, value="≥ 93 %", cell="R4", meets=True) == want
-    assert refused(ctq, Action.ASK_SUPPLIER, meets=False) == want
-    assert refused("GL.THICKNESS", Action.CONFIRM, meets=False) == want  # the rules say PASS
-    for value in ("≥ 93.8 %", "≤ 90 %"):  # the rules decide these alone
-        assert refused(ctq, Action.CORRECT, value=value, cell="R4", meets=False) == want
+    for meets in (True, False):
+        assert refused(ctq, Action.ASK_SUPPLIER, meets=meets) == want
+        assert refused("GL.THICKNESS", Action.CONFIRM, meets=meets) == want  # the rules say PASS
+        for value in ("≥ 93.8 %", "≤ 90 %"):  # the rules decide these alone
+            assert refused(ctq, Action.CORRECT, value=value, cell="R4", meets=meets) == want
     # Stored anyway, it would decide nothing.
     new = reviewed(sheet, register, state, "GL.THICKNESS", Action.CONFIRM, meets=False)
     assert item(run(sheet, register, new), "GL.THICKNESS").outcome is OC.PASS

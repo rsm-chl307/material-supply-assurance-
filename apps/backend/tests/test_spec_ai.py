@@ -271,6 +271,12 @@ def test_a_person_decides_about_a_promise_below_the_requirement(site: Site, mode
     assert review["value"] == item["value"] and review["origin"]["kind"] == "AI_SUGGESTION"
 
     case, item, body = start()
+    done = c.post(url(case, "/accept"), json={**body, "decision": "MET"}).json()
+    found = next(f for f in done["findings"] if f["ctq_id"] == TRANS)
+    assert (found["outcome"], found["reason"]) == ("PASS", "JUDGED_MET")
+    assert done["reviews"][TRANS]["meets"] is True and done["outcome"] == "NEEDS_REVIEW"
+
+    case, item, body = start()
     done = c.post(url(case, "/accept"), json={**body, "decision": "ASK_SUPPLIER"}).json()
     assert outcome(done) not in ("PASS", "FAIL")
     review = done["reviews"][TRANS]
@@ -279,7 +285,7 @@ def test_a_person_decides_about_a_promise_below_the_requirement(site: Site, mode
     assert "basis" not in review["origin"]
 
 
-def test_a_person_cannot_fail_a_value_the_rules_accept(site: Site, model: Server) -> None:
+def test_a_person_cannot_judge_a_value_the_rules_accept(site: Site, model: Server) -> None:
     switch_on(site, model)
     c = site.visitor()
     unlock(c)
@@ -288,10 +294,12 @@ def test_a_person_cannot_fail_a_value_the_rules_accept(site: Site, model: Server
     assert items[TRANS]["preview"] == {"outcome": "PASS", "reason": "WITHIN_LIMITS"}
     assert "preview" not in items["GL.THICKNESS"]  # a reference value decides nothing
     body = {"actor": "Lin", "expected_seq": case["seq"], "ctq_id": TRANS, "reason": "x"}
-    got = c.post(url(case, "/accept"), json={**body, "decision": "NOT_MET"})
-    assert error(got) == (422, "judgement_not_allowed")
-    typical = {**body, "ctq_id": "GL.THICKNESS", "basis": "REFERENCE", "decision": "NOT_MET"}
-    assert error(c.post(url(case, "/accept"), json=typical)) == (409, "ai_decision_not_allowed")
+    for decision in ("MET", "NOT_MET"):
+        got = c.post(url(case, "/accept"), json={**body, "decision": decision})
+        assert error(got) == (422, "judgement_not_allowed")
+        typical = {**body, "ctq_id": "GL.THICKNESS", "basis": "REFERENCE", "decision": decision}
+        got = c.post(url(case, "/accept"), json=typical)
+        assert error(got) == (409, "ai_decision_not_allowed")
     assert c.get(f"/api/spec/cases/{case['case_id']}").json()["seq"] == case["seq"]
 
 

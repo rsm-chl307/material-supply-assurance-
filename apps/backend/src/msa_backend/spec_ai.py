@@ -624,8 +624,8 @@ class AcceptIn(Command):
     basis: Literal["SUPPLIER_SPEC", "REFERENCE"] | None = None
     # Needed if the rules and the AI read different values: which one is right.
     reading: Literal["RULES", "AI"] | None = None
-    # The value is read right, but only partly meets the requirement (ADR-062).
-    decision: Literal["NOT_MET", "ASK_SUPPLIER"] | None = None
+    # The value is read right, but only partly meets the requirement (ADR-062, ADR-063).
+    decision: Literal["MET", "NOT_MET", "ASK_SUPPLIER"] | None = None
 
 
 @ai_router.get("/ai")
@@ -702,7 +702,7 @@ def ai_accept(env: Env, case_id: str, body: AcceptIn) -> dict[str, Any]:
         action=Action.ASK_SUPPLIER if ask else Action.CORRECT,
         reason=body.reason,
         value=None if ask else item["value"],
-        meets=False if body.decision == "NOT_MET" else None,
+        meets={"MET": True, "NOT_MET": False}.get(body.decision or ""),
         page=None if ask else item["page"],
         cell=None if ask else item["cell"],
         implausible_ok=not ask and IMPLAUSIBLE in body.confirmed_warnings,

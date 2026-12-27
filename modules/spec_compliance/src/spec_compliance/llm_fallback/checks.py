@@ -351,7 +351,7 @@ def _titles(view: RulesView, row: Row) -> list[str]:
         elif r.table != row.table or len(r.cells) != len(row.cells):
             break
         filled = [x for x in r.cells if x]
-        if len(filled) > 1 and not any(_VALUE_CELL.match(x) for x in filled):
+        if len(filled) > 1 and (r.is_header or not any(_holds_value(x) for x in filled)):
             blocks[-1].insert(0, r)
         elif blocks[-1]:
             blocks.append([])
@@ -364,6 +364,18 @@ def _titles(view: RulesView, row: Row) -> list[str]:
 
 
 _VALUE_CELL = re.compile(r"[-+±≥≤<>~\s]*\.?\d")
+# "min. 1500", "typ. 45 V": a value that begins with a word, not a title (0.12.1).
+_WORDED_VALUE = re.compile(
+    r"(?:min(?:imum)?|max(?:imum)?|typ(?:ical)?|nom(?:inal)?|avg|approx|ca|up to|at least|at most)"
+    r"\b\.?\s*[≥≤<>±]?\s*\d[\d.,]*(?:\s*\S{1,12})?",
+    re.I,
+)
+
+
+def _holds_value(cell: str) -> bool:
+    return bool(_VALUE_CELL.match(cell) or _WORDED_VALUE.fullmatch(clean(cell)))
+
+
 # What a column holds, as opposed to which size or type it is for.
 _ROLE_TITLE = re.compile(
     r"\b(?:min|max|typ|avg|spec|std)\b|typical|average|nominal|target|standard|specif|limit"

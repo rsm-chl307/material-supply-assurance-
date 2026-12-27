@@ -372,3 +372,38 @@ def test_a_raised_figure_apart_and_a_tolerance_in_per_cent_are_no_other_unit(ask
                unit_text="mm")  # fmt: skip
     value = ask(doc, two).suggestions["GL.THICKNESS"].value
     assert (value["nominal"], value["tol_plus"]) == ("3.2", "0.16")
+
+
+@pytest.mark.parametrize("first", ["min. 1500", "typ. 45", "max. 30 A", "up to 85 °C"])
+def test_a_first_row_of_worded_values_is_no_title(ask: Any, first: str) -> None:
+    """ "min. 1500" in the first row was taken for a title, and its "min." for the whole column."""
+    doc = table(["Item", "Value", "Unit"], ["Load", first, "Pa"], ["Transmission", "max. 5", "%"])
+    right = RIGHT | {"row_id": "R3", "kind": "MAX", "values": [{"text": "5", "column": 2}]}
+    right |= {"name_text": "Transmission", "limit_text": "max.", "worth_text": None}
+    got = ask(doc, right)
+    value = got.suggestions[TRANS].value
+    assert (value["comparator"], value["upper"]) == ("MAX", "5")
+    assert outcome(ask(doc, right | {"kind": "MIN"}))[1] == "LIMIT_CONTRADICTED"  # still refused
+
+
+def test_a_reference_value_below_a_row_with_a_limit_stays_a_reference_value(ask: Any) -> None:
+    doc = table(
+        ["Item", "Value", "Unit"], ["Load", "min. 1500", "Pa"], ["Transmission", "typ. 94", "%"]
+    )
+    given: Answer = {"row_id": "R3", "kind": "SINGLE", "values": [{"text": "94", "column": 2}]}
+    given |= {"name_text": "Transmission", "limit_text": None, "worth": "TYPICAL"}
+    assert outcome(ask(doc, RIGHT | given | {"worth_text": "typ."}))[0] == "REFERENCE"
+
+
+def test_a_title_row_with_a_number_in_a_name_still_counts(ask: Any) -> None:
+    """A real second title row keeps its words: the limit in it holds for the column."""
+    doc = table(
+        ["Item", "Glass", "Glass"], ["", "Min.", "Typical"], ["Transmission", "93.5 %", "94 %"]
+    )
+    given: Answer = {
+        "row_id": "R3",
+        "values": [{"text": "93.5", "column": 2}],
+        "limit_text": "Min.",
+    }
+    given |= {"name_text": "Transmission", "worth_text": None}
+    assert ask(doc, RIGHT | given).suggestions[TRANS].value["comparator"] == "MIN"

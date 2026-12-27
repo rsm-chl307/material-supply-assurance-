@@ -345,11 +345,11 @@ def assess(
             elif ctq_id in untried and outcome in (OC.PASS, OC.FAIL):
                 outcome, reason = OC.NEEDS_REVIEW, "TRIAL_NOT_CONFIRMED"
         findings.append(Finding(ctq_id, ctq_id in spec.critical, outcome, reason, ext, check))
+    return Assessment(document_id, overall(findings), tuple(findings), verdict)
+
+
+def overall(findings: Iterable[Finding]) -> ComplianceOutcome:
     outcomes = {f.outcome for f in findings}
     if OC.FAIL in outcomes:
-        overall = OC.FAIL
-    elif outcomes == {OC.PASS}:
-        overall = OC.PASS
-    else:
-        overall = OC.NEEDS_REVIEW
-    return Assessment(document_id, overall, tuple(findings), verdict)
+        return OC.FAIL
+    return OC.PASS if outcomes == {OC.PASS} else OC.NEEDS_REVIEW
