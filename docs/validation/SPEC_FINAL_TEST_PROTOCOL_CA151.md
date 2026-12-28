@@ -44,3 +44,11 @@ Always reported besides: the complete breakdown (right, rightly to a person, mis
 - The result is final and is published in the project as it is, passed or missed.
 - No repair for the score. Stored replies may be used to explain errors, not to replace the result.
 - A technical failure of a call (no reply from the provider) may be repeated once within the cap and is reported. A bad answer is not a technical failure.
+
+## 6. First attempt: stopped by the spending limit of the API key (2026-12-28 13:17 UTC)
+
+The provider refused the first four requests with `api_key_spend_limit_exceeded`; the gateway released the reservations and switched itself off (local kill switch). **No reply was received, cost US$0, nothing was scored:** the test is unused. The limit was set by the Owner and was not bypassed.
+
+The attempt also showed a fault of the test set-up: the register's version name contained "+", which the scorer does not accept. Only the name was changed (`ctq_register_run.json`, `1c6dacb5...`; items, names and limits compared equal) and the set was locked again (`scoring-lock.json` now `61990077...`; it differs from the first lock only in the register). Documents and labels are unchanged. No model output existed at that time.
+
+**To run:** the Owner raises the limit of this key; then reset the local kill switch and repeat the one command, register `ctq_register_run.json`, cap US$0.10.

@@ -122,6 +122,7 @@
 | CA-110 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 新增材料的 AI 建議：登入即可使用，本機開啟 | Completed；等 Owner 試用後才部署 | 本次 commit |
 | CA-111 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 登出後回到預設畫面，草稿與審查文件跟著帳號 | Completed（本機）；等 Owner 確認 | 本次 commit |
 | CA-134 | 2026-12-26 | Claude Code（主 agent） | 三項修正：產品標題誤判、單位寫法、第二個數值的警告（extractor 0.11.0） | Completed（本機，未部署，未盲測） | 本次 commit |
+| CA-151 | 2026-12-28 | Claude Code（主 agent；子代理蒐集、標註、裁決） | SPECGUARD 凍結與最終盲測：第六批 29 份文件 | **Blocked**：文件已鎖定；API 金鑰花費上限已滿，尚未測試 | `ba5c8fc`、`269a439` 與本次 commit |
 | CA-150 | 2026-12-28 | Claude Code（主 agent） | 到貨預測：公開資料來源調查（逐一開啟並檢查真實紀錄） | Completed（只調查；未匯入專案） | 本次 commit |
 | CA-149 | 2026-12-27 | Claude Code（主 agent） | 上線步驟 0：5 份範例的新設計回答與部署包 | Completed；未部署 | `76a7601` 與本次 commit |
 | CA-148 | 2026-12-27 | Claude Code（主 agent） | 上線評估：以 0.8.0 重做部署前檢查 | Completed（本機）；未部署 | 本次 commit |
@@ -299,6 +300,18 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-151 — SPECGUARD 凍結與最終盲測（未測，等待 API 金鑰上限）
+
+- 日期：2026-12-28；授權：Owner「同意凍結 SPECGUARD，並派子代理蒐集和標註約 40 份新文件，鎖定後用 gpt-6-luna 做一次最終盲測」（上限 US$0.10）；ADR-064；實際花費 US$0
+- 凍結版本：`76a7601`（extractor 0.12.1，第二種設計）；測試規則在找文件之前提交（`ba5c8fc`）
+- 子代理執行：蒐集 3 位、標註 4 位、裁決 1 位；主 agent 驗證雜湊、條款、重複與鎖定
+- 結果：29 份（目標 40）：網站現有材料 11 份、五種新材料 18 份；281 項（有寫明 168、不清楚 47、沒寫 66）；兩人一致 272/281
+- 主 agent 在測試前改回裁決者的一條決定（銅片 11 項維持「不清楚」），理由與影響見測試集報告
+- **受阻**：OpenAI 回覆 `api_key_spend_limit_exceeded`，4 個請求全被拒絕，沒有收到任何回答，沒有計分；沒有繞過上限
+- 自己的錯誤：合併的材料清單版本名稱含「+」，計分程式不接受；只改名稱後重新鎖定，並確認 29 份都能建立計分所需的要求
+- 測試：未執行元件測試，程式碼沒有變動
+- 報告：`docs/validation/SPEC_FINAL_TEST_PROTOCOL_CA151.md`、`docs/validation/SPEC_PUBLIC_TESTSET_V6_CA151.md`
 
 ### CA-150 — 到貨預測：公開資料來源調查
 
@@ -2145,6 +2158,8 @@
 ---
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
+
+> CA-151（2026-12-28）：SPECGUARD 已凍結，最終測試集已鎖定。下一步：Owner 調高 API 金鑰上限後，執行唯一一次盲測。
 
 > CA-150（2026-12-28）：到貨預測的公開資料來源已查證。下一步待 Owner 決定：正式下載並寫開發計畫；SPECGUARD 凍結與最終盲測。
 >

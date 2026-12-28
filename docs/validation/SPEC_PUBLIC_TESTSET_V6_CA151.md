@@ -26,7 +26,7 @@
 | File | SHA-256 |
 |---|---|
 | `files-lock.json` | `1efa6ea3db80498781bee054b791164ff32ddc635947563fa177cf3962e021c3` |
-| `scoring-lock.json` | `1dc895adb4ec01ca000aa1a7cb540d4e93ce2506804479d992aed8ab7151d372` |
+| `scoring-lock.json` | `6199007798008a5ef1c19ea02536546e0c9d397b8afb4a33761f0dc50b4948de` (first `1dc895ad…`; only the version name in the register changed, see protocol §6) |
 | `truth.jsonl` | `8353573f8a6e7767a8fca649be06190531c431a63cc30af433c6e690e8059d67` |
 
 Free estimate: 28 requests, 262 items; one document is not sent by the program and counts as it is.
