@@ -72,6 +72,8 @@ Report: `docs/validation/ETA_BASELINE_EVALUATION_SYNTHETIC.md`.
 - The planned lane for unshipped quantity is the supplier's modal lane (an assumption).
 - No Critical / Target / Stretch thresholds may be derived from synthetic results.
 
+- Public shipment-level data for a proxy benchmark was verified in CA-150: `docs/research/logistics/ETA_PUBLIC_DATA_SOURCES_CA150.md`. Not imported yet.
+
 ## 7. Handover notes
 
 - Keep `history.py` as the only place that knows the input format.
