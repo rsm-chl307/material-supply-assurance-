@@ -49,7 +49,7 @@ All come from four documents of two materials: CE-2 (4), CU-1 (2), CU-2 (3), CU-
 
 - 5 of the 11 were shown, all with an alarm; the other 6 were held back by the checks.
 - If a person accepts unread, 2 of the 11 give a wrong PASS (CE-2 bifaciality, CU-4 oxygen) and 1 a FAIL.
-- The alarm was for another reason in most cases; only CE-2 bifaciality carried the note about reference values.
+- All 5 shown items carried the program's own warning about a reference value (`TYPICAL_NOTE`): the program saw the sentence that the model did not apply. Measure 1a counts the model's answer, so the warning does not change the result.
 
 ## 4. Values shown that are not right
 
