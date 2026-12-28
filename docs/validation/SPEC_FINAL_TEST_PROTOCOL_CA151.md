@@ -1,5 +1,7 @@
 # Final blind test of SPECGUARD: protocol, fixed before any document was looked for (CA-151, 2026-12-28)
 
+**State: run once on 2026-12-28, not passed: [result](SPEC_FINAL_TEST_RESULT_CA151.md).** The text below is as fixed before the run; §6 describes the first attempt.
+
 Decision: ADR-064. Written and committed before the documents were collected, labelled or scored. Evidence class of the result: `PUBLIC_PROXY`.
 
 ## 1. What is tested

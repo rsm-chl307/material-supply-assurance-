@@ -1,6 +1,6 @@
 # Sixth and last set of unseen public documents, for the final blind test (CA-151, 2026-12-28)
 
-**State:** locked before the run of [the final test](SPEC_FINAL_TEST_PROTOCOL_CA151.md). Evidence class `PUBLIC_PROXY`. Files stay outside Git (`/workspace/spec-independent-testset/14-documents-v6`, `15-label-v6`).
+**State:** locked before the run of [the final test](SPEC_FINAL_TEST_PROTOCOL_CA151.md); used once on 2026-12-28 ([result](SPEC_FINAL_TEST_RESULT_CA151.md)). Evidence class `PUBLIC_PROXY`. Files stay outside Git (`/workspace/spec-independent-testset/14-documents-v6`, `15-label-v6`).
 
 29 documents, not the 40 aimed for. A shortfall was not filled with weaker sources, as the protocol says.
 
