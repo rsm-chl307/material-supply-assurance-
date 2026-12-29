@@ -1,5 +1,7 @@
 # Blind test of the local version (prompt 4.0.0): protocol, fixed before any document was looked for (CA-155, 2026-12-29)
 
+**State: run once on 2026-12-29, passed with one reservation: [result](SPEC_BLIND_TEST_RESULT_CA155.md).** The text below is as fixed before the run.
+
 Decision: ADR-068. Written and committed before the documents were collected, labelled or scored. Evidence class of the result: `PUBLIC_PROXY`.
 
 ## 1. What is tested

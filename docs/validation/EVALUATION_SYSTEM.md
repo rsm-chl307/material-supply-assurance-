@@ -34,7 +34,7 @@ Failed holdouts are kept: CA-070 (15 false PASS) and CA-074 (9) led to the rule 
 
 ## 3a. Pass rule for the next blind test of the AI version (ADR-050)
 
-**Met for the first time in CA-140 ([report](SPEC_PUBLIC_DOCUMENTS_AI_BLIND_CA140.md)), by the second design; missed in all six earlier tests from CA-121 to CA-137.** **The final test of the frozen version (CA-151, [report](SPEC_FINAL_TEST_RESULT_CA151.md)) did not meet it:** value 87 of 160 and worth 83 % are met, but 11 of 90 reference values were called a guarantee. This is the figure to quote. Fixed before the run; it does not change any earlier result. CA-116 stays "goal missed" (5 of 89).
+**Met for the first time in CA-140 ([report](SPEC_PUBLIC_DOCUMENTS_AI_BLIND_CA140.md)), by the second design; missed in all six earlier tests from CA-121 to CA-137.** **The final test of the frozen version (CA-151, [report](SPEC_FINAL_TEST_RESULT_CA151.md)) did not meet it:** value 87 of 160 and worth 83 % are met, but 11 of 90 reference values were called a guarantee. This is the figure to quote for the public version. The later local version met the rule with one reservation (CA-155, [report](SPEC_BLIND_TEST_RESULT_CA155.md)). Fixed before the run; it does not change any earlier result. CA-116 stays "goal missed" (5 of 89).
 
 **Classes of value worth**
 
