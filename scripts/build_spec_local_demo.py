@@ -112,7 +112,7 @@ def two_readings(out: Path, register: Path) -> None:
                 "worth_text": "Guaranteed value",
             }
         items.append(answer)
-    if problem := ReplyStore(out / "ai_replies").save(built.key, json.dumps({"items": items})):
+    if problem := ReplyStore(out / "ai_replies").save(built.key, json.dumps({"statements": [], "items": items})):
         raise SystemExit(problem)
 
 

@@ -93,6 +93,8 @@ class Audit:
     unrequested_items: list[str] = field(default_factory=list)
     not_sent: dict[str, str] = field(default_factory=dict)
     items: list[ItemOutcome] = field(default_factory=list)
+    # Second design only: what the document says about its values, and the items it changed.
+    statements: list[dict[str, Any]] = field(default_factory=list)
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)

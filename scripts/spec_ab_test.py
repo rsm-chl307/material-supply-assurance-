@@ -38,6 +38,9 @@ from spec_compliance.llm_fallback.request import BuiltRequest, _nullable, finish
 from spec_compliance.llm_fallback.runner import _reply_text
 from spec_compliance.llm_fallback.worth import handling, pass_rule
 
+# The question of the product when the test was fixed; since then it is 3.0.0 (ADR-066).
+PRODUCT = ("2.0.0", "2.0.0")
+OLD_PROMPT, OLD_SCHEMA = base._SENT[PRODUCT]
 SETS = Path("/workspace/spec-independent-testset")
 OUT = llm.ROOT / "data/processed/spec-ab-ca152"
 MAX_CAP = Decimal("0.25")  # approved by the Owner for the whole test
@@ -151,7 +154,8 @@ def load() -> list[dict[str, Any]]:
         for name in names:
             doc = by_id[name]
             prepared = llm.prepare((str(SETS / folder), scorer.record(doc)))
-            view, items, _, built = combined.prepare(prepared["job"], labels.REGISTER, llm.CONFIG)
+            view, items, _, _ = combined.prepare(prepared["job"], labels.REGISTER, llm.CONFIG)
+            built = base.build(view, items, llm.CONFIG, PRODUCT)
             out.append(
                 {"doc": doc, "prepared": prepared, "register": labels.REGISTER,
                  "view": view, "items": items, "built": built}
@@ -168,13 +172,13 @@ def task_and_document(built: BuiltRequest) -> tuple[str, str]:
 
 def question(d: dict[str, Any], arm: Arm) -> BuiltRequest:
     task, document = task_and_document(d["built"])
-    prompt, schema, version = base.PROMPT, base.SCHEMA, base.VERSION
+    prompt, schema, version = OLD_PROMPT, OLD_SCHEMA, PRODUCT
     if arm.statements:
         if prompt.count(_ANCHOR) != 1:
             raise SystemExit("the prompt has changed")
         prompt = prompt.replace(_ANCHOR, STATEMENT_RULES + _ANCHOR)
         schema = base._object(
-            {"statements": STATEMENTS, "items": base.SCHEMA["properties"]["items"]}
+            {"statements": STATEMENTS, "items": OLD_SCHEMA["properties"]["items"]}
         )
         version = ("ab-statements-1", "ab-statements-1")
     return finish_request(prompt, schema, task, document, config(arm), version)

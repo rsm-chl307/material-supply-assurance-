@@ -22,7 +22,13 @@ from spec_compliance.assessment.plausibility import (
 )
 from spec_compliance.llm_fallback import fields_checks
 from spec_compliance.llm_fallback.checks import CheckFailed
-from spec_compliance.llm_fallback.fields_request import VERSION, FieldAnswer, build, parse
+from spec_compliance.llm_fallback.fields_request import (
+    EARLIER_VERSIONS,
+    VERSION,
+    FieldAnswer,
+    build,
+    parse,
+)
 from spec_compliance.llm_fallback.request import BuiltRequest, ModelConfig
 from spec_compliance.llm_fallback.runner import (
     MARKER,
@@ -90,7 +96,10 @@ def _requests(job: Job, register: Path, config: ModelConfig) -> Prepared | str:
     if isinstance(prepared, str):
         return prepared
     view, items, closed, built = prepared
-    return view, items, closed, [built] if built else []
+    if built is None:
+        return view, items, closed, []
+    earlier = [build(view, items, config, v) for v in EARLIER_VERSIONS]
+    return view, items, closed, [built, *earlier]
 
 
 def dry_run_combined(
@@ -179,10 +188,16 @@ def run_combined(
     reply = None
     audit.request_key = built.key
     if store is not None:
-        text, audit.store_problem = store.load(built.key)
-        reply = parse(text) if text is not None else None
-        if text is not None and reply is not None:
-            audit.source, audit.reply_sha256 = "STORE", sha256(text)
+        # The current question first; earlier ones are only looked up and never sent.
+        for old in (built, *(build(view, items, config, v) for v in EARLIER_VERSIONS)):
+            text, problem = store.load(old.key)
+            audit.store_problem = audit.store_problem or problem
+            reply = parse(text, old.version) if text is not None else None
+            if text is not None and reply is not None:
+                audit.request_key = old.key
+                audit.prompt_version, audit.schema_version = old.version
+                audit.source, audit.reply_sha256 = "STORE", sha256(text)
+                break
     if reply is None:
         try:
             result = gateway.call(built.request)
@@ -206,7 +221,8 @@ def run_combined(
         return CombinedResult(unchanged, audit)
     asked = {c.ctq_id for c in items}
     audit.unrequested_items = sorted({a.item_id for a in reply.items} - asked)
-    marker = f"{MARKER}: value proposed by {config.model}, prompt {VERSION[0]}, checked"
+    said, audit.statements = fields_checks.apply_statements(view, reply)
+    marker = f"{MARKER}: value proposed by {config.model}, prompt {audit.prompt_version}, checked"
     names = Names(view.family.ctqs)
     known = (register_ranges(register), load_category_forms(), marker, listed_categories(register))
     rules = {e.ctq_id: e for e in unchanged}
@@ -215,7 +231,7 @@ def run_combined(
     both: dict[str, tuple[Extraction, Extraction]] = {}
     for c in items:
         e = rules[c.ctq_id]
-        answers = [a for a in reply.items if a.item_id == c.ctq_id]
+        answers = [a for a in said if a.item_id == c.ctq_id]
         outcome, ext = _judge(view, names, c, answers, known)
         read = e.status == "STATED" and e.value is not None
         if read and ext is not None:

@@ -49,7 +49,7 @@ def answer_fields(payload: dict[str, Any], says: dict[str, dict[str, Any]]) -> d
             out |= {"answer": "STATED", "worth": "GUARANTEE", **own}
             out["row_id"] = json.loads(next(r for r in rows if words in r))["id"]
         items.append(out)
-    return {"items": items}
+    return {"statements": [], "items": items}
 
 
 class Server(ThreadingHTTPServer):

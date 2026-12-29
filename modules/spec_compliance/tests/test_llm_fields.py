@@ -26,7 +26,7 @@ from spec_compliance.llm_fallback import (
     dry_run_combined,
 )
 from spec_compliance.llm_fallback.checks import WARNINGS
-from spec_compliance.llm_fallback.combined import CombinedResult, run_combined
+from spec_compliance.llm_fallback.combined import CombinedResult, prepare, run_combined
 from spec_compliance.llm_fallback.fields_checks import (
     NEW_WARNINGS,
     NOTES,
@@ -34,11 +34,19 @@ from spec_compliance.llm_fallback.fields_checks import (
     rules_doubt,
 )
 from spec_compliance.llm_fallback.fields_request import (
+    COVERS,
+    EARLIER_VERSIONS,
     KINDS,
+    MEANINGS,
     SCHEMA,
+    VERSION,
     WORTHS,
     FieldAnswer,
+    FieldReply,
+    Statement,
     Written,
+    build,
+    parse,
 )
 from spec_compliance.v3.extract import Extraction, Query
 from spec_compliance.v3.reader import Document, Row
@@ -80,7 +88,7 @@ def said(item: str, row: int, kind: str, *values: tuple[str, int], **more: Any) 
 
 @pytest.fixture
 def ask(register: Path, tmp_path: Path) -> Any:
-    def run(doc: Document, *answers: Answer) -> CombinedResult:
+    def run(doc: Document, *answers: Answer, statements: tuple[Answer, ...] = ()) -> CombinedResult:
         query = Query(
             {"SOLAR_GLASS": "FRONT_AR"}, target_product=PRODUCT, genre="SUPPLIER_DATASHEET"
         )
@@ -92,7 +100,7 @@ def ask(register: Path, tmp_path: Path) -> Any:
             for e in exts
             if e.ctq_id not in given
         ]
-        model = Model(json.dumps({"items": [*answers, *rest]}))
+        model = Model(json.dumps({"statements": statements, "items": [*answers, *rest]}))
         one = Decimal("1.00")
         budget = BudgetConfig(
             global_lifetime_usd=one,
@@ -138,6 +146,11 @@ def test_the_schema_and_the_classes_agree() -> None:
     assert written["required"] == list(Written.model_fields)
     assert item["properties"]["kind"]["anyOf"][0]["enum"] == list(KINDS)
     assert item["properties"]["worth"]["anyOf"][0]["enum"] == list(WORTHS)
+    assert SCHEMA["required"] == list(FieldReply.model_fields)
+    statement = SCHEMA["properties"]["statements"]["items"]
+    assert statement["required"] == list(Statement.model_fields)
+    assert statement["properties"]["meaning"]["enum"] == list(MEANINGS)
+    assert statement["properties"]["covers"]["enum"] == list(COVERS)
 
 
 def test_a_limit_in_another_language_is_shown_and_not_used_alone(ask: Any) -> None:
@@ -407,3 +420,104 @@ def test_a_title_row_with_a_number_in_a_name_still_counts(ask: Any) -> None:
     }
     given |= {"name_text": "Transmission", "worth_text": None}
     assert ask(doc, RIGHT | given).suggestions[TRANS].value["comparator"] == "MIN"
+
+
+# Words the rules do not know: otherwise they already say that the value is a reference value.
+ONLY_INFORMATION = "Alle Angaben dienen lediglich der Orientierung."
+NOTED = Document(
+    KNOWN.path,
+    KNOWN.format,
+    [*KNOWN.rows, Row(len(KNOWN.rows), [ONLY_INFORMATION], "text", 1)],
+    1,
+)
+NOTE: Answer = {
+    "row_id": "R3",
+    "text": ONLY_INFORMATION,
+    "meaning": "INFORMATION_ONLY",
+    "covers": "ALL_VALUES",
+    "item_ids": None,
+}
+
+
+def worth(res: CombinedResult) -> str:
+    return str(next(i for i in res.audit.items if i.ctq_id == TRANS).answer["worth"])  # type: ignore[index]
+
+
+def test_a_statement_lowers_a_limit_the_model_still_calls_a_guarantee(ask: Any) -> None:
+    """The fault of the final blind test (CA-151): the statement is read but not applied."""
+    res = ask(NOTED, SAME, statements=(NOTE,))
+    assert worth(res) == "TYPICAL" and TRANS in res.audit.statements[0]["changed"]
+    assert next(e for e in res.extractions if e.ctq_id == TRANS).status == "NEEDS_REVIEW"
+    shown = [*res.suggestions.values(), *(x[1] for x in res.both.values())]
+    assert [x.authority for x in shown if x.ctq_id == TRANS] == ["TYPICAL"]
+    one = NOTE | {"covers": "SOME_VALUES", "item_ids": [TRANS]}
+    assert worth(ask(NOTED, SAME, statements=(one,))) == "TYPICAL"
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"meaning": "LIABILITY_ONLY"},
+        {"meaning": "PROMISE"},
+        {"text": "All data in this sheet are typical values."},  # not in the document
+        {"row_id": "R2"},
+        {"text": "All"},
+        {"covers": "SOME_VALUES", "item_ids": [STRESS]},
+        {"covers": "SOME_VALUES", "item_ids": None},
+    ],
+)
+def test_other_statements_change_nothing(ask: Any, change: Answer) -> None:
+    res = ask(NOTED, SAME, statements=(NOTE | change,))
+    assert worth(res) == "GUARANTEE" and res.audit.statements[0]["changed"] == []
+
+
+def test_a_statement_never_raises_the_worth(ask: Any) -> None:
+    promise = NOTE | {"meaning": "PROMISE"}
+    given = SAME | {"worth": "TYPICAL", "worth_text": ONLY_INFORMATION}
+    assert worth(ask(NOTED, given, statements=(promise,))) == "TYPICAL"
+
+
+def test_a_reply_must_have_statements_only_since_they_are_asked_for() -> None:
+    old = json.dumps({"items": []})
+    assert parse(old) is None
+    assert parse(old, EARLIER_VERSIONS[0]) == FieldReply(statements=[], items=[])
+
+
+def test_paid_replies_to_the_question_without_statements_stay_usable(
+    register: Path, tmp_path: Path
+) -> None:
+    query = Query({"SOLAR_GLASS": "FRONT_AR"}, target_product=PRODUCT, genre="SUPPLIER_DATASHEET")
+    job = Job(KNOWN, query, extract_own(KNOWN, register, query))
+    config, store = ModelConfig("gpt-6-luna"), ReplyStore(tmp_path / "store")
+    made = prepare(job, register, config)
+    assert not isinstance(made, str)
+    view, items, _, new = made
+    assert new is not None
+    old = build(view, items, config, EARLIER_VERSIONS[0])
+    assert old.key != new.key and "statements" not in json.dumps(old.request.payload)
+    empty: Answer = dict.fromkeys(FieldAnswer.model_fields)
+    answers = [
+        SAME if c.ctq_id == TRANS else empty | {"item_id": c.ctq_id, "answer": "NOT_STATED"}
+        for c in items
+    ]
+    one = Decimal(1)
+    budget = BudgetConfig(
+        global_lifetime_usd=one,
+        global_daily_usd=one,
+        per_user_daily_usd=one,
+        per_agent_daily_usd=one,
+        per_request_max_usd=one,
+        max_output_tokens_cap=25_000,
+    )
+    model = Model("")
+    prices = PriceTable.from_toml(default_price_table_path())
+    gateway = LLMGateway(model, SqliteLedger(tmp_path / "l.sqlite3"), prices, budget, environ={})
+    assert not store.save(old.key, json.dumps({"items": answers}))
+    audit = run_combined(gateway, job, register, config, store).audit
+    assert (audit.source, audit.prompt_version, audit.request_key) == ("STORE", "2.0.0", old.key)
+    assert dry_run_combined(gateway, [job], register, config, store).stored == 1
+    # The reply to the current question comes first.
+    assert not store.save(new.key, json.dumps({"statements": [], "items": answers}))
+    again = run_combined(gateway, job, register, config, store).audit
+    assert (again.prompt_version, again.request_key) == (VERSION[0], new.key)
+    assert not model.calls
