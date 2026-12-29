@@ -48,8 +48,17 @@ from spec_compliance.llm_fallback.fields_request import (
     build,
     parse,
 )
+from spec_compliance.llm_fallback.unit_choices import (
+    SCALE,
+    choices,
+    conversion_of,
+    convert,
+    number,
+    offered,
+)
 from spec_compliance.v3.extract import Extraction, Query
 from spec_compliance.v3.reader import Document, Row
+from spec_compliance.v3.values import UNIT_FORMS
 
 PRODUCT = "SG-221AR"
 TRANS, STRESS = "GL.TRANSMITTANCE", "GL.SURFACE_STRESS"
@@ -490,10 +499,122 @@ def test_a_statement_never_raises_the_worth(ask: Any) -> None:
     assert worth(ask(NOTED, given, statements=(promise,))) == "TYPICAL"
 
 
+REMARK = "以上数据仅供参考"
+
+
+def noted(*rows: list[str], remark: str = REMARK) -> Document:
+    doc = table(*rows)
+    # Two cells: the rules do not take it for a remark about the whole document.
+    extra = Row(len(doc.rows), [remark, "2026"], "text", 1)
+    return Document(doc.path, doc.format, [*doc.rows, extra], 1)
+
+
+def test_a_remark_the_model_gave_too_small_a_scope_leaves_the_worth_open(ask: Any) -> None:
+    """CA-153: "for reference only" was found, but not applied to four limits."""
+    doc = noted(["Item", "Value"], ["Lichtdurchgang", "≥ 93.5 %"])
+    ans = SAME | {"name_text": "Lichtdurchgang"}
+    small: Answer = {"row_id": "R3", "text": REMARK, "meaning": "INFORMATION_ONLY"}
+    small |= {"covers": "SOME_VALUES", "item_ids": [STRESS]}
+    res = ask(doc, ans, statements=(small,))
+    assert worth(res) == "NOT_DECLARED" and res.suggestions[TRANS].authority != "GUARANTEED"
+    assert res.audit.statements[-1]["changed"] == [TRANS]
+    # The model may also overlook the remark altogether.
+    assert worth(ask(doc, ans)) == "NOT_DECLARED"
+    assert worth(ask(table(*[r.cells for r in doc.rows[1:3]]), ans)) == "GUARANTEE"
+
+
+def test_a_value_promised_by_its_own_words_keeps_its_worth_beside_a_remark(ask: Any) -> None:
+    doc = noted(["Item", "Garantiert"], ["Lichtdurchgang", "≥ 93.5 % guaranteed"])
+    assert worth(ask(doc, SAME | {"name_text": "Lichtdurchgang"})) == "GUARANTEE"
+    doc = noted(["Item", "Guaranteed value"], ["Lichtdurchgang", "≥ 93.5 %"])
+    column: Answer = {"row_id": "R1", "text": "Guaranteed value", "meaning": "PROMISE"}
+    column |= {"covers": "SOME_VALUES", "item_ids": [TRANS]}
+    ans = SAME | {"name_text": "Lichtdurchgang"}
+    assert worth(ask(doc, ans, statements=(column,))) == "GUARANTEE"
+    invented = column | {"text": "Guaranteed minimum"}  # not in the document
+    assert worth(ask(doc, ans, statements=(invented,))) == "NOT_DECLARED"
+
+
+def test_the_model_names_a_unit_the_program_cannot_spell(ask: Any) -> None:
+    doc = table(["Größe", "Wert"], ["Lichtdurchgang (Vol.-Prozent)", "≥ 93.5"])
+    ans = SAME | {"name_text": "Lichtdurchgang", "unit_text": "Vol.-Prozent"}
+    assert outcome(ask(doc, ans))[:2] == ("AS_WRITTEN", "UNIT_NOT_VALID")  # as before
+    res = ask(doc, ans | {"unit_code": "%"})
+    assert res.suggestions[TRANS].value["lower"] == "93.5"
+    assert outcome(res)[0] == "WARNED" and "UNIT_BY_MODEL" in outcome(res)[2]  # an alarm
+    for code in ("OTHER", "MPa", "per cent", None):  # not an entry of the item's list
+        assert TRANS not in ask(doc, ans | {"unit_code": code}).suggestions
+    missing = ans | {"unit_code": "%", "unit_text": "Gewichtsprozent"}
+    assert TRANS not in ask(doc, missing).suggestions  # words that are not in the document
+
+
+def test_the_program_converts_the_chosen_unit(ask: Any) -> None:
+    doc = table(["Größe", "Wert"], ["Druckspannung [Newton je mm²]", "≥ 95"], ["B", "≥ 12.8 ksi"])
+    ans = said(STRESS, 2, "MIN", ("95", 2), name_text="Druckspannung", limit_text="≥")
+    ans |= {"unit_text": "Newton je mm²"}
+    assert ask(doc, ans | {"unit_code": "MPa"}).suggestions[STRESS].value["lower"] == "95"
+    value = ask(doc, ans | {"unit_code": "ksi"}).suggestions[STRESS].value
+    assert Decimal(value["lower"]).quantize(Decimal("0.1")) == Decimal("655.0")
+
+
+def test_a_choice_against_the_unit_beside_the_value_is_refused_or_told(ask: Any) -> None:
+    doc = table(["Größe", "Unit", "Wert"], ["Druckspannung (Pfund)", "ksi", "≥ 13.5"])
+    ans = said(STRESS, 2, "MIN", ("13.5", 3), name_text="Druckspannung", limit_text="≥")
+    wrong = ans | {"unit_text": "Pfund", "unit_code": "MPa"}
+    assert STRESS not in ask(doc, wrong).suggestions
+    # The program knows the unit itself: it counts, and the other opinion is an alarm.
+    res = ask(doc, ans | {"unit_text": "ksi", "unit_code": "MPa"})
+    value = Decimal(res.suggestions[STRESS].value["lower"])
+    assert value.quantize(Decimal("0.1")) == Decimal("93.1")
+    assert "UNIT_BY_MODEL" in outcome(res, STRESS)[2]
+    same = ask(doc, ans | {"unit_text": "ksi", "unit_code": "ksi"})
+    assert "UNIT_BY_MODEL" not in outcome(same, STRESS)[2]
+
+
+@pytest.mark.parametrize(
+    ("cells", "units", "right"),
+    [
+        (("95", "13.78"), "MPa; ksi", True),
+        (("95", "13.78"), "MPa (ksi)", True),
+        (("95", "20.1"), "MPa; ksi", False),  # not the same value
+        (("95", "13.78"), "MPa; foo", False),  # cannot be compared
+        (("95", "13.78"), "MPa", False),
+        (("95", "95"), "MPa", True),  # the same number twice
+        (("95", "96"), "MPa", False),
+    ],
+)
+def test_one_value_in_two_units_only_if_both_agree(
+    ask: Any, cells: tuple[str, str], units: str, right: bool
+) -> None:
+    doc = table(["Größe", "Unit", "A", "B"], ["Druckspannung", units, *cells])
+    ans = said(STRESS, 2, "SINGLE", (cells[0], 3), (cells[1], 4), name_text="Druckspannung")
+    res = ask(doc, ans | {"unit_text": units})
+    assert (STRESS in res.suggestions) is right
+    if right:
+        assert res.suggestions[STRESS].value["value"] == "95"
+    else:
+        assert outcome(res, STRESS)[1] == "ANSWER_INCOMPLETE"
+
+
+def test_the_list_of_units() -> None:
+    assert offered("degC") == ["°C", "°F", "K", "OTHER"]
+    assert convert(Decimal(212), choices("degC")["°F"]) == Decimal(100)
+    assert convert(Decimal(9), choices("degC")["°F"], difference=True) == Decimal(5)
+    for unit in UNIT_FORMS:
+        by = list(choices(unit).values())
+        assert len(by) == len(set(by)) and by[0] == (Decimal(1), Decimal(0))
+        for form, factor in choices(unit).items():
+            assert conversion_of(form, unit) == factor or form == SCALE, (unit, form)
+    assert conversion_of("mPa", "MPa") is None  # a thousandth, not a million
+    assert conversion_of("Lb/ft3", "g/cm3") == conversion_of("lb/ft3", "g/cm3")
+    assert [number(x) for x in ("15 x 10^6", "1014", "10 14")] == [15_000_000, 1014, None]
+
+
 def test_a_reply_must_have_statements_only_since_they_are_asked_for() -> None:
     old = json.dumps({"items": []})
     assert parse(old) is None
-    assert parse(old, EARLIER_VERSIONS[0]) == FieldReply(statements=[], items=[])
+    assert parse(old, ("3.0.0", "3.0.0")) is None
+    assert parse(old, ("2.0.0", "2.0.0")) == FieldReply(statements=[], items=[])
 
 
 def test_paid_replies_to_the_question_without_statements_stay_usable(
@@ -506,7 +627,8 @@ def test_paid_replies_to_the_question_without_statements_stay_usable(
     assert not isinstance(made, str)
     view, items, _, new = made
     assert new is not None
-    old = build(view, items, config, EARLIER_VERSIONS[0])
+    old = build(view, items, config, EARLIER_VERSIONS[-1])
+    assert "unit_choices" in json.dumps(new.request.payload)
     assert old.key != new.key and "statements" not in json.dumps(old.request.payload)
     empty: Answer = dict.fromkeys(FieldAnswer.model_fields)
     answers = [

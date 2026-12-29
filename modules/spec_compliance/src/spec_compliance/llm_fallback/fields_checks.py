@@ -22,17 +22,26 @@ from spec_compliance.llm_fallback.fields_request import FieldAnswer, FieldReply,
 from spec_compliance.llm_fallback.request import row_id
 from spec_compliance.llm_fallback.select import RulesView
 from spec_compliance.llm_fallback.spelling import cell_unit, joined, reread, without_scale
+from spec_compliance.llm_fallback.unit_choices import (
+    SCALE,
+    Conversion,
+    choices,
+    conversion_of,
+    convert,
+    number,
+)
 from spec_compliance.llm_fallback.wording import (
     CONDITION_BEFORE,
     PARENTHESES,
     TYPICAL,
     unit_forms,
 )
+from spec_compliance.v3.explained import PROMISED, TYPICAL_NOTE
 from spec_compliance.v3.extract import STANDARD_ID, Extraction
 from spec_compliance.v3.names import Names
 from spec_compliance.v3.reader import Row, clean
 from spec_compliance.v3.register import CtqSpec
-from spec_compliance.v3.values import ALT, ASKED, Parsed, is_unit, normalise
+from spec_compliance.v3.values import ALT, ASKED, UNIT_FORMS, Parsed, is_unit, normalise
 
 # Doubts only this design has. The texts of the website do not know them yet.
 NEW_WARNINGS = frozenset(
@@ -45,6 +54,7 @@ NEW_WARNINGS = frozenset(
         "RULES_NOT_READ",  # the rules only met a word, heading or form they do not know
         "RULES_ONLY",  # the rules read a value, the model found none
         "SEVERAL_COLUMNS",
+        "UNIT_BY_MODEL",  # the program does not know the spelling; the model chose the unit
         "WORTH_BY_MODEL",  # the words for the worth are not where they can belong to the value
     }
 )
@@ -344,6 +354,59 @@ def _factor(form: str, unit: str) -> Decimal | None:
     return ALT.get(unit, {}).get(form) or ASKED.get(unit, {}).get(form)
 
 
+def _stands_anywhere(view: RulesView, text: str) -> bool:
+    """In a row that does not belong to another product, such as "* values in weight %"."""
+    want = _squeeze(text)
+    return bool(want) and any(
+        want in _squeeze(r.text) for r in view.doc.rows if r.index not in view.excluded
+    )
+
+
+def _chosen(
+    view: RulesView, p: _Place, c: CtqSpec, ans: FieldAnswer, around: _Around
+) -> Conversion | None:
+    """The conversion of the unit the model chose from our list, for words we do not know.
+
+    The words must stand in the document, and no unit beside the value may say otherwise."""
+    by = choices(c.unit).get(ans.unit_code or "")
+    said = clean(ans.unit_text)
+    if by is None or not said or not _stands_anywhere(view, said):
+        return None
+    if ans.unit_code != SCALE:
+        beside = [x for i, x in enumerate(p.cells) if i != p.col and is_unit(x)]
+        after = next(iter(p.clause[p.end :].split()), "").strip("()[],;:")
+        limit = _squeeze(ans.limit_text or "")
+        beside += [after] if after and is_unit(after) and _squeeze(after) not in limit else []
+        beside = [x for x in beside if _squeeze(x) not in _squeeze(said)]
+        known = [k for x in beside if (k := conversion_of(x, c.unit))]
+        if any(k != by for k in known):
+            return None
+    p.warn("UNIT_BY_MODEL", f"{said[:40]} = {_said_as(c, ans)}")
+    return by
+
+
+def _said_as(c: CtqSpec, ans: FieldAnswer) -> str:
+    return "–" if ans.unit_code == SCALE else str(ans.unit_code)  # noqa: RUF001
+
+
+def _unit_or_choice(
+    view: RulesView, names: Names, p: _Place, c: CtqSpec, ans: FieldAnswer, around: _Around
+) -> tuple[str, Conversion | None]:
+    """The unit the program reads itself, or else the conversion of the chosen one."""
+    try:
+        unit = _unit(view, names, p, c, ans, around)
+    except CheckFailed as why:
+        if why.code == "UNIT_NOT_WRITTEN" or not (by := _chosen(view, p, c, ans, around)):
+            raise
+        return "", by
+    code = ans.unit_code
+    if unit and code and clean(ans.unit_text) and _factor(unit, c.unit) is not None:
+        by = choices(c.unit).get(code)
+        if by is None or by != (_factor(unit, c.unit), Decimal(0)):
+            p.warn("UNIT_BY_MODEL", f"{clean(ans.unit_text)[:40]} = {code}?")
+    return unit, None
+
+
 def _unit(
     view: RulesView, names: Names, p: _Place, c: CtqSpec, ans: FieldAnswer, around: _Around
 ) -> str:
@@ -370,6 +433,8 @@ def _unit(
     word = next(iter(p.clause[p.end :].split()), "").strip("()[],;:")
     if word == "%" and ans.kind == "NOMINAL_TOLERANCE":
         word = ""  # "1.10 mm (±5 %)": the tolerance in per cent
+    if _squeeze(word) and _squeeze(word).strip(".") in _squeeze(ans.limit_text or ""):
+        word = ""  # "99.9 min" with the unit in the title: a limit, not minutes
     if word and is_unit(word) and not p.clause[p.end :].strip().startswith(said):  # "g/cm 3"
         beside = _known_unit(word, c.unit)
         if not beside or _factor(beside, c.unit) != _factor(unit, c.unit):
@@ -397,10 +462,32 @@ def _plain(p: _Place, text: str, comma: bool) -> str:
 
 
 def _value(
-    view: RulesView, p: _Place, c: CtqSpec, ans: FieldAnswer, numbers: list[_Number], unit: str
+    view: RulesView,
+    p: _Place,
+    c: CtqSpec,
+    ans: FieldAnswer,
+    numbers: list[_Number],
+    unit: str,
+    by: Conversion | None = None,
 ) -> Parsed:
     n = [_plain(p, x.text, view.decimal_comma) for x in numbers]
     around = f"{p.clause} {ans.limit_text or ''}"
+    per_cent = (
+        ans.kind == "NOMINAL_TOLERANCE"
+        and c.unit != "%"
+        and bool(re.match(r"\s*%", p.cells[numbers[1].col][numbers[1].end :]))
+    )
+    if by is not None:
+        plain = [number(x) for x in n]
+        if any(x is None for x in plain):
+            raise CheckFailed("VALUE_UNPARSEABLE", ", ".join(n))
+        tolerance = ans.kind == "NOMINAL_TOLERANCE"
+        n = [
+            f"{x if per_cent and i else convert(x, by, difference=tolerance and i > 0):f}"
+            for i, x in enumerate(plain)
+            if x is not None
+        ]
+        unit = UNIT_FORMS[c.unit][0] if c.unit != "1" else ""
     if ans.kind == "MIN":
         text = f"{'>' if '>' in around else '≥'} {n[0]}"
     elif ans.kind == "MAX":
@@ -409,7 +496,6 @@ def _value(
         text = f"{n[0]} ~ {n[1]}"
     elif ans.kind == "NOMINAL_TOLERANCE":
         t = [x.lstrip("+-") for x in n[1:]]
-        per_cent = c.unit != "%" and re.match(r"\s*%", p.cells[numbers[1].col][numbers[1].end :])
         if per_cent and len(t) == 1:
             t = [f"{(Decimal(n[0]) * Decimal(t[0]) / 100).normalize():f}"]
         elif per_cent:
@@ -433,6 +519,32 @@ def _value(
     if low is not None and high is not None and low > high:
         raise CheckFailed("VALUE_UNPARSEABLE", "the lower number is the larger one")
     return parsed
+
+
+def one_of_two_units(ans: FieldAnswer, unit: str) -> tuple[FieldAnswer, str]:
+    """ "850 kg/m3 | 53 lb/ft3" is one value in two units, and "3.4 | 3.4" the same number twice.
+
+    Only if the program can convert each of them and they agree to 2 %, which rounding explains.
+    The number in the item's own unit is kept. Returns the answer and what was compared."""
+    values = ans.values or []
+    if ans.kind not in ("MIN", "MAX", "SINGLE") or len(values) < 2:
+        return ans, ""
+    if len({clean(v.text) for v in values}) == 1:
+        return ans.model_copy(update={"values": values[:1]}), ""
+    units = [x for x in re.split(r"\s*[;|()]\s*|\s+/\s+|,\s+", clean(ans.unit_text)) if x]
+    if len(units) != len(values):
+        return ans, ""
+    by = [conversion_of(u, unit) for u in units]
+    read = [number(clean(v.text).replace(",", ".")) for v in values]
+    same = [convert(x, k) for x, k in zip(read, by, strict=True) if x is not None and k]
+    if len(same) != len(values) or max(same) - min(same) > abs(same[0]) * Decimal("0.02"):
+        return ans, ""
+    own = [i for i, u in enumerate(units) if u in UNIT_FORMS.get(unit, ())]
+    metric = [i for i, u in enumerate(units) if u in ALT.get(unit, {})]
+    i = (own or metric or [0])[0]
+    told = " = ".join(f"{v.text} {u}" for v, u in zip(values, units, strict=True))
+    chosen = {"values": [values[i]], "unit_text": units[i], "unit_code": None}
+    return ans.model_copy(update=chosen), told
 
 
 def _worth(view: RulesView, p: _Place, ans: FieldAnswer, around: _Around) -> None:
@@ -497,6 +609,45 @@ def apply_statements(
     return answers, told
 
 
+def leave_worth_open(
+    view: RulesView, answers: Sequence[FieldAnswer], reply: FieldReply
+) -> tuple[list[FieldAnswer], dict[str, Any] | None]:
+    """The document holds "for reference only" and the model still calls a value a guarantee.
+
+    Neither is surely right: the remark may speak of other values. So nobody but a person says
+    what the value is worth (ADR-067). A value whose own row, or whose column by name, promises it
+    keeps its worth."""
+    note = next(
+        (
+            r
+            for r in view.doc.rows
+            if r.index not in view.excluded and TYPICAL_NOTE.search(clean(" ".join(r.cells)))
+        ),
+        None,
+    )
+    if note is None:
+        return list(answers), None
+    rows = {row_id(r): r for r in view.doc.rows}
+    promised = {
+        i
+        for s in reply.statements
+        if s.meaning == "PROMISE" and s.covers == "SOME_VALUES"
+        if _stands_in(view, s.row_id, s.text) and PROMISED.search(s.text)
+        for i in s.item_ids or ()
+    }
+    out, changed = [], []
+    for a in answers:
+        row = rows.get(a.row_id or "")
+        own = row is not None and (row is note or PROMISED.search(row.text))
+        claimed = a.answer == "STATED" and a.worth == "GUARANTEE" and a.kind != "CATEGORY"
+        if claimed and not own and a.item_id not in promised:
+            a = a.model_copy(update={"worth": "NOT_DECLARED", "worth_text": None})
+            changed.append(a.item_id)
+        out.append(a)
+    told = {"row_id": row_id(note), "text": clean(note.text)[:200], "by": "PROGRAM"}
+    return out, told | {"changed": changed}
+
+
 def _hide_explained(p: _Place, ans: FieldAnswer) -> None:
     """The words the model has explained. What is left and unknown becomes a warning."""
     worth = ans.worth_text if not TYPICAL.search(ans.worth_text or "") else None
@@ -522,13 +673,18 @@ def check_fields(
     numeric = c.kind == "NUMERIC"
     if ans.kind is None or ans.worth is None or (ans.kind == "CATEGORY") == numeric:
         raise CheckFailed("ANSWER_INCOMPLETE", str(ans.kind))
+    two = ""
+    if numeric:
+        ans, two = one_of_two_units(ans, c.unit)
     p, numbers = _place(view, ans, c)
+    if two:
+        p.warn("READ_AS", two)
     around = _around(view, p, numbers)
     base._check_owner(view, names, p, None)
     if numeric:
         _check_limit(view, p, ans, around, numbers)
-        unit = _unit(view, names, p, c, ans, around)
-        parsed = _value(view, p, c, ans, numbers, unit)
+        unit, by = _unit_or_choice(view, names, p, c, ans, around)
+        parsed = _value(view, p, c, ans, numbers, unit, by)
         if len({n.col for n in numbers}) == 1:
             try:
                 base._several_columns(view, names, p, c)

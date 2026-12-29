@@ -222,6 +222,8 @@ def run_combined(
     asked = {c.ctq_id for c in items}
     audit.unrequested_items = sorted({a.item_id for a in reply.items} - asked)
     said, audit.statements = fields_checks.apply_statements(view, reply)
+    said, note = fields_checks.leave_worth_open(view, said, reply)
+    audit.statements += [note] if note else []
     marker = f"{MARKER}: value proposed by {config.model}, prompt {audit.prompt_version}, checked"
     names = Names(view.family.ctqs)
     known = (register_ranges(register), load_category_forms(), marker, listed_categories(register))

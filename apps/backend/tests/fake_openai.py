@@ -39,7 +39,7 @@ def answer_fields(payload: dict[str, Any], says: dict[str, dict[str, Any]]) -> d
     text = payload["input"][0]["content"][0]["text"]
     task = json.loads(text.split("Task:\n", 1)[1].split("\n\n<<<DOCUMENT", 1)[0])
     rows = [x for x in text.splitlines() if x.startswith('{"') and '"cells"' in x]
-    names = ("kind", "row_id", "values", "name_text", "limit_text", "unit_text")
+    names = ("kind", "row_id", "values", "name_text", "limit_text", "unit_text", "unit_code")
     items = []
     for item in task["items"]:
         out = {"item_id": item["id"], "answer": "NOT_STATED"}

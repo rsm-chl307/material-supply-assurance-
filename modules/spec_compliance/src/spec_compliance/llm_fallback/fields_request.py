@@ -28,10 +28,11 @@ from spec_compliance.llm_fallback.request import (
     row_id,
 )
 from spec_compliance.llm_fallback.select import RulesView
+from spec_compliance.llm_fallback.unit_choices import offered
 from spec_compliance.v3.reader import Row, clean
 from spec_compliance.v3.register import CtqSpec
 
-VERSION = ("3.0.0", "3.0.0")  # prompt and schema: change it with either
+VERSION = ("4.0.0", "4.0.0")  # prompt and schema: change it with either
 Kind = Literal["MIN", "MAX", "RANGE", "NOMINAL_TOLERANCE", "SINGLE", "CATEGORY"]
 Worth = Literal["GUARANTEE", "TYPICAL", "NOT_DECLARED"]
 KINDS = ("MIN", "MAX", "RANGE", "NOMINAL_TOLERANCE", "SINGLE", "CATEGORY")
@@ -68,11 +69,12 @@ target product. Ignore values of other products.
   in. MIN, MAX and SINGLE have one number, RANGE has the lower and the upper one,
   NOMINAL_TOLERANCE has the value and then its tolerance (or the minus and then the plus
   tolerance). For CATEGORY give the type or class as written.
-- name_text: the words of the document that name this item.
+{two_units}- name_text: the words of the document that name this item.
 - limit_text: the word or sign that makes the value a limit, such as "max." or "≥" or the same in
   another language; null if there is none.
 - unit_text: the unit as written, wherever it stands (beside the number, in the name of the row
   or in a title); null if the document writes none. Never add a unit yourself.
+{unit_code}\
 - worth: what the document itself says the value is worth. Do not guess from the kind of document.
   GUARANTEE: the supplier promises the value, or lists it as a limit, a range, a value with a
   tolerance, or a type or class of the product.
@@ -104,8 +106,24 @@ _TYPES = """\
   A type or class of the product (kind CATEGORY) is GUARANTEE, also without words that promise
   it, unless such a statement or word makes it TYPICAL. It is never NOT_DECLARED.
 """
-PROMPT = _PROMPT.replace("{statements}", _STATEMENTS).replace("{types}", _TYPES)
-_PROMPT_2_0_0 = _PROMPT.replace("{statements}", "").replace("{types}", "")
+_TWO_UNITS = """\
+  If the document writes the same value in two units, give only the number whose unit is the
+  item's unit or nearest to it, and only that unit in unit_text.
+"""
+_UNIT_CODE = """\
+- unit_code: the entry of the item's "unit_choices" that means the same unit as unit_text, in
+  any spelling, language or case ("p. cent en masse" is "%"). Choose the unit in which the number
+  is written; the number is not converted. OTHER if no entry means the same: a similar unit is
+  not the same, such as N and N/cm, or two scales of hardness. null if the document writes none.
+"""
+
+
+def _prompt(statements: str = "", types: str = "", two_units: str = "", unit_code: str = "") -> str:
+    out = _PROMPT.replace("{statements}", statements).replace("{types}", types)
+    return out.replace("{two_units}", two_units).replace("{unit_code}", unit_code)
+
+
+PROMPT = _prompt(_STATEMENTS, _TYPES, _TWO_UNITS, _UNIT_CODE)
 
 
 class Written(BaseModel):
@@ -126,6 +144,7 @@ class FieldAnswer(BaseModel):
     name_text: str | None
     limit_text: str | None
     unit_text: str | None
+    unit_code: str | None
     worth: Worth | None
     worth_text: str | None
     condition_text: str | None
@@ -160,7 +179,7 @@ def _object(properties: dict[str, Any]) -> dict[str, Any]:
 
 
 _TEXT = _nullable({"type": "string"})
-_SCHEMA_2_0_0 = _object(
+_ITEMS = _object(
     {
         "items": {
             "type": "array",
@@ -181,6 +200,7 @@ _SCHEMA_2_0_0 = _object(
                     "name_text": _TEXT,
                     "limit_text": _TEXT,
                     "unit_text": _TEXT,
+                    "unit_code": _TEXT,
                     "worth": _nullable({"type": "string", "enum": list(WORTHS)}),
                     "worth_text": _TEXT,
                     "condition_text": _TEXT,
@@ -190,6 +210,13 @@ _SCHEMA_2_0_0 = _object(
     }
 )
 _STRING = {"type": "string"}
+
+
+def _without_code(items: dict[str, Any]) -> dict[str, Any]:
+    fields = {k: v for k, v in items["items"]["properties"].items() if k != "unit_code"}
+    return items | {"items": _object(fields)}
+
+
 SCHEMA = _object(
     {
         "statements": {
@@ -204,13 +231,21 @@ SCHEMA = _object(
                 }
             ),
         },
-        "items": _SCHEMA_2_0_0["properties"]["items"],
+        "items": _ITEMS["properties"]["items"],
     }
 )
+_OLD_ITEMS = _without_code(_ITEMS["properties"]["items"])
 
 # As in ``request.py``: earlier versions only find replies that are already paid for.
 _WITHOUT_STATEMENTS = ("2.0.0", "2.0.0")
-_SENT = {VERSION: (PROMPT, SCHEMA), _WITHOUT_STATEMENTS: (_PROMPT_2_0_0, _SCHEMA_2_0_0)}
+_SENT = {
+    VERSION: (PROMPT, SCHEMA),
+    ("3.0.0", "3.0.0"): (
+        _prompt(_STATEMENTS, _TYPES),
+        _object({"statements": SCHEMA["properties"]["statements"], "items": _OLD_ITEMS}),
+    ),
+    _WITHOUT_STATEMENTS: (_prompt(), _object({"items": _OLD_ITEMS})),
+}
 EARLIER_VERSIONS = tuple(v for v in _SENT if v != VERSION)
 
 
@@ -241,6 +276,11 @@ def build(
                     "names": list(c.aliases),
                     "unit": c.unit if c.unit not in ("", "1") else None,
                 }
+                | (
+                    {"unit_choices": offered(c.unit)}
+                    if version == VERSION and c.kind == "NUMERIC"
+                    else {}
+                )
                 for c in items
             ],
         }
@@ -255,6 +295,9 @@ def parse(text: str, version: tuple[str, str] = VERSION) -> FieldReply | None:
         data = json.loads(text, object_pairs_hook=_no_duplicates)
         if version == _WITHOUT_STATEMENTS and isinstance(data, dict) and "statements" not in data:
             data["statements"] = []
+        if version != VERSION and isinstance(data, dict):
+            for item in data.get("items") or ():
+                item.setdefault("unit_code", None)
         return FieldReply.model_validate(data)
-    except (ValueError, ValidationError, RecursionError):
+    except (ValueError, ValidationError, RecursionError, AttributeError, TypeError):
         return None
