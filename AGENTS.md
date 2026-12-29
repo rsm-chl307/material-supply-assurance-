@@ -99,6 +99,20 @@ Core principles:
 
 Do not invent directory paths or modules. Inspect the current repository and follow its established conventions before proposing structural changes.
 
+### 5.1 Code for a human reader
+
+Owner instruction, 2026-12-29. Applies to every agent, for new and changed code.
+
+1. **Few wrappers.** Do not extract a function unless there is a clear need to call it more than once. Prefer direct, linear code that the Owner can read line by line from top to bottom. A long function that runs in one straight line is acceptable; mark its steps with short comments.
+2. **No excessive defence.** Keep the checks that correctness depends on. Do not add checks, fallbacks or many tests for failures that are very unlikely.
+3. **Count the cost of reading.** This matters most in the core architecture. Avoid complicated abstractions and compressed expressions: write out nested comprehensions, chained conditions and clever one-liners as plain steps.
+
+How this fits the other rules:
+- Checks that correctness depends on include unit conversion, compliance decisions, human approval, provenance, untrusted uploads, secrets and spending limits (§§4, 5, 7). They stay, with their tests.
+- The cases listed in §9 are tested where they can realistically occur. "Robustness" in §13.1 does not ask for more than that.
+- An existing test is not deleted or weakened on the strength of this section alone (§9).
+- Existing code is brought in line when a task changes it anyway. A separate refactoring needs Owner approval and must not change results.
+
 ## 6. Model and evaluation rules
 
 - Establish a simple, reproducible baseline before introducing ML.
