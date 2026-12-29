@@ -321,7 +321,7 @@ uv run pytest && uv run ruff check . && uv run ruff format --check . && uv run m
 
 ### Second design of the AI version (CA-138, ADR-058)
 
-`llm_fallback/combined.py` `run_combined` sends every item with a value and compares the answer with the rules; `fields_request.py` holds prompt 3.0.0 (first the document's statements about its values, ADR-066) and the answer in separate fields; `fields_checks.py` tests it. Outcomes besides those of the first design: `AGREED`, `TWO_VALUES` (both readings in `CombinedResult.both`), `RULES_ONLY`, `CHECKED`. It is not the default: `run_fallback` is unchanged and is what the website uses. Results: `docs/validation/SPEC_AI_FIELDS_DESIGN_CA138.md`.
+`llm_fallback/combined.py` `run_combined` sends every item with a value and compares the answer with the rules; `fields_request.py` holds prompt 4.0.0 (first the document's statements about its values, ADR-066; a unit from the list in `unit_choices.py`, ADR-067) and the answer in separate fields; `fields_checks.py` tests it. Outcomes besides those of the first design: `AGREED`, `TWO_VALUES` (both readings in `CombinedResult.both`), `RULES_ONLY`, `CHECKED`. It is not the default: `run_fallback` is unchanged and is what the website uses. Results: `docs/validation/SPEC_AI_FIELDS_DESIGN_CA138.md`.
 
 `dry_run_combined` gives the free estimate. A value that both read alike but judge differently (promise or not) counts as a difference (`same_worth`, ADR-061). The website does not show the levels below.
 

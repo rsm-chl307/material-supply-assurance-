@@ -38,6 +38,7 @@ from spec_compliance.assessment.requirements import register_spec
 from spec_compliance.llm_fallback import ReplyStore
 from spec_compliance.llm_fallback.combined import run_combined
 from spec_compliance.llm_fallback.fields_checks import is_alarm
+from spec_compliance.llm_fallback.unit_choices import choices
 from spec_compliance.v3.reader import clean
 from spec_compliance.v3.values import ALT, ASKED
 
@@ -110,6 +111,12 @@ def unit_changed(c: Case) -> Answer | None:
     return c.a | {"unit_text": c.rng.choice(rest)} if rest and c.a["unit_text"] else None
 
 
+def choice_changed(c: Case) -> Answer | None:
+    """Another entry of the list of units, with the words of the document unchanged (ADR-067)."""
+    rest = [u for u in choices(c.unit) if u != c.a["unit_code"]]
+    return c.a | {"unit_code": c.rng.choice(rest)} if rest and c.a["unit_text"] else None
+
+
 def other_column(c: Case) -> Answer | None:
     """A number of another cell in the same row, with everything else unchanged."""
     if len(c.a["values"]) != 1:
@@ -157,6 +164,7 @@ FAULTS: dict[str, Callable[[Case], Answer | None]] = {
         limit_dropped,
         limit_invented,
         unit_changed,
+        choice_changed,
         other_column,
         other_row,
         other_item,
@@ -172,7 +180,7 @@ def break_document(task: tuple[str, dict[str, Any], Path]) -> list[dict[str, Any
     if real.audit.source != "STORE":
         return []
     fields = ("item_id", "answer", "kind", "row_id", "values", "name_text", "limit_text",
-              "unit_text", "worth", "worth_text", "condition_text")  # fmt: skip
+              "unit_text", "unit_code", "worth", "worth_text", "condition_text")  # fmt: skip
     given = {i.ctq_id: {k: i.answer[k] for k in fields} for i in real.audit.items if i.answer}
     found = [a for a in given.values() if a["answer"] == "STATED" and a["values"]]
     found = [a for a in found if a["kind"] != "CATEGORY"]

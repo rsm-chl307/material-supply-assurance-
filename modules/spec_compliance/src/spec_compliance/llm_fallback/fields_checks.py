@@ -402,7 +402,8 @@ def _unit_or_choice(
     code = ans.unit_code
     if unit and code and clean(ans.unit_text) and _factor(unit, c.unit) is not None:
         by = choices(c.unit).get(code)
-        if by is None or by != (_factor(unit, c.unit), Decimal(0)):
+        # OTHER is no other opinion: the model often misses a spelling the program knows (CA-154).
+        if by is not None and by != (_factor(unit, c.unit), Decimal(0)):
             p.warn("UNIT_BY_MODEL", f"{clean(ans.unit_text)[:40]} = {code}?")
     return unit, None
 

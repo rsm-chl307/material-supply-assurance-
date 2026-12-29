@@ -569,6 +569,8 @@ def test_a_choice_against_the_unit_beside_the_value_is_refused_or_told(ask: Any)
     assert "UNIT_BY_MODEL" in outcome(res, STRESS)[2]
     same = ask(doc, ans | {"unit_text": "ksi", "unit_code": "ksi"})
     assert "UNIT_BY_MODEL" not in outcome(same, STRESS)[2]
+    none = ask(doc, ans | {"unit_text": "ksi", "unit_code": "OTHER"})  # no opinion on the unit
+    assert STRESS in none.suggestions and "UNIT_BY_MODEL" not in outcome(none, STRESS)[2]
 
 
 @pytest.mark.parametrize(
