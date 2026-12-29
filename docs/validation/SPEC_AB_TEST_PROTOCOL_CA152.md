@@ -1,5 +1,7 @@
 # Small A/B test of ways to improve the AI reading: protocol (CA-152, 2026-12-29)
 
+**State: done, [result](SPEC_AB_TEST_RESULT_CA152.md).**
+
 Decision: ADR-065. Written and committed before any paid call. Script: `scripts/spec_ab_test.py`. Nothing in `modules/` changes; the frozen program and the public site stay as they are.
 
 **What it can show:** which method is worth building, on documents that are already known. **It gives no new score of SPECGUARD**; the figure to quote stays the [final test](SPEC_FINAL_TEST_RESULT_CA151.md).
