@@ -471,6 +471,19 @@ def test_other_statements_change_nothing(ask: Any, change: Answer) -> None:
     assert worth(res) == "GUARANTEE" and res.audit.statements[0]["changed"] == []
 
 
+def test_the_title_of_the_typical_column_says_nothing_about_the_guaranteed_one(ask: Any) -> None:
+    """CA-153: 13 guarantees of two documents were lowered by the title of the column beside."""
+    row = {"row_id": "R1", "covers": "SOME_VALUES", "item_ids": [TRANS]}
+    typical = NOTE | row | {"text": "TÍPICO (%)"}
+    promise = NOTE | row | {"text": "GARANTIZADO (%)", "meaning": "PROMISE"}
+    for order in ((typical, promise), (promise, typical)):
+        res = ask(SPANISH, RIGHT, statements=order)
+        assert worth(res) == "GUARANTEE" and res.suggestions[TRANS].authority == "GUARANTEED"
+    # A promise elsewhere in the document does not switch the remark off.
+    title = NOTE | {"row_id": "R1", "text": "Specification", "meaning": "PROMISE"}
+    assert worth(ask(NOTED, SAME, statements=(title, NOTE))) == "TYPICAL"
+
+
 def test_a_statement_never_raises_the_worth(ask: Any) -> None:
     promise = NOTE | {"meaning": "PROMISE"}
     given = SAME | {"worth": "TYPICAL", "worth_text": ONLY_INFORMATION}

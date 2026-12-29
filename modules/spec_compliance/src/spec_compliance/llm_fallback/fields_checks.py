@@ -18,7 +18,7 @@ from typing import Any
 from spec_compliance.assessment.plausibility import PlausibleRange
 from spec_compliance.llm_fallback import checks as base
 from spec_compliance.llm_fallback.checks import MASK, CheckFailed, _Place
-from spec_compliance.llm_fallback.fields_request import FieldAnswer, FieldReply, Written
+from spec_compliance.llm_fallback.fields_request import FieldAnswer, FieldReply, Statement, Written
 from spec_compliance.llm_fallback.request import row_id
 from spec_compliance.llm_fallback.select import RulesView
 from spec_compliance.llm_fallback.spelling import cell_unit, joined, reread, without_scale
@@ -461,6 +461,10 @@ def _stands_in(view: RulesView, row: str, text: str) -> bool:
     )
 
 
+def _covers(s: Statement, item: str) -> bool:
+    return s.covers == "ALL_VALUES" or item in (s.item_ids or ())
+
+
 def apply_statements(
     view: RulesView, reply: FieldReply
 ) -> tuple[list[FieldAnswer], list[dict[str, Any]]]:
@@ -468,14 +472,24 @@ def apply_statements(
 
     The model finds and reads the statement; that it also holds for each value is left to the
     program. It only ever lowers the worth, and only for words that stand in the document.
+    "Typical | Guaranteed" in one row are the titles of two columns, not a statement about both:
+    there the answer of the model stays, which names its column (CA-153).
     Returns the answers, and the statements with the items they changed for the audit."""
     answers, told = list(reply.items), []
     for s in reply.statements:
         found, changed = _stands_in(view, s.row_id, s.text), []
         if found and s.meaning == "INFORMATION_ONLY":
+            beside = [
+                x for x in reply.statements if x.meaning == "PROMISE" and x.row_id == s.row_id
+            ]
             for i, a in enumerate(answers):
-                covered = s.covers == "ALL_VALUES" or a.item_id in (s.item_ids or ())
-                if covered and a.answer == "STATED" and a.worth in ("GUARANTEE", "NOT_DECLARED"):
+                if any(_covers(x, a.item_id) for x in beside):
+                    continue
+                if (
+                    _covers(s, a.item_id)
+                    and a.answer == "STATED"
+                    and a.worth in ("GUARANTEE", "NOT_DECLARED")
+                ):
                     lower = {"worth": "TYPICAL", "worth_text": s.text}
                     answers[i] = a.model_copy(update=lower)
                     changed.append(a.item_id)
