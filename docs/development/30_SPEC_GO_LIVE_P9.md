@@ -68,7 +68,19 @@ The order matters. Each step needs Owner approval.
 - **Never the website first:** the published service refuses `basis`, which the new page sends (422), so no AI value can be accepted.
 - **Never `fields` under the published website:** it does not load the document again after a run and would go on showing "pass" for a value the AI did not confirm.
 - A page that was open before step 2 is still the old one; it has to be loaded again.
+- These two rules were for that update. The next one goes the other way round (below).
 - **What people keep:** material settings of an account (Firestore). Documents in review are cleared by every deployment, as the upload page says.
+
+### Next update: extractor 0.13.0, prompt 4.0.0 (prepared by CA-160, NOT approved)
+
+Website first this time. Each step needs Owner approval.
+
+| # | Action | State in between |
+|---|---|---|
+| 1 | push `feat/specguard` (`1aa610f`) to the website's `main` | new website + published service `76a7601`: works |
+| 2 | Owner, Cloud Shell: `./deploy.sh PROJECT_ID live`, then `./check.sh PROJECT_ID live` with bundle `0c5e952ddb0d` (`tmp/spec-web-cloudshell.tar.gz`, SHA-256 `4a3a98ebee24…5582e`) | done. Undo: `gcloud run services update-traffic spec-web --region=asia-east1 --to-revisions=spec-web-00008-zrv=100`, or deploy `tmp/spec-web-cloudshell-76a7601.tar.gz`. After `update-traffic` a later deployment only gets visitors with `--to-latest` |
+
+The service first would also work, but the published page then shows the raw code `UNIT_BY_MODEL` as a question.
 
 ## 6. Results and evidence (SYNTHETIC documents only)
 
@@ -86,6 +98,14 @@ The order matters. Each step needs Owner approval.
   - Known vulnerabilities: website 0; Python still only `pillow` 13.0.0, CVE-2026-137940, without a fixed version.
 - **Checks repeated for assessment 0.8.0 (CA-148, 2026-12-27; local, no cost).** Bundle of `b911d26b4b14` in a clean environment: first design **23 of 23**, second design **22 of 23** (the stored replies of step 0 are missing). Published website with the new service: a sample was read and one AI value accepted. New website with the first and with the second design: one document each reviewed from the upload or sample to the sign-off, including two accepted deviations; the person who decided was refused, another name could sign. Vulnerabilities: unchanged (`pillow` only). The order of §5 stays valid. The new website needs the new service: the published one does not know `decision`.
 - **Step 0 of the update done (CA-149, 2026-12-27; Owner approved, cap US$0.03, spent US$0.007785).** `scripts/spec_sample_replies.py` asked `gpt-6-luna` once for each of the five standard samples (SYNTHETIC, a demonstration, no performance figure): the values of all 53 items equal the answer key (one of them "not stated"), 24 of them need a person's confirmation because the AI alone read them, 3 because a check refused the right answer of the AI. `build_spec_samples.py` now ships the replies of both designs. Bundle `76a760110547` (`tmp/spec-web-cloudshell.tar.gz`; the bundle of the published version is kept as `tmp/spec-web-cloudshell-274dd7c.tar.gz`): **23 of 23** checks with each design in a clean environment, and all five samples reviewed to the sign-off in a browser. **Step 1 done by the Owner on 2026-12-27** (service `76a760110547`, first design, live; `check.sh`: 20 of 20). From the website address: 18 of 18 with 2 visitors, health says assessment 0.8.0; the published page reads a sample to its results. **Step 2 done on 2026-12-27 (Owner approved):** website `main` from `6ffd6ef` to `1db2268` (fast-forward), served about 40 s later. Checked on the public address: 18 of 18; at 1400 px and 390 px a sample read to its results in the new wording, no page error, no sideways scrolling; at 1400 px one value accepted as "differs from the specification". During the first minute one page load still got the old files. Undo: revert to `6ffd6ef`. Not tested: the AI run on the public site (password, paid). **Step 3 done by the Owner on 2026-12-27:** revision `spec-web-00008-zrv` with `MSA_SPEC_AI_DESIGN=fields`; `check.sh` 20 of 20, checked again from the website address (log CA-149). The update is complete. **AI run on the public site (Owner approved):** sample `glass-standard`, live call, US$0.0016: 6 items agree, 5 read by the AI alone, all equal to the answer key; one accepted through both steps, no page error. The password was read from a file outside the repository, which was deleted afterwards. The password belongs to the Copilot too (`control-tower-api`): after a change both services need a new revision.
+- **Checks before the next update (CA-160, 2026-12-30; local, no cost).**
+  - Bundle of `0c5e952ddb0d` in a clean environment, 5 visitors at once: **23 of 23** checks with each design. The stored replies of the five samples (prompt 2.0.0) still work.
+  - Browser: all five samples to the sign-off with the new website and the new service (second design); one sample each for published website + new service, new website + published service, and the first design. No page error.
+  - `UNIT_BY_MODEL` from the service to the accepted value, with a local fake model (no provider call), at 1300 and 390 px: the page names the words in the document and the unit the AI chose, and says so if the system read another unit. No sideways scrolling.
+  - Every doubt the service can show has a text in both languages. Refusals without their own text use the general sentence.
+  - Reserve for a 60-page document: US$0.0214 per run with one retry (published service on the same file: US$0.0210), below the US$0.03 per visitor and day.
+  - Dependencies unchanged; known vulnerabilities as before (website 0, Python only `pillow`). Website: 130 tests, lint, types and build pass; no key pattern in the build.
+  - Seen, not changed: converted values show every digit ("≥ 13.5 ksi" becomes "≥ 93.0792195 MPa"). Not tested: Google Cloud, a paid call with prompt 4.0.0 through the service, a real phone.
 - **Pitfall:** several documents read at the same moment give "busy" (503); the page says so and the person tries again.
 - Known vulnerabilities (2026-12-23): website 0. Python: one, `pillow` 13.0.0, CVE-2026-137940 (crash in `ImageMath`), without a fixed version in PyPI's data. Neither our code nor an installed package calls `ImageMath`. Check again before each deployment (`pip-audit`).
 - **Cost.** Request billing in Tier 1 regions: US$0.000024 per vCPU-second and US$0.0000025 per GiB-second after 180,000 vCPU-seconds and 360,000 GiB-seconds free per month and billing account ([price list](https://cloud.google.com/run/pricing), read 2026-12-23; the figures are for us-central1, asia-east1 is in the same tier). A visit with a few documents uses well under a minute, so a demo should stay within the free part. **Upper bound:** one instance busy all month costs about US$70. A budget alert does not stop this; removing the service does.
