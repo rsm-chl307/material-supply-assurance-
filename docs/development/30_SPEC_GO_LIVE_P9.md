@@ -77,7 +77,7 @@ Website first this time. Each step needs Owner approval.
 
 | # | Action | State in between |
 |---|---|---|
-| 1 | push `feat/specguard` (`1aa610f` and `3b83fba`, the demos of CA-161) to the website's `main` | new website + published service `76a7601`: works |
+| 1 | push `feat/specguard` (`1aa610f`; `3b83fba` and `2d5ff73`, the demos of CA-161) to the website's `main` | new website + published service `76a7601`: works |
 | 2 | Owner, Cloud Shell: `./deploy.sh PROJECT_ID live`, then `./check.sh PROJECT_ID live` with bundle `0c5e952ddb0d` (`tmp/spec-web-cloudshell.tar.gz`, SHA-256 `4a3a98ebee24…5582e`) | done. Undo: `gcloud run services update-traffic spec-web --region=asia-east1 --to-revisions=spec-web-00008-zrv=100`, or deploy `tmp/spec-web-cloudshell-76a7601.tar.gz`. After `update-traffic` a later deployment only gets visitors with `--to-latest` |
 
 The service first would also work, but the published page then shows the raw code `UNIT_BY_MODEL` as a question.

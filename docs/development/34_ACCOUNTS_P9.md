@@ -12,7 +12,7 @@ Built and tested **on this computer only** (CA-107, 2026-12-24; ADR-047, `docs/p
 | Stores: folder and Firestore (REST, no SDK) | `apps/backend/src/msa_backend/spec_store.py` |
 | Blank start, examples, export, delete everything | `spec_admin.py` (`/examples`, `/export`, `DELETE /materials`) |
 | Button in the page header, account menu, blank start, dialog with Cancel / Try / Done | website `feat/specguard`: `AccountMenu.tsx`, `BlankStart.tsx`, `EditItem.tsx` |
-| Three demos on the start page, one click to the results (CA-161, website `3b83fba`, local). They were never deleted: since ADR-047 they were behind "load example materials" and a closed list. On a blank workspace a demo first loads the five example materials; it uses the prepared choice of material. | website: `Demos.tsx`, `Workspace.tsx` |
+| Three demos on the start page, one click to the results (CA-161, website `3b83fba` and `2d5ff73`, local), beside the page and on a phone above it. They were never deleted: since ADR-047 they were behind "load example materials" and a closed list. On a blank workspace a demo first loads the five example materials; it uses the prepared choice of material. | website: `Demos.tsx`, `Workspace.tsx` |
 
 ## 3. Methods and design decisions
 
