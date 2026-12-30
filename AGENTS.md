@@ -210,6 +210,18 @@ A contract change needed by several tasks is made and merged by the main agent b
 - Each delegated task gets its own `CODING_AGENT_LOG.md` entry, marked as executed by a subagent.
 - The §11 completion report states which work was delegated and how it was verified.
 
+### 8.2 Human review
+
+Owner instruction, 2026-12-30. The Owner reviews only the files in `docs/HUMAN_REVIEW.md` (at most 10; open it only when a task touches one of them). A file belongs there only if **both** hold:
+1. it decides a business result, a human approval or a spending limit;
+2. only business knowledge can tell whether it is right; tests or an AI review cannot.
+
+AI review is enough for everything else; login and permission code also needs a security review.
+
+- If a change alters the business behaviour of a listed file, set a `REVIEWED` entry to `CHANGED` and explain the change in plain words in the report. Refactoring with proven equal output does not count.
+- Only the Owner sets `REVIEWED` or changes the list; agents may propose.
+- Open entries do not block `dev/foundation`. Remind the Owner of them before a merge to `main` or a deployment that includes the file.
+
 ## 9. Testing and quality
 
 - Follow the repository's existing test framework and commands; do not invent commands before inspecting project configuration.

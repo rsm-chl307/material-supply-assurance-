@@ -122,6 +122,7 @@
 | CA-110 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 新增材料的 AI 建議：登入即可使用，本機開啟 | Completed；等 Owner 試用後才部署 | 本次 commit |
 | CA-111 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 登出後回到預設畫面，草稿與審查文件跟著帳號 | Completed（本機）；等 Owner 確認 | 本次 commit |
 | CA-134 | 2026-12-26 | Claude Code（主 agent） | 三項修正：產品標題誤判、單位寫法、第二個數值的警告（extractor 0.11.0） | Completed（本機，未部署，未盲測） | 本次 commit |
+| CA-161 | 2026-12-30 | Claude Code（主 agent） | 人工審查標準（AGENTS.md §8.2）與清單 `docs/HUMAN_REVIEW.md` | Completed：只改文件 | 本次 commit |
 | CA-159 | 2026-12-30 | Claude Code（主 agent） | 可讀性重構第 1–3 項（AGENTS.md §5.1），輸出不變 | Completed（本機，未部署）：新舊程式 5,711 個比對欄位零差異 | 本次 commit |
 | CA-160 | 2026-12-30 | Claude Code（主 agent） | 「單位由 AI 選擇」說明文字與部署前免費檢查 | Completed（本機，未部署、未公開） | 網站 `1aa610f`、本次 commit |
 | CA-158 | 2026-12-30 | Claude Code（主 agent） | 網站「新增材料」：說明還缺什麼；修正改單位後無法確認要求 | Completed（2026-12-30 公開） | 網站 `29cd2cd` 與本次 commit |
@@ -322,6 +323,13 @@
 - 測試：網站 vitest 130 通過（新增 3）、lint、型別檢查、建置通過；Python 程式沒有修改，未重跑（`0c5e952` 的 CI 通過）
 - 發現、未修：換算後的數值會顯示全部小數，例如 13.5 ksi 顯示為 93.0792195 MPa
 - 沒有測：雲端環境、以新提示詞經由服務的付費呼叫、真實手機
+
+### CA-161 — 人工審查標準與清單
+
+- 日期：2026-12-30；授權：Owner 要求加入審查標準與規則、建立 `docs/HUMAN_REVIEW.md`，標準要嚴、AGENTS.md 字數要少；未委派；費用 US$0
+- 內容：AGENTS.md §8.2（兩個條件都符合才需人工審查，最多 10 個檔案）；清單列入 9 個檔案，狀態都是未審
+- 與提案的差別：原提案是符合任一項就要審，改為兩項都要符合；合併到 `main` 或部署前改為提醒 Owner，不強制擋下，以減輕負擔
+- 測試：未執行，因為只改文件
 
 ### CA-159 — 可讀性重構第 1–3 項，輸出不變
 
