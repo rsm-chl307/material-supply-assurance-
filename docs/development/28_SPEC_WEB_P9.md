@@ -116,7 +116,7 @@ SPECGUARD_ORIGIN=http://127.0.0.1:8772 npx vite --port 5181 --strictPort        
 
 ## 12. Back navigation and a shorter start page (CA-162)
 
-Website `a754304`, local. One rule for the whole site, in `web/src/lib/navigation.ts`:
+Website `a754304`, public since 2026-12-30. One rule for the whole site, in `web/src/lib/navigation.ts`:
 
 | Action | In the history |
 |---|---|
