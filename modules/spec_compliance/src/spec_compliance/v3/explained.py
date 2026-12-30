@@ -12,7 +12,7 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field, replace
 
 from spec_compliance.v3.names import NAME, Names
-from spec_compliance.v3.reader import Document, Row
+from spec_compliance.v3.reader import Document, Row, clean
 from spec_compliance.v3.register import CtqSpec
 from spec_compliance.v3.values import ALT, UNIT_FORMS
 from spec_compliance.v3.vocabulary import KNOWN, KNOWN_CJK, KNOWN_RESULT, NOT_BINDING
@@ -73,6 +73,16 @@ NO_PROMISE = re.compile(
     r"\b(?:do(?:es)? not|are not|is not|without|no)\b[^.。;\d]{0,40}"
     r"\b(?:warrant\w*|guarantee[sd]?)\b"
     r"|不(?:作为|構成|构成)[^。]{0,12}(?:保证|保證|承诺|承諾)",
+    re.I,
+)
+# "Cette fiche est sans engagement et ne constitue pas un document contractuel": the document binds
+# nobody, so its limits are no promise either (0.13.0). A common warranty clause is not meant.
+NOT_A_CONTRACT = re.compile(
+    r"\bwithout (?:any )?commitment\b|\bsans engagement\b|\bnon[- ]?binding\b|\bunverbindlich\w*"
+    r"|\b(?:is|are|be) not (?:be )?(?:legally )?binding\b|\bnot be (?:legally )?binding\b"
+    r"|\b(?:not|no|non|pas)\b[^.。;\d]{0,40}\bcontract(?:ual|uelle?)\b"
+    r"|不具(?:有)?(?:合同|合約|合约|法律)?(?:上的)?(?:约束|約束)力"
+    r"|不(?:构成|構成|作为|作為)[^。]{0,12}(?:合同|合約|合约|契約)",
     re.I,
 )
 # The document promises this very value, whatever a general remark says.
@@ -261,9 +271,14 @@ class Around:
             if typical:
                 rows = [r for r in rows if not names_a_subject(r, form)]
             else:  # a remark on something named is no verdict on the others, but a doubt
+                rows += [r for r in self.doc.rows if whole_remark(r, NOT_A_CONTRACT)]
                 rows += [r for r in self.doc.rows if whole_remark(r, TYPICAL_NOTE)]
             self.known_remarks[typical] = (
-                whole_remark(rows[0], form) or whole_remark(rows[0], TYPICAL_NOTE) if rows else ""
+                whole_remark(rows[0], form)
+                or whole_remark(rows[0], NOT_A_CONTRACT)
+                or whole_remark(rows[0], TYPICAL_NOTE)
+                if rows
+                else ""
             )
         return self.known_remarks[typical]
 
@@ -389,6 +404,35 @@ def other_code(text: str, product: str | None) -> bool:
     return bool(codes) and all(m[0] != want[0] for m in codes)
 
 
+# Iron given as its oxide: 1 % Fe2O3 is only 0.70 % Fe (0.13.0). "FeO 2 3", "Fe O wt% 2 3": the
+# small digits were read apart from their letters.
+_IRON_OXIDE = re.compile(
+    r"\bFe ?2 ?O ?3\b|\bFe ?O\b(?=.*\b2 3\b)|\bferric oxide\b|\biron ?(?:\(?III\)? ?)?oxide\b"
+    r"|氧化二?[铁鐵]",
+    re.I,
+)
+_IRON = re.compile(r"\bFe\b(?! ?2? ?O\b)")
+
+
+def other_form_of_iron(c: CtqSpec, texts: Iterable[str]) -> str:
+    """The item asks for iron and the document gives its oxide, or the other way round.
+
+    The text that says so, or "". An item is about the oxide if its name says so, or if its other
+    names do and none of them is plain "Fe". "Iron content" alone fits both."""
+    names = [clean(x) for x in (c.name, *c.aliases)]
+    if not any(_IRON.search(x) or _IRON_OXIDE.search(x) for x in names):
+        return ""
+    oxide = bool(_IRON_OXIDE.search(names[0]))
+    if not oxide and "Fe" not in names:
+        oxide = any(_IRON_OXIDE.search(x) for x in names)
+    texts = [clean(x) for x in texts]
+    given_as_oxide = [x for x in texts if _IRON_OXIDE.search(x)]
+    if not oxide:
+        return given_as_oxide[0] if given_as_oxide else ""
+    given_as_iron = [x for x in texts if _IRON.search(x)]
+    return given_as_iron[0] if given_as_iron and not given_as_oxide else ""
+
+
 def doubts(around: Around, c: CtqSpec, row: Row, raw: str, clauses: list[str]) -> list[str]:
     """Everything about this value that is not understood; empty if it may be used."""
     out: list[str] = []
@@ -436,6 +480,8 @@ def doubts(around: Around, c: CtqSpec, row: Row, raw: str, clauses: list[str]) -
                 out += [f"NOTE: {w}" for w in _about_values(text, around)]
     if m := (_OPEN.search(" | ".join((row.text, *(head or ()))))):
         out.append(f"DOUBT: {m[0]}")
+    if other := other_form_of_iron(c, row.cells):
+        out.append(f"OTHER_CHEMICAL_FORM: {other[:60]}")
     out += [f"NEXT: {w}" for w in _continued(around, c, row)]
     own = " ".join(clauses[k] for k, x in enumerate(clauses) if raw and raw in x)
     if m := DOUBT.search(own if len(row.cells) == 1 else row.text):

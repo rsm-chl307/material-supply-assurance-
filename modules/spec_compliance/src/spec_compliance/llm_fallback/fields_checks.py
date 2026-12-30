@@ -36,7 +36,12 @@ from spec_compliance.llm_fallback.wording import (
     TYPICAL,
     unit_forms,
 )
-from spec_compliance.v3.explained import PROMISED, TYPICAL_NOTE
+from spec_compliance.v3.explained import (
+    NOT_A_CONTRACT,
+    PROMISED,
+    TYPICAL_NOTE,
+    other_form_of_iron,
+)
 from spec_compliance.v3.extract import STANDARD_ID, Extraction
 from spec_compliance.v3.names import Names
 from spec_compliance.v3.reader import Row, clean
@@ -65,7 +70,12 @@ _NOT_READ = re.compile(
     r"UNEXPLAINED: (?:WORD|HEAD): |VALUE_UNREADABLE: (?:LIMIT_FORM_MISSING|UNPARSEABLE)$"
 )
 # The text is there, but the program cannot make a safe value of it: shown as text only.
-AS_WRITTEN = base.AS_WRITTEN | {"LIMIT_LEFT_OUT", "LIMIT_NOT_WRITTEN", "LIMIT_OF_OTHER_COLUMN"}
+AS_WRITTEN = base.AS_WRITTEN | {
+    "LIMIT_LEFT_OUT",
+    "LIMIT_NOT_WRITTEN",
+    "LIMIT_OF_OTHER_COLUMN",
+    "OTHER_CHEMICAL_FORM",
+}
 
 
 def is_alarm(warnings: Iterable[tuple[str, str]]) -> bool:
@@ -613,19 +623,19 @@ def apply_statements(
 def leave_worth_open(
     view: RulesView, answers: Sequence[FieldAnswer], reply: FieldReply
 ) -> tuple[list[FieldAnswer], dict[str, Any] | None]:
-    """The document holds "for reference only" and the model still calls a value a guarantee.
+    """The document holds "for reference only" or "without commitment", and the model still calls a
+    value a guarantee.
 
     Neither is surely right: the remark may speak of other values. So nobody but a person says
     what the value is worth (ADR-067). A value whose own row, or whose column by name, promises it
     keeps its worth."""
-    note = next(
-        (
-            r
-            for r in view.doc.rows
-            if r.index not in view.excluded and TYPICAL_NOTE.search(clean(" ".join(r.cells)))
-        ),
-        None,
-    )
+    note = None
+    for r in view.doc.rows:
+        text = clean(" ".join(r.cells))
+        remark = TYPICAL_NOTE.search(text) or NOT_A_CONTRACT.search(text)
+        if remark and r.index not in view.excluded:
+            note = r
+            break
     if note is None:
         return list(answers), None
     rows = {row_id(r): r for r in view.doc.rows}
@@ -683,6 +693,9 @@ def check_fields(
     around = _around(view, p, numbers)
     base._check_owner(view, names, p, None)
     if numeric:
+        # No conversion: whether the limit is meant for Fe or for Fe2O3 is a person's to say.
+        if other := other_form_of_iron(c, [*p.cells, clean(ans.name_text)]):
+            raise CheckFailed("OTHER_CHEMICAL_FORM", other[:60])
         _check_limit(view, p, ans, around, numbers)
         unit, by = _unit_or_choice(view, names, p, c, ans, around)
         parsed = _value(view, p, c, ans, numbers, unit, by)

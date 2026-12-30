@@ -56,8 +56,10 @@ from spec_compliance.llm_fallback.unit_choices import (
     number,
     offered,
 )
+from spec_compliance.v3.explained import other_form_of_iron
 from spec_compliance.v3.extract import Extraction, Query
 from spec_compliance.v3.reader import Document, Row
+from spec_compliance.v3.register import CtqSpec
 from spec_compliance.v3.values import UNIT_FORMS
 
 PRODUCT = "SG-221AR"
@@ -521,6 +523,74 @@ def test_a_remark_the_model_gave_too_small_a_scope_leaves_the_worth_open(ask: An
     # The model may also overlook the remark altogether.
     assert worth(ask(doc, ans)) == "NOT_DECLARED"
     assert worth(ask(table(*[r.cells for r in doc.rows[1:3]]), ans)) == "GUARANTEE"
+
+
+@pytest.mark.parametrize(
+    ("remark", "left_open"),
+    [
+        ("Cette fiche technique est sans engagement et ne constitue pas un contrat", True),
+        ("This sheet is not a contractual document", True),
+        ("All information shall not be binding", True),
+        ("Alle Angaben sind unverbindlich", True),
+        ("本資料不具法律約束力", True),
+        ("本文件不构成合同", True),
+        # Common clauses that take no limit back.
+        (
+            "This data does not constitute any warranty other than conformity to specification",
+            False,
+        ),
+        ("We may update the sheet at any time without any obligation to inform you", False),
+        ("Delivery according to contract", False),
+    ],
+)
+def test_a_document_without_commitment_leaves_the_worth_open(
+    ask: Any, remark: str, left_open: bool
+) -> None:
+    """CA-155 (TI-2): the model took "sans engagement" for a clause on liability."""
+    doc = noted(["Item", "Value"], ["Lichtdurchgang", "≥ 93.5 %"], remark=remark)
+    clause: Answer = {"row_id": "R3", "text": remark, "meaning": "LIABILITY_ONLY"}
+    clause |= {"covers": "ALL_VALUES", "item_ids": None}
+    res = ask(doc, SAME | {"name_text": "Lichtdurchgang"}, statements=(clause,))
+    assert worth(res) == ("NOT_DECLARED" if left_open else "GUARANTEE")
+
+
+def test_iron_and_its_oxide_are_not_the_same_number(ask: Any) -> None:
+    """CA-151 (CS-1), CA-155 (SA-1, SA-3). GL.IRON asks for the oxide, so plain Fe is too low."""
+    item = "GL.IRON"
+    for name, form in (("Eisen (Fe)", True), ("Eisen Fe2O3", False), ("Eisengehalt", False)):
+        doc = table(["Größe", "Wert"], [name, "≤ 110 ppm"])
+        ans = said(item, 2, "MAX", ("110", 2), name_text=name, limit_text="≤", unit_text="ppm")
+        res = ask(doc, ans)
+        assert (item in res.suggestions) is not form
+        if form:
+            assert outcome(res, item)[:2] == ("AS_WRITTEN", "OTHER_CHEMICAL_FORM")
+
+
+@pytest.mark.parametrize(
+    ("name", "aliases", "text", "other"),
+    [
+        ("Iron content", ("Fe", "Iron as Fe2O3"), "三氧化二铁 %", True),
+        ("Iron content", ("Fe",), "Fe₂O₃ ppm", True),
+        ("Iron content", ("Fe",), "FeO 2 3", True),  # the small digits were read apart
+        ("Iron content", ("Fe",), "3) Fe O wt% 2 3 wt%", True),
+        ("Iron content", ("Fe",), "Fe (Total)", False),
+        ("Iron content", ("Fe",), "Fe O N", False),  # three elements in one line
+        ("Iron content", ("Fe2O3",), "Fe2O3", False),  # its only formula is the oxide
+        ("Iron content", ("Fe2O3",), "Fe", True),
+        ("Purity", ("Assay",), "Fe2O3", False),
+    ],
+)
+def test_the_form_of_iron(name: str, aliases: tuple[str, ...], text: str, other: bool) -> None:
+    c = CtqSpec("X.IRON", "X", name, aliases, "NUMERIC", "MAX", "ppm", frozenset())
+    assert bool(other_form_of_iron(c, [text, "≤ 5"])) is other
+
+
+def test_the_rules_alone_do_not_take_iron_for_its_oxide_either(register: Path) -> None:
+    query = Query({"SOLAR_GLASS": "FRONT_AR"}, target_product=PRODUCT, genre="SUPPLIER_DATASHEET")
+    for name, status in (("Iron content", "STATED"), ("Iron content (Fe)", "NEEDS_REVIEW")):
+        doc = table(["Item", "Value"], [name, "≤ 110 ppm"])
+        got = next(e for e in extract_own(doc, register, query) if e.ctq_id == "GL.IRON")
+        assert got.status == status, got.reason
 
 
 def test_a_value_promised_by_its_own_words_keeps_its_worth_beside_a_remark(ask: Any) -> None:

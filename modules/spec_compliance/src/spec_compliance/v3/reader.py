@@ -216,18 +216,22 @@ def _mark_exponents(page: Any) -> None:
                 c["text"] = ""
 
 
-_SUBSET_FONT = re.compile(r"[A-Z]{6}\+(?!Fd\d)")  # "Fd12": fonts that OCR software builds
+_OCR_FONT = re.compile(r"(?:[A-Z]{6}\+)?Fd\d|.*GlyphLess")  # fonts that OCR software builds
+_SUBSET_FONT = re.compile(r"[A-Z]{6}\+")
 
 
 def _printed_text(path: Path, pno: int, page: Any) -> bool:
     """The page has a picture as its background and real text on top of it (0.6.0).
 
-    An OCR layer is invisible, lies under the scan, or uses fonts that are not embedded. If any of
-    this holds, or cannot be found out, the page stays a scan."""
+    An OCR layer is invisible, lies under the scan, or uses only fonts that are not embedded. If any
+    of this holds, or cannot be found out, the page stays a scan."""
     import pypdfium2 as pdfium
     import pypdfium2.raw as raw
 
-    if not all(_SUBSET_FONT.match(c["fontname"]) for c in page.chars if c["text"].strip()):
+    # One embedded font is enough, also if it only holds the spaces: Word leaves Arial and Times out
+    # of the file (0.13.0).
+    fonts = {c["fontname"] for c in page.chars}
+    if not any(_SUBSET_FONT.match(x) for x in fonts) or any(_OCR_FONT.match(x) for x in fonts):
         return False
     area = 0.9 * float(page.width * page.height)
     pdf = pdfium.PdfDocument(path)

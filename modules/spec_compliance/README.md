@@ -205,6 +205,10 @@ Tests: `tests/test_v3_extract_030.py`. Results: `docs/validation/SPEC_EXTRACTOR_
 - Errors found in real backsheet sheets: quoted standard taken for the value, tables without a header on the next page, spread-out Chinese heads, touching names, two directions in one cell, part of a unit read as the unit.
 - Results: `docs/validation/SPEC_EXTRACTOR_0_5_0.md`. Tests: `tests/test_v3_extract_050.py`. The limits of 0.4.0 below still hold.
 
+## Extractor 0.13.0 (CA-157, ADR-069)
+
+A document "without commitment" leaves the worth open, a background picture with some fonts not embedded is no scan, and Fe2O3 is not read as Fe. Report: `docs/validation/SPEC_EXTRACTOR_0_13_0.md`.
+
 ## Extractor 0.12.0 (CA-141, ADR-060)
 
 - `v3/layouts.py`: `_VERSION` (version mark of a sheet) is no product; `_other_entries` ignores headings without a letter or digit.

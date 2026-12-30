@@ -143,6 +143,9 @@ def test_superscript_characters_after_a_power_of_ten() -> None:
 @pytest.mark.parametrize(
     ("font", "mode", "picture_first", "scan"),
     [
+        ("Helvetica+Vera", 0, True, False),  # Word embeds only some fonts (CA-155)
+        ("Helvetica+Vera", 3, True, True),
+        ("Helvetica+Vera", 0, False, True),
         ("Vera", 0, True, False),  # real text on a background picture
         ("Vera", 3, True, True),  # invisible text: an OCR layer
         ("Vera", 0, False, True),  # the picture covers the text
@@ -163,9 +166,10 @@ def test_a_background_picture_is_not_a_scan(
     if picture_first:
         picture()
     t = c.beginText(50, 700)
-    t.setFont(font, 10)
     t.setTextRenderMode(mode)
-    t.textLine("Thickness 130 um")
+    for name in font.split("+"):
+        t.setFont(name, 10)
+        t.textLine("Thickness 130 um")
     c.drawText(t)
     if not picture_first:
         picture()
