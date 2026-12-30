@@ -89,6 +89,8 @@ scripts/check_all.sh apps/backend
 
 - The page says "item-by-item confirmation" for trial mode (CA-106); code and API still say `trial`.
 
+- **Step 2 says what is missing (CA-158, website `29cd2cd`, local):** found by the Owner on the public page. `needs` in `NewMaterial.tsx` lists name, unit, limit and confirmation for each item, beside the item and above "next". Fault repaired: a new unit withdraws the confirmation of a limit, but the box to confirm it again was shown only for limits read from a document. The box is now there for every filled limit; typing a limit still ticks it. A range or a tolerance with one empty field no longer counts as filled.
+
 ## 8. Commits
 
 CA-104, CA-105 and CA-107 (M3: `docs/validation/SPEC_MATERIAL_SETUP_BACKSHEET_M3.md`; an edit is now saved from its own dialog, one version per edit) on `dev/foundation`; website branch `feat/specguard` (settings and setup pages, local commits, not published).

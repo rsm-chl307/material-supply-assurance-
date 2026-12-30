@@ -67,5 +67,5 @@ If a person accepted everything unread, 40 would give a wrong PASS. A person mus
 - Only iron is covered. Other pairs (SiO2 and Si, SO3 and SO4) are not checked; no real document has shown the fault yet.
 - The list of wordings for "without commitment" is finite; other languages or phrases can still be missed.
 - A scan with visible OCR text on top of the picture and one embedded font, for example from a stamp, would now be taken for normal text. No such document is known.
-- Before a deployment the website needs texts for `UNIT_BY_MODEL` and `OTHER_CHEMICAL_FORM`.
+- Before a deployment the website needs a text for `UNIT_BY_MODEL`. `OTHER_CHEMICAL_FORM` gets no sentence of its own (Owner, 2026-12-30): the page shows the general one, "the program could not confirm this answer", with the text of the document.
 - No unseen documents are left. Whether the repairs carry over is not shown.
