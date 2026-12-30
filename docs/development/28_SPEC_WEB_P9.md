@@ -128,5 +128,6 @@ Website `a754304`, local. One rule for the whole site, in `web/src/lib/navigatio
 - Addresses: `?doc=ID` (with `&change=1` to choose the material again), `/specguard/settings?setup=ID&step=N` and `?material=CODE`. A document belongs to the session, so its address is of no use to anybody else.
 - `NewMaterial.tsx` saves typed answers also when the person leaves a step with Back. A step whose earlier answers are missing is not shown.
 - The start page has no material block and no sample list. The service suggests the material of an upload; a person confirms it before anything is read, as before.
+- Control Tower (CA-163, website `1a39ce4`): the back button of its header goes to the step before, or without one to the overview and then the products. Without a plan its pages offer "load demo" and "import data"; nothing is loaded unasked.
 - Pitfall: new views must use these helpers instead of `useState`, or Back skips them again. In tests, a step back is asynchronous (`waitFor`).
 - Not covered: small confirmation dialogs; the column settings of an own CSV plan are still lost when the person leaves the data page.
