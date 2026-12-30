@@ -89,7 +89,7 @@ scripts/check_all.sh apps/backend
 
 - The page says "item-by-item confirmation" for trial mode (CA-106); code and API still say `trial`.
 
-- **Step 2 says what is missing (CA-158, website `29cd2cd`, local):** found by the Owner on the public page. `needs` in `NewMaterial.tsx` lists name, unit, limit and confirmation for each item, beside the item and above "next". Fault repaired: a new unit withdraws the confirmation of a limit, but the box to confirm it again was shown only for limits read from a document. The box is now there for every filled limit; typing a limit still ticks it. A range or a tolerance with one empty field no longer counts as filled.
+- **Step 2 says what is missing (CA-158, website `29cd2cd`, public since 2026-12-30):** found by the Owner on the public page. `needs` in `NewMaterial.tsx` lists name, unit, limit and confirmation for each item, beside the item and above "next". Fault repaired: a new unit withdraws the confirmation of a limit, but the box to confirm it again was shown only for limits read from a document. The box is now there for every filled limit; typing a limit still ticks it. A range or a tolerance with one empty field no longer counts as filled.
 
 ## 8. Commits
 
