@@ -113,3 +113,20 @@ SPECGUARD_ORIGIN=http://127.0.0.1:8772 npx vite --port 5181 --strictPort        
 - **Pitfall:** `score_labelled_ai.py --stored` writes `stored.json` into `--out`. Copy only `replies/` into a new folder, use an absolute `MSA_SCORE_REGISTER`, and check the exit code; an old `stored.json` otherwise looks like a fresh result.
 - **Open, small:** a doubt can show a cut word ("Repetiti"), because the unit "V" is removed inside a word. Not repaired.
 - **Changed tests:** three assertions said that a person can never pass such a value. They were changed because ADR-063 changes that rule; the refusals where the rules decide are now tested for both answers.
+
+## 12. Back navigation and a shorter start page (CA-162)
+
+Website `a754304`, local. One rule for the whole site, in `web/src/lib/navigation.ts`:
+
+| Action | In the history |
+|---|---|
+| Open a page, document, material, setup step, main tab or chapter | a new step; Back leaves it |
+| Filter, scenario or small switch | the address is corrected, no step |
+| "Back to ..." link or header arrow | returns to the earlier step and its scroll position, adds none |
+| Picture, form, menu, guide drawer, item panel on a phone | a step without a new address; Back closes it |
+
+- Addresses: `?doc=ID` (with `&change=1` to choose the material again), `/specguard/settings?setup=ID&step=N` and `?material=CODE`. A document belongs to the session, so its address is of no use to anybody else.
+- `NewMaterial.tsx` saves typed answers also when the person leaves a step with Back. A step whose earlier answers are missing is not shown.
+- The start page has no material block and no sample list. The service suggests the material of an upload; a person confirms it before anything is read, as before.
+- Pitfall: new views must use these helpers instead of `useState`, or Back skips them again. In tests, a step back is asynchronous (`waitFor`).
+- Not covered: small confirmation dialogs; the column settings of an own CSV plan are still lost when the person leaves the data page.
