@@ -49,11 +49,6 @@ def _fonts() -> None:
         pdfmetrics.registerFont(UnicodeCIDFont(CJK))
 
 
-def _latin_ok(text: str) -> bool:
-    face = pdfmetrics.getFont(LATIN).face
-    return all(ord(ch) in face.charToGlyph for ch in text)
-
-
 def font_for(text: str, bold: bool = False) -> str:
     """Wrapping mode for a text: CJK (may break between characters) or Latin."""
     _fonts()

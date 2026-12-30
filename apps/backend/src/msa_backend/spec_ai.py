@@ -465,64 +465,91 @@ def _result(env: Configured, state: CaseState, done: FallbackResult, path: Path)
     }
     both = done.both if isinstance(done, CombinedResult) else {}
     read = {e.ctq_id: e for e in done.extractions}
-    items = []
+    items: list[dict[str, Any]] = []
     for item in done.audit.items:
+        req = reqs.get(item.ctq_id)
+        said = item.answer or {}
         shown = [w for w in item.warnings if w[0] not in SILENT]
-        said, req = item.answer or {}, reqs.get(item.ctq_id)
-        out: dict[str, Any] = {
+        warnings = [{"code": code, "detail": detail} for code, detail in shown]
+        check = item.failed_check
+        # Part of every result: the words of the document the answer rests on (second design only).
+        words: dict[str, Any] = {
             "ctq_id": item.ctq_id,
-            "result": item.result,
-            "check": item.failed_check,
-            "warnings": [{"code": code, "detail": detail} for code, detail in shown],
-            "quote": said.get("quote"),
-            # The words of the document the answer rests on (second design only).
             "name": said.get("name_text"),
             "limit": said.get("limit_text"),
             "worth": said.get("worth_text"),
             "condition": said.get("condition_text"),
         }
-        value = None
-        if item.result == "TWO_VALUES":
+        # Each kind of result below writes its whole output in one place. A value from
+        # ``_reading`` brings its own "result" and "quote".
+
+        if item.result == "TWO_VALUES":  # the rules and the AI differ: a person sees both
             rules, model = both[item.ctq_id]
-            readings = []
-            for by, ext, warned in (("RULES", rules, []), ("AI", model, shown)):
-                kind = _kind(ext, c.genre)
-                if kind == "CHECKED" and warned:
-                    kind = "WARNED"
-                one = _reading(env, c.genre, req, ext, kind, warned)
-                one = one or {"result": "REJECTED", "quote": ext.citation and ext.citation.quote}
-                noted = out["warnings"] if by == "AI" else []
-                readings.append(one | {"by": by, "warnings": noted})
-            out |= {"readings": readings, "quote": None, "warnings": []}
+            by_rules = _reading(env, c.genre, req, rules, _kind(rules, c.genre), [])
+            if by_rules is None:
+                by_rules = {"result": "REJECTED", "quote": rules.citation and rules.citation.quote}
+            kind = _kind(model, c.genre)
+            if kind == "CHECKED" and shown:
+                kind = "WARNED"
+            by_ai = _reading(env, c.genre, req, model, kind, shown)
+            if by_ai is None:
+                by_ai = {"result": "REJECTED", "quote": model.citation and model.citation.quote}
+            readings = [
+                by_rules | {"by": "RULES", "warnings": []},
+                by_ai | {"by": "AI", "warnings": warnings},
+            ]
+            out: dict[str, Any] = {
+                "result": "TWO_VALUES",
+                "check": check,
+                "warnings": [],
+                "quote": None,
+            }
+            items.append(words | out | {"readings": readings})
+
         elif item.result == "AGREED":
             # Read twice alike. A promise is judged as the rules read it; anything else is not.
-            kind = _kind(read[item.ctq_id], c.genre)
+            ext = read[item.ctq_id]
+            kind = _kind(ext, c.genre)
+            value = None
             if kind in TO_CLASSIFY:
-                value = _reading(env, c.genre, req, read[item.ctq_id], kind, shown)
+                value = _reading(env, c.genre, req, ext, kind, shown)
             if value is None:
-                source = read[item.ctq_id].citation
-                out["quote"] = source and source.quote
-        elif item.result == "RULES_ONLY":
+                value = {"result": "AGREED", "quote": ext.citation and ext.citation.quote}
+            items.append(words | {"check": check, "warnings": warnings} | value)
+
+        elif item.result == "RULES_ONLY":  # the AI does not confirm what the rules read
             ext = done.suggestions[item.ctq_id]
             value = _reading(env, c.genre, req, ext, _kind(ext, c.genre), [])
-            out |= {"by": "RULES", "warnings": [], "quote": ext.citation and ext.citation.quote}
             if value is None:
-                out |= {"result": "REJECTED", "check": "RULES_ONLY"}
+                check = "RULES_ONLY"
+                value = {"result": "REJECTED", "quote": ext.citation and ext.citation.quote}
+            items.append(words | {"check": check, "warnings": [], "by": "RULES"} | value)
+
         elif item.result in SUGGESTED + TO_CLASSIFY:
             ext = done.suggestions[item.ctq_id]
             value = _reading(env, c.genre, req, ext, item.result, item.warnings)
-            if value is None:
-                out |= {"result": "REJECTED", "check": "NOT_COMPARABLE", "warnings": []}
-                out["said"] = _said(said)
+            if value is not None:
+                items.append(words | {"check": check, "warnings": warnings} | value)
+            else:
+                out = {"result": "REJECTED", "check": "NOT_COMPARABLE", "warnings": []}
+                items.append(words | out | {"quote": said.get("quote"), "said": _said(said)})
+
         elif item.result == "AS_WRITTEN":  # text and place only: a person types the value
             assert item.source is not None
             where = item.source["where"]
-            out |= {"said": _said(said), "quote": item.source["quote"]}
+            out = {"result": "AS_WRITTEN", "check": check, "warnings": warnings}
+            out |= {"quote": item.source["quote"], "said": _said(said)}
             out["page"] = next(iter(where.get("pages") or []), None)
             out["cell"] = next((str(x) for x in where.get("cells") or []), None)
-        elif item.result == "REJECTED":
-            out["said"] = _said(said)
-        items.append(out | (value or {}))
+            items.append(words | out)
+
+        else:  # no value: refused, not stated, unclear or no answer
+            out = {"result": item.result, "check": check, "warnings": warnings}
+            out["quote"] = said.get("quote")
+            if item.result == "REJECTED":
+                out["said"] = _said(said)
+            items.append(words | out)
+
     # The same marking on the page image as for a citation of the rules.
     placed = [x for i in items for x in (i, *i.get("readings", [])) if x.get("page")]
     cited: list[dict[str, Any]] = [{"pages": [x["page"]], "quote": x["quote"]} for x in placed]

@@ -280,8 +280,3 @@ def _word_segments(lines: list[_Line], page_no: int) -> list[tuple[Segment, floa
         out.append((segment, top, bottom))
         i = j
     return out
-
-
-def _column(starts: list[float], x0: float) -> int:
-    """The last column whose header starts at or left of the word (left-aligned cells)."""
-    return max((k for k, s in enumerate(starts) if s <= x0 + COLUMN_TOLERANCE), default=0)

@@ -739,10 +739,6 @@ ITEMS: tuple[TestItem, ...] = (
 BY_CTQ = {i.ctq_id: i for i in ITEMS}
 
 
-def items_for(prefix: str) -> tuple[TestItem, ...]:
-    return tuple(i for i in ITEMS if i.ctq_id.startswith(prefix + "."))
-
-
 def _norm(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip().lower()
 

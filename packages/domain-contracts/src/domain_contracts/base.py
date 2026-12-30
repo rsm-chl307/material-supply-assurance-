@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 from enum import StrEnum
-from typing import Annotated, Any, ClassVar, Self
+from typing import Annotated, ClassVar, Self
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
@@ -81,7 +81,3 @@ class Quantity(ContractModel):
 
     def same_unit(self, other: Quantity) -> bool:
         return self.unit is other.unit
-
-
-def model_json_schemas(models: list[type[BaseModel]]) -> dict[str, dict[str, Any]]:
-    return {model.__name__: model.model_json_schema() for model in models}

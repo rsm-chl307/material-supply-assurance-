@@ -230,6 +230,4 @@ def evaluate_coa(
     critical = tuple(
         c.key for c in checks if c.critical and c.outcome not in (OC.PASS, OC.INFORMATIONAL)
     )
-    if verdict is OC.PASS and critical:  # defensive: mirrors ComplianceVerdict's invariant
-        verdict = OC.NEEDS_REVIEW
     return V2Evaluation(coa.coa_id, spec.document_id, verdict, gate, checks, critical)

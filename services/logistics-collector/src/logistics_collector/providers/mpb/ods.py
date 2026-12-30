@@ -65,10 +65,6 @@ class OdsRow:
     cells: tuple[OdsCell, ...]
 
 
-def is_zip(path: Path) -> bool:
-    return zipfile.is_zipfile(path)
-
-
 def _inline_text(el: Element) -> str:
     out = [el.text or ""]
     for child in el:

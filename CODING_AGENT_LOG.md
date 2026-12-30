@@ -122,6 +122,7 @@
 | CA-110 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 新增材料的 AI 建議：登入即可使用，本機開啟 | Completed；等 Owner 試用後才部署 | 本次 commit |
 | CA-111 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 登出後回到預設畫面，草稿與審查文件跟著帳號 | Completed（本機）；等 Owner 確認 | 本次 commit |
 | CA-134 | 2026-12-26 | Claude Code（主 agent） | 三項修正：產品標題誤判、單位寫法、第二個數值的警告（extractor 0.11.0） | Completed（本機，未部署，未盲測） | 本次 commit |
+| CA-159 | 2026-12-30 | Claude Code（主 agent） | 可讀性重構第 1–3 項（AGENTS.md §5.1），輸出不變 | Completed（本機，未部署）：新舊程式 5,711 個比對欄位零差異 | 本次 commit |
 | CA-158 | 2026-12-30 | Claude Code（主 agent） | 網站「新增材料」：說明還缺什麼；修正改單位後無法確認要求 | Completed（2026-12-30 公開） | 網站 `29cd2cd` 與本次 commit |
 | CA-157 | 2026-12-30 | Claude Code（主 agent） | 修正盲測發現的三個問題（extractor 0.13.0），以已存回答重測 98 份已知文件 | Completed（本機，未部署）：處理正確 693／872 不變，錯的值 15 → 12，TI-2 的 6 個值改由人決定；兩份文件尚無 AI 回答 | 本次 commit |
 | CA-156 | 2026-12-29 | Claude Code（主 agent） | AGENTS.md 新增 §5.1（程式要讓人讀得懂）；檢查現有程式的可讀性 | Completed：只改文件，程式未改 | 本次 commit |
@@ -307,6 +308,17 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-159 — 可讀性重構第 1–3 項，輸出不變
+
+- 日期：2026-12-30；授權：Owner「在 dev/foundation 上進行第 1–3 項重構」（CA-156 的提案；條件是 CA-155 盲測先跑完，已於 2026-12-29 完成）；費用 US$0；未委派
+- 第 1 項：刪除 5 個沒有人呼叫的函式（`_column`、`_latin_ok`、`items_for`、`is_zip`、`model_json_schemas`）與 `v2/evaluate.py` 結尾一個不可能成立的檢查。`backend_draft_writer` 保留（之後要接線）
+- 第 2 項：`spec_ai.py` 的 `_result()`：每種結果各自寫出完整輸出，不再先寫後覆寫
+- 第 3 項：`v3/extract.py`：`extract()` 分成 6 個有註解的步驟；隱藏狀態 17 個減為 13 個，集中宣告並說明；`_row_candidates()` 分成表格與文句兩段；`_resolve_in_inner` 併回 `_resolve_in`
+- 版本號不變（extractor 0.13.0），因為輸出沒有改變
+- 新舊比對（免費，不呼叫 AI）：655 份文件（434 份合成、221 份公開），加上兩種設計的已存回答與人工造出的結果種類；5,711 個欄位 0 差異。故意改壞一處時抓到 63 個差異。頁面標框以替身代替，因為那段程式沒有改。比對工具是暫存檔，沒有提交
+- 測試：`modules/spec_compliance` 1,305 通過、2 略過；`apps/backend` 268 通過、15 略過；`packages/synthetic-data` 322 通過、1 略過；`packages/domain-contracts` 111 通過；`services/logistics-collector` 103 通過、2 略過；ruff、mypy 通過。其他元件沒有修改，未執行
+- 未完成：第 4 項（`checks.py` 與 `fields_checks.py` 互相借用私有名稱）等下次要改 AI 檢查時再做；公開網站仍是舊程式，不需因此部署
 
 ### CA-158 — 「新增材料」說明還缺什麼，並修正改單位後卡住的問題
 
@@ -2263,6 +2275,8 @@
 > CA-158（2026-12-30）：網站「新增材料」的兩項修改已公開（網站 `main` `29cd2cd`）。鐵與氧化鐵不加專屬提示（Owner 決定）；上線前仍缺 `UNIT_BY_MODEL` 的說明文字。
 
 > CA-157（2026-12-30）：盲測發現的三個問題已在本機修正，98 份已知文件免費重測沒有退步。待 Owner 決定：是否準備上線。上線前網站要補 `UNIT_BY_MODEL`、`OTHER_CHEMICAL_FORM` 的說明文字。
+
+> CA-159（2026-12-30）：可讀性重構第 1–3 項完成，輸出不變。第 4 項等下次修改 AI 檢查時再做。
 
 > CA-156（2026-12-29）：AGENTS.md §5.1 已加入。待 Owner 決定：盲測（CA-155，ADR-068）執行後，是否做可讀性重構。盲測前不改程式。
 

@@ -469,13 +469,35 @@ def _context(row: Row, value_col: int | None) -> str:
 
 
 class Extractor:
+    """Reads the values of all items of a material from one document.
+
+    ``extract`` is the whole way from top to bottom. The methods after it are its steps."""
+
+    # What ``extract`` finds out about the document before it reads values. It sets all of these
+    # anew for each document; afterwards only ``winner`` and ``resolving`` change.
+    doc: Document  # with tidied rows
+    query: Query
+    ambiguous: frozenset[int] | set[int]  # rows whose product is not certain
+    excluded: list[bool]  # per row: of another product or lot, withdrawn, or not binding
+    lots: LotScan | None  # certificates only
+    option: tuple[str, str] | None  # the option that the document says was selected
+    multi: bool  # the document covers several materials
+    scope: list[str | None]  # per row: the material its section is about
+    decimal_comma: bool
+    alias_skeletons: set[str]  # all known names, to recognise a name inside a scan
+    sentences: list[str]  # sentences that say which column is binding
+    winner: dict[str, Candidate]  # per item: the candidate that gave the value
+    resolving: bool  # a pointer ("see clause 4.2") is being followed
+
     def __init__(self, register: dict[str, FamilySpec]) -> None:
         self.register = register
 
     def extract(self, doc: Document, query: Query) -> list[Extraction]:
+        # 1. The items to look for. Without text there is nothing to read.
         fams = {code: self.register[code] for code in query.families}
         ctqs = [c for code, f in fams.items() for c in f.ctqs if c.applies_to(query.families[code])]
-        authority = AUTHORITY.get(query.genre or "")
+        certificate = query.genre == "COA_OR_CERT"
+        supplier = query.genre in _SUPPLIER
         if not doc.text_layer:
             return [
                 Extraction(
@@ -483,63 +505,56 @@ class Extractor:
                 )
                 for c in ctqs
             ]
+
+        # 2. Tidy the rows and find out what the document says about itself.
         doc = replace(doc, rows=_directions([_tidy_header(r) for r in doc.rows]))
-        doc, card_excluded, self.ambiguous = product_view(doc, query.target_product)
+        doc, other_cards, self.ambiguous = product_view(doc, query.target_product)
         doc = replace(doc, rows=_named_rows(_paragraphs(doc), ctqs))
         self.doc = doc
+        self.query = query
+        self.multi = len(fams) > 1
+        self.scope = _family_scope(doc, fams) if self.multi else [None] * len(doc.rows)
+        self.option = _selected_option(doc)
+        self.lots = scan_lots(doc, query.lot) if certificate else None
+        self.decimal_comma = _decimal_comma(doc)
         self.alias_skeletons = {
             skeleton(a) for fam in self.register.values() for x in fam.ctqs for a in x.aliases
         }
-        self.query = query
-        self.decimal_comma = _decimal_comma(doc)
-        self.scope = _family_scope(doc, fams) if len(fams) > 1 else [None] * len(doc.rows)
-        self.option = _selected_option(doc)
-        self.excluded = [
-            r.index in card_excluded
-            or _excluded(r, query.target_product, self.option)
-            or any(_NOT_BINDING.search(h) for h in (*r.section, r.caption or ""))
-            for r in doc.rows
-        ]
-        self.supplier = query.genre in _SUPPLIER
-        if self.supplier:
-            for r in doc.rows:
-                if r.kind != "heading" and len(r.cells) > 1 and void(r):
-                    self.excluded[r.index] = True  # "Edition 2 (withdrawn)", "void test"
-        self.winner: dict[str, Candidate] = {}
-        self.lots: LotScan | None = None
-        if query.genre == "COA_OR_CERT":
-            self.lots = scan_lots(doc, query.lot)
-            for r in doc.rows:
-                if other_lot(self.lots, r):
-                    self.excluded[r.index] = True
-        self.labels = {
-            code: [skeleton(lab) for lab in (f.label, f.label_zh) if lab]
-            for code, f in fams.items()
-        }
-        matcher = _Matcher(ctqs)
-        self.typical_ids: set[str] = set()
-        self.multi = len(fams) > 1
+        self.sentences = []
+        for r in doc.rows:
+            if r.kind == "text":
+                for s in re.split(r"(?<=[.!?。])\s+", r.text):
+                    if _BINDING_CLAIM.search(s):
+                        self.sentences.append(_plain(s))
+        self.winner = {}
         self.resolving = False
-        self.family_matchers = {
-            code: _Matcher([c for c in ctqs if c.family == code]) for code in fams
-        }
-        self.sentences = [
-            _plain(s)
-            for r in doc.rows
-            if r.kind == "text"
-            for s in re.split(r"(?<=[.!?。])\s+", r.text)
-            if _BINDING_CLAIM.search(s)
-        ]
+
+        # 3. Rows that must not give a value.
+        self.excluded = []
+        for r in doc.rows:
+            out = r.index in other_cards or _excluded(r, query.target_product, self.option)
+            if any(_NOT_BINDING.search(h) for h in (*r.section, r.caption or "")):
+                out = True
+            if supplier and r.kind != "heading" and len(r.cells) > 1 and void(r):
+                out = True  # "Edition 2 (withdrawn)", "void test"
+            if self.lots is not None and other_lot(self.lots, r):
+                out = True
+            self.excluded.append(out)
+
+        # 4. Read the rows from top to bottom and collect candidates for each item.
+        matcher = _Matcher(ctqs)
+        family_matchers = {code: _Matcher([c for c in ctqs if c.family == code]) for code in fams}
         cands: dict[str, list[Candidate]] = {c.ctq_id: [] for c in ctqs}
-        blanket: dict[str, tuple[str, Row]] = {}
-        pending: tuple[CtqSpec, int] | None = None
+        blanket: dict[str, tuple[str, Row]] = {}  # material -> "all values as in document X"
+        pending: tuple[CtqSpec, int] | None = None  # item named by a heading, and its row
         for row in doc.rows:
             if self.excluded[row.index]:
                 continue
-            fam_scope = self.scope[row.index]
-            if self.multi and fam_scope is None:
+            family = self.scope[row.index]
+            if self.multi and family is None:
                 continue  # multi-material document: only the component sections state values
-            row_matcher = self.family_matchers[fam_scope] if fam_scope else matcher
+            row_matcher = family_matchers[family] if family else matcher
+
             if row.kind == "heading":
                 pending = None
                 hit = row_matcher.find(_strip_number(row.text), prefix_only=True)
@@ -548,6 +563,8 @@ class Extractor:
                 continue
             if row.is_header:
                 continue
+
+            # The value of the item that a heading or a line above has named.
             if pending is not None and row.index - pending[1] > 12:
                 pending = None
             if pending is not None:
@@ -555,42 +572,47 @@ class Extractor:
                 if cand is not None:
                     cands[pending[0].ctq_id].append(cand)
                     continue
+
+            # "All values of the glass: see document X."
             m = BLANKET.search(row.text)
             if m:
-                fam_sk = skeleton(m.group("family"))
-                for code, labels in self.labels.items():
-                    if any(lab and (lab in fam_sk or fam_sk in lab) for lab in labels):
+                named = skeleton(m.group("family"))
+                for code, f in fams.items():
+                    labels = [skeleton(x) for x in (f.label, f.label_zh) if x]
+                    if any(x and (x in named or named in x) for x in labels):
                         blanket[code] = (m.group("target").rstrip(".,"), row)
                 continue
-            found = [
-                hit
-                for part in _repeated_columns(row)
-                for hit in self._row_candidates(part, row_matcher, fams)
-            ]
-            if row.index in self.ambiguous:
-                found = [
-                    (fc, Candidate(row, cand.raw, "UNREADABLE", target="PRODUCT_GRID_AMBIGUOUS"))
-                    for fc, cand in found
-                ]
-            for cand_ctq, cand in found:
-                cands[cand_ctq.ctq_id].append(cand)
+
+            # Name and value in the same row.
+            found: list[tuple[CtqSpec, Candidate]] = []
+            for part in _repeated_columns(row):
+                found += self._row_candidates(part, row_matcher, fams)
+            for c, cand in found:
+                if row.index in self.ambiguous:
+                    cand = Candidate(row, cand.raw, "UNREADABLE", target="PRODUCT_GRID_AMBIGUOUS")
+                cands[c.ctq_id].append(cand)
+
+            # A line with nothing but a name: its value may follow in the next rows.
             if not found and row.kind == "text" and len(row.cells) == 1:
-                hit = row_matcher.find(_strip_number(row.text), prefix_only=True)
-                if hit is not None and self._in_scope(row, hit[0]):
-                    tail = _strip_number(row.text)[_raw_end(_strip_number(row.text), hit[1]) :]
-                    if not re.search(r"\d", tail):
-                        pending = (hit[0], row.index)
+                line = _strip_number(row.text)
+                hit = row_matcher.find(line, prefix_only=True)
+                after = line[_raw_end(line, hit[1]) :] if hit is not None else ""
+                if hit is not None and self._in_scope(row, hit[0]) and not re.search(r"\d", after):
+                    pending = (hit[0], row.index)
+
+        # 5. Layouts that keep name and value in different rows.
         self._transposed(matcher, fams, cands)
         self._stacked(matcher, cands)
-        around = self._around(fams) if self.supplier else None
-        out = []
+
+        # 6. Decide each item from its candidates. A doubt sends it to a person.
+        around = self._around(fams) if supplier else None
+        results = []
         for c in ctqs:
-            if self.query.genre == "COA_OR_CERT" and c.kind == "NUMERIC":
+            mine = cands[c.ctq_id]
+            if certificate and c.kind == "NUMERIC":
                 # A certificate must state a result; a limit or range is its specification.
-                cands[c.ctq_id] = [
-                    x for x in cands[c.ctq_id] if x.parsed is None or x.parsed.comparator == "POINT"
-                ]
-            ext = self._decide(c, cands[c.ctq_id], fams[c.family])
+                mine = [x for x in mine if x.parsed is None or x.parsed.comparator == "POINT"]
+            ext = self._decide(c, mine, fams[c.family])
             if ext.status == "NOT_STATED" and c.family in blanket:
                 target, row = blanket[c.family]
                 ext = Extraction(
@@ -601,12 +623,13 @@ class Extractor:
                     reason="BLANKET_DELEGATION",
                 )
             if ext.status == "STATED":
-                ext.authority = "TYPICAL" if c.ctq_id in self.typical_ids else authority
+                typical = self.winner[c.ctq_id].typical
+                ext.authority = "TYPICAL" if typical else AUTHORITY.get(query.genre or "")
             ext = self._lot_guard(ext)
             if around is not None and ext.status == "STATED":
                 ext = self._explained(ext, c, around)
-            out.append(ext)
-        return out
+            results.append(ext)
+        return results
 
     def _around(self, fams: dict[str, FamilySpec]) -> Around:
         labels: list[str] = []
@@ -694,99 +717,102 @@ class Extractor:
     def _row_candidates(
         self, row: Row, matcher: _Matcher, fams: dict[str, FamilySpec]
     ) -> list[tuple[CtqSpec, Candidate]]:
-        out: list[tuple[CtqSpec, Candidate]] = []
         if row.kind == "table" or len(row.cells) > 1:
-            for i, cell in enumerate(row.cells[:3]):
-                # A label starts its cell; an ECN cell may lead with "DOC cl. 4.2.3 (".
-                cell = re.sub(r"^.*?\bcl(?:ause)?\.?\s*[A-Z]?[\d.]+\s*\(", "", cell)
-                hit = matcher.find(cell, prefix_only=True)
-                if hit is None:
-                    continue
-                c, end = hit
-                if not self._in_scope(row, c):
-                    break
-                tail = _strip_aliases(cell[_raw_end(cell, end) :].strip(" :."), c)
-                tail, label_context = _split_parens(tail)
-                tail = tail.strip(" :.")
-                cand = None
-                if tail and not _is_label_tail(tail):
-                    cand = self._candidate(row, tail, c, None)
-                columns = _value_columns(row, i, self.query, fams[c.family], self.option, self.lots)
-                ticked = [j for j, x in enumerate(row.cells) if x.startswith("■")]
-                if self.query.genre == "COA_OR_CERT" and c.kind == "NUMERIC":
-                    columns = _result_columns(row, columns)
-                if c.kind == "NUMERIC":  # the standard and the unit in columns of their own
-                    columns = [
-                        j
-                        for j in columns
-                        if j >= len(row.cells)
-                        or not (_only_standard(row.cells[j]) or is_unit(row.cells[j]))
-                    ]
-                if ticked and any(x.startswith("□") for x in row.cells):
-                    columns = ticked  # checkbox options in separate cells: the ticked one
-                elif not (row.header and len(row.header) == len(row.cells)):
-                    # "Name | value | other name | value" without a header: stay on this side.
-                    stop = _next_name(row, i, c, matcher)
-                    columns = [j for j in columns if j < stop]
-                if cand is None and self.query.genre != "COA_OR_CERT" and not ticked:
-                    cand = self._limit_columns(row, i, c)
-                    if cand is None and c.kind == "NUMERIC":
-                        columns = self._binding_columns(row, columns)
-                        if self._several_limits(row, columns, c):
-                            cand = Candidate(row, row.text, "UNREADABLE", target="SEVERAL_LIMITS")
-                if cand is None:
-                    for j in columns:
-                        if j >= len(row.cells) or not row.cells[j] or row.cells[j] in ("-", "—"):
-                            continue
-                        typ = bool(
-                            row.header
-                            and j < len(row.header)
-                            and re.search(r"\btyp", row.header[j], re.I)
-                        )
-                        cand = self._candidate(
-                            row, row.cells[j], c, _unit_hint(row, j), typical=typ
-                        )
-                        if (
-                            cand is not None
-                            and cand.parsed is not None
-                            and self.doc.ocr_layer
-                            and j + 1 < len(row.cells)
-                            and cand.parsed.comparator in ("POINT", "TOL_ONLY")
-                            and c.kind == "NUMERIC"
-                        ):
-                            # A value split over cells by OCR gaps ("between 42 and" | "118").
-                            joined = self._candidate(
-                                row, " ".join(row.cells[j : j + 3]), c, _unit_hint(row, j)
-                            )
-                            if (
-                                joined is not None
-                                and joined.parsed is not None
-                                and joined.parsed.comparator not in ("POINT", "TOL_ONLY")
-                            ):
-                                cand = joined
-                        if (
-                            cand is not None
-                            and self.query.genre == "COA_OR_CERT"
-                            and cand.parsed is not None
-                            and cand.parsed.comparator != "POINT"
-                            and c.kind == "NUMERIC"
-                        ):
-                            cand = None  # a certificate's limit column, not its result
-                            continue
-                        if cand is not None:
-                            cand.context = "; ".join(
-                                x for x in (_context(row, j), label_context) if x
-                            )
-                            if self.doc.ocr_layer and cand.parsed is not None:
-                                cand = self._ocr_column_check(row, columns, j, c, cand)
-                            break
-                if cand is not None:
-                    c = self._disambiguate(matcher, cell, c, cand)
-                    if self.query.genre == "COA_OR_CERT" and c.kind == "NUMERIC":
-                        cand = self._with_singles(row, c, cand)
-                    out.append((c, cand))
+            return self._table_candidate(row, matcher, fams)
+        return self._text_candidates(row, matcher)
+
+    def _table_candidate(
+        self, row: Row, matcher: _Matcher, fams: dict[str, FamilySpec]
+    ) -> list[tuple[CtqSpec, Candidate]]:
+        """The item a table row names and its value: a list of one pair, or an empty list."""
+        # 1. The name: the first of three cells that starts with one.
+        hit = None
+        for label_col in range(min(3, len(row.cells))):
+            # An ECN cell may lead with "DOC cl. 4.2.3 (".
+            label = re.sub(r"^.*?\bcl(?:ause)?\.?\s*[A-Z]?[\d.]+\s*\(", "", row.cells[label_col])
+            hit = matcher.find(label, prefix_only=True)
+            if hit is not None:
                 break
-            return out
+        if hit is None:
+            return []
+        c, end = hit
+        if not self._in_scope(row, c):
+            return []
+        certificate = self.query.genre == "COA_OR_CERT"
+        numeric = c.kind == "NUMERIC"
+
+        # 2. The value may follow the name in the same cell.
+        tail = _strip_aliases(label[_raw_end(label, end) :].strip(" :."), c)
+        tail, label_context = _split_parens(tail)
+        tail = tail.strip(" :.")
+        cand = None
+        if tail and not _is_label_tail(tail):
+            cand = self._candidate(row, tail, c, None)
+
+        # 3. Otherwise: the columns that may hold it, best first.
+        columns = _value_columns(row, label_col, self.query, fams[c.family], self.option, self.lots)
+        if certificate and numeric:
+            columns = _result_columns(row, columns)
+        if numeric:  # the standard and the unit in columns of their own
+            no_value = [j for j, x in enumerate(row.cells) if _only_standard(x) or is_unit(x)]
+            columns = [j for j in columns if j not in no_value]
+        ticked = [j for j, x in enumerate(row.cells) if x.startswith("■")]
+        if ticked and any(x.startswith("□") for x in row.cells):
+            columns = ticked  # checkbox options in separate cells: the ticked one
+        elif not (row.header and len(row.header) == len(row.cells)):
+            # "Name | value | other name | value" without a header: stay on this side.
+            stop = _next_name(row, label_col, c, matcher)
+            columns = [j for j in columns if j < stop]
+
+        # 4. A limit spread over "Min." and "Max." columns, or several limits to choose from.
+        if cand is None and not certificate and not ticked:
+            cand = self._limit_columns(row, label_col, c)
+            if cand is None and numeric:
+                columns = self._binding_columns(row, columns)
+                if self._several_limits(row, columns, c):
+                    cand = Candidate(row, row.text, "UNREADABLE", target="SEVERAL_LIMITS")
+
+        # 5. The first column that holds a value.
+        if cand is None:
+            for j in columns:
+                if j >= len(row.cells) or row.cells[j] in ("", "-", "—"):
+                    continue
+                head = row.header[j] if row.header and j < len(row.header) else ""
+                typical = bool(re.search(r"\btyp", head, re.I))
+                hint = _unit_hint(row, j)
+                cand = self._candidate(row, row.cells[j], c, hint, typical=typical)
+                if cand is None:
+                    continue
+                bare = cand.parsed is not None and cand.parsed.comparator in ("POINT", "TOL_ONLY")
+                if self.doc.ocr_layer and numeric and bare and j + 1 < len(row.cells):
+                    # A value split over cells by OCR gaps ("between 42 and" | "118").
+                    joined = self._candidate(row, " ".join(row.cells[j : j + 3]), c, hint)
+                    if (
+                        joined is not None
+                        and joined.parsed is not None
+                        and joined.parsed.comparator not in ("POINT", "TOL_ONLY")
+                    ):
+                        cand = joined
+                is_limit = cand.parsed is not None and cand.parsed.comparator != "POINT"
+                if certificate and numeric and is_limit:
+                    cand = None  # a certificate's limit column, not its result
+                    continue
+                cand.context = "; ".join(x for x in (_context(row, j), label_context) if x)
+                if self.doc.ocr_layer and cand.parsed is not None:
+                    cand = self._ocr_column_check(row, columns, j, c, cand)
+                break
+        if cand is None:
+            return []
+
+        # 6. A name shared by several items: the value shows which one is meant.
+        c = self._disambiguate(matcher, label, c, cand)
+        if certificate and c.kind == "NUMERIC":
+            cand = self._with_singles(row, c, cand)
+        return [(c, cand)]
+
+    def _text_candidates(self, row: Row, matcher: _Matcher) -> list[tuple[CtqSpec, Candidate]]:
+        """The items and values stated in the sentences of a text row."""
+        out: list[tuple[CtqSpec, Candidate]] = []
         text = row.cells[0] if row.cells else ""
         body = re.sub(r"^(?:Note\s+\d+|注\s*\d*)\s*[:：]\s*", "", _strip_number(text))  # noqa: RUF001
         clauses = _statements(body)
@@ -1299,27 +1325,25 @@ class Extractor:
         return out
 
     def _resolve_in(self, t: Row, c: CtqSpec, depth: int) -> Candidate | None:
+        """The value of ``c`` in the row a pointer leads to."""
+        matcher = _Matcher([c])
+        if t.kind == "table" and t.is_header:
+            return None
+        if t.kind == "table" and matcher.find(" ".join(t.cells[:3])) is None:
+            return None
         self.resolving = True
         try:
-            return self._resolve_in_inner(t, c, depth)
+            sub = self._row_candidates(t, matcher, {c.family: self.register[c.family]})
+            if sub:
+                return sub[0][1]
+            if depth >= 2:
+                return None
+            # A note or clause that states the value without repeating the label.
+            text = re.sub(r"^(?:Clause\s+)?[A-Z]?\d+(?:\.\d+)+\s+|^Note\s+\d+:\s*", "", t.text)
+            text = text.split(":", 1)[1] if ":" in text else text
+            return self._candidate(t, text, c, None)
         finally:
             self.resolving = False
-
-    def _resolve_in_inner(self, t: Row, c: CtqSpec, depth: int) -> Candidate | None:
-        matcher = _Matcher([c])
-        if t.kind == "table":
-            if t.is_header:
-                return None
-            hit = matcher.find(" ".join(t.cells[:3]))
-            if hit is None:
-                return None
-        sub = self._row_candidates(t, matcher, {c.family: self.register[c.family]})
-        if sub:
-            return sub[0][1]
-        # A note or clause that states the value without repeating the label.
-        text = re.sub(r"^(?:Clause\s+)?[A-Z]?\d+(?:\.\d+)+\s+|^Note\s+\d+:\s*", "", t.text)
-        text = text.split(":", 1)[1] if ":" in text else text
-        return self._candidate(t, text, c, None) if depth < 2 else None
 
     def _transposed(
         self, matcher: _Matcher, fams: dict[str, FamilySpec], cands: dict[str, list[Candidate]]
@@ -1507,9 +1531,6 @@ class Extractor:
     def _stated(self, c: CtqSpec, x: Candidate, extra: list[Citation] | None = None) -> Extraction:
         assert x.parsed is not None
         self.winner[c.ctq_id] = x
-        self.typical_ids.discard(c.ctq_id)
-        if x.typical:
-            self.typical_ids.add(c.ctq_id)
         chain: list[Citation] = []
         seen: set[tuple[str, str, str]] = set()
         for cit in x.chain + (extra or []):

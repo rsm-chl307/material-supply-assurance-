@@ -43,6 +43,7 @@
 | Wrong-basis metric (CA-069) | `assessment/benchmark.py`, `scripts/score_spec_dev.py` | counts decisions made on a wrongly read value even when the outcome is right |
 | Extractor 0.4.0 (CA-075) | `v3/explained.py`, `v3/vocabulary.py`, `v3/names.py`; `tests/test_v3_extract_040.py` | a value counts only if everything around it is understood |
 | Extractor 0.5.0 (CA-108) | `v3/extract.py` (`_tidy_header`, `_directions`, `_only_standard`), `v3/values.py`, `v3/register.py`; `tests/test_v3_extract_050.py` | layouts and units of real sheets; `docs/validation/SPEC_EXTRACTOR_0_5_0.md` |
+| Readability (CA-159, no change of output) | `v3/extract.py`, `v2/evaluate.py`; also `apps/backend/src/msa_backend/spec_ai.py` | `extract()` runs in six commented steps and its state is declared at the top of the class; table rows and sentences are read by two separate linear methods. Checked by running the old and the new code on 655 known documents and the stored AI replies: 0 of 5,711 compared fields differ. Repeat such a comparison for any later refactoring |
 | Specimen rule (CA-075) | `Extraction.singles`, `assessment/bridge.py` | a passing mean with one failing specimen goes to a person |
 | Layouts 6 (CA-076) | `spec_v3/layouts_holdout6.py`; CLI `--split holdout6` | eight further families, six with a competing number |
 | Layouts 5 (CA-074) | `spec_v3/layouts_holdout5.py`; CLI `--split holdout5` | eight further families, seven with a competing number |
