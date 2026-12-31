@@ -126,6 +126,11 @@
 | CA-159 | 2026-12-30 | Claude Code（主 agent） | 可讀性重構第 1–3 項（AGENTS.md §5.1），輸出不變 | Completed（本機，未部署）：新舊程式 5,711 個比對欄位零差異 | 本次 commit |
 | CA-160 | 2026-12-30 | Claude Code（主 agent） | 「單位由 AI 選擇」說明文字與部署前免費檢查 | Completed（本機，未部署、未公開） | 網站 `1aa610f`、本次 commit |
 | CA-161 | 2026-12-30 | Claude Code（主 agent） | 首頁直接顯示三份示範，一按看到結果 | Completed（本機，未公開） | 網站 `3b83fba`、`2d5ff73`、本次 commit |
+| CA-174 | 2026-12-31 | Claude Code | 會議模式的資料：六頁各一組數字（ADR-072） | Completed |
+| CA-173 | 2026-12-31 | Claude Code | 物料跟催改從 ERP pipeline 讀資料；一個腳本啟動全站（ADR-072） | Completed |
+| CA-172 | 2026-12-31 | Claude Code（主 agent＋subagent） | 模擬 ERP 與 pipeline（ADR-072） | Completed |
+| CA-171 | 2026-12-31 | Claude Code（主 agent＋subagents） | 物料跟催的用詞、封面、缺料清單與選日期 | In Progress（回覆頁重做中） |
+| CA-170 | 2026-12-31 | Claude Code | 讀信改用 AI 的費用、測試與通過標準（只有計畫） | Completed；等待 Owner 決定 |
 | CA-169 | 2026-12-31 | Claude Code（主 agent＋subagents） | 追供應商工具：兩個角色走查後的修正，第三、四輪 QA（ADR-071，第 3 階段） | Completed with limitations |
 | CA-168 | 2026-12-31 | Claude Code（主 agent＋subagents） | 追供應商工具：兩輪 QA 與修正（ADR-071，第 3 階段） | Completed with limitations |
 | CA-167 | 2026-12-31 | Claude Code（subagent，主 agent 合併） | 供應商回覆：讀信、比對、報告、回信草稿（ADR-071，第 2 階段） | Completed with limitations |
@@ -319,6 +324,40 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-174 — 會議模式的資料
+
+- **內容：** `GET /api/followup/meeting?day=` 回傳今日重點、物料風險、供應商交期、生產達成、產能運用、訂單交付；定義寫在 `docs/architecture/MEETING_MODE.md`。缺料直接用物控的清單，不另外計算。
+- **測試：** `tests/test_followup_meeting.py` 5 passed（小例子手算；另一項和缺料清單比對）；ruff、mypy 通過。
+- **限制：** 主管想看什麼仍是假設，未經主管確認。畫面與情境比較尚未製作。
+- **Commit：** `4c09b96`。**費用：** US$0。**最終狀態：** Completed
+
+### CA-173 — 物料跟催改從 ERP pipeline 讀資料
+
+- **內容：** 新增 `erp_source.py`；檔案匯入和 ERP 共用同一段儲存程式 `save_day`；服務啟動時自動載入；`GET /source` 說明資料新舊與有問題的列；資料庫沒回應時回 503，不刪資料。`scripts/run_local_site.sh` 一次啟動四個服務。
+- **驗收：** 十個工作天的完整缺料清單，ERP 與檔案兩種來源相同（`test_followup_erp.py` 5 passed）。
+- **過程中發現並修正：** (1) 資料庫數字帶尾端零（972.000000），會印在信件裡；(2) 測試失敗時 pytest 把含密碼的本機唯讀資料庫位址印在終端機輸出，已立即更換密碼並改寫測試，未進入 Git。
+- **Commit：** `84b10e0`。**費用：** US$0。**最終狀態：** Completed
+
+### CA-172 — 模擬 ERP 與 pipeline
+
+- **內容：** 產生器（主 agent）：十個工作天、19 張表。Pipeline（**subagent 執行**，主 agent 審查 `run.py`、`database.py`、資料表檢視並重跑檢查）：raw → staging → core → mart，資料庫 `msa_erp_demo`，只放合成資料。
+- **測試：** 有資料庫 51 passed；沒有資料庫 9 passed、42 skipped（CI 沒有 PostgreSQL）。ruff、mypy 通過。
+- **修正：** subagent 發現產生器的工單指向尚未成立的客戶訂單；改為留空並加測試。
+- **限制：** SQL 01、02、05 已由主 agent 逐行審查，03、04 由測試驗證。真實 ERP 的欄位會不同，需另外對應與授權。
+- **Commit：** `b594656`、`0a894df`、`dcd2789`、`9567a79`、`0aba61a`。**費用：** US$0。**最終狀態：** Completed
+
+### CA-171 — 物料跟催的用詞、封面、缺料清單與選日期
+
+- **內容：** 語言專家（**subagent**）整理用詞表並改寫文字；設計（**subagent**）重做封面、頁框、日期選擇與缺料清單；主 agent 加 `POST /demo/day`、改匯出檔與報告用詞，並逐一點過所有入口。
+- **原因：** Owner 回報用詞難懂、介面退化、提醒太多、不能回到前一天、封面太直接，以及會議模式與 SpecGuard 連不上（主 agent 沒有啟動這兩個服務）。
+- **測試：** 網站 210 passed、tsc 與 oxlint 通過；後端 63 passed。
+- **Commit：** `df8c416`、`9782f33`；網站 `a8fde2f`、`7042569`（只在本機，未推送）。**費用：** US$0。**最終狀態：** In Progress（供應商回覆頁重做中）
+
+### CA-170 — 讀信改用 AI 的計畫
+
+- **內容：** `docs/planning/REPLY_READING_AI_PLAN.md`：模型、費用（預估 US$0.38，上限 US$0.60）、測試與通過標準。沒有付費呼叫。
+- **待 Owner 決策：** 是否同意這個計畫。**Commit：** `574702e`。**最終狀態：** Completed
 
 ### CA-169 — 追供應商工具：角色走查後的修正，第三、四輪 QA
 
@@ -2393,6 +2432,8 @@
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
 
+> CA-174（2026-12-31）：物料跟催已從模擬 ERP 讀資料，會議模式的資料完成。下一步：供應商回覆頁重做後驗收；會議模式七頁（先做今日重點、物料風險、供應商交期）；資料來源頁。等待 Owner：讀信 AI 計畫。
+>
 > CA-169（2026-12-31）：追供應商工具的修正與四輪 QA 完成。下一步：Owner 在本機試用（合成資料）；Owner 決定讀信方式（規則或 AI，付費測試須另外同意）；之後第 4 階段（規格信件與料件匯入）。
 
 > CA-164（2026-12-31）：公差、AI 數值帶入、重複判讀已公開（ADR-070；服務 `6100fa59dd51`、網站 `ba6e267`）。待 Owner：在公開版實際執行一次 AI 並試「再判讀一次」；決定是否開始抵達時間預測（CA-150）。
