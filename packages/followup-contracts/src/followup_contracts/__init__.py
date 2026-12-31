@@ -7,6 +7,7 @@ from followup_contracts.chase import (
     ChaseState,
     CountConflict,
     DayBalance,
+    EnteredDate,
     ImportProblem,
     InternalQuestion,
     NextParty,
@@ -53,7 +54,7 @@ from followup_contracts.report import (
     SupplierDraft,
 )
 
-SCHEMA_VERSION = "0.5.0"
+SCHEMA_VERSION = "0.6.0"
 
 __all__ = [
     "SCHEMA_VERSION",
@@ -70,6 +71,7 @@ __all__ = [
     "Delivery",
     "Difference",
     "DifferenceField",
+    "EnteredDate",
     "ErpCode",
     "ErpSnapshot",
     "ImportProblem",

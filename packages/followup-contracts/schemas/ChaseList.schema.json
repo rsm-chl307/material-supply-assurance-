@@ -1,5 +1,5 @@
 {
-  "$comment": "followup-contracts schema_version 0.5.0; generated",
+  "$comment": "followup-contracts schema_version 0.6.0; generated",
   "$defs": {
     "ChaseItem": {
       "additionalProperties": false,
@@ -556,6 +556,72 @@
       "title": "DifferenceField",
       "type": "string"
     },
+    "EnteredDate": {
+      "additionalProperties": false,
+      "description": "A date that a person typed in, for example after a phone call, and that still counts.",
+      "properties": {
+        "call_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Call Id",
+          "type": "string"
+        },
+        "line_no": {
+          "minimum": 1,
+          "title": "Line No",
+          "type": "integer"
+        },
+        "material_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+          "title": "Material Id",
+          "type": "string"
+        },
+        "material_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Material Name"
+        },
+        "parts": {
+          "items": {
+            "$ref": "#/$defs/PromisedDate"
+          },
+          "title": "Parts",
+          "type": "array"
+        },
+        "po_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+          "title": "Po Id",
+          "type": "string"
+        },
+        "schedule_no": {
+          "minimum": 1,
+          "title": "Schedule No",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "call_id",
+        "po_id",
+        "line_no",
+        "schedule_no",
+        "material_id",
+        "parts"
+      ],
+      "title": "EnteredDate",
+      "type": "object"
+    },
     "ImportProblem": {
       "additionalProperties": false,
       "description": "A row that was not used, or was used with a doubt. Nothing is dropped silently.",
@@ -656,6 +722,18 @@
           "pattern": "^[^\\x00-\\x1f\\x7f]+$",
           "title": "Material Id",
           "type": "string"
+        },
+        "material_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Material Name"
         },
         "ordered": {
           "title": "Ordered",
@@ -1025,6 +1103,14 @@
     },
     "data_origin": {
       "$ref": "#/$defs/DataOrigin"
+    },
+    "entered_dates": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/EnteredDate"
+      },
+      "title": "Entered Dates",
+      "type": "array"
     },
     "files": {
       "items": {

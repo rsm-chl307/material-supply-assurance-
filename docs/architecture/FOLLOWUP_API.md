@@ -112,3 +112,10 @@ Codes. Warnings: BANK_ACCOUNT_CHANGED, INSTRUCTION_IN_MESSAGE, SPECIFICATION_MES
 - After "not", the line stays unclear and the letter asks.
 - REFUSE waits for the supplier like ASK_BACK (`waiting_for: ["SUPPLIER"]`): nobody has agreed yet, and the stop remains. The buyer can close the reply by hand.
 - `done` gives a letter whenever something was refused, asked, is being checked internally, or was called NOT_THIS_ORDER; the letter says each of these.
+
+Contracts 0.6.0, after the second walk of the material controller:
+
+- `ChaseList.entered_dates`: the typed dates that still count, also for materials that left the list. `DELETE /promises/{call_id}` takes one call back; what was known before counts again. Answer: `ChaseList`.
+- A typed date that is corrected on the same day is no further postponement (`times_*` of the item).
+- `InternalQuestion.material_name` is filled.
+- `POST /replies/{id}/reopen` puts a finished reply back to OPEN with its decisions; dates change only at `done`.

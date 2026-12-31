@@ -154,6 +154,18 @@ class CountConflict(ContractModel):
     erp_qty: Decimal
 
 
+class EnteredDate(ContractModel):
+    """A date that a person typed in, for example after a phone call, and that still counts."""
+
+    call_id: EntityId  # "T-..."
+    po_id: ErpCode
+    line_no: int = Field(ge=1)
+    schedule_no: int = Field(ge=1)
+    material_id: ErpCode
+    material_name: str | None = None
+    parts: tuple[PromisedDate, ...]
+
+
 class InternalQuestion(ContractModel):
     """The buyer asks material control about a change that a supplier wants."""
 
@@ -162,6 +174,7 @@ class InternalQuestion(ContractModel):
     po_id: ErpCode
     line_no: int = Field(ge=1)
     material_id: ErpCode
+    material_name: str | None = None
     field: DifferenceField
     ordered: str
     replied: str
@@ -183,4 +196,5 @@ class ChaseList(ContractModel):
     materials_checked: int = Field(ge=0)
     count_conflicts: tuple[CountConflict, ...] = ()
     questions: tuple[InternalQuestion, ...] = ()
+    entered_dates: tuple[EnteredDate, ...] = ()
     problems: tuple[ImportProblem, ...]

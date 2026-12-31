@@ -1,5 +1,5 @@
 {
-  "$comment": "followup-contracts schema_version 0.5.0; generated",
+  "$comment": "followup-contracts schema_version 0.6.0; generated",
   "$defs": {
     "DataOrigin": {
       "description": "Evidence class of a record (PROJECT_SCOPE.md \u00a73.1). Never blend these in reporting.",
