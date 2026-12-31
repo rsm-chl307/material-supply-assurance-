@@ -14,8 +14,6 @@ dependencies = [
     "sqlalchemy>=2.0,<3",
     "msa-domain-contracts",
     "msa-logistics-contracts",
-    "msa-followup-contracts",
-    "msa-order-followup",  # ADR-071: chase list and supplier replies
     "langgraph>=1.3.4,<1.4",
     "msa-shortage-risk",
     "msa-action-recommendation",
@@ -44,6 +42,9 @@ dev = [
     "ruff>=0.8",
     "mypy>=1.13",
     "httpx2>=2.18,<3",
+    # ADR-071: supplier follow-up runs on this computer only and is not part of the public service.
+    "msa-followup-contracts",
+    "msa-order-followup",
     "msa-synthetic-data",  # replay rebuild/reproducibility tests regenerate sources
 ]
 
