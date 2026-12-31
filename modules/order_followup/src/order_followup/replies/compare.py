@@ -55,6 +55,8 @@ def compare_line(schedules: list[OpenPoLine], readings: list[Reading]) -> LineRe
         unclear += reading.unclear
         parts += reading.parts
     quote = readings[0].quote
+    giving = [r.quote for r in readings if r.parts or r.says_price()]
+    all_words = " / ".join(dict.fromkeys(giving)) or quote  # every value stands in the quote
     if all(r.is_empty() for r in readings):
         unclear.append(quote)  # the line is named, and nothing was understood
 
@@ -255,7 +257,7 @@ def compare_line(schedules: list[OpenPoLine], readings: list[Reading]) -> LineRe
         status=status,
         differences=tuple(single.values()),
         deliveries=tuple(deliveries),
-        quote=quote,
+        quote=all_words,
         unclear=tuple(dict.fromkeys(unclear)),
     )
 
@@ -350,7 +352,7 @@ def compare_message(
             not_shown.append(r.quote)
     others = list(message.other_sentences)
     for quote in dict.fromkeys(not_shown):
-        if not any(quote in words for words in shown):
+        if not any(quote in words for words in shown):  # `shown` may join several quotes
             others.append(OtherSentence(quote=quote, code="NOT_READ"))
 
     comparison = ReplyComparison(

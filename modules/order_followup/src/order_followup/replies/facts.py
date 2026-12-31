@@ -69,7 +69,7 @@ def unexplained(text: str, beside_value: bool = False) -> str:
     """The words of `text` that are not known. What was read is blanked out by the caller."""
     known = [w.POLITE, w.REASON, w.NO_CHANGE, w.CONFIRM, w.HARMLESS]
     if beside_value:
-        known = [w.POLITE, w.REASON, w.NOT_QUANTITY, w.DURATION, w.NO_CHANGE, w.CONFIRM]
+        known = [w.POLITE, w.REASON, w.ANOTHER, w.NOT_QUANTITY, w.DURATION, w.NO_CHANGE, w.CONFIRM]
         known += [w.BESIDE_VALUE, w.HARMLESS]
     requests = [m[0] for m in w.REQUEST.finditer(text)]
     for pattern in known:
@@ -358,6 +358,9 @@ def read_facts(
     single = len(quantities) == 1 and quantities[0][1] is not None and len(used) < 2
     if single and w.FIRST_PART.search(text):
         reading.unclear.append(quote)  # "600 first": and the others?
+
+    if w.ANOTHER.search(text) and used and (len(used) < 2 or len(quantities) < len(used)):
+        reading.unclear.append(quote)  # "another batch on 1/20" says nothing of this delivery
 
     # 5. One delivery for each date.
     if len(quantities) == len(used) or not quantities:

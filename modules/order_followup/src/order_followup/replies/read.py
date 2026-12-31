@@ -333,6 +333,12 @@ def read_message(
         result.warnings.append(MessageWarning(code="TEXT_IN_QUOTED_MAIL", quote=quote))
         result.loose.append(quote)
     result.other_sentences = list(dict.fromkeys(result.other_sentences))
+    # One warning about specifications, with all its sentences.
+    about = [x.quote for x in result.warnings if x.code == "SPECIFICATION_MESSAGE"]
+    result.warnings = [x for x in result.warnings if x.code != "SPECIFICATION_MESSAGE"]
+    if about:
+        quote = " / ".join(dict.fromkeys(about))
+        result.warnings.append(MessageWarning(code="SPECIFICATION_MESSAGE", quote=quote))
     result.warnings = list(dict.fromkeys(result.warnings))
     result.missing_attachments = list(dict.fromkeys(result.missing_attachments))
     result.loose = list(dict.fromkeys(result.loose))
@@ -926,6 +932,14 @@ def read_sentence(
         outside = blank(outside, piece_start, piece_end)
     add_loose(result, outside, quote)
     carried = not tokens  # the lines were named in an earlier sentence
+    without_polite = blank_all(sentence, w.POLITE)
+    other_codes = [code for code, p in w.OTHER_SENTENCES if p.search(without_polite)]
+    if carried and w.ANOTHER.search(sentence):
+        # "Another batch comes on 1/20": of which line is not said.
+        code = other_codes[0] if other_codes else "DATE" if dates else "NOT_READ"
+        result.other_sentences.append(OtherSentence(quote=quote, code=code))
+        result.loose.append(quote)
+        return
     used_price = False
     asked_generally = False
     for targets, piece_start, piece_end in pieces:
@@ -967,14 +981,19 @@ def read_sentence(
                     result.other_sentences.append(OtherSentence(quote=quote, code="DATE"))
                     if not w.NOT_A_DELIVERY.search(sentence):
                         result.loose.append(quote)
-                elif not any(pattern.search(sentence) for _, pattern in w.OTHER_SENTENCES):
+                elif not other_codes:
                     add_loose(result, work, quote)
                 break
-            if not has_value and any(pattern.search(sentence) for _, pattern in w.OTHER_SENTENCES):
-                break  # shown among the other sentences
+            certain = reading.says_price() or any(p.day or p.quantity for p in reading.parts)
             speaks_of_delivery = (
                 w.ARRIVAL.search(work) or w.SHIPMENT.search(work) or w.DELIVERY.search(work)
             )
+            only_condition = "CONDITION" in other_codes and not speaks_of_delivery
+            if other_codes and (not certain or only_condition):
+                break  # shown among the other sentences
+            if is_specification and not certain and not reading.same:
+                result.loose.append(quote)
+                break
             open_context = bool(result.statements) and result.statements[-1].reading.parts
             changes = w.CHANGE.search(work) or w.NEGATION.search(work)
             if not has_value and not reading.same and not (speaks_of_delivery or changes):
@@ -1005,8 +1024,7 @@ def read_sentence(
             continue
         elif reading.is_empty():
             exact = [t for t in targets if t.line_no or (t.materials and not t.fragment)]
-            named_sentence = any(p.search(sentence) for _, p in w.OTHER_SENTENCES)
-            if is_specification or (named_sentence and not exact):
+            if is_specification or (other_codes and not exact):
                 add_loose(result, piece, quote)
                 continue
             if reading.leftover or (excepting and not exact):
@@ -1041,12 +1059,11 @@ def read_sentence(
 
     # 7. What else a person has to see.
     restricts = w.RESTRICTS.search(work) is not None
-    for code, pattern in w.OTHER_SENTENCES:
-        if pattern.search(sentence):
-            result.other_sentences.append(OtherSentence(quote=quote, code=code))
-            if restricts or code == "CONDITION":
-                result.loose.append(quote)
-            return
+    if other_codes:
+        result.other_sentences.append(OtherSentence(quote=quote, code=other_codes[0]))
+        if restricts or "CONDITION" in other_codes:
+            result.loose.append(quote)
+        return
     percent = w.PERCENT.search(work)
     speaks_of_price = (
         percent
