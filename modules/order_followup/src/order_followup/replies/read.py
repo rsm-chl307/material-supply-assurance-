@@ -98,6 +98,7 @@ class State:
     previous: str = ""
     announced: str = ""  # "in two deliveries:", and no date has followed yet
     in_list: bool = False
+    orders_in_line: list[str] = field(default_factory=list)  # named in this line of the text
     later_orders: bool = False  # the words speak of later orders, until a line is named again
 
 
@@ -154,28 +155,33 @@ def split_old_text(
         old.append((marker.start(), end))
         start = end
 
-    # 3. The signature, except for a line that speaks of the delivery.
-    signature = False
-    before = ""
+    # 3. The signature: lines in which nothing but names, companies and addresses stands, next
+    #    to a closing word or a telephone number. Every other line is read, wherever it stands.
+    places: list[tuple[int, int, str]] = []
     position = 0
     for line_text in text.split("\n"):
-        after = position + len(line_text)
-        text_of_line = w.plain(line_text)
-        is_name = at.THANKS.match(before) and at.SIGNED.match(line_text)
-        changes = w.CHANGE.search(text_of_line) or w.NEGATION.search(text_of_line)
-        if at.CLOSING.match(line_text) or (is_name and not changes):
-            signature = True
-            old.append((position, after))
-        elif signature and line_text.strip():
-            says_more = changes or at.KEEP_AFTER_CLOSING.search(text_of_line)
-            says_more = says_more or w.RESTRICTS.search(text_of_line)
-            contact = at.CONTACT.search(text_of_line) and not at.LINE_NUMBER.search(text_of_line)
-            if w.BANK.search(text_of_line) or (says_more and not contact):
-                before = line_text
-            else:
-                old.append((position, after))
-        before = line_text if line_text.strip() else before
-        position = after + 1
+        if line_text.strip():
+            places.append(
+                (position, position + len(line_text), signature_part(line_text, supplier_names))
+            )
+        position += len(line_text) + 1
+    in_signature = [kind in ("CLOSING", "CONTACT") for _, _, kind in places]
+    for i in range(1, len(places)):  # a name below a closing word, a title below any such line
+        above = places[i - 1][2]
+        fits = places[i][2] == "TITLE" or (places[i][2] == "NAME" and above != "CONTACT")
+        if fits and in_signature[i - 1]:
+            in_signature[i] = True
+    for i in range(len(places) - 2, 0, -1):  # and above it, but not the greeting at the top
+        if places[i][2] in ("NAME", "TITLE") and in_signature[i + 1]:
+            in_signature[i] = True
+    for i in range(len(places) - 1, 0, -1):  # a title at the very end needs no closing word
+        if not in_signature[i]:
+            if places[i][2] != "TITLE":
+                break
+            in_signature[i] = True
+    for i, (a, b, _) in enumerate(places):
+        if in_signature[i]:
+            old.append((a, b))
 
     out: list[str] = list(body)
     for a, b in old:
@@ -184,40 +190,82 @@ def split_old_text(
                 out[i] = " "
     text = "".join(out)
 
-    # 4. "To: ..." and "From: ..." above the text, and a name below it without a closing word.
-    #    They are shown with the old text, so nothing is hidden.
+    # 4. "To: ..." and "From: ..." above the text, and a name behind the last sentence:
+    #    "... on time. Testwerk 小吳". They are shown with the old text, so nothing is hidden.
     lines = [m for m in re.finditer(r"[^\n]+", text) if m[0].strip()]
     names: list[tuple[int, int]] = []
     for m in lines:
         if not at.ADDRESSES.match(m[0]) or re.search(r"\d", m[0]):
             break
         names.append((m.start(), m.end()))
-    for m in reversed(lines):
-        line_text = w.plain(m[0])
-        if at.PHONE.fullmatch(line_text.strip()):
-            names.append((m.start(), m.end()))
-            continue
-        # The name may stand behind the last sentence: "... on time. Testwerk 小吳"
+    if lines:
+        # "Amy," alone in the first line.
+        first = lines[0]
+        if re.search(r"[,，:：]\s*$", first[0]) and signature_part(first[0], ()) == "NAME":
+            names.append((first.start(), first.end()))
+        last = lines[-1]
+        line_text = w.plain(last[0])
         name_start = max(line_text.rfind(sign) for sign in "。!~") + 1
-        if m is lines[0] and not name_start:
-            break
         name = line_text[name_start:]
-        for supplier in supplier_names:
-            name = name.replace(supplier, BLANK)
-        thanked = re.search(r"(?:謝謝|感謝|感恩)[您你]?[。!~]$", line_text[:name_start])
-        if thanked and at.SIGNED.match(name) and not w.CHANGE.search(name):
-            names.append((m.start() + name_start, m.end()))
-            break
-        known_words = w.CHANGE.search(name) or w.NEGATION.search(name) or w.RESTRICTS.search(name)
-        if known_words or not name.strip() or not at.SIGNED_BELOW.match(name):
-            break
-        names.append((m.start() + name_start, m.end()))
-        if name_start:
-            break
+        if name_start and name.strip() and signature_part(name, supplier_names):
+            names.append((last.start() + name_start, last.end()))
 
     for a, b in names:
         text = text[:a] + " " * (b - a) + text[b:]
     return text, sorted(old + names)
+
+
+def signature_part(line: str, supplier_names: tuple[str, ...]) -> str:
+    """CLOSING, CONTACT (address, telephone, company), TITLE (a person or a job), NAME for what
+    may be a name, and empty if anything else stands in the line."""
+    text = w.plain(line)
+    if len(text) > 300 or w.BANK.search(text):
+        return ""
+
+    # What a supplier may want to say, also inside a name or beside a telephone number.
+    without_jobs = at.JOB.sub(" ", at.MAIL_ADDRESS.sub(" ", text))
+    without_jobs = re.sub(r"\bChang\b|(?i:^\s*sent from my)", " ", without_jobs)
+    without_jobs = w.SMALL_TALK.sub(" ", without_jobs)
+    news = [w.CHANGE, w.NEGATION, w.RESTRICTS, w.CANCEL, w.PRICE_WORD, w.MONEY, w.PERCENT]
+    news += [w.CONFIRM, w.DELIVERY, w.SHIPMENT, w.ARRIVAL, at.NEWS]
+    if any(pattern.search(without_jobs) for pattern in news):
+        return ""
+    if at.THANKS.match(text):
+        return "CLOSING"
+
+    rest = text
+    for _ in range(3):  # "Thanks / Best regards, Lin"
+        rest = at.CLOSING.sub("", rest)
+    closing = rest != text
+    fields = " ".join(m[0] for m in at.CONTACT_FIELD.finditer(rest))
+    if re.search(r"(?<!\d)20[23]\d(?!\d)", fields):
+        return ""  # hardly a telephone number: "04 05 2027 11"
+    contact = any(supplier in rest for supplier in supplier_names)
+    for pattern in (at.CONTACT_FIELD, at.ADDRESS, at.COMPANY):
+        contact = contact or pattern.search(rest) is not None
+        rest = pattern.sub(" ", rest)
+    for supplier in supplier_names:
+        rest = rest.replace(supplier, " ")
+    if re.search(r"\d\s?/\s?\d", rest):
+        return ""  # a day
+    is_address = at.ADDRESS_WORD.search(rest) is not None
+    title = at.PERSON.search(rest) or at.JOB.search(rest)
+    rest = at.JOB.sub(" ", at.PERSON.sub(" ", rest))
+    names = 0
+    for word in re.findall(r"[^\s,，、./()|·&:;+*_~\-]+", rest):
+        if is_address and re.fullmatch(r"\d{1,6}[A-Z]?", word):
+            continue
+        surname = word in at.SURNAME and re.search(r"[A-Za-z]", rest)  # "Tina 林"
+        if not surname and not at.CAPITAL_WORD.fullmatch(word):
+            return ""
+        names += 1
+    if names > (10 if is_address else 5):
+        return ""
+    if closing:
+        return "CLOSING"
+    if contact or is_address:
+        return "CONTACT"
+    return "TITLE" if title else "NAME"
 
 
 def tolerant(identifier: str) -> str:
@@ -305,6 +353,7 @@ def read_message(
             state.columns = []
             continue
         lines_read += 1
+        state.orders_in_line = []
         too_many = lines_read > MOST_LINES
         if len(line) > LONGEST_LINE or too_many:
             # No person writes such a line. It is not read, and the person is told.
@@ -906,7 +955,7 @@ def read_sentence(
         sentence = blank(sentence, m.start(), m.end())
     for supplier in known.supplier_names:
         sentence = sentence.replace(supplier, BLANK * len(supplier))
-    sentence = blank_all(sentence, w.GREETING)
+    sentence = blank_all(blank_all(sentence, w.SMALL_TALK), w.GREETING)
     for m in list(at.PHONE.finditer(sentence)):
         if not any(pattern.search(m[0]) for _, pattern in known.po_patterns):
             sentence = blank(sentence, m.start(), m.end())
@@ -944,6 +993,7 @@ def read_sentence(
             whole_order = True
             sentence = without
     tokens, work, dates = find_names(sentence, known)
+    state.orders_in_line += [t.po_id for t in tokens if t.kind == "PO" and t.po_id]
     if whole_order and above:
         tokens.append(Token(above.start(), above.end(), "SCOPE", scope=Scope.ALL))
         tokens.sort(key=lambda t: t.start)
@@ -1019,7 +1069,7 @@ def read_sentence(
         elif changes:
             result.loose.append(quote)
         elif unexplained(work):
-            result.other_sentences.append(OtherSentence(quote=quote, code="NOT_READ"))
+            result.other_sentences.append(OtherSentence(quote=quote, code="NOT_UNDERSTOOD"))
         return
 
     # 6. Words outside of all pieces belong to no line.
@@ -1039,7 +1089,7 @@ def read_sentence(
     other_codes = [code for code, p in w.OTHER_SENTENCES if p.search(without_polite)]
     if carried and w.ANOTHER.search(sentence):
         # "Another batch comes on 1/20": of which line is not said.
-        code = other_codes[0] if other_codes else "DATE" if dates else "NOT_READ"
+        code = other_codes[0] if other_codes else "DATE" if dates else "NOT_UNDERSTOOD"
         result.other_sentences.append(OtherSentence(quote=quote, code=code))
         result.loose.append(quote)
         return
@@ -1166,6 +1216,17 @@ def read_sentence(
         for target in targets:
             if only_order and target.scope is None and short_all:
                 target.scope = Scope.ALL
+            if target.scope is Scope.OTHERS and (target.po_id is None or target.inherited_po):
+                # "The others as ordered" behind two orders means the other lines of both: of
+                # those named in this line of the text, else of all named so far.
+                named_so_far = [s.po_id for s in result.statements if s.po_id]
+                for po_id in dict.fromkeys(state.orders_in_line or named_so_far):
+                    others = Target(po_id=po_id, scope=Scope.OTHERS)
+                    add_statement(
+                        result, others, reading, known.own_keys, known.material_of, known.own_pos
+                    )
+                if state.orders_in_line or named_so_far:
+                    continue
             add_statement(result, target, reading, known.own_keys, known.material_of, known.own_pos)
 
     # 7. What else a person has to see.

@@ -34,23 +34,14 @@ HEADER = re.compile(
 )
 FORWARD = re.compile(r"轉寄|轉發|forwarded", re.IGNORECASE)
 CLOSING = re.compile(
-    r"^\s*(?:--\s*|_{3,}|(?:best |kind |warm |with (?:best |kind )?)?regards|best|sincerely(?: yours)?|yours (?:sincerely|truly|faithfully)|thanks (?:and|&) (?:best )?regards|many thanks|cheers"
-    r"|sent from my [^\n]{1,40}|祝?\s?商祺|順頌[^\n]{0,8}|敬祝[^\n]{0,10}|祝[^\n]{0,8}(?:安好|順心|愉快|商祺)|with best wishes|best wishes|with thanks|talk soon|speak soon|take care|此致|敬上|順祝[^\n]{0,8}|thx|thanks!?|br|rgds|b\.?r\.?|(?:thanks|thx) (?:&|and) (?:br|rgds|regards)|從我的 [^\n]{1,20}傳送)\s*[,.，。!]?\s*$",
+    r"^\s*(?:--\s*$|[-_=*]{3,}\s*$|(?:(?:with )?(?:best|kind|warm|many)(?:est)? )?regards|best(?=\s*[,.!]?\s*$)|sincerely(?: yours)?|yours (?:sincerely|truly|faithfully)|thanks (?:and|&) (?:best |kind )?regards|many thanks|cheers"
+    r"|sent from my [^\n,.;]{1,20}\s*$|此致|敬上|(?:祝|敬祝|順祝|順頌|並祝|即頌|敬頌)[^\n，,。\d]{0,10}(?:安好|順心|愉快|商祺|興隆|時祺|商安|台安|平安|順利|大安|快樂)|(?:敬祝|順祝|順頌|敬頌|祝好?)(?=\s*$)|商祺|with best wishes|best wishes|with thanks|talk soon|speak soon|take care|thx|thanks|br|rgds|b\.?r\.?|(?:thanks|thx) (?:&|and) (?:br|rgds)|mit freundlichen gr(?:ü|ue)(?:ß|ss)en|mfg|從我的 [^\n，,。]{1,12}傳送\s*$)(?![a-z])\s*[,.，。!~/]*\s*",
     re.IGNORECASE,
 )
-# A name below "thank you" begins the signature, too. Only what can hardly be anything but a name.
+# "Thank you" alone in its line often stands above a signature.
 THANKS = re.compile(
-    r"^\s*(?:(?:非常)?(?:謝謝|感謝|感恩|多謝)[^\n]{0,6}|thx|br|thanks[^\n]{0,12}|thank you[^\n]{0,12}|have a [a-z ]{3,20})\s*[,.，。!！~]*\s*$",
+    r"^\s*(?:(?:非常)?(?:謝謝|感謝|感恩|多謝)[^\n\d，,]{0,6}|再?麻煩您?了?|thank you[a-z ]{0,12}|thanks[a-z ]{0,12}|have a [a-z ]{3,20})\s*[,.，。!！~]*\s*$",
     re.IGNORECASE,
-)
-SIGNED = re.compile(
-    r"^\s*(?:[小阿][\u4e00-\u9fff]|[陳林黃張李王吳劉蔡楊許鄭謝洪郭邱曾廖賴徐周葉蘇莊呂江何蕭羅簡朱鍾彭游詹胡施沈余盧梁趙顏柯翁魏孫戴][\u4e00-\u9fff]{1,2}|[A-Z][a-z]+(?: [A-Z][a-z]+)?)\s*$"
-)
-# At the end of the message also with a company or a job in front, without a "thank you" above.
-SIGNED_BELOW = re.compile(
-    r"^\s*[\u4e00-\u9fff]{2,4}\s?(?:敬上|謹上|謹啟)\s*$|"
-    r"^\s*(?:\x01+\s*)?(?:[\u4e00-\u9fff]{2,10}(?:公司|材料|科技|電子|工業|企業|實業|精密|塑膠|五金|金屬|化工|光電|機械|國際|貿易|工廠)\s?)?(?:(?:國內|國外|海外)?(?:業務|營業|生管|採購|客服|品保|物流)(?:部|課|處|助理|專員|經理|代表|主任)?\s?)?"
-    r"(?:[\u4e00-\u9fff]{1,3}\s?(?:先生|小姐|女士|經理|課長|副理|主任)|(?<=[\u4e00-\u9fff\x01 ])(?:[小阿][\u4e00-\u9fff]|[陳林黃張李王吳劉蔡楊許鄭謝洪郭邱曾廖賴徐周葉蘇莊呂江何蕭羅簡朱鍾彭游詹胡施沈余盧梁趙顏柯翁魏孫戴][\u4e00-\u9fff]{1,2}))?\s*(?:敬上|上|留)?\s*$"
 )
 ADDRESSES = re.compile(
     r"^\s*(?:to|from|attn|cc|致|受文者|發文者)\s?[:：][^\n]{1,60}$", re.IGNORECASE
@@ -59,13 +50,51 @@ PHONE = re.compile(
     r"(?<![\d-])(?:\+\d{2,3}[ -]?\(?0?\)?\d{1,3}|0\d{1,3}|\(0\d{1,2}\))[ -]?\d{3,4}[ -]?\d{3,4}(?:\s?(?:#|分機|ext\.?)\s?\d{1,5})?(?![\d-])",
     re.IGNORECASE,
 )
-CONTACT = re.compile(
-    r"\b(?:tel|phone|fax|mobile|cell|e-?mail|dept|department|manager|director|engineer|co\.|ltd|gmbh|inc)\b|@|www\.|https?:|電話|傳真|手機|分機|地址|統編|有限公司|(?:部|課|處)\s*$|\bconfidential\b|\bintended recipient\b|機密|保密",
+MAIL_ADDRESS = re.compile(
+    r"[\w.+-]{1,64}@[\w-]{1,60}(?:\.[\w-]{1,30}){0,4}|(?:https?://|www\.)[\w./?=&%#:-]{1,200}",
     re.IGNORECASE,
 )
-LINE_NUMBER = re.compile(r"第\s?\d+\s?項|\b(?:item|line|po)[ -]?\d", re.IGNORECASE)
-KEEP_AFTER_CLOSING = re.compile(
-    r"^\s*(?:p\.?\s?s\b|附註|又|另|註|note)|%|單價|漲|第\s?\d+\s?項|\bitem\s?\d|\bline\s?\d|到貨|交期|延|出貨|匯款|帳號|\baccount\b|\bbank\b|\bdeliver|\bship|\bpric|\bdelay|\barriv",
+# The parts of a signature. A line is dropped only if nothing but such parts stands in it.
+CONTACT_FIELD = re.compile(
+    r"[\w.+-]{1,64}@[\w-]{1,60}(?:\.[\w-]{1,30}){0,4}|(?:https?://|www\.)[\w./?=&%#:-]{1,200}"
+    r"|(?:line|wechat|微信|skype|whatsapp|telegram)\s?(?:id|帳號|號)?\s?:\s?[\w.@-]{2,40}"
+    r"|(?:統一編號|統編|company|vat|tax|reg(?:istration)?|uid)\s?(?:id|no\.?|number|reg\.?)?\s?[:.]?\s?[a-z]{0,3}\s?\d{8,12}\b"
+    r"|(?:郵遞區號|zip(?: code)?|postal code)\s?:?\s?\d{3,6}\b"
+    r"|(?:營業時間|上班時間|服務時間|office hours|business hours)\s?:?\s?\d{1,2}:\d{2}\s?[-~]\s?\d{1,2}:\d{2}"
+    r"|(?:分機|ext\.?|extension|durchwahl|轉)\s?[:.]?\s?-?\d{1,5}\b|(?<=[\u4e00-\u9fff] )#\s?\d{2,5}\b"
+    r"|(?:(?:公司|行動|聯絡|客服|服務|免付費)?(?:電話|專線|手機|傳真)|\b(?:telephone|telefon|phone|fon|tel|telefax|fax|mobile|mobil|cell|direct(?: line)?|office|hotline)\b|\b[tfmpo]\b(?=\s?[:.]?\s?[+(0])|(?<![\u4e00-\u9fff])[\u4e00-\u9fff]{2,5}(?=\s?[:.]?\s?(?:\+|\(?0)\d))\s?[:.]?\s?\+?\(?\d[\d ()-]{5,24}\d(?:\s?(?:#|分機|轉|ext\.?)\s?\d{1,5})?"
+    r"|(?<![\d/-])(?:\+\d{1,3}[ -]?|\(0\d{0,3}\)\s?|0\d{1,3}[ -])[\d ()-]{5,18}\d(?:\s?(?:#|分機|ext\.?)\s?\d{1,5})?(?![\d/])"
+    r"|(?<!\d)09\d{8}(?!\d)|(?:e-?mail|電子郵件|信箱|web(?:site)?|網址|網站|地址|address|add\.?|line|wechat|skype|電話|tel|fax|傳真|手機)\s?:",
+    re.IGNORECASE,
+)
+COMPANY = re.compile(
+    r"[\u4e00-\u9fff]{2,16}(?:\(股\)|股份)?\s?(?:有限)?公司(?:\s?[\u4e00-\u9fff]{1,6}(?:廠|分公司|辦事處))?"
+    r"|[\u4e00-\u9fff]{2,10}(?:企業社|工業社|(?:模具|塑膠|五金|電鍍|加工|紙器|橡膠|印刷|鐵工|螺絲)廠|橡膠|五金|螺絲|紙器|化工|五金行|商行|工廠|化工廠|實業|企業|工業|科技|電子|材料|塑膠|金屬|光電|機械|精密|包裝|貿易|集團|(?<!銀)行)(?![\u4e00-\u9fff])"
+    r"|(?:[A-Z][\w&'.-]{0,30},? ){1,5}(?:Co\.?,? ?Ltd|Ltd|Limited|Inc|Corp|Corporation|GmbH(?: & Co\.? KG)?|AG|LLC|SAS|Pvt\.? Ltd|s\.r\.o|S\.?p\.?A|S\.?A|B\.?V|K\.?K|Company|Taiwan Branch|Branch)\b\.?"
+)
+JOB = re.compile(
+    r"(?:國內|國外|海外)?(?:業務|營業|生管|採購|客服|客戶服務|品保|物流|行銷|銷售|管理|出口|船務|資材)(?:[一二三四]?部|本部|課|處|組|中心|窗口)?|(?:業務)?(?:助理|專員|代表|工程師|老闆|負責人|董事長|執行長|特助)|(?:副總|總|協|襄|副)?經理|副理|課長|主任|組長|廠長|處長|總監"
+    r"|\b(?:international|overseas|domestic|senior|junior|assistant|deputy|regional|general|key|area|chief|vice|customer|export|import|shipping|logistics|sales|account|marketing|purchasing|production|quality|product|project|managing|executive|vertrieb|verkauf|manager|director|engineer|representative|rep|executive|specialist|coordinator|president|officer|service|department|dept|division|div|team|office|ceo|cfo|coo)\b\.?",
+    re.IGNORECASE,
+)
+ADDRESS = re.compile(
+    r"(?:\d{3,6}\s?)?(?:[\u4e00-\u9fff]{2}(?:市|縣)\s?)?(?:[\u4e00-\u9fff]{1,3}(?:區|鄉|鎮|市)\s?)?(?:[\u4e00-\u9fff]{1,4}里\s?)?(?:\d{1,3}\s?鄰\s?)?[\u4e00-\u9fff]{1,8}(?:路|街|大道)\s?(?:[一二三四五六七八九十\d]{1,2}\s?段\s?)?(?:\d{1,4}\s?巷\s?)?(?:\d{1,4}\s?弄\s?)?\d{1,4}(?:-\d{1,3})?\s?號(?:\s?之\s?\d{1,3})?(?:\s?[\dB]{1,3}\s?(?:樓|F)(?:\s?之\s?\d{1,2})?)?"
+)
+ADDRESS_WORD = re.compile(
+    r"\b(?:street|st\.|road|rd\b|avenue|ave\b|blvd|lane|ln\.|sec\.|floor|\d{1,2}f\b|district|dist\.|p\.?o\.? box|industrial (?:park|zone)|\w{2,20}(?:str\.|stra(?:ß|ss)e))|\b(?:rue|via|calle|plot|nagar)\b|\d{1,4}\s?,\s?\d{4,6} [A-Z][a-z]",
+    re.IGNORECASE,
+)
+SURNAME = "陳林黃張李王吳劉蔡楊許鄭謝洪郭邱曾廖賴徐周葉蘇莊呂江何蕭羅簡朱鍾彭游詹胡施沈余盧梁趙顏柯翁魏孫戴週潘方馬蔣薛鄧范傅湯宋董杜龔藍涂童高白石田古康唐程"
+PERSON = re.compile(
+    r"(?:[\u4e00-\u9fff]{1,3}\s?(?:先生|小姐|女士|老闆|經理|副理|課長|主任|廠長|專員|組長|總監)(?![\u4e00-\u9fff])|(?<![\u4e00-\u9fff])(?:(?!小[心量缺幅部批時型組數額問]|老[問舊化樣是])[小阿老][\u4e00-\u9fff]|(?!施[工壓]|何[時日解況必不]|張[數力]|簡[單化易]|許[可多久]|顏色|葉[片輪]|謝謝|周末|周日|週[末日一二三四五六休年]|江水|洪水|徐徐|沈[沒船]|朱紅|黃[色牌]|曾經|高[溫雄價達於度低速壓]|方[便式案向面法才]|馬[上達路]|程[序式度]|白[天色]|石[油化材]|古[早董]|董事|杜絕|唐突|田地|余[量數額])["
+    + SURNAME
+    + r"][\u4e00-\u9fff]{1,2})(?![\u4e00-\u9fff]))(?:\s?(?:敬上|謹上|謹啟|敬啟|上|留))?"
+)
+CAPITAL_WORD = re.compile(r"[A-ZÀ-Ö][a-zA-ZÀ-ÿ'’-]{0,20}\.?|of|and|the|de|von|van|du|rue|la|le")
+# Capital words that are news and no name: "Machine Broken", "Factory Closed".
+NEWS = re.compile(
+    r"不|沒|未|漲|做|跌|停電|停班|淹水|倒閉|破產|歇業|火災|地震|罷工|封城|請假|離職|休|放假|搬遷|滿載|滿了|塞港|壞|當機|出事"
+    r"|\b(?:loss|force|majeure|ban|seizure|shortage|reject\w*|rolled|quit|failed?|bankrupt\w*|chapter|vessel|lot|customs|total|void|half|next|last|\w{3,6}day|april|june|july|august|september|october|november|december|january|february|march|machine|factory|plant|warehouse|closed|broken|broke|down|fire|flood|strike|holidays?|accident|damaged?|lost|missing|sold|out|stock|materials?|goods|orders?|items?|(?<!direct )lines?(?!\s?(?:id\b|:\s?[a-z]))|parts?|pcs|qty|quantity|price|urgent|attention|important|note|sorry|no(?!\.)|yes|never|nothing|none|all|everything|today|tomorrow|week|month|until|from|dates?|please|see|call|wait|on|off|hold|ps|p\.s)\b",
     re.IGNORECASE,
 )
 

@@ -114,9 +114,12 @@ def test_only_accepted_dates_reach_flow_a(client: TestClient, decision: str) -> 
     reply = decide(client, add(client, "PO-6001 第1項延到 3/19 到貨，第2項如期。"), decision)
     result = post(client, f"/replies/{reply['reply_id']}/done", {"by": "Lin"})
     assert not replied(client) and result["changes"] == []
-    assert (result["draft"] is None) == (decision == "ASK_INTERNAL")
-    status = client.get(f"{BASE}/replies/{reply['reply_id']}").json()["status"]
-    assert status == ("DONE" if decision == "REFUSE" else "WAITING")  # an answer is still open
+    # Round 4: every one of them is told to the supplier, and a refusal waits for an answer.
+    assert "2027-03-19" in result["draft"]["body"]
+    shown = client.get(f"{BASE}/replies/{reply['reply_id']}").json()
+    assert shown["status"] == "WAITING"
+    waits = "MATERIAL_CONTROL" if decision == "ASK_INTERNAL" else "SUPPLIER"
+    assert shown["waiting_for"] == [waits]
 
 
 def test_a_split_gives_a_date_and_a_quantity_for_each_delivery(client: TestClient) -> None:
@@ -524,3 +527,100 @@ def test_a_date_does_not_answer_a_question_about_the_price(client: TestClient) -
     finish(client, price, "ACCEPT")
     shown = client.get(path).json()
     assert (shown["status"], shown["closed_by"]) == ("DONE", price["reply_id"])
+
+
+def letter_of(client: TestClient, body: str, decision: str | None = None) -> str:
+    """The final letter; the preview must be the same."""
+    reply = add(client, body)
+    path = f"/replies/{reply['reply_id']}"
+    if decision is not None:
+        decide(client, reply, decision)
+    preview = client.get(f"{BASE}{path}/draft").json()
+    final = post(client, f"{path}/done", {"by": "Lin"})["draft"]
+    assert final == preview
+    return str(final["body"])
+
+
+def test_the_letter_after_each_decision(client: TestClient) -> None:
+    later = "PO-6001 第1項改 3/25 到貨，第2項如期。"
+    asked = letter_of(client, later, "ASK_BACK")
+    assert "能否提早到貨，或先交一部分" in asked and "請確認這是否為" not in asked
+    assert "您提出的到貨日「2027-03-25」我們無法接受" in letter_of(client, later, "REFUSE")
+    next_order = letter_of(client, "PO-6001 第1項下一批起單價 12 元，第2項如期。", "NOT_THIS_ORDER")
+    assert "您提出的單價「12」不適用本訂單" in next_order
+    tight = letter_of(client, "PO-6001 第1項 3/15 太趕，第2項如期。")
+    assert "您表示訂單的日期有困難" in tight and "2027-03-15，請確認" not in tight
+
+
+def test_an_uncertain_price_is_not_forgotten(client: TestClient) -> None:
+    body = "PO-6001 第1項 3/25 到廠，單價改 46.5 元未稅。第2項如期。"
+    reply = decide(client, add(client, body), "ACCEPT")
+    path = f"/replies/{reply['reply_id']}"
+    line = reply["comparison"]["lines"][0]
+    assert line["topics"] == ["PRICE"] and line["differences"][0]["field"] == "DATE"
+    assert post(client, f"{path}/done", {"by": "Lin"}, 409) == "price_undecided"
+    price = {"po_id": "PO-6001", "line_no": 1, "field": "PRICE"}
+    accept = {"decisions": [{**price, "decision": "ACCEPT"}], "by": "Lin"}
+    assert post(client, f"{path}/decisions", accept, 409) == "price_not_known"
+    ask = {"decisions": [{**price, "decision": "ASK_BACK"}], "by": "Lin"}
+    assert post(client, f"{path}/decisions", ask)["price_asked"] == ["PO-6001|1"]
+    result = post(client, f"{path}/done", {"by": "Lin"})
+    assert "46.5" in result["report"]["summary"] and "單價" in result["draft"]["body"]
+    assert len(replied(client)) == 1
+    # Or the person enters the price, and it is decided as any other one.
+    typed = {"po_id": "PO-6001", "line_no": 1, "deliveries": [], "unit_price": "46.5"}
+    shown = post(client, f"{path}/lines", typed)["comparison"]["lines"][0]
+    assert [d["field"] for d in shown["differences"]] == ["DATE", "PRICE"] and not shown["topics"]
+
+
+def test_a_newer_reply_leaves_only_the_attachment(client: TestClient) -> None:
+    older = add(client, "PO-6001 第1項改 3/25 到貨。詳見附件。")
+    finish(client, older, "ASK_BACK")
+    path = f"{BASE}/replies/{older['reply_id']}"
+    assert client.get(path).json()["waiting_for"] == ["SUPPLIER", "ATTACHMENT"]
+    newer = add(client, "PO-6001 第1項 3/19 到貨，第2項如期。", received_on="2027-03-10")
+    finish(client, newer, "ACCEPT")
+    shown = client.get(path).json()
+    assert (shown["status"], shown["waiting_for"]) == ("WAITING", ["ATTACHMENT"])
+
+
+def test_a_date_answers_although_the_price_is_open(client: TestClient) -> None:
+    older = add(client, "PO-6001 第1項改 3/25 到貨，第2項如期。")
+    finish(client, older, "REFUSE")
+    body = "PO-6001 第1項 3/16 到貨，單價改 46.5 元未稅。"
+    newer = decide(client, add(client, body, received_on="2027-03-10"), "ACCEPT")
+    price = {"po_id": "PO-6001", "line_no": 1, "field": "PRICE", "decision": "ASK_BACK"}
+    path = f"/replies/{newer['reply_id']}"
+    post(client, f"{path}/decisions", {"decisions": [price], "by": "Lin"})
+    post(client, f"{path}/done", {"by": "Lin"})
+    shown = client.get(f"{BASE}/replies/{older['reply_id']}").json()
+    assert (shown["status"], shown["closed_by"]) == ("DONE", newer["reply_id"])
+
+
+def test_a_line_that_came_in_is_not_waited_for(client: TestClient) -> None:
+    older = add(client, "PO-6001 第1項改 3/25 到貨。")  # line 2 is asked
+    finish(client, older, "ASK_BACK")
+    store: Any = client.app.state.followup_store  # type: ignore[attr-defined]
+    today = store.snapshot(store.days()[-1])
+    left = tuple(o for o in today.orders if (o.po_id, o.line_no) != ("PO-6001", 2))
+    update = {"as_of": date(2027, 3, 10), "orders": left}
+    store.save_snapshot(today.model_copy(update=update), [])
+    newer = add(client, "PO-6001 第1項 3/19 到貨。", received_on="2027-03-10")
+    finish(client, newer, "ACCEPT")
+    shown = client.get(f"{BASE}/replies/{older['reply_id']}").json()
+    assert (shown["status"], shown["closed_by"]) == ("DONE", newer["reply_id"])
+
+
+def test_a_finished_reply_is_decided_again(client: TestClient) -> None:
+    reply = add(client, "PO-6001 第1項改 3/25 到貨，第2項如期。")
+    path = f"/replies/{reply['reply_id']}"
+    assert post(client, f"{path}/reopen", {}, 409) == "reply_not_done"
+    finish(client, reply, "ACCEPT")
+    opened = post(client, f"{path}/reopen", {})
+    assert opened["status"] == "OPEN"
+    assert opened["comparison"]["lines"][0]["differences"][0]["decision"] == "ACCEPT"
+    assert len(replied(client)) == 1  # nothing changes until `done`
+    decide(client, reply, "REFUSE")
+    assert len(replied(client)) == 1
+    post(client, f"{path}/done", {"by": "Lin"})
+    assert replied(client) == []

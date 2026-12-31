@@ -17,6 +17,8 @@ from order_followup.replies.report import (
     build_draft,
     build_report,
     is_open,
+    price_open,
+    says_difficult,
 )
 
 __all__ = [
@@ -31,7 +33,9 @@ __all__ = [
     "is_open",
     "open_quantity",
     "plan",
+    "price_open",
     "promises_for",
     "read_message",
+    "says_difficult",
     "show",
 ]

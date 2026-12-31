@@ -15,8 +15,8 @@ def internal_questions(store: FollowupStore) -> list[InternalQuestion]:
     out = []
     for reply_id in store.names("replies"):
         record = store.read(f"replies/{reply_id}")
-        if record["status"] == "DONE":
-            continue
+        if record["status"] == "DONE" or record.get("lines_answered_by"):
+            continue  # finished, or a newer reply took its place
         comparison = ReplyComparison.model_validate(record["comparison"])
         for line in comparison.lines:
             for d in line.differences:

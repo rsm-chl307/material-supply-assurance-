@@ -23,6 +23,9 @@ Error codes; the website translates them (all others: order_followup/replies/rep
   not_assigned_open       409  sentences wait to be assigned or ignored
   decision_missing        409  a difference has no decision
   sentence_undecided      409  a price, percentage, surcharge or cancellation has no decision
+  price_undecided         409  an uncertain price: enter it (/lines), or ask (/decisions, ASK_BACK)
+  price_not_known         409  an uncertain price can only be asked back; to accept it, enter it
+  reply_not_done          409  only a finished reply is opened again
   nothing_suggested       409  the line has no suggested delivery to confirm
   not_asked               409  the buyer did not ask material control about this difference
   not_done                409  report and result exist after "done"
@@ -68,8 +71,10 @@ from order_followup.replies import (
     is_open,
     open_quantity,
     plan,
+    price_open,
     promises_for,
     read_message,
+    says_difficult,
     show,
 )
 from pydantic import BaseModel, ConfigDict, Field
@@ -187,26 +192,33 @@ def _answer(record: dict[str, Any]) -> dict[str, Any]:
     keys = ["reply_id", "status", "supplier_id", "supplier_name", "received_on", "comparison"]
     keys += ["orders", "candidates", "materials", "not_calculated"]
     comparison = ReplyComparison.model_validate(record["comparison"])
-    waiting_for = _waiting_for(record["status"], comparison)
+    waiting_for = _waiting_for(record, comparison)
     closed_by = record.get("closed_by")
     return {
         **{key: record[key] for key in keys},
         "waiting_for": waiting_for,
         "closed_by": closed_by,
+        "price_asked": record.get("price_asked", []),
     }
 
 
-def _waiting_for(status: str, comparison: ReplyComparison) -> list[str]:
-    """Whose turn it is. Empty for a waiting reply: material control answered, the buyer decides."""
+def _waiting_for(record: dict[str, Any], comparison: ReplyComparison) -> list[str]:
+    """Whose turn it is, and whether an attachment is missing. Empty for a waiting reply:
+    material control answered, the buyer decides."""
     out = []
-    if status == "WAITING":
-        asked = any(
-            d.decision is Decision.ASK_BACK for line in comparison.lines for d in line.differences
-        )
-        asked = asked or any(s.decision == "ASK_BACK" for s in comparison.other_sentences)
-        if asked or comparison.missing_attachments or any(is_open(n) for n in comparison.lines):
+    if record["status"] == "WAITING":
+        # A refusal is no agreement: the supplier has to answer it, too.
+        asked = any(s.decision == "ASK_BACK" for s in comparison.other_sentences)
+        if not record.get("lines_answered_by"):  # by a newer reply
+            for line in comparison.lines:
+                decisions = {d.decision for d in line.differences}
+                asked = asked or is_open(line)
+                asked = asked or bool(decisions & {Decision.ASK_BACK, Decision.REFUSE})
+        if asked:
             out.append("SUPPLIER")
-    if status != "DONE":
+        if comparison.missing_attachments:
+            out.append("ATTACHMENT")
+    if record["status"] != "DONE" and not record.get("lines_answered_by"):
         for line in comparison.lines:
             for d in line.differences:
                 if d.decision is Decision.ASK_INTERNAL and d.internal_answer is None:
@@ -461,7 +473,9 @@ def _read(
     record["candidates"] = []
     if record["supplier_id"] is None:
         # Which words belong to an order is not known yet: only the warnings are shown.
-        understood = [s for s in comparison.other_sentences if s.code != "NOT_READ"]
+        understood = [
+            s for s in comparison.other_sentences if s.code not in ("NOT_READ", "NOT_UNDERSTOOD")
+        ]
         update = {"not_assigned": (), "other_sentences": tuple(understood)}
         comparison = comparison.model_copy(update=update)
         candidates = []
@@ -565,7 +579,7 @@ def list_replies(store: Store) -> list[dict[str, Any]]:
                 "supplier_name": record["supplier_name"],
                 "received_on": record["received_on"],
                 "status": record["status"],
-                "waiting_for": _waiting_for(record["status"], comparison),
+                "waiting_for": _waiting_for(record, comparison),
                 "closed_by": record.get("closed_by"),
                 "orders": orders,
                 "changed": statuses.count(LineStatus.CHANGED),
@@ -729,7 +743,21 @@ def decide(reply_id: str, body: DecisionsBody, request: Request, store: Store) -
             line = lines.get(key)
             if line is None:
                 raise ApiError(404, "line_not_found", "This supplier has no such open order line")
-            if not any(d.field is one.field for d in line.differences):
+            has_field = any(d.field is one.field for d in line.differences)
+            if (
+                one.field is DifferenceField.PRICE
+                and not has_field
+                and price_open(line, comparison)
+            ):
+                # There is no certain value to accept or refuse; the supplier can be asked.
+                if one.decision not in (Decision.ASK_BACK, None):
+                    raise ApiError(409, "price_not_known", "Enter the price first")
+                asked = [k for k in record.get("price_asked", []) if k != f"{key[0]}|{key[1]}"]
+                if one.decision is Decision.ASK_BACK:
+                    asked.append(f"{key[0]}|{key[1]}")
+                record["price_asked"] = asked
+                continue
+            if not has_field:
                 raise ApiError(404, "difference_not_found", "This line has no such difference")
             differences = []
             for d in line.differences:
@@ -760,7 +788,13 @@ def _questions(record: dict[str, Any], comparison: ReplyComparison) -> list[Ques
         by_decision: dict[Decision | None, list[Difference]] = {}
         for d in line.differences:
             by_decision.setdefault(d.decision, []).append(d)
-        for decision in (Decision.ACCEPT, Decision.REFUSE, Decision.ASK_INTERNAL):
+        answers = (
+            Decision.ACCEPT,
+            Decision.REFUSE,
+            Decision.ASK_INTERNAL,
+            Decision.NOT_THIS_ORDER,
+        )
+        for decision in answers:
             differences = by_decision.get(decision, [])
             if differences:
                 question = Question(
@@ -769,13 +803,26 @@ def _questions(record: dict[str, Any], comparison: ReplyComparison) -> list[Ques
                     refused=decision is Decision.REFUSE,
                     agreed=decision is Decision.ACCEPT,
                     checking=decision is Decision.ASK_INTERNAL,
+                    not_this_order=decision is Decision.NOT_THIS_ORDER,
                     named=tuple((d.field, d.replied) for d in differences),
                 )
                 out.append(question)
 
+        # A change that stands clearly in the message: what else can be done?
+        asked_back = by_decision.get(Decision.ASK_BACK, [])
+        if asked_back:
+            question = Question(
+                schedules,
+                tuple(d.field for d in asked_back),
+                named=tuple((d.field, d.replied) for d in asked_back),
+                certain=True,
+                later=_is_later(schedules, line, asked_back),
+            )
+            out.append(question)
+
         # What the supplier has to say more about: only what is open.
-        asked = [d.field for d in by_decision.get(Decision.ASK_BACK, [])]
-        named = [(d.field, d.replied) for d in by_decision.get(Decision.ASK_BACK, [])]
+        asked = []
+        named = []
         if is_open(line) and Topic.CANCEL in line.topics:
             out.append(Question(schedules, (DifferenceField.DATE,), cancel=True))
         elif is_open(line):
@@ -783,15 +830,27 @@ def _questions(record: dict[str, Any], comparison: ReplyComparison) -> list[Ques
                 asked.append(DifferenceField.PRICE)
                 if line.suggested_price is not None:
                     named.append((DifferenceField.PRICE, show(line.suggested_price)))
-            if set(line.topics) != {Topic.PRICE}:
+            difficult = says_difficult(line)
+            if difficult:
+                asked.append(DifferenceField.DATE)
+            elif set(line.topics) != {Topic.PRICE}:
                 asked += [DifferenceField.DATE, DifferenceField.QUANTITY]
             days = [d.promised_date for d in line.suggested if d.promised_date is not None]
             if len(days) == 1:
                 named.append((DifferenceField.DATE, str(days[0])))
-        if asked:
             fields = tuple(dict.fromkeys(asked))
-            out.append(Question(schedules, fields, named=tuple(named)))
+            out.append(Question(schedules, fields, named=tuple(named), difficult=difficult))
     return out
+
+
+def _is_later(
+    schedules: tuple[OpenPoLine, ...], line: LineResult, asked_back: list[Difference]
+) -> bool:
+    """A part or everything comes after the last ordered day."""
+    if not any(d.field in (DifferenceField.DATE, DifferenceField.SPLIT) for d in asked_back):
+        return False
+    days = [d.promised_date for d in line.deliveries if d.promised_date is not None]
+    return bool(days) and max(days) > max(s.due_date for s in schedules)
 
 
 def _draft(
@@ -816,7 +875,12 @@ def draft(reply_id: str, store: Store, language: Language = "zh-TW") -> Supplier
     record = _load(store, reply_id)
     if record["supplier_id"] is None:
         raise ApiError(409, "supplier_missing", "Choose the supplier first")
-    return _draft(record, ReplyComparison.model_validate(record["comparison"]), language)
+    comparison = ReplyComparison.model_validate(record["comparison"])
+    if record["status"] == "OPEN":
+        # As `done` does it, so that the preview is the letter.
+        lines = tuple(_confirmed_before(store, record, comparison.lines))
+        comparison = comparison.model_copy(update={"lines": lines})
+    return _draft(record, comparison, language)
 
 
 @router.post("/replies/{reply_id}/done")
@@ -833,6 +897,10 @@ def done(reply_id: str, body: DoneBody, request: Request, store: Store) -> dict[
             raise ApiError(409, "not_assigned_open", "Assign or ignore every sentence first")
         if any(d.decision is None for line in comparison.lines for d in line.differences):
             raise ApiError(409, "decision_missing", "Decide on every difference first")
+        for line in comparison.lines:
+            asked = f"{line.po_id}|{line.line_no}" in record.get("price_asked", [])
+            if price_open(line, comparison) and not asked:
+                raise ApiError(409, "price_undecided", "A price is named that is not certain")
         for sentence in comparison.other_sentences:
             if sentence.code in NEED_DECISION and sentence.decision is None:
                 raise ApiError(409, "sentence_undecided", "Decide on every price or cancellation")
@@ -870,13 +938,10 @@ def done(reply_id: str, body: DoneBody, request: Request, store: Store) -> dict[
             changes += _changes(schedules, line, entries, accepted)
 
         # 3. The report; the reply waits while a question is open.
-        waiting_for = _waiting_for("WAITING", comparison)
-        asked_internally = any(
-            d.decision is Decision.ASK_INTERNAL
-            for line in comparison.lines
-            for d in line.differences
-        )
-        waits = bool(waiting_for) or asked_internally
+        record["lines_answered_by"] = None
+        waiting_for = _waiting_for({**record, "status": "WAITING"}, comparison)
+        decisions = {d.decision for line in comparison.lines for d in line.differences}
+        waits = bool(waiting_for) or Decision.ASK_INTERNAL in decisions
         report = build_report(
             f"{reply_id}-report",
             # The day of the data; noon in UTC is the same day in Taiwan.
@@ -886,11 +951,10 @@ def done(reply_id: str, body: DoneBody, request: Request, store: Store) -> dict[
             record["supplier_name"],
             comparison,
         )
+        # The letter says everything that is refused, asked, checked or not for this order.
         answer = None
-        refused = any(
-            d.decision is Decision.REFUSE for line in comparison.lines for d in line.differences
-        )
-        if refused or "SUPPLIER" in waiting_for:
+        to_say = {Decision.REFUSE, Decision.ASK_INTERNAL, Decision.NOT_THIS_ORDER}
+        if decisions & to_say or "SUPPLIER" in waiting_for or "ATTACHMENT" in waiting_for:
             answer = _draft(record, comparison, "zh-TW").model_dump(mode="json")
         result = {
             "report": report.model_dump(mode="json"),
@@ -918,51 +982,63 @@ def done(reply_id: str, body: DoneBody, request: Request, store: Store) -> dict[
 
 
 def _close_answered(store: FollowupStore, record: dict[str, Any]) -> None:
-    """Closes older waiting replies when newer ones answered every line they waited for."""
+    """Closes older waiting replies when newer ones answered every line they waited for.
+
+    A missing attachment or a general question stays: only a person knows whether it came. The
+    reply then waits for this alone."""
     of_supplier = []
     for reply_id in store.names("replies"):
         other = store.read(f"replies/{reply_id}")
         if other["supplier_id"] == record["supplier_id"] and other["status"] != "OPEN":
             of_supplier.append(other)
     of_supplier.sort(key=lambda r: (r["received_on"], r["reply_id"]))
+    still_open = set()
+    for order in store.snapshot(store.days()[-1]).orders:
+        if open_quantity(order) > 0:
+            still_open.add((order.po_id, order.line_no))
     for i, older in enumerate(of_supplier):
-        if older["status"] != "WAITING":
+        if older["status"] != "WAITING" or older.get("lines_answered_by"):
             continue
         comparison = ReplyComparison.model_validate(older["comparison"])
-        # A missing attachment or a general question: only a person knows whether it is answered.
-        asked_generally = any(s.decision == "ASK_BACK" for s in comparison.other_sentences)
-        if comparison.missing_attachments or asked_generally:
-            continue
         # A date does not answer a question about the price, and the other way round.
         prices = {DifferenceField.PRICE, DifferenceField.CURRENCY}
         waits_for = set()
         for line in comparison.lines:
             key = (line.po_id, line.line_no)
+            if key not in still_open:
+                continue  # it came in the meantime
             if is_open(line):
-                waits_for.add((*key, "DELIVERY"))
                 if Topic.PRICE in line.topics:
                     waits_for.add((*key, "PRICE"))
+                if set(line.topics) != {Topic.PRICE}:
+                    waits_for.add((*key, "DELIVERY"))
             for d in line.differences:
-                if d.decision in (Decision.ASK_BACK, Decision.ASK_INTERNAL):
+                if d.decision in (Decision.ASK_BACK, Decision.ASK_INTERNAL, Decision.REFUSE):
                     waits_for.add((*key, "PRICE" if d.field in prices else "DELIVERY"))
         closed_by = None
         for newer in of_supplier[i + 1 :]:
             for line in ReplyComparison.model_validate(newer["comparison"]).lines:
-                if line.status not in (LineStatus.SAME, LineStatus.CHANGED) or line.unclear:
+                if line.status not in (LineStatus.SAME, LineStatus.CHANGED):
                     continue
                 key = (line.po_id, line.line_no)
                 fields = {d.field for d in line.differences}
                 answered = set()
                 if fields & prices:
                     answered.add((*key, "PRICE"))
-                if fields - prices or line.deliveries or line.status is LineStatus.SAME:
+                # Of a line in doubt only the price may be open: then its date is an answer.
+                date_clear = not line.unclear or set(line.topics) == {Topic.PRICE}
+                says_day = fields - prices or line.deliveries or line.status is LineStatus.SAME
+                if date_clear and says_day:
                     answered.add((*key, "DELIVERY"))
                 if answered & waits_for:
                     waits_for -= answered
                     closed_by = newer["reply_id"]
         if closed_by and not waits_for:
-            older["status"] = "DONE"
-            older["closed_by"] = closed_by
+            older["lines_answered_by"] = closed_by
+            asked_generally = any(s.decision == "ASK_BACK" for s in comparison.other_sentences)
+            if not comparison.missing_attachments and not asked_generally:
+                older["status"] = "DONE"
+                older["closed_by"] = closed_by
             store.write(f"replies/{older['reply_id']}", older)
 
 
@@ -1017,6 +1093,20 @@ def close(reply_id: str, store: Store) -> dict[str, Any]:
         if record["status"] != "WAITING" and record["supplier_id"] is not None:
             raise ApiError(409, "reply_not_waiting", "Only a waiting reply is closed by hand")
         record["status"] = "DONE"
+        store.write(f"replies/{reply_id}", record)
+        return _answer(record)
+
+
+@router.post("/replies/{reply_id}/reopen")
+def reopen(reply_id: str, store: Store) -> dict[str, Any]:
+    """A finished reply can be decided again. The accepted dates stay until the next `done`."""
+    with store.lock:
+        record = _load(store, reply_id)
+        if record["status"] != "DONE":
+            raise ApiError(409, "reply_not_done", "Only a finished reply is opened again")
+        record["status"] = "OPEN"
+        record["closed_by"] = None
+        record["lines_answered_by"] = None
         store.write(f"replies/{reply_id}", record)
         return _answer(record)
 

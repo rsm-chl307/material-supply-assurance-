@@ -149,6 +149,8 @@ def test_the_draft_can_hold_nothing_internal() -> None:
     allowed |= {"ask_for_attachment", "about", "sentence_codes"}
     assert set(inspect.signature(build_draft).parameters) == allowed
     fields = {"schedules", "fields", "refused", "agreed", "checking", "cancel", "named"}
+    # Round 4: four more yes or no.
+    fields |= {"not_this_order", "difficult", "certain", "later"}
     assert set(Question.__dataclass_fields__) == fields
 
     refused = Question(tuple(schedules("PO-4711", 1)), (F.PRICE,), refused=True)
