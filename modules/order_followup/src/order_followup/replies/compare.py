@@ -1,0 +1,482 @@
+# ruff: noqa: RUF001
+"""Statements of a message against the open order lines. In doubt a line is UNCLEAR."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from datetime import date
+from decimal import Decimal
+
+from followup_contracts import (
+    DateBasis,
+    Delivery,
+    Difference,
+    DifferenceField,
+    LineResult,
+    LineStatus,
+    OpenPoLine,
+    PromisedDate,
+    PromiseSource,
+    ReplyComparison,
+    ReplyLine,
+)
+from order_followup.replies.facts import Part, Reading, unit_class
+from order_followup.replies.places import Scope
+from order_followup.replies.read import LineKey, MessageReading, Statement
+
+PRICE_FIELDS = (DifferenceField.PRICE, DifferenceField.CURRENCY)
+TYPED = "（人工輸入）"  # the quote of a value that a person typed
+
+
+def show(value: Decimal) -> str:
+    return format(value.normalize(), "f")
+
+
+def open_quantity(schedule: OpenPoLine) -> Decimal:
+    return max(schedule.ordered_qty - schedule.received_qty, Decimal(0))
+
+
+def plan(deliveries: list[tuple[date, Decimal]]) -> str:
+    return "; ".join(f"{day.isoformat()} {show(quantity)}" for day, quantity in deliveries)
+
+
+def compare_line(schedules: list[OpenPoLine], readings: list[Reading]) -> LineResult:
+    """One order line with all its delivery schedules against all that was said about it."""
+    schedules = sorted(schedules, key=lambda s: (s.due_date, s.schedule_no))
+    first = schedules[0]
+    total = sum((open_quantity(s) for s in schedules), Decimal(0))
+    ordered = sum((s.ordered_qty for s in schedules), Decimal(0))
+    same: set[str] = set()
+    unclear: list[str] = []
+    parts: list[Part] = []
+    for reading in readings:
+        same |= reading.same
+        unclear += reading.unclear
+        parts += reading.parts
+    quote = readings[0].quote
+    if all(r.is_empty() for r in readings):
+        unclear.append(quote)  # the line is named, and nothing was understood
+
+    # 1. A day that only says when the goods leave is no arrival date.
+    kept: list[Part] = []
+    has_arrival = any(p.day and p.basis is DateBasis.ARRIVAL for p in parts)
+    for part in parts:
+        if part.basis is DateBasis.SHIPMENT and has_arrival:
+            continue
+        agreed = (
+            part.day == first.due_date and len(schedules) == 1 and same & {"DATE", "DAY_AGREED"}
+        )
+        if part.basis is DateBasis.UNKNOWN and part.day and agreed:
+            part = Part(part.day, part.quantity, DateBasis.ARRIVAL, part.quote, part.unit)
+        elif part.day and part.basis is not DateBasis.ARRIVAL:
+            unclear.append(part.quote)
+        if part.unit is not None and part.unit != unit_class(first.unit):
+            unclear.append(part.quote)  # "5 boxes" of a material ordered in pieces
+        repeated = any(k.day == part.day and k.quantity == part.quantity for k in kept)
+        if not repeated:
+            kept.append(part)
+    parts = kept
+
+    # 2. A date in one sentence and its quantity in another one belong together.
+    days = [p for p in parts if p.day is not None]
+    loose = [p for p in parts if p.day is None and p.quantity is not None]
+    if len(loose) > 1:
+        loose = [p for p in loose if p.quantity not in (total, ordered)]
+    if len(loose) > 1:
+        unclear += [p.quote for p in loose]
+    bare = [p for p in days if p.quantity is None and not p.rest]
+    for part in bare:
+        if len(days) > 1 and any(p.day == part.day and p is not part for p in days):
+            days.remove(part)
+    if len(days) == 1 and len(loose) == 1 and days[0].quantity is None:
+        days[0] = Part(days[0].day, loose[0].quantity, days[0].basis, days[0].quote, loose[0].unit)
+        quantity_quote = loose[0].quote
+        loose = []
+    else:
+        quantity_quote = (days or loose or [Part(None, None, DateBasis.UNKNOWN, quote)])[0].quote
+        said = sum((p.quantity for p in days if p.quantity is not None), Decimal(0))
+        loose = [p for p in loose if not days or p.quantity != said]
+        if days and loose:
+            unclear += [p.quote for p in loose]
+
+    # 3. "The balance on 1/25": the rest of the order.
+    rests = [p for p in parts if p.rest]
+    if rests:
+        whole = next((r.total for r in readings if r.total is not None), total)
+        others = sum((p.quantity for p in parts if p.quantity is not None), Decimal(0))
+        if len(rests) == 1 and Decimal(0) < others < whole:
+            rests[0].quantity = whole - others
+        else:
+            unclear += [p.quote for p in rests]
+
+    # 4. Date and quantity.
+    differences: list[Difference] = []
+    replied = sorted((p for p in days if p.day), key=lambda p: p.day or date.max)
+    complete = [(p.day, p.quantity) for p in replied if p.day and p.quantity is not None]
+    planned = [(s.due_date, open_quantity(s)) for s in schedules]
+    date_known = "DATE" in same
+    if len(schedules) > 1 and loose and not replied:
+        unclear += [p.quote for p in loose if p.quantity not in (total, ordered)]  # on which day?
+    elif len(replied) > 1 or (len(schedules) > 1 and replied):
+        if len(complete) < len(replied):
+            unclear += [p.quote for p in replied]  # which quantity on which day?
+        elif complete == planned:
+            date_known = True
+        else:
+            words = " / ".join(dict.fromkeys(p.quote for p in replied))
+            field = DifferenceField.SPLIT
+            differences.append(
+                Difference(field=field, ordered=plan(planned), replied=plan(complete), quote=words)
+            )
+            total_replied = sum((quantity for _, quantity in complete), Decimal(0))
+            if total_replied not in (total, ordered):
+                differences.append(
+                    Difference(
+                        field=DifferenceField.QUANTITY,
+                        ordered=show(total),
+                        replied=show(total_replied),
+                        quote=words,
+                    )
+                )
+    else:
+        if replied and replied[0].day:
+            date_known = True
+            moved = (replied[0].day - first.due_date).days
+            if moved:
+                differences.append(
+                    Difference(
+                        field=DifferenceField.DATE,
+                        ordered=first.due_date.isoformat(),
+                        replied=replied[0].day.isoformat(),
+                        quote=replied[0].quote,
+                        days=moved,
+                    )
+                )
+        quantity = next((p.quantity for p in [*replied, *loose] if p.quantity is not None), None)
+        if quantity is not None and quantity not in (total, ordered):
+            differences.append(
+                Difference(
+                    field=DifferenceField.QUANTITY,
+                    ordered=show(total),
+                    replied=show(quantity),
+                    quote=quantity_quote,
+                )
+            )
+    if unclear:
+        differences = []  # the words are shown; a value in doubt is not offered for acceptance
+
+    # 5. Price. An uncertain date does not hide a certain new price.
+    prices: set[Decimal] = set()
+    for reading in readings:
+        if not reading.says_price() and reading.currency is None:
+            continue
+        if first.unit_price is None:
+            unclear.append(reading.price_quote)  # nothing to compare with
+            continue
+        if not reading.price_certain:
+            continue
+        price = first.unit_price
+        if reading.price is not None:
+            price = reading.price
+            if reading.price_per is not None:
+                price = price / reading.price_per * first.price_per
+        elif reading.price_percent is not None:
+            price = price * (1 + reading.price_percent / 100)
+        elif reading.price_by is not None:
+            price = price + reading.price_by
+        price = round(price, 6)
+        if price != first.unit_price and price not in prices:
+            prices.add(price)
+            differences.append(
+                Difference(
+                    field=DifferenceField.PRICE,
+                    ordered=show(first.unit_price),
+                    replied=show(price),
+                    quote=reading.price_quote,
+                )
+            )
+        if reading.currency and first.currency and reading.currency != first.currency:
+            differences.append(
+                Difference(
+                    field=DifferenceField.CURRENCY,
+                    ordered=first.currency,
+                    replied=reading.currency,
+                    quote=reading.price_quote,
+                )
+            )
+    if len(prices) > 1:
+        differences = [d for d in differences if d.field is not DifferenceField.PRICE]
+        unclear += [r.price_quote for r in readings if r.says_price()]
+    single: dict[DifferenceField, Difference] = {}
+    for difference in differences:
+        single.setdefault(difference.field, difference)
+
+    # 6. SAME only if the message says so, and at least for the date.
+    if not single and not unclear and not date_known:
+        unclear.append(quote)
+    if not single and not unclear and any(r.unknown_words for r in readings):
+        unclear.append(next(r.quote for r in readings if r.unknown_words))
+    if single:
+        status = LineStatus.CHANGED
+    elif unclear:
+        status = LineStatus.UNCLEAR
+    else:
+        status = LineStatus.SAME
+    deliveries = []
+    for part in [*replied, *loose]:
+        deliveries.append(
+            Delivery(promised_date=part.day, quantity=part.quantity, basis=part.basis)
+        )
+    return LineResult(
+        po_id=first.po_id,
+        line_no=first.line_no,
+        material_id=first.material_id,
+        status=status,
+        differences=tuple(single.values()),
+        deliveries=tuple(deliveries),
+        quote=quote,
+        unclear=tuple(dict.fromkeys(unclear)),
+    )
+
+
+def compare_message(
+    message_id: str, supplier_id: str, own: list[OpenPoLine], message: MessageReading
+) -> tuple[ReplyComparison, list[list[LineKey]]]:
+    """All open lines of the supplier; and for each reading not assigned the lines that fit."""
+    schedules: dict[LineKey, list[OpenPoLine]] = {}
+    for order in own:
+        schedules.setdefault((order.po_id, order.line_no), []).append(order)
+
+    specific: dict[LineKey, list[Reading]] = {}
+    wide: list[Statement] = []
+    not_assigned: list[ReplyLine] = []
+    candidates: list[list[LineKey]] = []
+    doubtful: set[LineKey] = set()  # a statement not assigned yet may mean this line
+    for s in message.statements:
+        if s.scope is Scope.LINE and s.po_id and s.line_no:
+            specific.setdefault((s.po_id, s.line_no), []).append(s.reading)
+        elif s.scope is Scope.OPEN:
+            not_assigned.append(to_reply_line(s))
+            candidates.append(s.candidates)
+            doubtful |= set(s.candidates)
+        else:
+            wide.append(s)
+    named_orders = {s.po_id for s in message.statements if s.po_id}
+
+    lines: list[LineResult] = []
+    for key in sorted(schedules):
+        readings = list(specific.get(key, []))
+        said_day = any(p.day for r in readings for p in r.parts)
+        for s in wide:
+            covered = s.po_id == key[0] and (s.scope is not Scope.OTHERS or key not in specific)
+            if s.scope is Scope.ALL_ORDERS:
+                covered = True
+            elif s.scope is Scope.OTHER_ORDERS:
+                covered = key[0] not in named_orders
+            if readings and all(x.is_empty() for x in specific.get(key, [])) and key in specific:
+                covered = False  # "all as ordered except item 3": of item 3 nothing is known
+            if not covered:
+                continue
+            r = s.reading
+            if s.scope is Scope.ORDER and (r.parts or r.says_price()):
+                # The order has several lines, and the words do not say "all".
+                if not said_day:
+                    readings.append(Reading(quote=r.quote, parts=r.parts, unclear=[r.quote]))
+            elif any(p.quantity is not None for p in r.parts):
+                readings.append(Reading(quote=r.quote, unclear=[r.quote]))
+            elif said_day and not r.says_price():
+                continue  # the line has its own date
+            elif r.same and not r.parts and not r.unclear and key in doubtful:
+                continue  # "the rest as ordered" while it is open which line is meant before
+            else:
+                readings.append(r)
+        if readings:
+            lines.append(compare_line(schedules[key], readings))
+        else:
+            lines.append(
+                LineResult(
+                    po_id=key[0],
+                    line_no=key[1],
+                    material_id=schedules[key][0].material_id,
+                    status=LineStatus.NOT_MENTIONED,
+                )
+            )
+    comparison = ReplyComparison(
+        message_id=message_id,
+        supplier_id=supplier_id,
+        lines=tuple(lines),
+        not_assigned=tuple(not_assigned),
+        other_sentences=tuple(message.other_sentences),
+        old_text=message.old_text,
+        missing_attachments=tuple(message.missing_attachments),
+        warnings=tuple(message.warnings),
+    )
+    return comparison, candidates
+
+
+def to_reply_line(statement: Statement) -> ReplyLine:
+    """What the contract cannot hold (per cent, price base, "the balance") goes to `unclear`."""
+    r = statement.reading
+    unclear = list(r.unclear)
+    not_held = r.price_percent is not None or r.price_by is not None or r.price_per is not None
+    if not_held or any(p.rest or p.unit == "OTHER" for p in r.parts):
+        unclear.append(r.quote)
+    deliveries = []
+    for p in r.parts:
+        deliveries.append(Delivery(promised_date=p.day, quantity=p.quantity, basis=p.basis))
+    return ReplyLine(
+        po_id=statement.po_id,
+        line_no=statement.line_no,
+        material_id=statement.material_id,
+        deliveries=tuple(deliveries),
+        unit_price=r.price,
+        currency=r.currency,
+        confirmed_unchanged="DATE" in r.same and not r.parts,
+        quote=r.quote,
+        unclear=tuple(dict.fromkeys(unclear)),
+    )
+
+
+def assign_line(
+    schedules: list[OpenPoLine], present: LineResult | None, reply: ReplyLine
+) -> LineResult:
+    """A person says which order line the words mean."""
+    reading = Reading(
+        quote=reply.quote,
+        price=reply.unit_price,
+        currency=reply.currency,
+        price_quote=reply.quote,
+        price_certain=not reply.unclear,
+        same={"DATE"} if reply.confirmed_unchanged else set(),
+        unclear=list(reply.unclear),
+    )
+    for d in reply.deliveries:
+        reading.parts.append(Part(d.promised_date, d.quantity, d.basis, reply.quote))
+    result = compare_line(schedules, [reading])
+    if present is None or present.status in (LineStatus.NOT_MENTIONED, LineStatus.SAME):
+        return result
+
+    # The message already said something else about this line: both stay visible.
+    fields = {d.field for d in present.differences} | {d.field for d in result.differences}
+    both_days = present.deliveries and result.deliveries
+    if both_days or len(fields) < len(present.differences) + len(result.differences):
+        words = [present.quote or "", *present.unclear, reply.quote]
+        return LineResult(
+            po_id=result.po_id,
+            line_no=result.line_no,
+            material_id=result.material_id,
+            status=LineStatus.UNCLEAR,
+            deliveries=(*present.deliveries, *result.deliveries),
+            quote=reply.quote,
+            unclear=tuple(dict.fromkeys(word for word in words if word)),
+        )
+    differences = (*present.differences, *result.differences)
+    unclear = tuple(dict.fromkeys((*present.unclear, *result.unclear)))
+    return LineResult(
+        po_id=result.po_id,
+        line_no=result.line_no,
+        material_id=result.material_id,
+        status=LineStatus.CHANGED if differences else LineStatus.UNCLEAR,
+        differences=differences,
+        deliveries=present.deliveries or result.deliveries,
+        quote=present.quote or reply.quote,
+        unclear=unclear,
+    )
+
+
+def correct_line(
+    schedules: list[OpenPoLine],
+    present: LineResult,
+    deliveries: list[Delivery],
+    unit_price: Decimal | None,
+) -> LineResult:
+    """A person typed what the message means. A typed day is an arrival day."""
+    quote = present.quote or TYPED
+    reading = Reading(quote=quote, price=unit_price, price_quote=quote, same={"DATE"})
+    for d in deliveries:
+        basis = d.basis
+        if basis is DateBasis.UNKNOWN:
+            basis = DateBasis.ARRIVAL
+        reading.parts.append(Part(d.promised_date, d.quantity, basis, quote))
+    result = compare_line(schedules, [reading])
+    if not deliveries:
+        # Only the price was typed: what is known or open about the delivery stays.
+        other = tuple(d for d in present.differences if d.field not in PRICE_FIELDS)
+        differences = (*other, *result.differences)
+        status = present.status
+        if differences:
+            status = LineStatus.CHANGED
+        elif present.unclear:
+            status = LineStatus.UNCLEAR
+        elif status is LineStatus.CHANGED:
+            status = LineStatus.SAME if present.deliveries else LineStatus.NOT_MENTIONED
+        return present.model_copy(update={"status": status, "differences": differences})
+    if unit_price is not None:
+        return result
+    # A price difference that the person did not touch stays.
+    kept = tuple(d for d in present.differences if d.field in PRICE_FIELDS)
+    if not kept:
+        return result
+    return result.model_copy(
+        update={"status": LineStatus.CHANGED, "differences": (*result.differences, *kept)}
+    )
+
+
+def promises_for(
+    schedules: list[OpenPoLine],
+    line: LineResult,
+    accepted: set[DifferenceField],
+    known_on: date,
+    newest: Callable[[OpenPoLine], date],
+) -> list[PromisedDate]:
+    """The dates and quantities a person accepted, for each delivery schedule of the line.
+
+    `newest`: the date known today, which may be a date accepted before and not yet in the ERP.
+    """
+    schedules = sorted(schedules, key=lambda s: (s.due_date, s.schedule_no))
+    first = schedules[0]
+    entries: list[tuple[int, date, Decimal | None]] = []
+    if DifferenceField.SPLIT in accepted:
+        # The deliveries fill the schedules one after the other.
+        left = [open_quantity(s) for s in schedules]
+        for d in line.deliveries:
+            quantity = d.quantity or Decimal(0)
+            if d.promised_date is None:
+                continue
+            for i, schedule in enumerate(schedules):
+                last = i == len(schedules) - 1
+                part = quantity if last else min(quantity, left[i])
+                if part > 0:
+                    entries.append((schedule.schedule_no, d.promised_date, part))
+                    left[i] = max(left[i] - part, Decimal(0))
+                    quantity -= part
+        filled = {number for number, _, _ in entries}
+        for s in schedules:
+            if s.schedule_no not in filled:
+                entries.append((s.schedule_no, newest(s), Decimal(0)))  # nothing comes any more
+    elif len(schedules) == 1 and line.deliveries:
+        said = line.deliveries[0]
+        day = None
+        quantity_kept = None
+        if DifferenceField.DATE in accepted:
+            day = said.promised_date
+        reduced = said.quantity is not None and said.quantity < open_quantity(first)
+        if DifferenceField.QUANTITY in accepted and reduced:
+            quantity_kept = said.quantity
+            day = day or newest(first)
+        if day is not None:
+            entries.append((first.schedule_no, day, quantity_kept))
+    out = []
+    for schedule_no, day, quantity_said in entries:
+        out.append(
+            PromisedDate(
+                po_id=line.po_id,
+                line_no=line.line_no,
+                schedule_no=schedule_no,
+                known_on=known_on,
+                promised_date=day,
+                quantity=quantity_said,
+                source=PromiseSource.SUPPLIER_REPLY,
+            )
+        )
+    return out
