@@ -14,6 +14,7 @@ from followup_contracts import (
     ChaseList,
     ChaseSettings,
     ChaseState,
+    ErpCode,
     ImportProblem,
     ManualCount,
     PromisedDate,
@@ -36,7 +37,6 @@ from order_followup.chase.importer import (
 from order_followup.chase.table import MAX_BYTES, TAIPEI, ImportRefused, Table, read_table
 from pydantic import BaseModel, ConfigDict, Field
 
-from domain_contracts.base import EntityId
 from domain_contracts.provenance import DataOrigin
 from msa_backend.errors import ApiError
 from msa_backend.followup.app import store_of
@@ -80,13 +80,13 @@ class CommitBody(_Body):
 
 
 class CountBody(_Body):
-    material_id: EntityId
+    material_id: ErpCode
     counted_qty: Decimal = Field(ge=0, max_digits=18, decimal_places=6)
     counted_by: str = Field(min_length=1, max_length=200)
 
 
 class PromiseBody(_Body):
-    po_id: EntityId
+    po_id: ErpCode
     line_no: int = Field(ge=1)
     schedule_no: int = Field(default=1, ge=1)
     promised_date: date
@@ -408,11 +408,9 @@ def post_promise(body: PromiseBody, store: Store) -> ChaseList:
             promised_date=body.promised_date,
             quantity=body.quantity,
             source=PromiseSource.MANUAL,
+            entered_by=body.by,
         )
         store.add_promises([promise])
-        # The history has no field for the person; who said it is kept here.
-        entry = {**body.model_dump(mode="json"), "entered_at": datetime.now(UTC).isoformat()}
-        store.write("phone_log", [*store.read("phone_log", []), entry])
         return chase_list(store)
 
 

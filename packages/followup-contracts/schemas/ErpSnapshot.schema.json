@@ -1,5 +1,5 @@
 {
-  "$comment": "followup-contracts schema_version 0.1.0; generated",
+  "$comment": "followup-contracts schema_version 0.2.0; generated",
   "$defs": {
     "DataOrigin": {
       "description": "Evidence class of a record (PROJECT_SCOPE.md \u00a73.1). Never blend these in reporting.",
@@ -54,7 +54,7 @@
         "material_id": {
           "maxLength": 64,
           "minLength": 1,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
           "title": "Material Id",
           "type": "string"
         },
@@ -73,7 +73,7 @@
         "po_id": {
           "maxLength": 64,
           "minLength": 1,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
           "title": "Po Id",
           "type": "string"
         },
@@ -112,7 +112,7 @@
         "supplier_id": {
           "maxLength": 64,
           "minLength": 1,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
           "title": "Supplier Id",
           "type": "string"
         },
@@ -164,7 +164,7 @@
         "material_id": {
           "maxLength": 64,
           "minLength": 1,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
           "title": "Material Id",
           "type": "string"
         },
@@ -221,7 +221,7 @@
         "material_id": {
           "maxLength": 64,
           "minLength": 1,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
           "title": "Material Id",
           "type": "string"
         },
@@ -283,7 +283,7 @@
         "material_id": {
           "maxLength": 64,
           "minLength": 1,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
           "title": "Material Id",
           "type": "string"
         },
@@ -325,7 +325,7 @@
         "work_order_id": {
           "maxLength": 64,
           "minLength": 1,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
           "title": "Work Order Id",
           "type": "string"
         }

@@ -10,7 +10,7 @@ from pydantic import AwareDatetime, Field, model_validator
 
 from domain_contracts.base import ContractModel, EntityId
 from domain_contracts.provenance import DataOrigin
-from followup_contracts.erp import Price, Qty
+from followup_contracts.erp import ErpCode, Price, Qty
 
 
 class MessageKind(StrEnum):
@@ -24,7 +24,7 @@ class SupplierMessage(ContractModel):
 
     message_id: EntityId
     received_at: AwareDatetime
-    supplier_id: EntityId | None = None
+    supplier_id: ErpCode | None = None
     sender: str | None = Field(default=None, max_length=300)
     subject: str = Field(default="", max_length=500)
     body: str = Field(max_length=100_000)
@@ -47,9 +47,9 @@ class Delivery(ContractModel):
 class ReplyLine(ContractModel):
     """What the message says about one order line, with its words."""
 
-    po_id: EntityId | None = None
+    po_id: ErpCode | None = None
     line_no: int | None = Field(default=None, ge=1)
-    material_id: EntityId | None = None
+    material_id: ErpCode | None = None
     deliveries: tuple[Delivery, ...] = ()
     unit_price: Price | None = None
     currency: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
@@ -90,9 +90,9 @@ class LineStatus(StrEnum):
 
 
 class LineResult(ContractModel):
-    po_id: EntityId
+    po_id: ErpCode
     line_no: int = Field(ge=1)
-    material_id: EntityId
+    material_id: ErpCode
     status: LineStatus
     differences: tuple[Difference, ...] = ()
     deliveries: tuple[Delivery, ...] = ()
@@ -121,7 +121,7 @@ class OtherSentence(ContractModel):
 
 class ReplyComparison(ContractModel):
     message_id: EntityId
-    supplier_id: EntityId
+    supplier_id: ErpCode
     lines: tuple[LineResult, ...]
     not_assigned: tuple[ReplyLine, ...]  # a person assigns these
     other_sentences: tuple[OtherSentence, ...]

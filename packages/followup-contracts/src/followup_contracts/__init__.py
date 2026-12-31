@@ -16,6 +16,7 @@ from followup_contracts.chase import (
 from followup_contracts.erp import (
     Contact,
     ContactKind,
+    ErpCode,
     ErpSnapshot,
     ManualCount,
     OpenPoLine,
@@ -48,7 +49,7 @@ from followup_contracts.report import (
     SupplierDraft,
 )
 
-SCHEMA_VERSION = "0.1.0"
+SCHEMA_VERSION = "0.2.0"
 
 __all__ = [
     "SCHEMA_VERSION",
@@ -64,6 +65,7 @@ __all__ = [
     "Delivery",
     "Difference",
     "DifferenceField",
+    "ErpCode",
     "ErpSnapshot",
     "ImportProblem",
     "InternalReport",

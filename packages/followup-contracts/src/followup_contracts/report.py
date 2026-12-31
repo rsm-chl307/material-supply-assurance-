@@ -14,6 +14,7 @@ from pydantic import AwareDatetime, Field
 
 from domain_contracts.base import ContractModel, EntityId
 from domain_contracts.provenance import DataOrigin
+from followup_contracts.erp import ErpCode
 from followup_contracts.replies import (
     LineResult,
     MessageKind,
@@ -32,7 +33,7 @@ class NextStep(ContractModel):
     code: str = Field(pattern=r"^[A-Z][A-Z_]+$")
     owner: str | None = None
     due: date | None = None
-    po_id: EntityId | None = None
+    po_id: ErpCode | None = None
     line_no: int | None = None
 
 
@@ -51,7 +52,7 @@ class InternalReport(ContractModel):
     verdict: ReportVerdict
     kind: MessageKind
     message_id: EntityId
-    supplier_id: EntityId
+    supplier_id: ErpCode
     supplier_name: str
     lines: tuple[LineResult, ...]
     other_sentences: tuple[OtherSentence, ...]
@@ -67,7 +68,7 @@ class SupplierDraft(ContractModel):
 
     draft_id: EntityId
     audience: Literal["SUPPLIER"] = "SUPPLIER"
-    supplier_id: EntityId
+    supplier_id: ErpCode
     language: Literal["zh-TW", "en"]
     subject: str = Field(min_length=1)
     body: str = Field(min_length=1)

@@ -13,9 +13,10 @@ from typing import Any
 
 from pydantic import TypeAdapter, ValidationError
 
-from domain_contracts.base import ContractModel, EntityId
+from domain_contracts.base import ContractModel
 from domain_contracts.provenance import DataOrigin
 from followup_contracts import (
+    ErpCode,
     ErpSnapshot,
     ImportProblem,
     OpenPoLine,
@@ -34,7 +35,7 @@ from order_followup.chase.fields import (
 )
 from order_followup.chase.table import ImportRefused, Table, parse_date, parse_number
 
-_ENTITY_ID: TypeAdapter[str] = TypeAdapter(EntityId)
+_ERP_CODE: TypeAdapter[str] = TypeAdapter(ErpCode)
 _SAME_UNIT = {"PC": "PCS", "PCE": "PCS", "KGS": "KG"}  # other spellings, never a conversion
 _SAME_CURRENCY = {"NTD": "TWD", "NT$": "TWD", "NT": "TWD", "RMB": "CNY"}
 
@@ -162,7 +163,7 @@ def read_rows(
             report(number, code, "material_id", None)
             continue
         try:
-            _ENTITY_ID.validate_python(material)
+            _ERP_CODE.validate_python(material)
         except ValidationError:
             report(number, "BAD_ID", f"material_id: {material[:80]}", None)
             continue

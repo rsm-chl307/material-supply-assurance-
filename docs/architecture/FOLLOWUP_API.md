@@ -48,6 +48,8 @@ The example folder (`MSA_FOLLOWUP_DEMO`, SYNTHETIC, made by `msa-synthetic follo
 | `GET /settings`, `PUT /settings` | `ChaseSettings`; PUT answers with the `ChaseList` |
 | `GET /chase/export?format=xlsx\|csv` | the meeting list: today and tomorrow, this week, changed since yesterday |
 
+Notes: an undecided warehouse is `null` in the preview (`WAREHOUSE_UNKNOWN`); a commit without the decision answers 422 `warehouses_undecided` with the names in `details`. A commit needs all three files. `ImportProblem.file` is the kind, not the file name. Rows without a readable material number appear only in `problems`, so the page shows `problems` too. The example and own files never mix: 409 `demo_loaded` / `data_present`. A stop date of `null` from the backend also covers "cannot be calculated"; flow B must not word it as "no effect".
+
 ## Supplier replies (flow B)
 
 | Call | Body / answer |

@@ -1,5 +1,5 @@
 {
-  "$comment": "followup-contracts schema_version 0.1.0; generated",
+  "$comment": "followup-contracts schema_version 0.2.0; generated",
   "additionalProperties": false,
   "description": "A text for the user to send. The program never sends it.",
   "properties": {
@@ -37,7 +37,7 @@
     "supplier_id": {
       "maxLength": 64,
       "minLength": 1,
-      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "pattern": "^[^\\x00-\\x1f\\x7f]+$",
       "title": "Supplier Id",
       "type": "string"
     }

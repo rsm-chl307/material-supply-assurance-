@@ -1,6 +1,6 @@
 [project]
 name = "msa-followup-contracts"
-version = "0.1.0"
+version = "0.2.0"
 description = "Shared data of supplier follow-up: orders, needs, stock, replies, report"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"

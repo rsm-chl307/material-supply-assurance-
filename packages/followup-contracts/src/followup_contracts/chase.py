@@ -8,9 +8,9 @@ from enum import StrEnum
 
 from pydantic import AwareDatetime, Field
 
-from domain_contracts.base import ContractModel, EntityId
+from domain_contracts.base import ContractModel
 from domain_contracts.provenance import DataOrigin
-from followup_contracts.erp import PromisedDate, Qty, UnitText
+from followup_contracts.erp import ErpCode, PromisedDate, Qty, UnitText
 
 
 class ChaseState(StrEnum):
@@ -28,7 +28,7 @@ class ChaseState(StrEnum):
 class ReceiptUse(ContractModel):
     """An expected delivery as the calculation used it."""
 
-    po_id: EntityId
+    po_id: ErpCode
     line_no: int = Field(ge=1)
     schedule_no: int = Field(default=1, ge=1)
     quantity: Qty
@@ -66,16 +66,16 @@ class DayBalance(ContractModel):
 
 class ChaseItem(ContractModel):
     rank: int = Field(ge=1)
-    material_id: EntityId
+    material_id: ErpCode
     material_name: str | None = None
     unit: UnitText
     stop_date: date | None  # first day a work order lacks this material; None: solved
-    first_work_order: EntityId | None
-    work_orders: tuple[EntityId, ...]  # all that lack it, first one first
+    first_work_order: ErpCode | None
+    work_orders: tuple[ErpCode, ...]  # all that lack it, first one first
     missing_qty: Qty  # on the stop date
     next_delivery: ReceiptUse | None
     days_late: int | None  # from the stop date to the delivery that ends it; None: no such order
-    supplier_id: EntityId | None = None
+    supplier_id: ErpCode | None = None
     supplier_name: str | None = None
     buyer: str | None = None
     first_promised: date | None = None  # as far back as the imports go
@@ -86,7 +86,8 @@ class ChaseItem(ContractModel):
     state: ChaseState
     previous_stop_date: date | None = None
     solved_reason: SolvedReason | None = None
-    stop_date_if_overdue_arrives: date | None = None  # as if the overdue goods came today
+    # As if the overdue goods came today. None with overdue=True: then nothing would stop.
+    stop_date_if_overdue_arrives: date | None = None
     next_party: NextParty
     counted: bool = False  # the stock was counted by a person, not taken from the ERP
     days: tuple[DayBalance, ...]
@@ -97,7 +98,7 @@ class ChaseItem(ContractModel):
 class ImportProblem(ContractModel):
     """A row that was not used, or was used with a doubt. Nothing is dropped silently."""
 
-    file: str
+    file: str  # needs, orders or stock
     row: int | None
     code: str = Field(pattern=r"^[A-Z][A-Z_]+$")
     detail: str = ""
@@ -107,7 +108,7 @@ class ImportProblem(ContractModel):
 class Undetermined(ContractModel):
     """A material that cannot be calculated. It is on the list: hiding it would be dangerous."""
 
-    material_id: EntityId
+    material_id: ErpCode
     material_name: str | None = None
     first_need_date: date | None
     problems: tuple[ImportProblem, ...]
