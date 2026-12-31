@@ -115,7 +115,7 @@ def test_only_accepted_dates_reach_flow_a(client: TestClient, decision: str) -> 
     assert not replied(client) and result["changes"] == []
     assert (result["draft"] is None) == (decision == "ASK_INTERNAL")
     status = client.get(f"{BASE}/replies/{reply['reply_id']}").json()["status"]
-    assert status == ("WAITING" if decision == "ASK_BACK" else "DONE")
+    assert status == ("DONE" if decision == "REFUSE" else "WAITING")  # an answer is still open
 
 
 def test_a_split_gives_a_date_and_a_quantity_for_each_delivery(client: TestClient) -> None:
@@ -315,3 +315,23 @@ def test_the_suppliers(client: TestClient) -> None:
         {"supplier_id": "S-7", "supplier_name": "Nordwerk", "open_lines": 2},
         {"supplier_id": "S-8", "supplier_name": "Lotfabrik", "open_lines": 1},
     ]
+
+
+def test_an_accepted_date_can_be_taken_back(client: TestClient) -> None:
+    reply = add(client, "PO-6001 第1項改 3/25 到貨。")
+    decide(client, reply, "ACCEPT")
+    post(client, f"/replies/{reply['reply_id']}/done", {"by": "Lin"})
+    assert len(replied(client)) == 1
+    decide(client, reply, "REFUSE")
+    post(client, f"/replies/{reply['reply_id']}/done", {"by": "Lin"})
+    assert replied(client) == []
+
+
+def test_a_question_to_material_control_keeps_the_reply_waiting(client: TestClient) -> None:
+    reply = add(client, "PO-6001 第1項改 3/25 到貨，其他項次都照原訂交期。")
+    decide(client, reply, "ASK_INTERNAL")
+    post(client, f"/replies/{reply['reply_id']}/done", {"by": "Lin"})
+    assert client.get(f"/api/followup/replies/{reply['reply_id']}").json()["status"] == "WAITING"
+    decide(client, reply, "ACCEPT")
+    post(client, f"/replies/{reply['reply_id']}/done", {"by": "Lin"})
+    assert len(replied(client)) == 1

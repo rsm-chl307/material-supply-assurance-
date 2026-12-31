@@ -64,7 +64,8 @@ Notes: an undecided warehouse is `null` in the preview (`WAREHOUSE_UNKNOWN`); a 
 | `POST /replies/{id}/lines` | `{po_id, line_no, deliveries, unit_price?}`: a person corrects or completes the reading |
 | `POST /replies/{id}/decisions` | `{decisions: [{po_id, line_no, field, decision}], by}` |
 | `GET /replies/{id}/draft?language=` | `SupplierDraft`; allowed at any time |
-| `POST /replies/{id}/done` | `{by}`; answer `{report: InternalReport, draft: SupplierDraft\|null, changes: [{po_id, line_no, schedule_no, material_id, field, before, after}]}`. Accepted dates are added to the promise history; refused, asked and internal ones are not. `WAITING` if something was asked back, is unclear, not mentioned, or an attachment is missing; else `DONE`. The draft asks about all of these. Every difference needs a decision and every sentence of `not_assigned` must be assigned or ignored first |
+| `POST /replies/{id}/done` | `{by}`; answer `{report: InternalReport, draft: SupplierDraft\|null, changes: [{po_id, line_no, schedule_no, material_id, field, before, after}]}`. Accepted dates are added to the promise history; refused, asked and internal ones are not. `WAITING` if something was asked back or internally, is unclear, not mentioned, or an attachment is missing; else `DONE`. The draft asks about all of these. Every difference needs a decision and every sentence of `not_assigned` must be assigned or ignored first |
+| | A waiting reply can be decided again; `done` then replaces the dates this reply gave before |
 | `GET /replies/{id}/result` | the same body as `done`; 409 `not_done` before |
 | `POST /replies/{id}/close` | a waiting reply is closed by hand; answer `Reply` |
 | `GET /replies/{id}/report` | `InternalReport` |
@@ -76,4 +77,4 @@ The message text is not stored: only quotes of differences, unclear words and ot
 
 Unknown supplier: `supplier_id` is null, `comparison.supplier_id` is `UNKNOWN`; the text stays in the memory of the program only until `/supplier`. `old_text` comes only in the answer that reads the message.
 
-Codes. Warnings: BANK_ACCOUNT_CHANGED, INSTRUCTION_IN_MESSAGE, SPECIFICATION_MESSAGE. Other sentences: MINIMUM_ORDER, PAYMENT_TERMS, SURCHARGE, CONDITION, PRICE, PERCENT, DATE, QUESTION, CONFIRMATION_WITHOUT_ORDER, NOT_READ. Next steps: CHECK_BANK_ACCOUNT, CHECK_SENDER, CHECK_SPECIFICATION, READ_OTHER_SENTENCES, UPDATE_ERP, ASK_INTERNAL, WAIT_FOR_SUPPLIER, SEND_REFUSAL, ASK_FOR_ATTACHMENT. Errors: top of `reply_routes.py`. `unclear` holds words of the message, no codes.
+Codes. Warnings: BANK_ACCOUNT_CHANGED, INSTRUCTION_IN_MESSAGE, SPECIFICATION_MESSAGE, TEXT_IN_QUOTED_MAIL, OLDER_MESSAGE (quote `PO / line: day`). Other sentences: MINIMUM_ORDER, PAYMENT_TERMS, SURCHARGE, CONDITION, PRICE, PERCENT, DATE, QUESTION, CONFIRMATION_WITHOUT_ORDER, NOT_READ. Next steps: CHECK_BANK_ACCOUNT, CHECK_SENDER, CHECK_SPECIFICATION, READ_OTHER_SENTENCES, UPDATE_ERP, ASK_INTERNAL, WAIT_FOR_SUPPLIER, SEND_REFUSAL, ASK_FOR_ATTACHMENT. Errors: top of `reply_routes.py`. `unclear` holds words of the message, no codes.

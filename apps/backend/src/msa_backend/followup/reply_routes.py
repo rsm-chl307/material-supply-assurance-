@@ -22,7 +22,6 @@ Error codes; the website translates them (all others: order_followup/replies/rep
   difference_not_found    404  the line has no such difference
   not_assigned_open       409  sentences wait to be assigned or ignored
   decision_missing        409  a difference has no decision
-  already_accepted_today  409  this reply gave a split of this line today; import the next export
   not_done                409  report and result exist after "done"
 Codes of all routes: header_missing, origin_not_allowed (403), validation_error (422).
 """
@@ -531,9 +530,8 @@ def done(reply_id: str, body: DoneBody, request: Request, store: Store) -> dict[
 
         # 2. Accepted dates for flow A, and the table of changes for the ERP.
         snapshot = store.snapshot(store.days()[-1])
-        history = store.promises()
         new: list[PromisedDate] = []
-        promised = dict(record["promised"])
+        promised: dict[str, Any] = {}
         changes: list[dict[str, Any]] = []
         for line in comparison.lines:
             accepted = {d.field for d in line.differences if d.decision is Decision.ACCEPT}
@@ -545,8 +543,7 @@ def done(reply_id: str, body: DoneBody, request: Request, store: Store) -> dict[
             )
             key = f"{line.po_id}|{line.line_no}"
             told = [[p.schedule_no, str(p.promised_date), str(p.quantity)] for p in entries]
-            if entries and promised.get(key) != told:
-                _refuse_mixture(history, entries)
+            if entries:
                 new += entries
                 promised[key] = told
             changes += _changes(schedules, line, entries, accepted)
@@ -555,6 +552,8 @@ def done(reply_id: str, body: DoneBody, request: Request, store: Store) -> dict[
         questions = _questions(record, comparison)
         waits = any(not question.refused for question in questions)
         waits = waits or bool(comparison.missing_attachments)
+        for line in comparison.lines:
+            waits = waits or any(d.decision is Decision.ASK_INTERNAL for d in line.differences)
         report = build_report(
             f"{reply_id}-report",
             datetime.now(UTC),
@@ -572,31 +571,14 @@ def done(reply_id: str, body: DoneBody, request: Request, store: Store) -> dict[
             "changes": changes,
         }
         record["status"] = "WAITING" if waits else "DONE"
+        before = record["promised"]
         record["promised"] = promised
         record["result"] = result
-        if new:
-            store.add_promises(new)
+        # Deciding again replaces what this reply gave before; the same decisions change nothing.
+        if promised != before:
+            store.set_reply_promises(reply_id, new)
         store.write(f"replies/{reply_id}", record)
         return result
-
-
-def _refuse_mixture(history: list[PromisedDate], entries: list[PromisedDate]) -> None:
-    """The entries of one reply for one schedule are one split delivery. If the same reply is
-    changed later that day, its new split would be counted on top of the first one."""
-    for entry in entries:
-        for p in history:
-            same_schedule = (p.po_id, p.line_no, p.schedule_no) == (
-                entry.po_id,
-                entry.line_no,
-                entry.schedule_no,
-            )
-            same_day = p.known_on == entry.known_on and p.reply_id == entry.reply_id
-            if same_schedule and same_day and p.quantity is not None:
-                raise ApiError(
-                    409,
-                    "already_accepted_today",
-                    "Quantities for this line were accepted today. Import the next export first",
-                )
 
 
 def _changes(

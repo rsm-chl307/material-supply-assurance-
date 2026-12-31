@@ -134,6 +134,12 @@ class FollowupStore:
         with self.lock:
             self._write_promises([*self.promises(), *new])
 
+    def set_reply_promises(self, reply_id: str, new: list[PromisedDate]) -> None:
+        """What a person accepted from one reply. Deciding again replaces it, also by nothing."""
+        with self.lock:
+            others = [p for p in self.promises() if p.reply_id != reply_id]
+            self._write_promises([*others, *new])
+
     def _write_promises(self, promises: list[PromisedDate]) -> None:
         ordered = sorted(promises, key=lambda p: p.known_on)  # stable: same day keeps its order
         self.write("promises", [p.model_dump(mode="json") for p in ordered])
