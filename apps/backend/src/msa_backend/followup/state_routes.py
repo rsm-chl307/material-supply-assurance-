@@ -128,7 +128,7 @@ def next_demo_day(request: Request, store: Store) -> dict[str, Any]:
 
 @router.post("/demo/day")
 def go_to_demo_day(body: DemoDay, request: Request, store: Store) -> dict[str, Any]:
-    """Imports the example days up to this one. An earlier day is only looked at: GET /chase?day=."""
+    """Imports the example up to this day. An earlier day is only looked at: GET /chase?day=."""
     folder = demo_folder(request)
     manifest = json.loads((folder / "manifest.json").read_text("utf-8"))
     with store.lock:
