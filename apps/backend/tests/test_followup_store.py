@@ -6,6 +6,7 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 from followup_contracts import ErpSnapshot, OpenPoLine, PromisedDate, PromiseSource
 
 from domain_contracts.provenance import DataOrigin
@@ -47,22 +48,41 @@ def test_the_history_grows_only_when_the_erp_date_moves(tmp_path: Path) -> None:
     assert store.days() == [date(2027, 1, 4), date(2027, 1, 5), date(2027, 1, 6)]
 
 
-def test_an_accepted_date_is_not_counted_again_when_the_erp_shows_it(tmp_path: Path) -> None:
-    store = FollowupStore(tmp_path / "x")
-    store.save_snapshot(snapshot(4, 8), [])
-    accepted = PromisedDate(
+def accepted(due: int, quantity: str | None = None) -> PromisedDate:
+    return PromisedDate(
         po_id="PO-1",
         line_no=1,
         known_on=date(2027, 1, 4),
-        promised_date=date(2027, 1, 15),
+        promised_date=date(2027, 1, due),
+        quantity=quantity,
         source=PromiseSource.SUPPLIER_REPLY,
     )
-    store.add_promises([accepted])
-    store.save_snapshot(snapshot(5, 8), [])  # the ERP is not updated yet
-    store.save_snapshot(snapshot(6, 15), [])
-    assert dates(store) == [(4, 8), (4, 15)]
-    store.save_snapshot(snapshot(7, 22), [])
-    assert dates(store) == [(4, 8), (4, 15), (7, 22)]
+
+
+def test_the_erp_counts_again_as_soon_as_somebody_changes_it(tmp_path: Path) -> None:
+    store = FollowupStore(tmp_path / "x")
+    store.save_snapshot(snapshot(4, 15), [])
+    store.add_promises([accepted(8)])
+    store.save_snapshot(snapshot(5, 15), [])  # the ERP is not updated yet
+    assert dates(store) == [(4, 15), (4, 8)]
+    store.save_snapshot(snapshot(6, 8), [])  # now it is
+    store.save_snapshot(snapshot(7, 15), [])  # and back again: this must not stay hidden
+    assert dates(store) == [(4, 15), (4, 8), (6, 8), (7, 15)]
+
+
+def test_a_smaller_quantity_stays_when_only_the_date_is_typed_into_the_erp(tmp_path: Path) -> None:
+    store = FollowupStore(tmp_path / "x")
+    store.save_snapshot(snapshot(4, 15), [])
+    store.add_promises([accepted(8, "6")])
+    store.save_snapshot(snapshot(5, 8), [])
+    assert dates(store) == [(4, 15), (4, 8)]
+
+
+def test_only_this_computer_is_a_valid_address(tmp_path: Path) -> None:
+    client = TestClient(create_app(tmp_path / "x"))
+    assert client.get("/api/followup/health").status_code == 200
+    foreign = client.get("/api/followup/health", headers={"Host": "evil.example"})
+    assert foreign.status_code == 400
 
 
 def test_it_refuses_the_cloud(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

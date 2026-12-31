@@ -14,6 +14,7 @@ from followup_contracts import (
     ChaseSettings,
     ErpSnapshot,
     ManualCount,
+    OpenPoLine,
     PromisedDate,
     PromiseSource,
     SourceFile,
@@ -59,29 +60,58 @@ class FollowupStore:
         return [SourceFile.model_validate(f) for f in self.read(f"snapshots/{day}")["files"]]
 
     def save_snapshot(self, snapshot: ErpSnapshot, files: list[SourceFile]) -> None:
-        """Also adds dates to the history that the ERP shows and the history does not know yet."""
+        """Also adds a date to the history when the ERP itself changed since the export before.
+
+        An ERP that still shows its old values does not undo what a person accepted. As soon as
+        somebody changes the order line in the ERP, the ERP counts again.
+        """
         with self.lock:
+            # Importing a day again replaces what this day added.
             history = self.promises()
-            latest: dict[PromiseKey, PromisedDate] = {}
-            latest_erp: dict[PromiseKey, PromisedDate] = {}
-            for p in history:
-                # The same day imported again is judged against the days before it.
-                if p.source is PromiseSource.ERP_EXPORT and p.known_on >= snapshot.as_of:
-                    continue
-                latest[p.po_id, p.line_no, p.schedule_no] = p
-                if p.source is PromiseSource.ERP_EXPORT:
-                    latest_erp[p.po_id, p.line_no, p.schedule_no] = p
             kept = [
                 p
                 for p in history
                 if p.source is not PromiseSource.ERP_EXPORT or p.known_on != snapshot.as_of
             ]
+            latest: dict[PromiseKey, PromisedDate] = {}
+            for p in kept:
+                if p.known_on <= snapshot.as_of:
+                    latest[p.po_id, p.line_no, p.schedule_no] = p
+
+            # What did the export before show?
+            before: dict[PromiseKey, OpenPoLine] = {}
+            earlier = [d for d in self.days() if d < snapshot.as_of]
+            if earlier:
+                for o in self.snapshot(earlier[-1]).orders:
+                    before[o.po_id, o.line_no, o.schedule_no] = o
+
+            # A line with a new delivery schedule was changed as a whole.
+            known_lines = {(po, line) for po, line, _ in before}
+            changed_lines = set()
+            for o in snapshot.orders:
+                line = (o.po_id, o.line_no)
+                if line in known_lines and (*line, o.schedule_no) not in before:
+                    changed_lines.add(line)
+
             for o in snapshot.orders:
                 key = (o.po_id, o.line_no, o.schedule_no)
-                if key in latest and latest[key].promised_date == o.due_date:
+                old = before.get(key)
+                same = old is not None and (old.due_date, old.ordered_qty) == (
+                    o.due_date,
+                    o.ordered_qty,
+                )
+                if same and (o.po_id, o.line_no) not in changed_lines and key in latest:
                     continue
-                # The ERP still shows its old date after a person accepted a new one.
-                if key in latest_erp and latest_erp[key].promised_date == o.due_date:
+                # Only the accepted date was typed into the ERP, not the accepted smaller quantity.
+                accepted = latest.get(key)
+                if (
+                    old is not None
+                    and accepted is not None
+                    and accepted.source is not PromiseSource.ERP_EXPORT
+                    and accepted.quantity is not None
+                    and accepted.promised_date == o.due_date
+                    and old.ordered_qty == o.ordered_qty
+                ):
                     continue
                 kept.append(
                     PromisedDate(

@@ -7,6 +7,7 @@ from functools import partial
 from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
 from msa_backend.errors import ApiError, install_error_handlers
 from msa_backend.followup.store import FollowupStore
@@ -35,6 +36,9 @@ def create_app(root: Path, origins: tuple[str, ...] = (), demo: Path | None = No
     app.state.origins = origins
     app.state.demo = demo
     install_error_handlers(app)
+    # Another website must not reach this service under a name of its own (DNS rebinding).
+    hosts = ["localhost", "127.0.0.1", "testserver"]
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
 
     # The routes use store_of above, so they are imported here.
     from msa_backend.followup import chase_routes, reply_routes, state_routes
