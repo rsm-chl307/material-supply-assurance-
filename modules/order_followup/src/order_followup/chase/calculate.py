@@ -6,8 +6,8 @@ stock and the settings. A material that cannot be calculated is listed with its 
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from decimal import Decimal
 from itertools import pairwise
@@ -17,6 +17,7 @@ from followup_contracts import (
     ChaseList,
     ChaseSettings,
     ChaseState,
+    CountConflict,
     DayBalance,
     ErpSnapshot,
     ImportProblem,
@@ -43,7 +44,10 @@ class DayData:
     files: Sequence[SourceFile] = ()
     problems: Sequence[RowProblem] = ()
     promises: Sequence[PromisedDate] = ()  # known on this day, oldest first
-    counts: Sequence[ManualCount] = ()
+    counts: Sequence[ManualCount] = ()  # they replace the stock of this export
+    old_counts: Sequence[ManualCount] = ()  # older than this export, and nobody decided yet
+    # What had no date when the newest dates of a delivery schedule were entered.
+    undated: Mapping[tuple[str, int, int], Decimal] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -60,7 +64,10 @@ class Balance:
     days: tuple[DayBalance, ...]
     stop_date: date | None
     missing: Decimal
-    ends: date | None  # a delivery brings the balance back to zero or more
+    # The stop ends on the first later day that closes without a lack; only a delivery can do that.
+    # Needs after that day may open a new stop. That one is not mixed in here: `days` shows it and
+    # `lacking` names its work orders, and it is the stop of the list once the first one is over.
+    ends: date | None
     lacking: tuple[Need, ...]
 
 
@@ -71,6 +78,8 @@ class MaterialState:
     on_hand: Decimal
     inspection: Decimal
     counted: bool
+    conflict: CountConflict | None
+    undated: Decimal
     needs: tuple[Need, ...]
     receipts: tuple[ReceiptUse, ...]
     orders: tuple[OpenPoLine, ...]
@@ -147,9 +156,16 @@ def promise_groups(entries: Sequence[PromisedDate]) -> list[list[PromisedDate]]:
 
 
 def receipts_of(
-    order: OpenPoLine, history: Sequence[PromisedDate], as_of: date, settings: ChaseSettings
+    order: OpenPoLine,
+    history: Sequence[PromisedDate],
+    as_of: date,
+    settings: ChaseSettings,
+    undated: Decimal = ZERO,
 ) -> list[ReceiptUse]:
-    """What still comes for one delivery schedule, and from when it can be used."""
+    """What still comes for one delivery schedule, and from when it can be used.
+
+    `undated` had no date when the newest dates were entered. What was received since then
+    belongs to the dated part, so the undated part is taken off first."""
     still_open = order.ordered_qty - order.received_qty
     if still_open <= 0:
         return []
@@ -164,7 +180,7 @@ def receipts_of(
             # Not more than is still open. The latest dates are filled first: the early ones may
             # have been received already, and too late is safer than too early.
             deliveries = []
-            left = still_open
+            left = max(still_open - undated, ZERO)
             for day in sorted(by_date, reverse=True):
                 quantity = min(by_date[day], left)
                 left -= quantity
@@ -204,6 +220,7 @@ def material_states(
     names = {p.material_id: p.name for p in snapshot.parts}
     counts = {c.material_id: c.counted_qty for c in day.counts}
     stock = {s.material_id: s for s in snapshot.stock}
+    old_counts = {c.material_id: c for c in day.old_counts if c.material_id not in counts}
     history: dict[tuple[str, int, int], list[PromisedDate]] = {}
     for promise in day.promises:
         key = (promise.po_id, promise.line_no, promise.schedule_no)
@@ -245,11 +262,28 @@ def material_states(
         row = stock.get(material)
         on_hand = row.on_hand_qty if row else ZERO
         receipts: list[ReceiptUse] = []
+        still_open = ZERO
         for order in orders.get(material, []):
             key = (order.po_id, order.line_no, order.schedule_no)
-            receipts += receipts_of(order, history.get(key, []), as_of, settings)
+            before = day.undated.get(key, ZERO)
+            receipts += receipts_of(order, history.get(key, []), as_of, settings, before)
+            still_open += max(order.ordered_qty - order.received_qty, ZERO)
         receipts.sort(key=lambda r: (r.promised_date, r.po_id, r.line_no, r.schedule_no))
         on_hand = counts.get(material, on_hand)
+        # A person counted, a newer export disagrees, nobody decided: the smaller number counts.
+        conflict: CountConflict | None = None
+        if row and material in old_counts and old_counts[material].counted_qty != on_hand:
+            counted = old_counts[material]
+            conflict = CountConflict(
+                material_id=material,
+                material_name=names.get(material),
+                unit=row.unit,
+                counted_qty=counted.counted_qty,
+                counted_at=counted.counted_at,
+                counted_by=counted.counted_by,
+                erp_qty=on_hand,
+            )
+            on_hand = min(on_hand, counted.counted_qty)
         supplies = [(r.usable_from, r.quantity) for r in receipts if r.usable_from is not None]
         unit = units.get(material)
         if unit is None:
@@ -259,7 +293,9 @@ def material_states(
             unit=unit,
             on_hand=on_hand,
             inspection=row.in_inspection_qty if row else ZERO,
-            counted=material in counts,
+            counted=material in counts or (conflict is not None and on_hand < conflict.erp_qty),
+            conflict=conflict,
+            undated=still_open - sum((r.quantity for r in receipts), ZERO),
             needs=tuple(needs.get(material, [])),
             receipts=tuple(receipts),
             orders=tuple(orders.get(material, [])),
@@ -298,7 +334,7 @@ def solved_reason(
     before: MaterialState, now: MaterialState, day: DayData, previous: DayData, end: date
 ) -> SolvedReason:
     """Why the stop of the previous day is gone from the horizon, which ends on `end`."""
-    if now.counted:
+    if now.counted and now.conflict is None:
         return SolvedReason.STOCK_CORRECTED
 
     # How much came into the usable stock: its growth and what the work orders took meanwhile.
@@ -350,6 +386,7 @@ def build_list(
     end = horizon_end(as_of, settings)
     names = {p.material_id: p.name for p in day.snapshot.parts}
     states, undetermined = material_states(day, settings)
+    conflicts = [s.conflict for s in states.values() if s.conflict is not None]
     states_before: dict[str, MaterialState] = {}
     names_before: dict[str, str] = {}
     end_before = end
@@ -376,6 +413,7 @@ def build_list(
             )
             states.pop(material, None)
 
+    incomplete = any(p.problem.code == "FILE_INCOMPLETE" for p in day.problems)
     items: list[ChaseItem] = []
     for material, now in states.items():
         stop = now.balance.stop_date
@@ -391,6 +429,14 @@ def build_list(
         overdue = [r for r in now.receipts if r.usable_from is None]
         supplies = [(r.usable_from, r.quantity) for r in now.receipts if r.usable_from is not None]
 
+        # Only a stock that nobody has decided on would solve it: the stop stays, with the stock
+        # of the list before.
+        if stop is None and old and now.conflict and now.on_hand > old.on_hand:
+            same_stock = balance_of(old.on_hand, now.needs, supplies)
+            if same_stock.stop_date is not None and same_stock.stop_date <= end:
+                now = replace(now, on_hand=old.on_hand, balance=same_stock)
+                stop = same_stock.stop_date
+
         # What changed since the export before?
         reason: SolvedReason | None = None
         if previous is None:
@@ -400,6 +446,8 @@ def build_list(
         elif stop is None:
             state = ChaseState.SOLVED
             reason = solved_reason(old, now, day, previous, end)
+            if incomplete:
+                reason = SolvedReason.FILE_INCOMPLETE  # the missing rows may be the reason
         else:
             dates_before: dict[tuple[str, int, int], set[date]] = {}
             for r in old.receipts:
@@ -411,7 +459,7 @@ def build_list(
                 if known is not None and r.promised_date not in known:
                     moved = True
             overdue_before = [r for r in old.receipts if r.usable_from is None]
-            # A stop that has begun stays "today"; that alone is no improvement.
+            # A stop that has begun is "today" every day: a day that passes moves no stop.
             stop_then, missing_then = max(stop_before, as_of), old.balance.missing
             if moved:
                 state = ChaseState.DATE_MOVED
@@ -425,6 +473,15 @@ def build_list(
                 state = ChaseState.BETTER
             else:
                 state = ChaseState.UNCHANGED
+            # More stock is no good news while nobody has decided which number is right.
+            if state is ChaseState.BETTER and now.conflict and now.on_hand > old.on_hand:
+                same_stock = balance_of(old.on_hand, now.needs, supplies)
+                if (
+                    same_stock.stop_date is not None
+                    and same_stock.stop_date <= stop_then
+                    and same_stock.missing >= missing_then
+                ):
+                    state = ChaseState.UNCHANGED
 
         # As if the overdue goods came today.
         stop_if_arrives: date | None = None
@@ -438,7 +495,8 @@ def build_list(
         if stop is None:
             party = NextParty.NOBODY
         else:
-            party = NextParty.BUYER if now.receipts else NextParty.PURCHASE_REQUEST
+            has_order = bool(now.receipts) or now.undated > 0
+            party = NextParty.BUYER if has_order else NextParty.PURCHASE_REQUEST
             if now.inspection > 0:
                 released = balance_of(now.on_hand + now.inspection, now.needs, supplies)
                 if released.stop_date is None or released.stop_date > stop:
@@ -446,13 +504,38 @@ def build_list(
 
         # The next delivery is the earliest one still open, an overdue one before all others.
         delivery = now.receipts[0] if now.receipts else None
+
+        # The largest lack until a delivery ends the stop; without one, until the horizon ends.
+        ends = now.balance.ends if stop is not None else None
+        missing_total = ZERO
+        if stop is not None:
+            for balance in now.balance.days:
+                if stop <= balance.day <= (ends or end):
+                    missing_total = max(missing_total, -balance.balance)
+        # Of several deliveries on that day the largest one matters most.
+        ended_by: ReceiptUse | None = None
+        for r in now.receipts:
+            on_that_day = ends is not None and r.usable_from == ends
+            if on_that_day and (ended_by is None or r.quantity > ended_by.quantity):
+                ended_by = r
+
+        # The order to chase is the one that ends the stop. Without it: the next delivery, or an
+        # open order that has no date at all.
         order: OpenPoLine | None = None
         moves: list[date] = []
-        if delivery is not None:
-            schedule = (delivery.po_id, delivery.line_no, delivery.schedule_no)
-            for o in now.orders:
-                if (o.po_id, o.line_no, o.schedule_no) == schedule:
+        chased = ended_by or delivery
+        for o in now.orders:
+            if chased is None:
+                if order is None and o.ordered_qty > o.received_qty:
                     order = o
+            elif (o.po_id, o.line_no, o.schedule_no) == (
+                chased.po_id,
+                chased.line_no,
+                chased.schedule_no,
+            ):
+                order = o
+        if order is not None:
+            schedule = (order.po_id, order.line_no, order.schedule_no)
             entries = [p for p in day.promises if (p.po_id, p.line_no, p.schedule_no) == schedule]
             for group in promise_groups(entries):
                 # A split delivery is complete with its last part.
@@ -471,7 +554,6 @@ def build_list(
         for need in now.balance.lacking:
             if need.day <= end and need.work_order_id not in work_orders:
                 work_orders.append(need.work_order_id)
-        ends = now.balance.ends
         items.append(
             ChaseItem(
                 rank=1,
@@ -482,6 +564,9 @@ def build_list(
                 first_work_order=work_orders[0] if work_orders else None,
                 work_orders=tuple(work_orders),
                 missing_qty=now.balance.missing if stop is not None else ZERO,
+                missing_total=missing_total,
+                ended_by=ended_by,
+                undated_qty=now.undated,
                 next_delivery=delivery,
                 days_late=(ends - stop).days if stop is not None and ends is not None else None,
                 supplier_id=order.supplier_id if order else None,
@@ -494,6 +579,7 @@ def build_list(
                 in_inspection_qty=now.inspection,
                 state=state,
                 previous_stop_date=stop_before,
+                previous_missing_qty=old.balance.missing if old and stop_before else None,
                 solved_reason=reason,
                 stop_date_if_overdue_arrives=stop_if_arrives,
                 next_party=party,
@@ -533,5 +619,6 @@ def build_list(
         items=tuple(ranked),
         undetermined=tuple(undetermined),
         materials_checked=len(needed & states.keys()),
+        count_conflicts=tuple(conflicts),
         problems=tuple(in_list),
     )

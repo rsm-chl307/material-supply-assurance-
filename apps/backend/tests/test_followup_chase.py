@@ -133,15 +133,116 @@ def test_a_count_and_a_date_by_phone(client: TestClient) -> None:
     past = {**told, "promised_date": "2027-02-01", "by": "王"}
     assert client.post(f"{BASE}/promises", json=past).status_code == 422
 
-    # The count ends with the next export, which still differs; the date by phone stays.
+    # The next export disagrees with the count: the smaller one counts until somebody decides.
     client.put(f"{BASE}/counts", json=counted)
     result = import_day(client, "2027-03-02").json()
-    assert [(i["material_id"], i["counted"], i["solved_reason"]) for i in result["items"]] == [
-        ("M-1", False, None),
-        ("M-2", False, "STOCK_CORRECTED"),
+    states = {i["material_id"]: (i["counted"], i["state"]) for i in result["items"]}
+    assert states == {"M-1": (False, "UNCHANGED"), "M-2": (True, "UNCHANGED")}
+    conflicts = [
+        (c["material_id"], c["counted_qty"], c["erp_qty"]) for c in result["count_conflicts"]
     ]
-    codes = [p["code"] for p in result["problems"]]
-    assert codes == ["SAME_FILE_AS_BEFORE"] * 3 + ["COUNT_DIFFERS"]
+    assert conflicts == [("M-2", "0", "5")]
+    assert [p["code"] for p in result["problems"]] == ["SAME_FILE_AS_BEFORE"] * 3
+
+
+def conflicts_of(chase: Any) -> list[str]:
+    return [c["material_id"] for c in chase["count_conflicts"]]
+
+
+def test_a_count_conflict_ends_by_a_decision_or_by_an_equal_export(client: TestClient) -> None:
+    counted = {"material_id": "M-2", "counted_qty": "0", "counted_by": "王"}
+    import_day(client, "2027-03-01")
+    client.put(f"{BASE}/counts", json=counted)
+    assert conflicts_of(import_day(client, "2027-03-02").json()) == ["M-2"]
+    assert [c["material_id"] for c in client.get(f"{BASE}/counts").json()] == ["M-2"]
+    # It lasts over the next import too; the list of the day before still knows its count.
+    assert conflicts_of(import_day(client, "2027-03-03").json()) == ["M-2"]
+    old = client.get(f"{BASE}/chase", params={"day": "2027-03-02"}).json()
+    assert conflicts_of(old) == ["M-2"]
+    # The ERP is right. Importing the day again does not bring the question back.
+    assert conflicts_of(client.delete(f"{BASE}/counts/M-2").json()) == []
+    assert conflicts_of(import_day(client, "2027-03-03").json()) == []
+    # Counted again: the person is right today, and the export of tomorrow agrees.
+    chase = client.put(f"{BASE}/counts", json=counted).json()
+    assert conflicts_of(chase) == []
+    same = import_day(client, "2027-03-04", stock=STOCK.replace("M-2,A03,5", "M-2,A03,0")).json()
+    assert conflicts_of(same) == [] and client.get(f"{BASE}/counts").json() == []
+
+
+def test_a_date_for_a_part_says_what_happens_to_the_rest(client: TestClient) -> None:
+    import_day(client, "2027-03-01")
+    told = {"po_id": "PO-1", "line_no": 1, "promised_date": "2027-03-02", "quantity": "4"}
+    told["by"] = "王"
+    refused = client.post(f"{BASE}/promises", json=told)
+    assert (refused.status_code, refused.json()["error"]["code"]) == (422, "rest_missing")
+    assert refused.json()["error"]["details"] == [{"remaining_qty": "6"}]
+
+    item = client.post(f"{BASE}/promises", json={**told, "rest": "UNKNOWN"}).json()["items"][0]
+    assert (item["missing_qty"], item["undated_qty"]) == ("6", "6")
+    # The next call replaces the one before as a whole.
+    later = {**told, "rest": {"promised_date": "2027-03-09"}}
+    item = client.post(f"{BASE}/promises", json=later).json()["items"][0]
+    parts = [(r["quantity"], r["promised_date"]) for r in item["receipts"]]
+    assert parts == [("4", "2027-03-02"), ("6", "2027-03-09")]
+    assert item["undated_qty"] == "0"
+    ids = [p["reply_id"] for p in item["promises"] if p["source"] == "MANUAL"]
+    assert ids == ["T-0001", "T-0002", "T-0002"]
+    # The ERP still shows its old date the next day: the split of the call stays.
+    item = import_day(client, "2027-03-02").json()["items"][0]
+    assert [r["quantity"] for r in item["receipts"]] == ["4", "6"]
+    # With the ERP date for the rest everything comes on the 2nd here.
+    assert (
+        client.post(f"{BASE}/promises", json={**told, "rest": "ERP_DATE"}).json()["items"][0][
+            "state"
+        ]
+        == "SOLVED"
+    )
+    past = {**told, "rest": {"promised_date": "2027-02-01"}}
+    assert client.post(f"{BASE}/promises", json=past).status_code == 422
+
+
+def test_what_came_does_not_give_the_rest_a_date(client: TestClient) -> None:
+    orders = "採購單號,項次,交期序,料號,廠商代號,訂購量,已交量,單位,預交日\n"
+    import_day(client, "2027-03-01", orders + "PO-1,1,1,M-1,S-1,10,0,PCS,2027/3/2\n")
+    told = {"po_id": "PO-1", "line_no": 1, "promised_date": "2027-03-02", "quantity": "4"}
+    client.post(f"{BASE}/promises", json={**told, "rest": "UNKNOWN", "by": "王"})
+    came = orders + "PO-1,1,1,M-1,S-1,10,4,PCS,2027/3/2\n"
+    stock = STOCK.replace("M-1,A03,0", "M-1,A03,4")
+    item = import_day(client, "2027-03-02", came, stock).json()["items"][0]
+    assert (item["missing_qty"], item["undated_qty"], item["receipts"]) == ("6", "6", [])
+
+
+def test_a_file_that_is_cut_off(client: TestClient) -> None:
+    more = "".join(f"WO-9,M-2,2027/3/{n},0,0,PCS\n" for n in range(10, 15))
+    import_day(client, "2027-03-01", ORDERS.replace("3/2", "3/9"), needs=NEEDS + more)
+    short = NEEDS.splitlines()[0] + "\nWO-1,M-2,2027/3/4,1,0,PCS\n"
+    preview = client.post(f"{BASE}/imports/needs", content=short.encode()).json()
+    assert [(p["code"], p["detail"]) for p in preview["problems"]] == [
+        ("FILE_INCOMPLETE", "7 -> 1")
+    ]
+    result = import_day(client, "2027-03-02", needs=short).json()
+    assert "FILE_INCOMPLETE" in [p["code"] for p in result["problems"]]
+    assert [(i["state"], i["solved_reason"]) for i in result["items"]] == [
+        ("SOLVED", "FILE_INCOMPLETE")
+    ]
+
+
+def test_an_older_day_leaves_the_present_list(client: TestClient) -> None:
+    import_day(client, "2027-03-03")
+    answer = import_day(client, "2027-03-01").json()
+    state = client.get(f"{BASE}/state").json()
+    assert answer["as_of"] == state["as_of"] == "2027-03-03"
+    assert answer["previous_as_of"] == "2027-03-01" and answer == client.get(f"{BASE}/chase").json()
+    assert state["days"] == ["2027-03-01", "2027-03-03"]
+
+
+def test_a_file_can_be_taken_back_and_the_export_time_typed(client: TestClient) -> None:
+    client.post(f"{BASE}/imports/stock", content=STOCK.encode())
+    client.post(f"{BASE}/imports/needs", content=NEEDS.encode())
+    assert client.delete(f"{BASE}/imports/stock").json() == {"kinds": ["needs"]}
+    assert client.delete(f"{BASE}/imports/stock").status_code == 200
+    files = import_day(client, "2027-03-01").json()["files"]
+    assert {f["exported_at"] for f in files} == {"2027-03-01T07:30:00+08:00"}
 
 
 TWO = "採購單號,項次,料號,廠商代號,訂購量,單位,預交日\nPO-1,1,M-1,S-1,5,PCS,2027/3/2\n"

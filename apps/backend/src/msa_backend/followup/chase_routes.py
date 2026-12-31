@@ -23,7 +23,7 @@ from followup_contracts import (
     PromiseSource,
     SourceFile,
 )
-from order_followup.chase.calculate import DayData, build_list, stop_date
+from order_followup.chase.calculate import DayData, build_list, promise_groups, stop_date
 from order_followup.chase.export import to_csv, to_xlsx
 from order_followup.chase.fields import FIELDS, KINDS, Kind, WarehouseUse
 from order_followup.chase.importer import (
@@ -89,12 +89,18 @@ class CountBody(_Body):
     counted_by: str = Field(min_length=1, max_length=200)
 
 
+class RestDate(_Body):
+    promised_date: date
+
+
 class PromiseBody(_Body):
     po_id: ErpCode
     line_no: int = Field(ge=1)
     schedule_no: int = Field(default=1, ge=1)
     promised_date: date
     quantity: Decimal | None = Field(default=None, gt=0, max_digits=18, decimal_places=6)
+    # What happens to the rest if the quantity is smaller than the open one.
+    rest: Literal["ERP_DATE", "UNKNOWN"] | RestDate | None = None
     by: str = Field(min_length=1, max_length=200)
 
 
@@ -108,8 +114,31 @@ def day_data(store: FollowupStore, day: date, extra: list[PromisedDate] | None =
     if later:
         promises = [p for p in promises if p.known_on < later[0]]
         counts = [ManualCount.model_validate(c) for c in store.read(f"past_counts/{day}", [])]
+        old_counts = [
+            ManualCount.model_validate(c) for c in store.read(f"past_old_counts/{day}", [])
+        ]
     else:
         counts = store.counts()
+        old_counts = store.old_counts()
+
+    # A person gave dates for a part of the open quantity: how much had no date that day?
+    history: dict[tuple[str, int, int], list[PromisedDate]] = {}
+    for p in promises:
+        history.setdefault((p.po_id, p.line_no, p.schedule_no), []).append(p)
+    dated: dict[date, dict[tuple[str, int, int], Decimal]] = {}
+    for key, entries in history.items():
+        newest = promise_groups(entries)[-1]
+        quantities = [p.quantity for p in newest if p.quantity is not None]
+        if newest[-1].source is not PromiseSource.ERP_EXPORT and quantities:
+            dated.setdefault(newest[-1].known_on, {})[key] = sum(quantities, Decimal(0))
+    undated: dict[tuple[str, int, int], Decimal] = {}
+    for known_on, parts in dated.items():
+        if known_on not in store.days():
+            continue
+        for o in store.snapshot(known_on).orders:
+            key = (o.po_id, o.line_no, o.schedule_no)
+            if key in parts:
+                undated[key] = max(o.ordered_qty - o.received_qty - parts[key], Decimal(0))
     problems = store.read(f"imports/{day}", [])
     return DayData(
         snapshot=store.snapshot(day),
@@ -117,6 +146,8 @@ def day_data(store: FollowupStore, day: date, extra: list[PromisedDate] | None =
         problems=[RowProblem.model_validate(p) for p in problems],
         promises=promises,
         counts=counts,
+        old_counts=old_counts,
+        undated=undated,
     )
 
 
@@ -175,6 +206,17 @@ def preview_of(store: FollowupStore, kind: Kind, name: str, data: bytes) -> Impo
             problems.append(
                 ImportProblem(file=kind, row=None, code="WAREHOUSE_UNKNOWN", detail=warehouse)
             )
+
+    # A file that is cut off looks like good news, so the person is asked before computing.
+    if store.days():
+        for f in store.files(store.days()[-1]):
+            if f.kind == kind and 2 * len(table.rows) < f.rows:
+                detail = f"{f.rows} -> {len(table.rows)}"
+                problems.append(
+                    ImportProblem(
+                        file=kind, row=None, code="FILE_INCOMPLETE", detail=detail, used=True
+                    )
+                )
 
     # With a complete mapping the preview already says which rows cannot be used.
     if all(mapping[f.name] for f in FIELDS[kind] if f.required):
@@ -301,11 +343,13 @@ def commit_day(
                     rows_before=count_before,
                 )
             )
-            # An export of another day, or half or twice as long as the last one, is doubtful.
+            # An export of another day, or much shorter or longer than the last one, is doubtful.
             doubts: list[tuple[str, str]] = []
             if exported_at and exported_at.astimezone(TAIPEI).date() != body.as_of:
                 doubts.append(("EXPORT_DAY_DIFFERS", exported_at.isoformat()))
-            if count_before is not None and not count_before <= 2 * count <= 4 * count_before:
+            if count_before is not None and 2 * count < count_before:
+                doubts.append(("FILE_INCOMPLETE", f"{count_before} -> {count}"))
+            if count_before is not None and count > 2 * count_before:
                 doubts.append(("ROWS_VERY_DIFFERENT", f"{count_before} -> {count}"))
             if hashes_before.get(kind) == hashes[kind]:
                 doubts.append(("SAME_FILE_AS_BEFORE", f"{uploads[kind][0]}: {before[-1]}"))
@@ -313,24 +357,33 @@ def commit_day(
                 problem = ImportProblem(file=kind, row=None, code=code, detail=detail, used=True)
                 problems.append(RowProblem(blocks=False, problem=problem))
 
-        # A counted stock ends with the next export; a difference that is left is reported.
+        # A new day: the counts of the day before are now older than the export.
         if days and body.as_of > days[-1]:
             active = [c.model_dump(mode="json") for c in store.counts()]
             store.write(f"past_counts/{days[-1]}", active)
+            undecided_then = [c.model_dump(mode="json") for c in store.old_counts()]
+            store.write(f"past_old_counts/{days[-1]}", undecided_then)
             store.save_counts([])
-        if before:
+            store.write("counts_decided", [])
+        # An old count ends quietly if the export agrees; else it stays until somebody decides.
+        # An older day that is imported later has no counts of its own and changes nothing here.
+        if not days or body.as_of >= days[-1]:
+            decided = store.read("counts_decided", [])
             stock = {s.material_id: s.on_hand_qty for s in snapshot.stock}
-            for raw in store.read(f"past_counts/{before[-1]}", []):
-                counted = ManualCount.model_validate(raw)
-                now = stock.get(counted.material_id)
-                if now is not None and now != counted.counted_qty:
-                    detail = f"{counted.material_id}: {counted.counted_qty} -> {now}"
-                    problem = ImportProblem(
-                        file="stock", row=None, code="COUNT_DIFFERS", detail=detail, used=True
-                    )
-                    problems.append(
-                        RowProblem(material_id=counted.material_id, blocks=False, problem=problem)
-                    )
+            open_counts: list[ManualCount] = []
+            for day in reversed(before):
+                if store.read(f"past_counts/{day}") is None:
+                    continue
+                for raw in store.read(f"past_counts/{day}") + store.read(
+                    f"past_old_counts/{day}", []
+                ):
+                    counted = ManualCount.model_validate(raw)
+                    if counted.material_id in decided:
+                        continue
+                    if stock.get(counted.material_id) != counted.counted_qty:
+                        open_counts.append(counted)
+                break
+            store.save_old_counts(open_counts)
 
         # The problems first: without them a wrong row would look like a good one.
         store.write(f"imports/{body.as_of}", [p.model_dump(mode="json") for p in problems])
@@ -347,7 +400,9 @@ def commit_day(
                     "warehouses": {**known, **(warehouses if kind == "stock" else {})},
                 },
             )
-        return chase_list(store, body.as_of)
+        chase_list(store, body.as_of)  # for the history
+        # Like every other change this answers with the present list, also after an older day.
+        return chase_list(store)
 
 
 @router.post("/imports/commit")
@@ -386,6 +441,14 @@ async def preview_import(
     return preview
 
 
+@router.delete("/imports/{kind}")
+def remove_import(kind: Kind, store: Store) -> dict[str, list[str]]:
+    """Take back a file that was given by mistake; answers with the files that are left."""
+    with store.lock:
+        (store.root / "uploads" / f"{kind}.bin").unlink(missing_ok=True)
+        return {"kinds": [k for k in KINDS if (store.root / "uploads" / f"{k}.bin").exists()]}
+
+
 # The list
 
 
@@ -422,7 +485,13 @@ def export_chase(store: Store, format: Literal["xlsx", "csv"] = "xlsx") -> Respo
 
 @router.get("/counts")
 def get_counts(store: Store) -> list[ManualCount]:
-    return store.counts()
+    return [*store.counts(), *store.old_counts()]
+
+
+def decide_count(store: FollowupStore, material_id: str) -> None:
+    """The older count of this material is settled, also if the same day is imported again."""
+    store.save_old_counts([c for c in store.old_counts() if c.material_id != material_id])
+    store.write("counts_decided", [*store.read("counts_decided", []), material_id])
 
 
 @router.put("/counts")
@@ -439,6 +508,7 @@ def put_count(body: CountBody, store: Store) -> ChaseList:
         count = ManualCount(**body.model_dump(), counted_at=datetime.now(UTC))
         others = [c for c in store.counts() if c.material_id != body.material_id]
         store.save_counts([*others, count])
+        decide_count(store, body.material_id)
         return chase_list(store)
 
 
@@ -446,6 +516,7 @@ def put_count(body: CountBody, store: Store) -> ChaseList:
 def delete_count(material_id: str, store: Store) -> ChaseList:
     with store.lock:
         store.save_counts([c for c in store.counts() if c.material_id != material_id])
+        decide_count(store, material_id)
         return chase_list(store)
 
 
@@ -454,22 +525,57 @@ def post_promise(body: PromiseBody, store: Store) -> ChaseList:
     with store.lock:
         as_of = chase_list(store).as_of
         key = (body.po_id, body.line_no, body.schedule_no)
-        orders = store.snapshot(as_of).orders
-        if key not in [(o.po_id, o.line_no, o.schedule_no) for o in orders]:
+        order: OpenPoLine | None = None
+        for o in store.snapshot(as_of).orders:
+            if (o.po_id, o.line_no, o.schedule_no) == key:
+                order = o
+        if order is None:
             raise ApiError(404, "order_line_unknown", "This order line is not open")
-        if body.promised_date < as_of:
+
+        # A date for a part only: the person says what happens to the rest.
+        parts: list[tuple[date, Decimal | None]] = [(body.promised_date, body.quantity)]
+        remaining = Decimal(0)
+        if body.quantity is not None:
+            remaining = order.ordered_qty - order.received_qty - body.quantity
+        if remaining > 0:
+            if body.rest is None:
+                missing = ApiError(422, "rest_missing", "Say what happens to the rest")
+                missing.details = [{"remaining_qty": format(remaining, "f")}]
+                raise missing
+            if body.rest == "ERP_DATE":
+                parts.append((order.due_date, remaining))
+            elif isinstance(body.rest, RestDate):
+                parts.append((body.rest.promised_date, remaining))
+        given = [body.promised_date]
+        if isinstance(body.rest, RestDate):
+            given.append(body.rest.promised_date)
+        if min(given) < as_of:
             raise ApiError(422, "date_in_the_past", "The promised date is before the list's day")
-        promise = PromisedDate(
-            po_id=body.po_id,
-            line_no=body.line_no,
-            schedule_no=body.schedule_no,
-            known_on=as_of,
-            promised_date=body.promised_date,
-            quantity=body.quantity,
-            source=PromiseSource.MANUAL,
-            entered_by=body.by,
-        )
-        store.add_promises([promise])
+        if len(parts) == 2 and parts[0][0] == parts[1][0]:
+            parts = [(body.promised_date, None)]  # both on one day: the whole open quantity
+
+        # One call has one id, so that a later call replaces it as a whole.
+        numbers = [0]
+        for p in store.promises():
+            if p.reply_id is not None and p.reply_id.startswith("T-"):
+                numbers.append(int(p.reply_id[2:]))
+        call_id = f"T-{max(numbers) + 1:04d}"
+        entries: list[PromisedDate] = []
+        for promised_date, quantity in sorted(parts, key=lambda part: part[0]):
+            entries.append(
+                PromisedDate(
+                    po_id=body.po_id,
+                    line_no=body.line_no,
+                    schedule_no=body.schedule_no,
+                    known_on=as_of,
+                    promised_date=promised_date,
+                    quantity=quantity,
+                    source=PromiseSource.MANUAL,
+                    entered_by=body.by,
+                    reply_id=call_id,
+                )
+            )
+        store.add_promises(entries)
         return chase_list(store)
 
 
