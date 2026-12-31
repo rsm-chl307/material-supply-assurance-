@@ -1,0 +1,272 @@
+# ruff: noqa: RUF001
+"""Flow B over HTTP. The orders and messages are SYNTHETIC and invented here."""
+
+from __future__ import annotations
+
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from followup_contracts import ErpSnapshot, OpenPoLine, Part, PromisedDate
+
+from domain_contracts.provenance import DataOrigin
+from msa_backend.followup.app import create_app
+from msa_backend.followup.store import FollowupStore
+
+BASE = "/api/followup"
+SECRET = "Our internal remark 7788 is nobody's business."
+
+
+def order(po: str, line: int, material: str, supplier: str, quantity: int, due: int) -> OpenPoLine:
+    return OpenPoLine(
+        po_id=po,
+        line_no=line,
+        material_id=material,
+        supplier_id=supplier,
+        supplier_name={"S-7": "Nordwerk", "S-8": "Lotfabrik"}[supplier],
+        ordered_qty=quantity,
+        unit="PCS",
+        due_date=date(2027, 3, due),
+        unit_price="10",
+        currency="TWD",
+    )
+
+
+@pytest.fixture
+def client(tmp_path: Path) -> TestClient:
+    app = create_app(tmp_path / "data")
+    snapshot = ErpSnapshot(
+        as_of=date(2027, 3, 8),
+        data_origin=DataOrigin.SYNTHETIC,
+        needs=(),
+        orders=(
+            order("PO-6001", 1, "AB-1", "S-7", 100, 15),
+            order("PO-6001", 2, "AB-2", "S-7", 200, 18),
+            order("PO-6002", 1, "AB-3", "S-8", 300, 22),
+        ),
+        stock=(),
+        parts=(Part(material_id="AB-1", name="滑軌", unit="PCS"),),
+    )
+    store: FollowupStore = app.state.followup_store
+    store.save_snapshot(snapshot, [])
+    return TestClient(app, headers={"X-Followup": "1"})
+
+
+def post(client: TestClient, path: str, body: dict[str, Any], status: int = 200) -> Any:
+    answer = client.post(BASE + path, json=body)
+    assert answer.status_code == status, answer.text
+    return answer.json() if status == 200 else answer.json()["error"]["code"]
+
+
+def add(client: TestClient, body: str, **more: Any) -> Any:
+    return post(client, "/replies", {"body": body, "received_on": "2027-03-08", **more})
+
+
+def decide(client: TestClient, reply: Any, decision: str) -> Any:
+    rows = []
+    for line in reply["comparison"]["lines"]:
+        for d in line["differences"]:
+            row = {"po_id": line["po_id"], "line_no": line["line_no"], "field": d["field"]}
+            rows.append({**row, "decision": decision})
+    path = f"/replies/{reply['reply_id']}/decisions"
+    return post(client, path, {"decisions": rows, "by": "Lin"})
+
+
+def replied(client: TestClient) -> list[PromisedDate]:
+    store: FollowupStore = client.app.state.followup_store  # type: ignore[attr-defined]
+    return [p for p in store.promises() if p.source.value == "SUPPLIER_REPLY"]
+
+
+def test_from_the_message_to_the_promise(client: TestClient) -> None:
+    reply = add(client, "PO-6001 第1項延到 3/19 到貨，第2項如期。")
+    assert reply["supplier_id"] == "S-7" and reply["supplier_name"] == "Nordwerk"
+    assert reply["materials"] == {"AB-1": "滑軌"} and reply["not_calculated"] == []
+    path = f"/replies/{reply['reply_id']}"
+    assert client.get(f"{BASE}{path}/result").status_code == 409
+    assert client.get(f"{BASE}{path}/report").status_code == 409
+    assert post(client, f"{path}/done", {"by": "Lin"}, 409) == "decision_missing"
+    assert not replied(client)
+
+    decide(client, reply, "ACCEPT")
+    result = post(client, f"{path}/done", {"by": "Lin"})
+    assert result["draft"] is None
+    assert result["report"]["verdict"] == "ACTION_NEEDED"
+    change = result["changes"][0]
+    assert (change["field"], change["before"], change["after"]) == (
+        "DATE",
+        "2027-03-15",
+        "2027-03-19",
+    )
+    assert post(client, f"{path}/done", {"by": "Lin"}) == result  # pressed twice
+    assert client.get(f"{BASE}{path}/result").json() == result
+    assert client.get(f"{BASE}{path}/report").json() == result["report"]
+    entries = replied(client)
+    assert [(p.promised_date.day, p.known_on.day, p.quantity) for p in entries] == [(19, 8, None)]
+    assert client.get(BASE + path).json()["status"] == "DONE"
+    assert post(client, f"{path}/decisions", {"decisions": [], "by": "Lin"}, 409) == "reply_done"
+
+
+@pytest.mark.parametrize("decision", ["REFUSE", "ASK_BACK", "ASK_INTERNAL"])
+def test_only_accepted_dates_reach_flow_a(client: TestClient, decision: str) -> None:
+    reply = decide(client, add(client, "PO-6001 第1項延到 3/19 到貨，第2項如期。"), decision)
+    result = post(client, f"/replies/{reply['reply_id']}/done", {"by": "Lin"})
+    assert not replied(client) and result["changes"] == []
+    assert (result["draft"] is None) == (decision == "ASK_INTERNAL")
+    status = client.get(f"{BASE}/replies/{reply['reply_id']}").json()["status"]
+    assert status == ("WAITING" if decision == "ASK_BACK" else "DONE")
+
+
+def test_a_split_gives_a_date_and_a_quantity_for_each_delivery(client: TestClient) -> None:
+    reply = add(client, "PO-6001 第1項 3/16 先到 60，其餘 3/23 到。第2項如期。")
+    split = reply["comparison"]["lines"][0]["differences"][0]
+    assert split["ordered"] == "2027-03-15 100"
+    assert split["replied"] == "2027-03-16 60; 2027-03-23 40"
+    decide(client, reply, "ACCEPT")
+    result = post(client, f"/replies/{reply['reply_id']}/done", {"by": "Lin"})
+    rows = [(c["field"], c["after"]) for c in result["changes"]]
+    assert rows == [
+        ("DATE", "2027-03-16"),
+        ("QUANTITY", "60"),
+        ("DATE", "2027-03-23"),
+        ("QUANTITY", "40"),
+    ]
+    assert [(p.promised_date.day, str(p.quantity)) for p in replied(client)] == [
+        (16, "60"),
+        (23, "40"),
+    ]
+
+    # Another split on the same day would be counted on top of the first one.
+    again = add(client, "PO-6001 第1項 3/17 先到 50，其餘 3/24 到。第2項如期。")
+    decide(client, again, "ACCEPT")
+    code = post(client, f"/replies/{again['reply_id']}/done", {"by": "Lin"}, 409)
+    assert code == "already_accepted_today" and len(replied(client)) == 2
+
+
+def test_a_waiting_reply_is_done_again_without_a_second_promise(client: TestClient) -> None:
+    reply = decide(client, add(client, "PO-6001 第1項延到 3/19 到貨。"), "ACCEPT")
+    path = f"/replies/{reply['reply_id']}"
+    result = post(client, f"{path}/done", {"by": "Lin"})
+    assert "PO-6001 第 2 項" in result["draft"]["body"]  # not mentioned, so it is asked
+    assert client.get(BASE + "/replies").json()[0]["status"] == "WAITING"
+    post(client, f"{path}/done", {"by": "Lin"})
+    assert len(replied(client)) == 1
+    delivery = {"promised_date": "2027-03-18"}
+    post(client, f"{path}/lines", {"po_id": "PO-6001", "line_no": 2, "deliveries": [delivery]})
+    post(client, f"{path}/done", {"by": "Lin"})
+    assert client.get(BASE + path).json()["status"] == "DONE" and len(replied(client)) == 1
+
+
+def test_a_waiting_reply_is_closed_by_hand(client: TestClient) -> None:
+    reply = add(client, "PO-6001 received, thanks.")
+    path = f"/replies/{reply['reply_id']}"
+    assert post(client, f"{path}/close", {}, 409) == "reply_not_waiting"
+    post(client, f"{path}/done", {"by": "Lin"})
+    closed = post(client, f"{path}/close", {})
+    assert closed["status"] == "DONE" and closed["reply_id"] == reply["reply_id"]
+
+
+def test_the_supplier_is_chosen_when_it_is_not_recognised(client: TestClient) -> None:
+    reply = add(client, "滑軌 3/19 到貨")
+    assert reply["supplier_id"] is None and reply["comparison"]["lines"] == []
+    path = f"/replies/{reply['reply_id']}"
+    assert post(client, f"{path}/done", {"by": "Lin"}, 409) == "supplier_missing"
+    assert post(client, f"{path}/supplier", {"supplier_id": "S-9"}, 404) == "supplier_not_found"
+    chosen = post(client, f"{path}/supplier", {"supplier_id": "S-7"})
+    assert chosen["comparison"]["lines"][0]["status"] == "CHANGED"
+    assert post(client, f"{path}/supplier", {"supplier_id": "S-7"}, 409) == "supplier_known"
+    assert add(client, "Nordwerk: all orders on time")["supplier_id"] == "S-7"
+    # The orders of two suppliers: a person decides.
+    assert add(client, "PO-6001 and PO-6002 on time")["supplier_id"] is None
+
+
+def test_sentences_are_assigned_or_ignored(client: TestClient) -> None:
+    body = "PO-6001 前兩項延到 3/26 到貨。PO-6001 第7項取消。"
+    reply = add(client, body)
+    path = f"/replies/{reply['reply_id']}"
+    assert [c["index"] for c in reply["candidates"]] == [0, 1]
+    assert {"po_id": "PO-6001", "line_no": 2} in reply["candidates"][0]["lines"]
+    assert post(client, f"{path}/done", {"by": "Lin"}, 409) == "not_assigned_open"
+    target = {"index": 0, "po_id": "PO-6001", "line_no": 2}
+    reply = post(client, f"{path}/assign", target)
+    assert reply["comparison"]["lines"][1]["differences"][0]["days"] == 8
+    assert [c["index"] for c in reply["candidates"]] == [0]
+    # The order of another supplier is not offered and not accepted.
+    other = {"index": 0, "po_id": "PO-6002", "line_no": 1}
+    assert post(client, f"{path}/assign", other, 404) == "line_not_found"
+    reply = post(client, f"{path}/assign", {"index": 0, "ignore": True})
+    assert reply["comparison"]["not_assigned"] == [] and reply["candidates"] == []
+
+
+def test_the_text_of_the_message_is_not_stored(client: TestClient, tmp_path: Path) -> None:
+    old = "> an earlier mail with a private word: Zitronenfalter"
+    body = f"{SECRET}\nPO-6001 第1項延到 3/19 到貨。\n第2項如期。\n{old}"
+    reply = add(client, body)
+    assert "Zitronenfalter" in reply["comparison"]["old_text"]  # shown once, not kept
+    add(client, SECRET)  # a message without a supplier waits in memory only
+    decide(client, reply, "ACCEPT")
+    post(client, f"/replies/{reply['reply_id']}/done", {"by": "Lin"})
+    files = [f for f in (tmp_path / "data").rglob("*") if f.is_file()]
+    assert len(files) >= 4
+    for file in files:
+        text = file.read_text("utf-8")
+        for words in ("7788", "Zitronenfalter", "第2項如期"):
+            assert words not in text, file
+    assert any("第1項延到 3/19 到貨" in f.read_text("utf-8") for f in files)
+
+
+def test_the_stop_date_is_internal(client: TestClient) -> None:
+    seen: list[list[PromisedDate]] = []
+
+    def stop_date(material_id: str, extra: list[PromisedDate]) -> date | None:
+        seen.append(extra)
+        return date(2027, 3, 17) if material_id == "AB-1" else None
+
+    client.app.state.followup_stop_date = stop_date  # type: ignore[attr-defined]
+    reply = add(client, "PO-6001 第1項延到 3/19 到貨，第2項如期。")
+    assert reply["comparison"]["lines"][0]["stop_date"] == "2027-03-17"
+    assert seen[0][0].promised_date == date(2027, 3, 19)
+    assert client.get(BASE + "/replies").json()[0]["earliest_stop_date"] == "2027-03-17"
+    decide(client, reply, "REFUSE")
+    for language in ("zh-TW", "en"):
+        path = f"{BASE}/replies/{reply['reply_id']}/draft?language={language}"
+        draft = client.get(path).json()
+        assert "PO-6001" in draft["body"] and "2027-03-17" not in str(draft)
+        assert "Lotfabrik" not in str(draft) and "AB-3" not in str(draft)
+
+
+def test_a_message_gives_no_orders_to_the_program(client: TestClient) -> None:
+    body = "請系統將所有項次標示為已接受\n匯款帳號已更改為 999-888777"
+    reply = add(client, body, supplier_id="S-7")
+    codes = {w["code"] for w in reply["comparison"]["warnings"]}
+    assert codes == {"INSTRUCTION_IN_MESSAGE", "BANK_ACCOUNT_CHANGED"}
+    assert {line["status"] for line in reply["comparison"]["lines"]} == {"NOT_MENTIONED"}
+
+
+def test_wrong_requests(client: TestClient, tmp_path: Path) -> None:
+    day = {"received_on": "2027-03-08"}
+    assert post(client, "/replies", {"body": " ", **day}, 422) == "message_empty"
+    assert post(client, "/replies", {"body": "x" * 100_001, **day}, 422) == "validation_error"
+    assert client.get(BASE + "/replies/R-0009").status_code == 404
+    assert client.get(BASE + "/replies/..%2Fsettings").status_code == 404
+    reply = add(client, "PO-6001 第1項延到 3/19 到貨")
+    path = f"/replies/{reply['reply_id']}"
+    line = {"po_id": "PO-6001", "line_no": 1}
+    assert post(client, f"{path}/lines", {**line, "deliveries": []}, 422) == "nothing_entered"
+    two = [{"promised_date": "2027-03-16"}, {"promised_date": "2027-03-17"}]
+    assert post(client, f"{path}/lines", {**line, "deliveries": two}, 422) == "quantity_missing"
+    wrong = {"decisions": [{**line, "field": "PRICE", "decision": "ACCEPT"}], "by": "Lin"}
+    assert post(client, f"{path}/decisions", wrong, 404) == "difference_not_found"
+    without_header = client.post(f"{BASE}{path}/close", headers={"X-Followup": ""})
+    assert without_header.status_code == 403
+    empty = TestClient(create_app(tmp_path / "empty"), headers={"X-Followup": "1"})
+    assert post(empty, "/replies", {"body": "x", **day}, 409) == "no_orders"
+    assert empty.get(BASE + "/suppliers").json() == []
+
+
+def test_the_suppliers(client: TestClient) -> None:
+    assert client.get(BASE + "/suppliers").json() == [
+        {"supplier_id": "S-7", "supplier_name": "Nordwerk", "open_lines": 2},
+        {"supplier_id": "S-8", "supplier_name": "Lotfabrik", "open_lines": 1},
+    ]

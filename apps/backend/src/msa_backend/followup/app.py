@@ -39,6 +39,9 @@ def create_app(root: Path, origins: tuple[str, ...] = (), demo: Path | None = No
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    from msa_backend.followup.reply_routes import router as replies  # it needs store_of
+
+    app.include_router(replies)
     return app
 
 

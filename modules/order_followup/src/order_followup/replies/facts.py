@@ -1,0 +1,369 @@
+# ruff: noqa: RUF001
+"""What a piece of a message says about the delivery it speaks of: dates, quantities, a price."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from datetime import date
+from decimal import Decimal
+
+from followup_contracts import DateBasis
+from order_followup.replies import words as w
+from order_followup.replies.dates import FoundDate, chinese_number
+from order_followup.replies.places import BLANK
+
+THOUSANDS = {"千": 1000, "仟": 1000, "k": 1000, "m": 1000, "thousand": 1000, "百": 100}
+THOUSANDS |= {"hundred": 100, "萬": 10000, "1000": 1000, "10000": 10000, "100": 100}
+ALL_FIELDS = {"DATE", "QUANTITY", "PRICE"}
+
+
+@dataclass
+class Part:
+    """One delivery as the message tells it."""
+
+    day: date | None
+    quantity: Decimal | None
+    basis: DateBasis
+    quote: str
+    unit: str | None = None
+    rest: bool = False  # "the balance": the program calculates the quantity
+
+
+@dataclass
+class Reading:
+    quote: str
+    parts: list[Part] = field(default_factory=list)
+    total: Decimal | None = None
+    price: Decimal | None = None
+    price_per: Decimal | None = None  # None: not said, so the same base as in the order
+    price_percent: Decimal | None = None
+    price_by: Decimal | None = None
+    currency: str | None = None
+    price_quote: str = ""
+    price_certain: bool = True
+    same: set[str] = field(default_factory=set)
+    weak: bool = False  # only "OK" or "no problem", without saying what
+    unclear: list[str] = field(default_factory=list)
+    unknown_words: bool = False  # beside a date or a confirmation: it may mean the opposite
+
+    def says_price(self) -> bool:
+        return any(v is not None for v in (self.price, self.price_percent, self.price_by))
+
+    def is_empty(self) -> bool:
+        return not (self.parts or self.same or self.unclear or self.currency or self.says_price())
+
+
+def blank(text: str, start: int, end: int) -> str:
+    return text[:start] + BLANK * (end - start) + text[end:]
+
+
+def blank_all(text: str, pattern: re.Pattern[str]) -> str:
+    return pattern.sub(lambda m: BLANK * len(m[0]), text)
+
+
+def number(text: str) -> Decimal:
+    return Decimal(text.replace(",", ""))
+
+
+def unit_class(text: str | None) -> str | None:
+    if text is None:
+        return None
+    for name, pattern in w.UNITS.items():
+        if re.fullmatch(pattern, text, re.IGNORECASE):
+            return name
+    return text.upper()
+
+
+def read_facts(
+    text: str,
+    quote: str,
+    dates: list[FoundDate],
+    question: bool,
+    around: str,
+    heading: DateBasis,
+    received_on: date,
+) -> Reading:
+    """`text` is plain and its order numbers and dates are blanked out.
+
+    `dates` count from the start of `text`. `around` is the whole sentence, `heading` what a
+    heading above said about the dates.
+    """
+    reading = Reading(quote=quote)
+    if question:
+        # A question or a proposal is no promise; the person reads it.
+        reading.unclear.append(quote)
+        return reading
+
+    text = blank_all(text, w.POLITE)
+    around = blank_all(around, w.POLITE)
+    no_dates = text  # the caller blanked the dates out, too; prices follow below
+
+    # 1. Clauses. A comma inside a number does not end one.
+    borders = [0]
+    for m in re.finditer(r"，|;|\(|\)|,(?!\d)|\n|\bbut\b|但|\bhowever\b", no_dates):
+        borders += [m.start(), m.end()]
+    borders.append(len(text))
+    clauses = [(a, b) for a, b in zip(borders[::2], borders[1::2], strict=True) if b > a]
+
+    # 2. The price. Its numbers are blanked out, so they cannot be taken for a quantity.
+    price_clauses = []
+    for a, b in clauses:
+        clause = no_dates[a:b]
+        condition = w.OTHER_SENTENCES[0][1].search(clause) or w.OTHER_SENTENCES[1][1].search(clause)
+        percent = w.PERCENT.search(clause)
+        percent_of_price = percent and (w.UP.search(clause) or w.DOWN.search(clause))
+        money = w.MONEY.search(clause)
+        if condition or w.AMOUNT.search(clause):
+            if money or condition:
+                clause = re.sub(w.NUM, lambda m: BLANK * len(m[0]), clause)
+                no_dates = no_dates[:a] + clause + no_dates[b:]
+            continue
+        if not (w.PRICE_WORD.search(clause) or money or percent_of_price):
+            if percent:
+                reading.unclear.append(quote)  # "80% on 1/18"
+                no_dates = blank(no_dates, a + percent.start(), a + percent.end())
+            continue
+        price_clauses.append((a, b))
+        reading.price_quote = quote
+        currency = w.CURRENCY.search(clause)
+        if currency:
+            for code, pattern in w.CURRENCIES.items():
+                if re.fullmatch(pattern, currency[1], re.IGNORECASE):
+                    reading.currency = code
+        base = w.PRICE_BASE.search(clause)
+        each = w.PRICE_EACH.search(clause)
+        if base:
+            reading.price_per = Decimal(THOUSANDS[base[1].lower().replace(",", "")])
+            clause = blank(clause, base.start(), base.end())
+        elif each:
+            reading.price_per = Decimal(1)
+            clause = blank(clause, each.start(), each.end())
+        if percent:
+            clause = blank(clause, percent.start(), percent.end())
+        numbers = []
+        for m in re.finditer(r"(?<![\d.a-z])" + w.NUM, clause, re.IGNORECASE):
+            unit_after = re.match(r"\s?" + w.UNIT, clause[m.end() :], re.IGNORECASE)
+            if not unit_after:
+                numbers.append(m)
+        to = list(w.PRICE_TO.finditer(clause))
+        by = w.PRICE_BY.search(clause)
+        if to:
+            reading.price = number(to[-1][1])
+        elif by:
+            sign = -1 if w.DOWN.search(by[0]) else 1
+            if not w.DOWN.search(by[0]) and not w.UP.search(by[0]) and w.DOWN.search(clause):
+                sign = -1  # "reduced by 3"
+            reading.price_by = sign * number(by[1])
+        elif len(numbers) == 1:
+            reading.price = number(numbers[0][0])
+        elif percent:
+            size = Decimal(percent[2]) if percent[2] else Decimal(0)
+            if percent[3]:
+                size = Decimal(
+                    chinese_number(percent[3]) if not percent[3][0].isdigit() else percent[3]
+                )
+            down = percent[1] == "-" or (w.DOWN.search(clause) and not w.UP.search(clause))
+            up = percent[1] == "+" or w.UP.search(clause)
+            if down or up:
+                reading.price_percent = -size if down else size
+            else:
+                reading.unclear.append(quote)
+        elif len(numbers) > 1:
+            reading.unclear.append(quote)
+        for m in numbers:
+            clause = blank(clause, m.start(), m.end())
+        no_dates = no_dates[:a] + clause + no_dates[b:]
+    rises = w.PRICE_CHANGE.search(blank_all(no_dates, w.NO_CHANGE))
+    if rises and not reading.says_price():
+        reading.price_quote = quote
+        reading.unclear.append(quote)  # a change without a number
+
+    # 3. Which dates speak of this delivery, and what the day means.
+    doubt = False
+    used: list[tuple[int, date | None, DateBasis]] = []
+    unsaid = blank_all(blank_all(text, w.NO_LATER), w.NO_CHANGE)
+    changes = bool(w.CHANGE.search(unsaid) or w.NEGATION.search(unsaid))
+    current = []
+    all_dates = []
+    for i, d in enumerate(dates):
+        a, b = next(c for c in clauses if c[0] <= d.start < c[1] or c[1] >= len(text))
+        begin = max(a, dates[i - 1].end) if i else a
+        before = text[begin : d.start]
+        later = any(other.value is not None for other in dates[i + 1 :])
+        is_old = w.OLD_BEFORE.search(before) and (later or changes or i > 0)
+        moved_from = later and (
+            w.FROM_BEFORE.search(before) or w.CHANGED_AFTER.search(text[d.end : b])
+        )
+        all_dates.append((d, a, b))
+        if not is_old and not moved_from:
+            current.append((d, a, b))
+        elif not later:
+            doubt = True
+    for a, b in clauses:
+        inside = [c for c in all_dates if c[1] == a]
+        refusal = w.NEGATION.search(unsaid[a:b])
+        if not refusal:
+            continue
+        doubt = True
+        if inside:
+            middle = a + refusal.start()
+            nearest = min(
+                inside, key=lambda c: min(abs(c[0].start - middle), abs(c[0].end - middle))
+            )
+            if nearest in current:
+                current.remove(nearest)  # the day on which it does not work
+        clause = re.sub(w.NUM, lambda m: BLANK * len(m[0]), no_dates[a:b])
+        no_dates = no_dates[:a] + clause + no_dates[b:]
+    for d, a, b in current:
+        clause = no_dates[a:b]
+        way = [(m.start(), m.end(), DateBasis.SHIPMENT) for m in w.SHIPMENT.finditer(clause)]
+        for m in w.ARRIVAL.finditer(clause):
+            if not any(s < m.end() and m.start() < e for s, e, _ in way):
+                way.append((m.start(), m.end(), DateBasis.ARRIVAL))
+        way.sort()
+        in_clause = [c for c in current if c[1] == a]
+        reply = w.REPLY_AFTER.search(text[d.end : b]) or w.REPLY_BEFORE.search(
+            text[max(a, d.start - 60) : d.start]
+        )
+        in_price = (a, b) in price_clauses and not re.search(r"交|deliver", clause, re.IGNORECASE)
+        if reply or (not way and (w.NOT_A_DELIVERY.search(clause) or in_price)):
+            continue  # the day of an answer, a holiday, a new price
+        kinds = {kind for _, _, kind in way}
+        if len(kinds) == 1:
+            basis = kinds.pop()
+        elif len(way) == len(in_clause) and len(kinds) == 2:
+            basis = way[in_clause.index((d, a, b))][2]  # "left on 1/15 and arrives on 1/18"
+        elif len(kinds) == 2:
+            distance = []
+            for s, e, kind in way:
+                distance.append((min(abs(d.start - a - e), abs(s - (d.end - a))), kind))
+            distance.sort(key=lambda x: x[0])
+            tie = distance[0][0] == distance[1][0] and distance[0][1] is not distance[1][1]
+            basis = DateBasis.UNKNOWN if tie else distance[0][1]
+        elif w.DELIVERY.search(clause):
+            basis = DateBasis.ARRIVAL  # the delivery date is what the order holds, too
+        else:
+            basis = DateBasis.UNKNOWN
+            shipped = w.SHIPMENT.search(around)
+            arrives = w.ARRIVAL.search(blank_all(around, w.SHIPMENT))
+            if shipped and not arrives:
+                basis = DateBasis.SHIPMENT
+            elif not shipped and (arrives or w.DELIVERY.search(around)):
+                basis = DateBasis.ARRIVAL
+            elif not shipped:
+                basis = heading
+        used.append((d.start, d.value, basis))
+        if d.value is None:
+            reading.unclear.append(quote)
+        elif basis is not DateBasis.SHIPMENT and d.value < received_on:
+            used[-1] = (d.start, None, basis)  # a promise does not lie in the past
+            reading.unclear.append(quote)
+    if any(basis is DateBasis.ARRIVAL for _, _, basis in used):
+        used = [u for u in used if u[2] is not DateBasis.SHIPMENT]
+
+    # 4. Quantities.
+    body = blank_all(no_dates, w.NOT_QUANTITY)
+    quantities: list[tuple[int, Decimal | None, str | None, bool]] = []
+    for m in list(w.DURATION.finditer(body)):
+        if not used and w.CHANGE.search(unsaid):
+            reading.unclear.append(quote)  # "three days later": later than what?
+        body = blank(body, m.start(), m.end())
+    for a, b in clauses:
+        clause = body[a:b]
+        found = list(w.QUANTITY.finditer(clause))
+        for m in found:
+            before, after = clause[max(0, m.start() - 40) : m.start()], clause[m.end() :]
+            value = number(m[1])
+            if m[2]:
+                value *= THOUSANDS[m[2].lower()]
+            said = m[3] or w.QUANTITY_WORD.search(clause) or w.REST.search(clause)
+            if not said and not (used and value == value.to_integral_value()):
+                if used or w.DELIVERY.search(clause):
+                    reading.unclear.append(quote)
+                continue
+            if w.MISSING_QUANTITY.search(before):
+                reading.unclear.append(quote)
+                continue
+            more = len(found) > 1 or any(w.QUANTITY.search(body[c:d]) for c, d in clauses if c > a)
+            if more and (
+                w.OLD_QUANTITY.search(before) or re.match(r"\s?(?:之?中|當中|裡|改)", after)
+            ):
+                continue
+            is_total = bool(w.TOTAL_BEFORE.search(before))
+            quantities.append((a + m.start(), value, unit_class(m[3]), is_total))
+        rest = w.REST.search(clause)
+        if rest and not found and any(a <= u[0] < b for u in used):
+            quantities.append((a + rest.start(), None, None, False))
+    if len(quantities) > max(1, len(used)):
+        totals = [q for q in quantities if q[3]]
+        known = [q[1] for q in quantities if q[1] is not None]
+        sums = [q for q in quantities if q[1] is not None and q[1] * 2 == sum(known)]
+        whole = totals or sums
+        if whole:
+            reading.total = whole[0][1]
+            quantities.remove(whole[0])
+
+    # 5. One delivery for each date.
+    if len(quantities) == len(used) or not quantities:
+        for i, (_, day, basis) in enumerate(used):
+            part = Part(day, None, basis, quote)
+            if quantities:
+                part.quantity, part.unit = quantities[i][1], quantities[i][2]
+                part.rest = quantities[i][1] is None
+            reading.parts.append(part)
+    elif not used:
+        for _, amount, unit, _ in quantities:
+            reading.parts.append(Part(None, amount, DateBasis.UNKNOWN, quote, unit))
+    else:
+        for _, day, basis in used:
+            reading.parts.append(Part(day, None, basis, quote))
+        reading.unclear.append(quote)
+
+    # 6. "As ordered": only for the values the words name.
+    named_before: set[str] = set()
+    for a, b in clauses:
+        clause = text[a:b]
+        named = {name for name, pattern in w.FIELD_WORDS.items() if pattern.search(clause)}
+        no_change = w.NO_CHANGE.search(clause)
+        confirms = no_change or w.CONFIRM.search(clause)
+        refused = w.NEGATION.search(unsaid[a:b])
+        has_value = any(a <= u[0] < b for u in used) or any(a <= q[0] < b for q in quantities)
+        if confirms and not refused and not has_value and (a, b) not in price_clauses:
+            fields = named or named_before or ALL_FIELDS
+            if not named and w.ON_TIME.search(clause):
+                fields = {"DATE"}
+            is_weak = (
+                not named and not named_before and w.WEAK_CONFIRM.search(clause.strip(" .。!~"))
+            )
+            reading.weak = bool(is_weak) and (reading.weak or not reading.same)
+            reading.same |= fields
+        elif confirms and not refused and (a, b) in price_clauses and not reading.says_price():
+            reading.same.add("PRICE")
+        elif confirms and not refused and any(a <= u[0] < b for u in used):
+            for part in reading.parts:
+                if part.basis is DateBasis.UNKNOWN:
+                    reading.same.add("DAY_AGREED")  # "1/18 is fine"
+        if confirms or any(a <= u[0] < b for u in used):
+            left = clause
+            for expected in (w.NO_CHANGE, w.CONFIRM, w.QUANTITY, w.NOT_QUANTITY, w.HARMLESS):
+                left = blank_all(left, expected)
+            if len(re.findall(r"[\u4e00-\u9fff]", left)) >= 2 or re.search(r"[A-Za-z]{3,}", left):
+                reading.unknown_words = True
+        named_before = set() if confirms or has_value else named  # "the price, no problem"
+
+    # 7. Words that make it uncertain.
+    has_day = any(p.day is not None and p.basis is not DateBasis.SHIPMENT for p in reading.parts)
+    has_quantity = any(p.quantity is not None for p in reading.parts)
+    says_change = w.CHANGE.search(blank_all(unsaid, w.MATERIAL_COST))
+    something = has_day or has_quantity or reading.says_price()
+    conditional = w.OTHER_SENTENCES[3][1].search(text)
+    if w.HEDGE.search(text) or w.PENDING.search(text) or conditional:
+        reading.unclear.append(quote)
+        reading.price_certain = False
+    if (doubt and not has_day) or (says_change and not something):
+        reading.unclear.append(quote)
+    if w.SHIPMENT.search(no_dates) and not has_day and "DATE" not in reading.same:
+        reading.unclear.append(quote)
+    reading.unclear = list(dict.fromkeys(reading.unclear))
+    return reading

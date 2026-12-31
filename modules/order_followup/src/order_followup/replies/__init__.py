@@ -1,1 +1,28 @@
 """Reading a message, comparing it with the orders, report and draft (flow B)."""
+
+from order_followup.replies.compare import (
+    TYPED,
+    assign_line,
+    compare_message,
+    correct_line,
+    open_quantity,
+    promises_for,
+    show,
+)
+from order_followup.replies.read import read_message
+from order_followup.replies.report import Question, build_draft, build_report, is_open
+
+__all__ = [
+    "TYPED",
+    "Question",
+    "assign_line",
+    "build_draft",
+    "build_report",
+    "compare_message",
+    "correct_line",
+    "is_open",
+    "open_quantity",
+    "promises_for",
+    "read_message",
+    "show",
+]
