@@ -103,6 +103,8 @@ ANSWER_MARK = re.compile(
     r"^(?:\W{0,3}(?:==?=?>|-->|→|<<|>>|【|★|※|回覆\s?:|答覆\s?:|答\s?:|ans(?:wer)?\s?:|reply\s?:|a\s?:))|==+>|-->|<==|<<",
     re.IGNORECASE,
 )
+# An arrow, a remark in brackets or between stars inside a quoted line.
+TYPED_MARK = re.compile(r"→|⇒|➔|➜|->|=>|>>|<<|<-|\[[^\]\n]{1,200}\]|【[^】\n]{1,200}】|\*\*|[＊※★]")
 SUPPLIER_WORDS = w.words(
     r"最快|才能|來不及|無法|沒辦法|缺料|停產|延到|延至|順延|改為|我司|敝司|\bcannot\b|\bunable\b|\bwill be (?:delayed|late|shipped)|\bearliest\b|\bonly possible"
 )

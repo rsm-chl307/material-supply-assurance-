@@ -363,7 +363,7 @@ def compare_line(schedules: list[OpenPoLine], readings: list[Reading]) -> LineRe
 def refuses_or_asks(quotes: list[str]) -> bool:
     text = blank_all(w.plain(" ".join(quotes)), w.WITHOUT_TAX)
     text = blank_all(blank_all(text, w.POLITE), w.NO_CHANGE)
-    patterns = (w.NEGATION, w.QUESTION, w.CANCEL, w.NOT_THIS_DAY)
+    patterns = (w.NEGATION, w.QUESTION, w.CANCEL, w.NOT_THIS_DAY, w.CONDITION_BESIDE_DAY)
     return any(pattern.search(text) for pattern in patterns)
 
 

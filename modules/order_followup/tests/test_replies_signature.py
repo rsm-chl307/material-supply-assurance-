@@ -258,6 +258,7 @@ QUIET: list[tuple[str, dict[str, str]]] = [
 ]
 # Body, words that must be shown, lines that must not count as confirmed, a topic of a line, and
 # the days to ask about.
+# 「工廠滿了」 below a closing is shown, and since round 5 it opens no line (rule of CA-169).
 AWKWARD: list[tuple[str, list[str], list[str], dict[str, str], dict[str, list[str]]]] = [
     (
         "PO-4711 如期交貨。\n\n謝謝\n陳先生\n02-2345-6789\nPS 第2項改 3/24 到貨",
@@ -339,7 +340,7 @@ AWKWARD: list[tuple[str, list[str], list[str], dict[str, str], dict[str, list[st
     ),
     ("PO-4711 如期。\n\n林小姐\n測試公司 新匯款帳號 012-345678901", ["新匯款帳號"], [], {}, {}),
     ("PO-4711 如期。\n\nBR\nLin\nMOQ 5000 pcs from now on", ["MOQ"], [], {}, {}),
-    ("PO-4711 如期。\n\n謝謝\n業務 小張 0912-345-678\n工廠滿了", ["工廠滿了"], ["4711/1"], {}, {}),
+    ("PO-4711 如期。\n\n謝謝\n業務 小張 0912-345-678\n工廠滿了", ["工廠滿了"], [], {}, {}),
     ("PO-4711 on time.\nBest regards, Lin. Item 1 only 600 pcs.", ["600"], ["4711/1"], {}, {}),
     (
         "PO-4711 如期。\n\n順頌商祺\n電話 02-23456789 請改打 PO-4820 第2項取消",
@@ -630,3 +631,272 @@ def test_the_code_names_the_true_reason() -> None:
     assert codes == {"NOT_UNDERSTOOD"}
     codes = {s.code for s in compare("x" * 3000)[0].other_sentences}
     assert codes == {"NOT_READ"}
+
+
+UNKNOWN_BELOW = [
+    (
+        "PO-4711 三項都如期到貨。\n\n謝謝\n業務小幫手 圓圓",
+        {"4711/1": "SAME", "4711/2": "SAME", "4711/3": "SAME"},
+    ),
+    (
+        "PO-4711 第2項 3/24 到貨。\n\n順頌商祺\n測試科技 國內業務二課 阿土伯\n專注品質、用心服務",
+        {"4711/2": "DATE 2027-03-24 +6"},
+    ),
+    (
+        "All items of PO-4711 are on time.\n\nBest regards\nAnnika van der Berg\nYour partner for precision since 1968",
+        {"4711/1": "SAME", "4711/2": "SAME", "4711/3": "SAME"},
+    ),
+    (
+        "PO-4820 依訂單交期。\n\n謝謝您！\n測試實業 專案窗口 小魚兒 #217",
+        {"4820/1": "SAME", "4820/2": "SAME", "4820/4": "SAME"},
+    ),
+    (
+        "PO-4711 item 2 will arrive on March 24.\n\nKind regards,\nsophie l.\ntestwerk sales support",
+        {"4711/2": "DATE 2027-03-24 +6"},
+    ),
+    (
+        "PO-4711 第1項 3/15 到貨，第3項 3/22 到貨。\n--\n林語彤 Yutong\nTestwerk 亞太區\nAdd: 5F-2, Test Tech Park",
+        {"4711/1": "SAME", "4711/3": "SAME"},
+    ),
+    (
+        "PO-4711 confirmed as ordered.\n\nTestwerk\n您最可靠的夥伴",
+        {"4711/1": "SAME", "4711/2": "SAME", "4711/3": "SAME"},
+    ),
+    ("PO-4711 第2項 500 片 3/18 到貨。\n\n謝謝\n我是代理人佩佩", {"4711/2": "SAME"}),
+    (
+        "PO-4711 三項都如期到貨。\n\nBest regards, Lin (on behalf of Wendy)",
+        {"4711/1": "SAME", "4711/2": "SAME", "4711/3": "SAME"},
+    ),
+    ("PO-4711 第2項 3/24 到貨。\n\n敬祝 平安喜樂\n志工媽媽 阿珍", {"4711/2": "DATE 2027-03-24 +6"}),
+    (
+        "All items of PO-4711 are on time.\n\n感謝您\n古靜怡 | 供應鏈管理師 | 測試集團",
+        {"4711/1": "SAME", "4711/2": "SAME", "4711/3": "SAME"},
+    ),
+    (
+        "PO-4820 依訂單交期。\n\nRegards\nMr Okafor, Commercial Lead\nCertified ISO 9001 supplier",
+        {"4820/1": "SAME", "4820/2": "SAME", "4820/4": "SAME"},
+    ),
+    (
+        "PO-4711 item 2 will arrive on March 24.\n\n祝好\n柯南\n測試模具．沖壓．射出一條龍",
+        {"4711/2": "DATE 2027-03-24 +6"},
+    ),
+    (
+        "PO-4711 第1項 3/15 到貨，第3項 3/22 到貨。\n\nThanks,\nthe Testwerk team",
+        {"4711/1": "SAME", "4711/3": "SAME"},
+    ),
+    (
+        "PO-4711 confirmed as ordered.\n\n以上，謝謝\n湘湘 代",
+        {"4711/1": "SAME", "4711/2": "SAME", "4711/3": "SAME"},
+    ),
+    (
+        "PO-4711 第2項 500 片 3/18 到貨。\n-----\nIngrid Solberg\nBackoffice Nord\nTestveien 4, 0150 Oslo",
+        {"4711/2": "SAME"},
+    ),
+    (
+        "PO-4711 三項都如期到貨。\n\nMany thanks\nJoão\nGestor de Contas\nTelemóvel +351 912 345 678",
+        {"4711/1": "SAME", "4711/2": "SAME", "4711/3": "SAME"},
+    ),
+    (
+        "PO-4711 第2項 3/24 到貨。\n\n順頌 商祺\n歐陽菲\n測試薄膜事業群\n節能減碳 愛護地球",
+        {"4711/2": "DATE 2027-03-24 +6"},
+    ),
+    (
+        "All items of PO-4711 are on time.\n\nBR\n/ Min-jun",
+        {"4711/1": "SAME", "4711/2": "SAME", "4711/3": "SAME"},
+    ),
+    (
+        "PO-4820 依訂單交期。\n\n謝謝，辛苦了\n林媽媽早餐店樓上 測試公司 小吳",
+        {"4820/1": "SAME", "4820/2": "SAME", "4820/4": "SAME"},
+    ),
+    (
+        "PO-4711 item 2 will arrive on March 24.\n謝謝\n業務小幫手 圓圓\n",
+        {"4711/2": "DATE 2027-03-24 +6"},
+    ),
+    (
+        "PO-4711 第1項 3/15 到貨，第3項 3/22 到貨。\n順頌商祺\n測試科技 國內業務二課 阿土伯\n專注品質、用心服務\n",
+        {"4711/1": "SAME", "4711/3": "SAME"},
+    ),
+    (
+        "PO-4711 confirmed as ordered.\nBest regards\nAnnika van der Berg\nYour partner for precision since 1968\n",
+        {"4711/1": "SAME", "4711/2": "SAME", "4711/3": "SAME"},
+    ),
+    (
+        "PO-4711 第2項 500 片 3/18 到貨。\n謝謝您！\n測試實業 專案窗口 小魚兒 #217\n",
+        {"4711/2": "SAME"},
+    ),
+    (
+        "PO-4711 三項都如期到貨。\nKind regards,\nsophie l.\ntestwerk sales support\n",
+        {"4711/1": "SAME", "4711/2": "SAME", "4711/3": "SAME"},
+    ),
+    (
+        "PO-4711 第2項 3/24 到貨。\n--\n林語彤 Yutong\nTestwerk 亞太區\nAdd: 5F-2, Test Tech Park\n",
+        {"4711/2": "DATE 2027-03-24 +6"},
+    ),
+    (
+        "All items of PO-4711 are on time.\nTestwerk\n您最可靠的夥伴\n",
+        {"4711/1": "SAME", "4711/2": "SAME", "4711/3": "SAME"},
+    ),
+    (
+        "PO-4820 依訂單交期。\n謝謝\n我是代理人佩佩\n",
+        {"4820/1": "SAME", "4820/2": "SAME", "4820/4": "SAME"},
+    ),
+    (
+        "PO-4711 item 2 will arrive on March 24.\nBest regards, Lin (on behalf of Wendy)\n",
+        {"4711/2": "DATE 2027-03-24 +6"},
+    ),
+    (
+        "PO-4711 第1項 3/15 到貨，第3項 3/22 到貨。\n敬祝 平安喜樂\n志工媽媽 阿珍\n",
+        {"4711/1": "SAME", "4711/3": "SAME"},
+    ),
+    (
+        "PO-4711 confirmed as ordered.\n感謝您\n古靜怡 | 供應鏈管理師 | 測試集團\n",
+        {"4711/1": "SAME", "4711/2": "SAME", "4711/3": "SAME"},
+    ),
+    (
+        "PO-4711 第2項 500 片 3/18 到貨。\nRegards\nMr Okafor, Commercial Lead\nCertified ISO 9001 supplier\n",
+        {"4711/2": "SAME"},
+    ),
+    (
+        "PO-4711 三項都如期到貨。\n祝好\n柯南\n測試模具．沖壓．射出一條龍\n",
+        {"4711/1": "SAME", "4711/2": "SAME", "4711/3": "SAME"},
+    ),
+    ("PO-4711 第2項 3/24 到貨。\nThanks,\nthe Testwerk team\n", {"4711/2": "DATE 2027-03-24 +6"}),
+    (
+        "All items of PO-4711 are on time.\n以上，謝謝\n湘湘 代\n",
+        {"4711/1": "SAME", "4711/2": "SAME", "4711/3": "SAME"},
+    ),
+    (
+        "PO-4820 依訂單交期。\n-----\nIngrid Solberg\nBackoffice Nord\nTestveien 4, 0150 Oslo\n",
+        {"4820/1": "SAME", "4820/2": "SAME", "4820/4": "SAME"},
+    ),
+    (
+        "PO-4711 item 2 will arrive on March 24.\nMany thanks\nJoão\nGestor de Contas\nTelemóvel +351 912 345 678\n",
+        {"4711/2": "DATE 2027-03-24 +6"},
+    ),
+    (
+        "PO-4711 第1項 3/15 到貨，第3項 3/22 到貨。\n順頌 商祺\n歐陽菲\n測試薄膜事業群\n節能減碳 愛護地球\n",
+        {"4711/1": "SAME", "4711/3": "SAME"},
+    ),
+    (
+        "PO-4711 confirmed as ordered.\nBR\n/ Min-jun\n",
+        {"4711/1": "SAME", "4711/2": "SAME", "4711/3": "SAME"},
+    ),
+    (
+        "PO-4711 第2項 500 片 3/18 到貨。\n謝謝，辛苦了\n林媽媽早餐店樓上 測試公司 小吳\n",
+        {"4711/2": "SAME"},
+    ),
+]
+ANSWERED = [
+    (
+        "PO-4820 如期交貨。\n\n-----原始郵件-----\n寄件者: Amy\n主旨: 交期\n請確認 PO-4711 項次2 3/18 到貨？ → 3/24到\n謝謝\nAmy",
+        "請確認 PO-4711 項次2 3/18 到貨？ → 3/24到",
+    ),
+    (
+        "PO-4820 如期交貨。\n\n-----Original Message-----\nFrom: Amy\nSubject: delivery\nHi,\nPO-4711 第2項 3/18 到貨? 3/24\n謝謝\nAmy",
+        "PO-4711 第2項 3/18 到貨? 3/24",
+    ),
+    (
+        "PO-4820 如期交貨。\n\nOn Mon, Mar 8, 2027 Amy wrote:\nPO-4711 item 2 March 18? No, March 24\n謝謝\nAmy",
+        "PO-4711 item 2 March 18? No, March 24",
+    ),
+    (
+        "PO-4820 如期交貨。\n\n寄件者: Amy\n日期: 2027/3/8\n主旨: 交期確認\nHi,\nPO-4711 第1項 3/15 [3/19]\n謝謝\nAmy",
+        "PO-4711 第1項 3/15 [3/19]",
+    ),
+    (
+        "PO-4820 如期交貨。\n\n-----原始郵件-----\n寄件者: Amy\n主旨: 交期\n> PO-4711 第1項 3/15 【改 3/19】\n謝謝\nAmy",
+        "PO-4711 第1項 3/15 【改 3/19】",
+    ),
+    (
+        "PO-4820 如期交貨。\n\n-----Original Message-----\nFrom: Amy\nSubject: delivery\nHi,\nPO-4711 item 1 March 15 -> March 19\n謝謝\nAmy",
+        "PO-4711 item 1 March 15 -> March 19",
+    ),
+    (
+        "PO-4820 如期交貨。\n\nOn Mon, Mar 8, 2027 Amy wrote:\nPO-4711 第3項 2000 片 => 1500 片\n謝謝\nAmy",
+        "PO-4711 第3項 2000 片 => 1500 片",
+    ),
+    (
+        "PO-4820 如期交貨。\n\n寄件者: Amy\n日期: 2027/3/8\n主旨: 交期確認\nHi,\nPO-4711 第3項 3/22 **沒辦法**\n謝謝\nAmy",
+        "PO-4711 第3項 3/22 **沒辦法**",
+    ),
+    (
+        "PO-4820 如期交貨。\n\n-----原始郵件-----\n寄件者: Amy\n主旨: 交期\nPO-4711 第2項 3/18 ＊3/24\n謝謝\nAmy",
+        "PO-4711 第2項 3/18 ＊3/24",
+    ),
+    (
+        "PO-4820 如期交貨。\n\n-----Original Message-----\nFrom: Amy\nSubject: delivery\nHi,\n> PO-4711 item 3 due March 22 [ok]\n謝謝\nAmy",
+        "PO-4711 item 3 due March 22 [ok]",
+    ),
+    (
+        "PO-4820 如期交貨。\n\nOn Mon, Mar 8, 2027 Amy wrote:\nPO-4711 第2項可以 3/18 到嗎？可以\n謝謝\nAmy",
+        "PO-4711 第2項可以 3/18 到嗎？可以",
+    ),
+    (
+        "PO-4820 如期交貨。\n\n寄件者: Amy\n日期: 2027/3/8\n主旨: 交期確認\nHi,\nCan you deliver item 2 on March 18? sorry, a week later\n謝謝\nAmy",
+        "Can you deliver item 2 on March 18? sorry, a week later",
+    ),
+    (
+        "PO-4820 如期交貨。\n\n-----原始郵件-----\n寄件者: Amy\n主旨: 交期\nPO-4711 第2項 500 片 >>> 400 片\n謝謝\nAmy",
+        "PO-4711 第2項 500 片 >>> 400 片",
+    ),
+    (
+        "PO-4820 如期交貨。\n\n-----Original Message-----\nFrom: Amy\nSubject: delivery\nHi,\nPO-4711 第2項 3/18 3/24\n謝謝\nAmy",
+        "PO-4711 第2項 3/18 3/24",
+    ),
+    (
+        "PO-4820 如期交貨。\n\nOn Mon, Mar 8, 2027 Amy wrote:\n> PO-4711 第1項 2027/3/15 2027/3/19 到\n謝謝\nAmy",
+        "PO-4711 第1項 2027/3/15 2027/3/19 到",
+    ),
+    (
+        "PO-4820 如期交貨。\n\n寄件者: Amy\n日期: 2027/3/8\n主旨: 交期確認\nHi,\nPO-4711 item 1: 2027-03-15 2027-03-19\n謝謝\nAmy",
+        "PO-4711 item 1: 2027-03-15 2027-03-19",
+    ),
+    (
+        "PO-4820 如期交貨。\n\n-----原始郵件-----\n寄件者: Amy\n主旨: 交期\n請問 PO-4711 單價維持 14 元？15 元\n謝謝\nAmy",
+        "請問 PO-4711 單價維持 14 元？15 元",
+    ),
+    (
+        "PO-4820 如期交貨。\n\n-----Original Message-----\nFrom: Amy\nSubject: delivery\nHi,\nPO-4711 第1項是否如期？否\n謝謝\nAmy",
+        "PO-4711 第1項是否如期？否",
+    ),
+    (
+        "PO-4820 如期交貨。\n\nOn Mon, Mar 8, 2027 Amy wrote:\nPO-4711 第3項 → OK\n謝謝\nAmy",
+        "PO-4711 第3項 → OK",
+    ),
+    (
+        "PO-4820 如期交貨。\n\n寄件者: Amy\n日期: 2027/3/8\n主旨: 交期確認\nHi,\n> PO-4711 item 2: 500 pcs ==> 450 pcs\n謝謝\nAmy",
+        "PO-4711 item 2: 500 pcs ==> 450 pcs",
+    ),
+]
+
+
+@pytest.mark.parametrize(("body", "expected"), UNKNOWN_BELOW)
+def test_unknown_words_below_the_closing_open_no_line(body: str, expected: dict[str, str]) -> None:
+    comparison = compare(body)[0]
+    assert summary(comparison) == expected
+    assert [s.code for s in comparison.other_sentences] in ([], ["NOT_UNDERSTOOD"])
+
+
+@pytest.mark.parametrize(
+    "words", ["第2項 3/30", "全部泡水", "導光板 壞了", "MX-20 壞了", "少 50 片", "可能要等", "作廢"]
+)
+def test_what_may_mean_an_order_is_read_below_the_closing(words: str) -> None:
+    comparison = compare(f"PO-4711 如期。\n謝謝\n{words}")[0]
+    assert list(summary(comparison).values()) != ["SAME"] * 3
+    before = compare("PO-4711 如期。\n謝謝\n工廠滿了\n第2項 3/30 到貨")[0]
+    assert before.lines[0].status.value == "UNCLEAR"  # the message went on
+
+
+@pytest.mark.parametrize(("body", "answer"), ANSWERED)
+def test_an_answer_inside_the_quoted_mail_is_noticed(body: str, answer: str) -> None:
+    warnings = [w for w in compare(body)[0].warnings if w.code == "TEXT_IN_QUOTED_MAIL"]
+    assert any(answer in warning.quote for warning in warnings)
+
+
+@pytest.mark.parametrize(
+    "words",
+    ["will miss March 18, new date to follow", "March 24 if approved", "after approval March 24"],
+)
+def test_no_day_is_asked_beside_a_miss_or_a_condition(words: str) -> None:
+    line = compare(f"PO-4711 item 2 {words}")[0].lines[1]
+    assert line.status.value == "UNCLEAR" and line.mentioned_days == ()

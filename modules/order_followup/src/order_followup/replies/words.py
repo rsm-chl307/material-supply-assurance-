@@ -92,9 +92,12 @@ NEGATION = words(
     r"|\bcannot\b|\bcan ?not\b|\bcan't\b|\bunable\b|\bwon't\b|\bnot\b|\bisn't\b|\baren't\b|\bdon't\b|\bimpossible\b|\bfail|\bdifficult|\bproblems? with\b|\bhave (?:a|some) (?:problem|issue)|\bnever\b|\bno longer\b"
 )
 # Beside a day: the words refuse it, leave it out or only wish for it.
+CONDITION_BESIDE_DAY = words(
+    r"若|如果|假如|倘|要是|只要|等[^，,。;\n]{0,14}後|\b(?:if|once|when|after|unless|until|provided|subject to|depend\w*|as soon as|as long as)\b"
+)
 NOT_THIS_DAY = words(
     r"不|沒|無|非|未|別|勿|休想|免談|拒|太[趕早快急緊近遠晚久]|過於|來得及|除了?|以外|之外|例外|難|恐|怕|想得美|隨便|哪|何|怎|是否|幾號|放假|休假|停工"
-    r"|\b(?:no|nor|not|none|never|neither|without|except|excluding|other than|apart from|too|hardly|barely|refus\w*|reject\w*|declin\w*|den(?:y|ied)|unlikely|doubt\w*|instead|unfortunately not|out of the question|joking|miracle|dream\w*|afraid|unrealistic|challeng\w*|tight|closed|holiday)\b|n't\b"
+    r"|\b(?:no|nor|not|none|never|neither|without|except|excluding|other than|apart from|too|hardly|barely|refus\w*|reject\w*|declin\w*|den(?:y|ied)|unlikely|doubt\w*|instead|unfortunately not|out of the question|joking|miracle|dream\w*|afraid|unrealistic|challeng\w*|tight|closed|holiday|miss\w*|fail\w*|slip\w*)\b|n't\b"
 )
 # The supplier says that the ordered day does not work.
 DIFFICULT = words(

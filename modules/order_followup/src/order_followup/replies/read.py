@@ -340,6 +340,15 @@ def read_message(
     text = w.plain(original)
     known = what_to_search(text, received_on, attachments, own, orders, parts)
     original = mask_accounts(original, known.po_patterns)
+
+    # Words below the closing that are not understood and hold nothing an order can mean: shown
+    # once, and no line becomes unclear through them.
+    below = below_the_closing(w.plain(body), text, len(text) - len(current), known)
+    if below:
+        words_below = " / ".join(original[a:b].strip() for a, b in below)
+        result.other_sentences.append(OtherSentence(quote=words_below, code="NOT_UNDERSTOOD"))
+        for a, b in below:
+            text = text[:a] + " " * (b - a) + text[b:]
     text = join_broken_lines(text)
 
     # Line by line, and in a line sentence by sentence.
@@ -429,6 +438,9 @@ def read_message(
         quote = mask_accounts(typed, known.po_patterns).strip()
         result.warnings.append(MessageWarning(code="TEXT_IN_QUOTED_MAIL", quote=quote))
         result.loose.append(quote)
+    for marked in marked_in_old_text(body, known):
+        quote = mask_accounts(marked, known.po_patterns).strip()
+        result.warnings.append(MessageWarning(code="TEXT_IN_QUOTED_MAIL", quote=quote))
     result.other_sentences = list(dict.fromkeys(result.other_sentences))
     # One warning about specifications, with all its sentences.
     about = [x.quote for x in result.warnings if x.code == "SPECIFICATION_MESSAGE"]
@@ -554,6 +566,54 @@ def what_to_search(
         order_of_date=order_of_date,
         only_order=only_order,
     )
+
+
+def below_the_closing(body: str, text: str, begin: int, known: Known) -> list[tuple[int, int]]:
+    """Places of the lines below a closing word that hold nothing an order can mean.
+
+    `text` is the plain text that is still to be read; the message in it starts at `begin`. The
+    closing words are already blanked there, so they are looked for in `body`."""
+    out: list[tuple[int, int]] = []
+    closed = False
+    position = 0
+    lines = body.split("\n")
+    if len(lines) > MOST_LINES or len(max(lines, key=len)) > LONGEST_LINE:
+        return []  # no usual mail; the reader itself deals with it
+    for line in lines:
+        start, end = begin + position, begin + position + len(line)
+        position += len(line) + 1
+        if at.MARKER.match(line):
+            break
+        by_name = any(line.strip().startswith(name) for name in known.supplier_names)
+        thanks = re.search(r"謝謝|感謝|\bthank", line, re.IGNORECASE) and not unexplained(line)
+        closing = at.CLOSING.match(line) or at.THANKS.match(line) or thanks
+        closed = closed or by_name or bool(closing)
+        left = text[start:end]
+        if not left.strip():
+            continue
+        if means_an_order(left, known):
+            out = []  # the message goes on: the lines before are read as always
+            closed = False
+        elif closed and unexplained(blank_all(left, w.SMALL_TALK)):
+            out.append((start, end))
+    return out
+
+
+def means_an_order(line: str, known: Known) -> bool:
+    """A date, an order, an item, a quantity, a price, a confirmation, a change, a refusal, a
+    condition or a question stands in the line."""
+    rest = at.ADDRESS.sub(" ", at.CONTACT_FIELD.sub(" ", line))
+    quantity = re.search(w.NUM + r"\s?" + w.UNIT, rest, re.IGNORECASE)
+    names = [pattern for _, pattern in (*known.po_patterns, *known.material_patterns)]
+    names += [at.UNKNOWN_PO, at.ALL_SHORT, known.foreign, *at.LINE_WORDS]
+    meanings = [w.MONEY, w.PRICE_WORD, w.PERCENT, w.DISCOUNT, w.CONFIRM, w.NO_CHANGE, w.CHANGE]
+    meanings += [w.CANCEL, w.NEGATION, w.DIFFICULT, w.RESTRICTS, w.QUESTION, w.HEDGE, w.PENDING]
+    meanings += [w.BANK, w.INSTRUCTION, w.SPECIFICATION, w.ATTACHMENT, w.DURATION]
+    meanings += [pattern for _, pattern in w.OTHER_SENTENCES]
+    tokens, _, dates = find_names(rest, known)
+    if quantity or tokens or dates:
+        return True
+    return any(pattern.search(rest) for pattern in (*names, *meanings))
 
 
 def join_broken_lines(text: str) -> str:
@@ -1280,6 +1340,31 @@ def typed_in_old_text(body: str, old: list[tuple[int, int]]) -> list[str]:
         if (signs_seen and not with_sign) or marked or answers:
             typed.append(line[:300])
     return typed
+
+
+def marked_in_old_text(body: str, known: Known) -> list[str]:
+    """Lines of a quoted mail with a mark that a plain quoted line does not have. The person is
+    warned; the lines of the order do not become unclear through it."""
+    marker = at.MARKER.search(body)
+    quoted_from = marker.start() if marker else len(body)
+    marked = []
+    position = 0
+    for number_of_line, line in enumerate(body.split("\n")):
+        start = position
+        position += len(line) + 1
+        if number_of_line >= MOST_LINES:
+            break
+        text = w.plain(line[:LONGEST_LINE])
+        with_sign = re.match(r"\s*>", text) is not None
+        header = at.MARKER.match(line) or at.HEADER.match(text)
+        if header or (start < quoted_from and not with_sign):
+            continue
+        text = re.sub(r"^[\s>]+", "", text)
+        behind = text.split("?", 1)[1] if "?" in text else ""
+        answered = re.search(r"\w", behind) and not at.THANKS.match(behind)
+        if at.TYPED_MARK.search(text) or answered or len(find_names(text, known)[2]) > 1:
+            marked.append(line[:300])
+    return marked
 
 
 def make_targets(group: list[Token], context: list[Target]) -> list[Target]:
