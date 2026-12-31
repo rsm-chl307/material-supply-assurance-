@@ -328,3 +328,28 @@ def test_versions_in_postgres_cannot_be_changed(site: AdminSite) -> None:
     with psycopg.connect(APP_URL) as conn:
         found = "SELECT 1 FROM core.material_setting_version WHERE material_code=%s"
         assert conn.execute(found, (code,)).fetchone() is None
+
+
+def test_a_requirement_with_two_different_tolerances(site: AdminSite) -> None:
+    """300 -10/+30: laid over a shared requirement with one tolerance, and back again."""
+    c = site.administrator()
+    wide = {"nominal": "2.3", "tol_plus": "0.1", "tol_minus": "0.5"}  # 1.8 to 2.4
+    item = {"ctq_id": "GL.THICKNESS", "limits": {"FRONT_AR": wide}}
+    saved = c.post(GLASS, json=body(1, item, **WHO)).json()
+    shown = next(i for i in saved["items"] if i["ctq_id"] == "GL.THICKNESS")["limits"]
+    assert shown["FRONT_AR"] == wide
+    assert shown["REAR"] == {"nominal": "2.0", "tol_plus": "0.15", "tol_minus": "0.15"}
+    assert thickness(confirm(c, upload(c).json())) == "PASS"  # 2.0 ± 0.10
+
+    narrow = wide | {"tol_plus": "0.5", "tol_minus": "0.1"}  # 2.2 to 2.8
+    item = {"ctq_id": "GL.THICKNESS", "limits": {"FRONT_AR": narrow}}
+    assert c.post(GLASS, json=body(2, item, **WHO)).status_code == 200
+    assert thickness(confirm(c, upload(c).json())) == "FAIL"
+
+    item = {"ctq_id": "GL.THICKNESS", "limits": {"FRONT_AR": {"nominal": "2.0", "tol": "0.15"}}}
+    assert c.post(GLASS, json=body(3, item, **WHO)).status_code == 200
+    assert thickness(confirm(c, upload(c).json())) == "PASS"
+
+    for bad in ({"tol_plus": "0", "tol_minus": "0"}, {"tol_plus": "-1", "tol_minus": "2"}):
+        item = {"ctq_id": "GL.THICKNESS", "limits": {"FRONT_AR": {"nominal": "2.0", **bad}}}
+        assert error(c.post(GLASS, json=body(4, item, **WHO))) == (422, "setting_tolerance")

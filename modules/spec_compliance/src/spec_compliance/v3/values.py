@@ -17,6 +17,8 @@ import unicodedata
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 
+from spec_compliance.tolerance import one_form
+
 # Written forms of each register unit. ``ALT``: other units and the factor to the register unit.
 UNIT_FORMS: dict[str, tuple[str, ...]] = {
     "mm": ("mm",),
@@ -338,7 +340,7 @@ def parse_value(
         return (Parsed("TEXT", text=t), "") if t else (None, "EMPTY")
     if unclear_comparison(text):
         return None, "COMPARISON_UNCLEAR"
-    t = normalise(text, decimal_comma)
+    t = one_form(normalise(text, decimal_comma), unit)
     if unit != "mm" and _LOST_POWER.search(t):
         return None, "UNPARSEABLE"  # reading the "1" of "1x1015" would be wrong by 10^15 (0.6.0)
     hidden = _forms_with_a_number(unit)

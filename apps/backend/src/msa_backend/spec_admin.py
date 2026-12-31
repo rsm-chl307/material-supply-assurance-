@@ -58,6 +58,7 @@ KEYS = {
     "CATEGORICAL": ("allowed",),
     "ATTESTATION": ("text",),
 }
+TWO_SIDED = ("nominal", "tol_plus", "tol_minus")  # NOMINAL_TOL with a different tolerance each way
 
 
 # ------------------------------------------------------------------------------- versions
@@ -156,7 +157,10 @@ def checked_limits(
 ) -> dict[str, Any]:
     """The limits as stored, or an error the page can show next to the field."""
     item, shape = ctq["ctq_id"], shape_of(ctq)
-    if set(given) != set(KEYS[shape]):
+    keys = KEYS[shape]
+    if shape == "NOMINAL_TOL" and "tol_plus" in given:
+        keys = TWO_SIDED
+    if set(given) != set(keys):
         raise SettingError("setting_incomplete", "fill in every field", item)
     if shape == "ATTESTATION":
         text = str(given["text"]).strip()
@@ -173,14 +177,15 @@ def checked_limits(
         if form and any(not form.fullmatch(a) for a in allowed):
             raise SettingError("setting_category", "this value cannot be recognised", item)
         return {"allowed": allowed}
-    n = {k: _number(given[k], item) for k in KEYS[shape]}
+    n = {k: _number(given[k], item) for k in keys}
     if shape == "RANGE" and n["lower"] >= n["upper"]:
         raise SettingError("setting_order", "the lower limit must be below the upper limit", item)
-    if shape == "NOMINAL_TOL" and n["tol"] <= 0:
-        raise SettingError("setting_tolerance", "the tolerance must be above zero", item)
     ends = list(n.values())
     if shape == "NOMINAL_TOL":
-        ends = [n["nominal"] - n["tol"], n["nominal"] + n["tol"]]
+        plus, minus = _tolerances(n)
+        if plus < 0 or minus < 0 or plus + minus == 0:
+            raise SettingError("setting_tolerance", "the tolerance must be above zero", item)
+        ends = [n["nominal"] - minus, n["nominal"] + plus]
     if ctq["unit"] not in ("degC", "%/degC", "1") and not unusual_ok and min(ends) < 0:
         raise SettingError("setting_unusual", "a negative value is unusual for this unit", item)
     rng = load_ranges().get(item)
@@ -188,12 +193,28 @@ def checked_limits(
         raise SettingError(
             "setting_unusual", f"unusual; expected {rng.lower} to {rng.upper} {rng.unit}", item
         )
-    return {k: str(given[k]).strip() for k in KEYS[shape]}
+    return {k: str(given[k]).strip() for k in keys}
+
+
+def _tolerances(n: Mapping[str, Any]) -> tuple[Any, Any]:
+    """(plus, minus); "tol" stands for both."""
+    return (n["tol_plus"], n["tol_minus"]) if "tol_plus" in n else (n["tol"], n["tol"])
+
+
+def _two_sided(value: Mapping[str, Any]) -> dict[str, Any]:
+    plus, minus = _tolerances(value)
+    return {"nominal": value["nominal"], "tol_plus": plus, "tol_minus": minus}
 
 
 def _store_limits(ctq: dict[str, Any], new: Mapping[str, dict[str, Any]]) -> None:
     """Change the shared requirement if every variant that uses it agrees, else the variant's."""
     overrides = dict(ctq.get("variant_requirements", {}))
+    # A variant's limits are laid over the shared ones, so all of them need the same fields.
+    if any("tol_plus" in x for x in (*new.values(), ctq["requirement"], *overrides.values()) if x):
+        new = {v: _two_sided(x) for v, x in new.items()}
+        for v, x in overrides.items():
+            overrides[v] = x and _two_sided({**ctq["requirement"], **x})
+        ctq["requirement"] = _two_sided(ctq["requirement"])
     shared = [v for v in new if v not in overrides]
     if shared and all(new[v] == new[shared[0]] for v in shared):
         ctq["requirement"] = dict(new[shared[0]])
@@ -211,7 +232,8 @@ def plausible(ctq: Mapping[str, Any], variants: Iterable[str]) -> dict[str, str]
     for g in given:
         n = {k: Decimal(str(x)) for k, x in g.items()}
         if "nominal" in n:
-            ends += [n["nominal"] - n["tol"], n["nominal"] + n["tol"]]
+            plus, minus = _tolerances(n)
+            ends += [n["nominal"] - minus, n["nominal"] + plus]
         else:
             ends += list(n.values())
     wide = Decimal(1000 if ctq["unit"] == "ohm*cm" else 10)

@@ -53,8 +53,9 @@ class RegisterSpec:
 
 def _limits(comparator: str, req: Mapping[str, Any]) -> dict[str, Any]:
     if comparator == "NOMINAL_TOL":
-        tol = Decimal(req["tol"])
-        return {"nominal": Decimal(req["nominal"]), "tol_minus": tol, "tol_plus": tol}
+        plus = Decimal(req["tol_plus"] if "tol_plus" in req else req["tol"])
+        minus = Decimal(req["tol_minus"] if "tol_minus" in req else req["tol"])
+        return {"nominal": Decimal(req["nominal"]), "tol_minus": minus, "tol_plus": plus}
     keys = {"MIN": ("lower",), "MAX": ("upper",), "RANGE": ("lower", "upper")}[comparator]
     return {k: Decimal(req[k]) for k in keys}
 

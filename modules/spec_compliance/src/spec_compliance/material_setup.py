@@ -302,8 +302,10 @@ def read_limit(
         return "MAX", {"upper": plain(parsed.upper)}
     if parsed.comparator == "RANGE":
         return "RANGE", {"lower": plain(parsed.lower), "upper": plain(parsed.upper)}
-    if parsed.comparator == "NOMINAL_TOL" and parsed.tol_plus == parsed.tol_minus:
-        return "NOMINAL_TOL", {"nominal": plain(parsed.nominal), "tol": plain(parsed.tol_plus)}
+    if parsed.comparator == "NOMINAL_TOL":
+        plus, minus = plain(parsed.tol_plus), plain(parsed.tol_minus)
+        sides = {"tol": plus} if plus == minus else {"tol_plus": plus, "tol_minus": minus}
+        return "NOMINAL_TOL", {"nominal": plain(parsed.nominal), **sides}
     return None
 
 

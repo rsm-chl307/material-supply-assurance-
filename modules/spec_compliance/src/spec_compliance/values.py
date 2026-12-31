@@ -21,6 +21,8 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from enum import StrEnum
 
+from spec_compliance.tolerance import one_form
+
 
 class Shape(StrEnum):
     POINT = "POINT"
@@ -123,9 +125,8 @@ _SUFFIXES: tuple[tuple[str, Shape], ...] = (
 def _prep(text: str) -> str:
     # A superscript run is an exponent: "10¹⁵" -> "10^15" (plain "x 100" is not touched).
     t = re.sub(r"[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+", lambda m: "^" + m.group(0).translate(_SUPERSCRIPT), text)
-    t = unicodedata.normalize("NFKC", t)
+    t = one_form(unicodedata.normalize("NFKC", t))
     t = t.replace("−", "-").replace("–", "~").replace("—", "~").replace("～", "~")
-    t = t.replace("+/-", "±").replace("+-", "±")
     t = re.sub(r"\s+", " ", t).strip()
     return t
 

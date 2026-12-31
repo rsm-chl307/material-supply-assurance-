@@ -80,7 +80,9 @@ Website first this time. Each step needs Owner approval.
 | 1 | push `feat/specguard` (`1aa610f`; `3b83fba` and `2d5ff73`, the demos of CA-161; `a754304`, navigation and start page of CA-162; `1a39ce4`, Control Tower start and back button of CA-163) to the website's `main` | **done 2026-12-30** (`main` at `1a39ce4`); new website + published service `76a7601`: works, checked on the public address |
 | 2 | Owner, Cloud Shell: `./deploy.sh PROJECT_ID live`, then `./check.sh PROJECT_ID live` with bundle `0c5e952ddb0d` (`tmp/spec-web-cloudshell.tar.gz`, SHA-256 `4a3a98ebee24…5582e`) | done. Undo: `gcloud run services update-traffic spec-web --region=asia-east1 --to-revisions=spec-web-00008-zrv=100`, or deploy `tmp/spec-web-cloudshell-76a7601.tar.gz`. After `update-traffic` a later deployment only gets visitors with `--to-latest` |
 
-The service first would also work, but the published page then shows the raw code `UNIT_BY_MODEL` as a question.
+**Since CA-164 (2026-12-31) the bundle `0c5e952ddb0d` is outdated.** The code now holds extractor 0.14.0 and "ask again" (stage 28 §13). After approval: build and check a new bundle, deploy the service, then push `feat/specguard`. The public page already has the text for `UNIT_BY_MODEL`, so the service may go first.
+
+Before CA-160 was public: the service first would also have worked, but the published page then shows the raw code `UNIT_BY_MODEL` as a question.
 
 ## 6. Results and evidence (SYNTHETIC documents only)
 

@@ -131,3 +131,14 @@ Website `a754304`, public since 2026-12-30. One rule for the whole site, in `web
 - Control Tower (CA-163, website `1a39ce4`): the back button of its header goes to the step before, or without one to the overview and then the products. Without a plan its pages offer "load demo" and "import data"; nothing is loaded unasked.
 - Pitfall: new views must use these helpers instead of `useState`, or Back skips them again. In tests, a step back is asynchronous (`waitFor`).
 - Not covered: small confirmation dialogs; the column settings of an own CSV plan are still lost when the person leaves the data page.
+
+## 13. Asking the AI again, filled-in values, two-sided tolerances (CA-164, ADR-070)
+
+Local only; not deployed, not published.
+
+- **Agreement box:** it vanished after an error because the page hid it whenever nothing was to be sent (`calls` = 0), while the service still demanded it. Now the service asks only if something is really sent, and the page keeps the box after `ai_consent_required`.
+- **Ask again:** `POST .../ai` with `again: true`; the result carries `again` (`max_usd`, `consent_required`) and `runs`. The new reply is written to its own folder and replaces the stored one only if it is usable (else 502 `ai_again_failed`). `_keep_decided` keeps the reading of items a person decided. An earlier agreement for the same document is enough. Replay mode offers no button.
+- **Manual form:** `ReviewForm` takes `read` (`AiRead`): value and page or cell of the AI are filled in; a value the program refused only after a click.
+- **Settings:** limits are `{nominal, tol}` or `{nominal, tol_plus, tol_minus}`; all variants of an item are stored in the same form, because they are laid over a shared requirement.
+- **Order of a deployment:** service first, then website. The old service does not know the fields `again`, `tol_plus` and `tol_minus`; without `again` in the result the new page shows no button.
+- Pitfall: the fake model answers with the second design only while `says` is set; certificates are asked with the first design, so set `says = None` for them.

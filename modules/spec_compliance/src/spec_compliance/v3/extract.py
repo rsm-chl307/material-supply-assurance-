@@ -917,13 +917,18 @@ class Extractor:
         if c.kind != "NUMERIC" or not header or len(header) != len(row.cells):
             return None
         parts: dict[str, str] = {}
+        sides = ""
         for j in range(label_col + 1, len(header)):
             role, _ = _head_role(header[j])
             if role is None or row.cells[j].strip() in ("", "-", "—", "–"):  # noqa: RUF001
                 continue
             number = row.cells[j].strip()
             if role == "tol":
-                number = re.sub(r"^(?:±|\+/-)\s*", "", number)
+                if _WHOLE_TOLERANCE.fullmatch(number):
+                    sides = number  # "-10/+30" or "±5 %": taken over as it is written
+                    number = "0"
+                else:
+                    number = re.sub(r"^(?:±|\+/-)\s*", "", number)
             if role in parts or not _BARE.fullmatch(number):
                 return None  # two "Min." columns, or cells that carry their own limit form
             parts[role] = number
@@ -933,7 +938,7 @@ class Extractor:
         elif parts.keys() == {"max"}:
             text = f"≤ {parts['max']}"
         elif parts.keys() == {"nom", "tol"}:
-            text = f"{parts['nom']} ± {parts['tol']}"
+            text = f"{parts['nom']} {sides or '± ' + parts['tol']}"
         elif parts.keys() in ({"min", "max"}, {"min", "nom", "max"}):
             text = f"{parts['min']} ~ {parts['max']}"
             ends = parse_value(text, c.unit, "RANGE", decimal_comma=self.decimal_comma)[0]
@@ -1685,6 +1690,11 @@ _BINDING_CLAIM = re.compile(
 _UNSURE_HEAD = r"^standard$|^class$|\boffer(?:ed)?$"
 _HEAD_LIMIT = r"[,\s](min|max)(?:imum)?\.?\s*(?:[\[(][^\])]*[\])])?\s*$"
 _BARE = re.compile(r"[-−]?\d[\d.,]*(?:\s*(?:E|[x×*]\s*10\^?)\s*[-+]?\d+)?", re.I)  # noqa: RUF001
+# A cell of the tolerance column that needs no "±" before it.
+_WHOLE_TOLERANCE = re.compile(
+    r"(?:±|\+/-)\s*\d[\d.,]*\s*%"
+    r"|[-+−–]?\s*\d[\d.,]*\s*(?:%|mm)?\s*[/,;\s]\s*[-+−–]?\s*\d[\d.,]*\s*(?:%|mm)?"  # noqa: RUF001
+)
 _CONDITION_KEY = re.compile(
     r"^(?:Test|(?:Test\s+)?(?:Condition|Method)s?|Note|Remark|条件|方法|检测方法)\s*[:：]",  # noqa: RUF001
     re.I,

@@ -78,8 +78,8 @@ def url(case: dict[str, Any], more: str = "") -> str:
     return f"/api/spec/cases/{case['case_id']}/ai{more}"
 
 
-def ask(c: TestClient, case: dict[str, Any], consent: bool = True) -> Any:
-    body = {"actor": "Lin", "expected_seq": case["seq"], "consent": consent}
+def ask(c: TestClient, case: dict[str, Any], consent: bool = True, again: bool = False) -> Any:
+    body = {"actor": "Lin", "expected_seq": case["seq"], "consent": consent, "again": again}
     return c.post(url(case), json=body)
 
 
@@ -566,3 +566,19 @@ def test_kill_switch(site: Site, model: Server) -> None:
     assert c.get("/api/spec/ai").json()["available"] is False
     assert error(ask(c, confirmed(c))) == (503, "ai_not_available")
     assert model.payloads == []
+
+
+def test_the_first_design_can_be_asked_again(site: Site, model: Server) -> None:
+    """Certificates are still read with the first design."""
+    switch_on(site, model)
+    c = site.visitor()
+    unlock(c)
+    case = confirmed(c)
+    first = ask(c, case).json()
+    case = c.get(f"/api/spec/cases/{case['case_id']}").json()
+    second = ask(c, case, consent=False, again=True).json()
+    assert (first["runs"], second["runs"], len(model.payloads)) == (1, 2, 2)
+    assert second["items"] == first["items"] and second["usd"] > 0
+    model.fail = (500, "server_error")
+    assert error(ask(c, case, consent=False, again=True)) == (502, "ai_again_failed")
+    assert c.get(url(case)).json()["result"]["runs"] == 2

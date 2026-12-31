@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import tempfile
 import threading
 import time
@@ -277,6 +278,9 @@ class AiService:
             store = ReplyStore(self.shipped)
             shipped = self._need(gw, job, env.register, config, store).requests == 0
         stored = _load(env, case_id, state)
+        if stored is not None:
+            stored = _previewed(env, case_id, state, stored)
+            stored["again"] = self._again(gw, env, job, config, origin, stored)
         return {
             "open_items": need.open_items,
             "calls": need.requests,
@@ -285,7 +289,25 @@ class AiService:
             "not_sent": need.not_sent[0] if need.not_sent else None,
             "consent_required": need.requests > 0 and not origin.sample,
             "stored_sample": shipped,  # shown if the model cannot answer now
-            "result": stored and _previewed(env, case_id, state, stored),
+            "result": stored,
+        }
+
+    def _again(
+        self,
+        gw: LLMGateway,
+        env: Configured,
+        job: Job,
+        config: ModelConfig,
+        origin: _Origin,
+        result: Mapping[str, Any],
+    ) -> dict[str, Any] | None:
+        """What it takes to ask the model once more; None if it cannot be asked."""
+        need = self._need(gw, job, env.register, config)
+        if not self.live or need.requests == 0 or need.refused:
+            return None
+        return {
+            "max_usd": round(MAX_CALLS * need.reserve_micro_usd / 1e6, 4),
+            "consent_required": not origin.sample and not result.get("consent"),
         }
 
     def _replies(self, env: Configured, case_id: str) -> ReplyStore:
@@ -301,8 +323,14 @@ class AiService:
         expected_seq: int,
         actor: str = "",
         consent: bool = False,
+        again: bool = False,
     ) -> dict[str, Any]:
+        """``again``: ask the model anew although there is an answer. The new answer replaces the
+        old one; items a person has decided keep the reading they were decided with. Without a
+        usable new answer everything stays as it was."""
         gw = self._ready(visitor)
+        if again and not self.live:
+            raise ApiError(503, "ai_not_available", "Stored replies cannot be asked again")
         if not self._running.acquire(blocking=False):
             raise ApiError(503, "busy", "Other documents are being read; try again shortly")
         try:
@@ -315,12 +343,25 @@ class AiService:
                     raise StoreError(
                         403, "ai_origin_not_approved", "This document may not be sent to the AI"
                     )
-                if self.live and not origin.sample and not consent:
+                folder = env.store.folder(case_id)
+                config, own = self._config(visitor), self._replies(env, case_id)
+                before = _load(env, case_id, state) if again else None
+                # One agreement covers this document; a stored answer sends nothing.
+                agreed = _consent(folder)
+                sends = again or self._need(gw, job, env.register, config, own).requests > 0
+                if (
+                    self.live
+                    and not origin.sample
+                    and sends
+                    and not (consent or (again and agreed))
+                ):
                     raise StoreError(
                         403, "ai_consent_required", "Agree first that the text goes to the AI"
                     )
-                folder = env.store.folder(case_id)
-                config, own = self._config(visitor), self._replies(env, case_id)
+                kept = own
+                if again:  # an empty place: the old answer is replaced only by a usable one
+                    shutil.rmtree(folder / "again", ignore_errors=True)
+                    own = ReplyStore(folder / "again")
                 done = self._ask(gw, job, env.register, config, own)
                 spent, stored_because = done.audit.actual_micro_usd, None
                 if done.audit.source == "CALL" and _unusable(done):  # ask once more
@@ -329,6 +370,15 @@ class AiService:
                     spent += second.audit.actual_micro_usd
                     done = done if second.audit.problem else second
                 problem = done.audit.problem or ("NO_USABLE_ANSWER" if _unusable(done) else "")
+                if problem and again:
+                    if done.audit.problem in ("BUDGET_EXCEEDED", "KILL_SWITCH_ACTIVE"):
+                        raise ApiError(*_failure(done.audit.problem))
+                    raise ApiError(502, "ai_again_failed", "No usable answer; the old one stays")
+                if again:
+                    key = str(done.audit.request_key)
+                    text, _ = own.load(key)
+                    if text is not None:
+                        kept.save(key, text)
                 if problem and self.live and origin.sample and self.shipped is not None:
                     stored = ReplyStore(self.shipped)
                     if self._need(gw, job, env.register, config, stored).requests == 0:
@@ -340,14 +390,33 @@ class AiService:
                 result["usd"] = round(spent / 1e6, 6)  # every call of this run
                 result["stored_because"] = stored_because
                 if self.live and not origin.sample:
-                    result["consent"] = {"actor": actor, "at": self.clock()}
+                    now = {"actor": actor, "at": self.clock()}
+                    result["consent"] = now if consent else agreed
+                if before is not None:
+                    _keep_decided(result, before, state)
+                result["runs"] = 1 + (before.get("runs", 1) if before else 0)
                 result["seq"] = _withdraw(env, case_id, state, done, actor)
                 part = folder / f"{RESULT}.part"
                 part.write_text(json.dumps(result, ensure_ascii=False), "utf-8")
                 part.replace(folder / RESULT)
-                return _previewed(env, case_id, fold(env.store.events(case_id)), result)
+                shown = _previewed(env, case_id, fold(env.store.events(case_id)), result)
+                shown["again"] = self._again(gw, env, job, config, origin, shown)
+                return shown
         finally:
             self._running.release()
+
+
+def _consent(folder: Path) -> dict[str, Any] | None:
+    """The agreement given for this document, also before its material was confirmed again."""
+    path = folder / RESULT
+    return json.loads(path.read_text("utf-8")).get("consent") if path.is_file() else None
+
+
+def _keep_decided(result: dict[str, Any], before: Mapping[str, Any], state: CaseState) -> None:
+    """A person decided with the reading on the screen; a new answer must not replace that."""
+    old = {i["ctq_id"]: i for i in before["items"] if i["ctq_id"] in state.reviews}
+    result["items"] = [old.get(i["ctq_id"], i) for i in result["items"]]
+    result["images"] = {**before["images"], **result["images"]}
 
 
 def _unusable(done: FallbackResult) -> bool:
@@ -365,7 +434,9 @@ def _withdraw(
     """Note in the history which values of the rules the AI did not confirm; call inside
     ``locked``. They decide nothing any more until a person has chosen. Returns the new state."""
     differ = {i.ctq_id for i in done.audit.items if i.result in ("TWO_VALUES", "RULES_ONLY")}
-    doubted = state.doubted | (differ - set(state.reviews))
+    # The latest answer counts, except for items a person has decided.
+    decided = set(state.reviews)
+    doubted = (state.doubted & decided) | (differ - decided)
     if doubted == state.doubted:
         return state.seq
     data: dict[str, Any] = {"doubted": sorted(doubted), "model": done.audit.model}
@@ -453,7 +524,22 @@ def _said(answer: Mapping[str, Any]) -> str | None:
     """The value in the words of the answer; the second design names each number."""
     if answer.get("value_text"):
         return str(answer["value_text"])
-    return " ~ ".join(v["text"] for v in answer.get("values") or []) or None
+    numbers = [str(v["text"]).lstrip("+-±") for v in (answer.get("values") or [])[1:]]
+    first = next((str(v["text"]) for v in answer.get("values") or []), "")
+    kind = answer.get("kind")
+    if not first:
+        return None
+    if kind == "MIN":
+        text = f"≥ {first}"
+    elif kind == "MAX":
+        text = f"≤ {first}"
+    elif kind == "NOMINAL_TOLERANCE" and len(numbers) == 1:
+        text = f"{first} ± {numbers[0]}"
+    elif kind == "NOMINAL_TOLERANCE" and len(numbers) == 2:  # asked for as minus, then plus
+        text = f"{first} (-{numbers[0]} / +{numbers[1]})"
+    else:
+        text = " ~ ".join([first, *numbers])
+    return f"{text} {answer.get('unit_text') or ''}".strip()
 
 
 def _result(env: Configured, state: CaseState, done: FallbackResult, path: Path) -> dict[str, Any]:
@@ -639,6 +725,7 @@ class PasswordIn(BaseModel):
 
 class RunIn(Command):
     consent: bool = False  # the text of the visitor's own document may go to the AI
+    again: bool = False  # ask the model anew, at a new cost
 
 
 class AcceptIn(Command):
@@ -680,7 +767,9 @@ def ai_plan(env: Env, ai: Ai, visitor: Visitor, case_id: str) -> dict[str, Any]:
 @ai_router.post("/cases/{case_id}/ai")
 def ai_run(env: Env, ai: Ai, visitor: Visitor, case_id: str, body: RunIn) -> dict[str, Any]:
     return _guard(
-        lambda: ai.run(env, visitor, case_id, body.expected_seq, body.actor, body.consent)
+        lambda: ai.run(
+            env, visitor, case_id, body.expected_seq, body.actor, body.consent, body.again
+        )
     )
 
 

@@ -206,3 +206,74 @@ def test_documents_of_others_are_never_samples_on_the_website(
     monkeypatch.setenv("K_SERVICE", "spec-web")
     with pytest.raises(ValueError, match="SYNTHETIC"):
         load_samples(folder)
+
+
+def test_asking_again_replaces_the_answer_but_not_a_decision(site: Site, model: Server) -> None:
+    """The first answer missed the thickness; the second reads it like the rules."""
+    c, case = opened(site, model, {TRANS: GERMAN})
+    first = ask(c, case).json()
+    assert first["runs"] == 1 and first["again"]["consent_required"] is False
+    assert first["again"]["max_usd"] > 0
+    now = again(c, case)
+    assert outcome(now, THICK) == "NEEDS_REVIEW"
+    item = next(i for i in first["items"] if i["ctq_id"] == TRANS)
+    body = {"actor": "Lin", "expected_seq": now["seq"], "ctq_id": TRANS, "reason": "read it"}
+    codes = [w["code"] for w in item["warnings"]]
+    now = c.post(url(case, "/accept"), json={**body, "confirmed_warnings": codes}).json()
+
+    model.says = {THICK: SAME}  # and the decided item is no longer found
+    second = ask(c, now, consent=False, again=True).json()  # agreed for this document already
+    assert len(model.payloads) == 2 and second["usd"] > 0 and second["runs"] == 2
+    assert second["consent"] == first["consent"]
+    items = {i["ctq_id"]: i for i in second["items"]}
+    assert items[THICK]["result"] == "AGREED"
+    assert items[TRANS]["value"] == item["value"]  # what the person decided with
+    now = again(c, case)
+    assert outcome(now, THICK) == "PASS" and outcome(now, TRANS) == "PASS"
+    # Without "again" the newest answer is shown, free.
+    assert ask(c, now, consent=False).json()["usd"] == 0 and len(model.payloads) == 2
+
+
+def test_a_failed_second_reading_leaves_the_first(site: Site, model: Server) -> None:
+    c, case = opened(site, model, {THICK: SAME, TRANS: GERMAN})
+    first = ask(c, case).json()
+    model.fail = (500, "server_error")
+    assert error(ask(c, case, again=True)) == (502, "ai_again_failed")
+    kept = c.get(url(case)).json()["result"]
+    assert kept["items"] == first["items"] and kept["runs"] == 1
+    assert again(c, case)["seq"] == case["seq"]
+
+
+def test_a_stored_answer_needs_no_new_agreement(site: Site, model: Server) -> None:
+    """After the material was confirmed again nothing is sent, so nothing has to be agreed."""
+    c, case = opened(site, model, {THICK: SAME})
+    ask(c, case)
+    body = {"actor": "Lin", "expected_seq": case["seq"], **CHOICE}
+    case = c.post(f"/api/spec/cases/{case['case_id']}/material", json=body).json()
+    plan = c.get(url(case)).json()
+    assert (plan["calls"], plan["consent_required"], plan["result"]) == (0, False, None)
+    got = ask(c, case, consent=False)
+    assert got.status_code == 200 and got.json()["usd"] == 0 and len(model.payloads) == 1
+
+
+def test_a_new_document_still_needs_the_agreement(site: Site, model: Server) -> None:
+    c, case = opened(site, model, {THICK: SAME})
+    assert error(ask(c, case, consent=False)) == (403, "ai_consent_required")
+    assert error(ask(c, case, consent=False, again=True)) == (403, "ai_consent_required")
+    assert model.payloads == []
+
+
+def test_a_tolerance_with_two_sides_is_judged(site: Site, model: Server) -> None:
+    says = {
+        "row": "2.0 -0.05/+0.15",
+        "kind": "NOMINAL_TOLERANCE",
+        "values": [{"text": x, "column": 3} for x in ("2.0", "0.05", "0.15")],
+        "name_text": "Thickness",
+        "unit_text": "mm",
+    }
+    doc = DOC.replace("2.0 ± 0.10".encode(), b"2.0 -0.05/+0.15")
+    c, case = opened(site, model, {THICK: says}, doc)
+    item = next(i for i in ask(c, case).json()["items"] if i["ctq_id"] == THICK)
+    assert item["result"] == "AGREED"
+    found = next(f for f in again(c, case)["findings"] if f["ctq_id"] == THICK)
+    assert (found["extraction"]["value"]["tol_minus"], found["outcome"]) == ("0.05", "PASS")

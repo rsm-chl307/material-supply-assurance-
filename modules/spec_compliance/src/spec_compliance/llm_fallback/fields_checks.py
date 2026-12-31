@@ -110,8 +110,10 @@ def _squeeze(text: str) -> str:
     return re.sub(r"\s+", "", clean(text)).lower()
 
 
-def _find(row_cells: Sequence[str], w: Written) -> _Number:
-    """The number as a whole in the named column, or in the only other cell that holds it."""
+def _find(row_cells: Sequence[str], w: Written, *, tolerance: bool = False) -> _Number:
+    """The number as a whole in the named column, or in the only other cell that holds it.
+
+    ``tolerance``: a minus sign before it is the side of the tolerance ("300 mm -10/+30")."""
     text = clean(w.text)
     if not re.search(r"\d", text):
         raise CheckFailed("NUMBER_NOT_VALID", w.text)
@@ -125,7 +127,8 @@ def _find(row_cells: Sequence[str], w: Written) -> _Number:
         col = next(iter(hits))
     m = hits[col][0]
     left = row_cells[col][: m.start()]
-    if text[0] not in "-+−" and re.search(r"(?:^|[^\d\s%)])\s*[-−]\s*$|^\s*[-−]\s*$", left):  # noqa: RUF001
+    minus = re.search(r"(?:^|[^\d\s%)])\s*[-−]\s*$|^\s*[-−]\s*$", left)  # noqa: RUF001
+    if minus and not tolerance and text[0] not in "-+−":  # noqa: RUF001
         raise CheckFailed("VALUE_CUT", "a minus sign stands before the number")
     return _Number(m[0], col, m.start(), m.end())
 
@@ -150,7 +153,8 @@ def _place(view: RulesView, ans: FieldAnswer, c: CtqSpec) -> tuple[_FieldPlace, 
         at = cells[col].index(text)
         numbers = [_Number(text, col, at, at + len(text))]
     else:
-        numbers = [_find(cells, w) for w in values]
+        tolerance = ans.kind == "NOMINAL_TOLERANCE"
+        numbers = [_find(cells, w, tolerance=tolerance and i > 0) for i, w in enumerate(values)]
     first = numbers[0]
     same = [n for n in numbers if n.col == first.col]
     start, end = min(n.start for n in same), max(n.end for n in same)
@@ -313,14 +317,38 @@ def _check_limit(
         p.warn("LIMIT_BY_MODEL", f"{word[:40]} = {kind}")
 
 
+def _side_of(p: _Place, n: _Number) -> str:
+    """The sign written with a tolerance: "+", "-", "±", or "" if there is none."""
+    before = p.cells[n.col][: n.start] + re.sub(r"[\d.,\s]", "", n.text)
+    m = re.search(r"(±|\+\s*/?\s*[-−–]|[-+−–])\s*$", before)  # noqa: RUF001
+    if m is None:
+        return ""
+    return "±" if len(m[1]) > 1 else m[1].replace("−", "-").replace("–", "-")  # noqa: RUF001
+
+
+def _two_sides(p: _Place, numbers: list[_Number]) -> tuple[int, int]:
+    """Where the minus and the plus tolerance stand in ``numbers``. The signs of the document
+    decide, not the order of the answer; only without signs is it the order that was asked for."""
+    signs = [_side_of(p, n) for n in numbers[1:]]
+    if signs in (["+", "-"], ["+", ""], ["", "-"]):
+        return 2, 1
+    if signs in (["-", "+"], ["-", ""], ["", "+"], ["", ""]):
+        return 1, 2
+    raise CheckFailed("VALUE_HAS_OTHER_TEXT", "both limits on the same side of the value")
+
+
 def _check_pair(p: _Place, ans: FieldAnswer, around: _Around, numbers: list[_Number]) -> None:
     """Two numbers must be joined by something; an unknown sign or word is a doubt."""
-    a, b = numbers[:2]
+    a, b = numbers[0], min(numbers[1:], key=lambda n: (n.col, n.start))
+    if ans.kind == "NOMINAL_TOLERANCE" and len(numbers) == 2 and _side_of(p, b) in ("+", "-"):
+        raise CheckFailed("LIMIT_LEFT_OUT", "only one side of the tolerance")
     if a.col == b.col:
         cell = p.cells[a.col]
         if b.start < a.end:
             raise CheckFailed("NUMBER_NOT_IN_ROW", "the same place twice")
         between = _without(cell[a.end : b.start], ans.unit_text)
+        if b.text[0] in "-+−–":  # noqa: RUF001 - the answer holds the sign as well
+            between += b.text[0]
         known = r"\s*(?:[-–—~±]|\+\s*/?\s*-|/?\s*\+|to|bis|至|到|and|,)\s*"  # noqa: RUF001
         if ans.kind == "NOMINAL_TOLERANCE":
             known = r"\s*[,(]?\s*(?:±|\+\s*/?\s*-|/?\s*[-+]|tolerance)\s*"
@@ -486,7 +514,7 @@ def _value(
     per_cent = (
         ans.kind == "NOMINAL_TOLERANCE"
         and c.unit != "%"
-        and bool(re.match(r"\s*%", p.cells[numbers[1].col][numbers[1].end :]))
+        and any(re.match(r"\s*%", p.cells[x.col][x.end :]) for x in numbers[1:])
     )
     if by is not None:
         plain = [number(x) for x in n]
@@ -506,12 +534,14 @@ def _value(
     elif ans.kind == "RANGE":
         text = f"{n[0]} ~ {n[1]}"
     elif ans.kind == "NOMINAL_TOLERANCE":
-        t = [x.lstrip("+-") for x in n[1:]]
-        if per_cent and len(t) == 1:
-            t = [f"{(Decimal(n[0]) * Decimal(t[0]) / 100).normalize():f}"]
-        elif per_cent:
-            raise CheckFailed("VALUE_UNPARSEABLE", "two tolerances in per cent")
-        text = f"{n[0]} ± {t[0]}" if len(t) == 1 else f"{n[0]} (+{t[1]} / -{t[0]})"
+        t = [x.lstrip("+-–") for x in n[1:]]  # noqa: RUF001
+        if per_cent:
+            t = [f"{(Decimal(n[0]) * Decimal(x) / 100).normalize():f}" for x in t]
+        if len(t) == 1:
+            text = f"{n[0]} ± {t[0]}"
+        else:
+            minus, plus = _two_sides(p, numbers)
+            text = f"{n[0]} (+{t[plus - 1]} / -{t[minus - 1]})"
     else:
         text = n[0]
     text = f"{text} {unit}".strip()

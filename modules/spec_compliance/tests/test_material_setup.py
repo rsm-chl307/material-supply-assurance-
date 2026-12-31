@@ -173,7 +173,12 @@ def test_an_unknown_unit_is_reported_and_never_replaced() -> None:
         ("≤ 1.5 %", "MIN", "%", ("MAX", {"upper": "1.5"})),
         ("100 to 200 MPa", "MIN", "MPa", ("RANGE", {"lower": "100", "upper": "200"})),
         ("> 5 mm", "MIN", "mm", None),  # an open limit has no field on the page
-        ("0.30 +0.03/-0.01 mm", "NOMINAL_TOL", "mm", None),
+        (
+            "0.30 +0.03/-0.01 mm",
+            "NOMINAL_TOL",
+            "mm",
+            ("NOMINAL_TOL", {"nominal": "0.3", "tol_plus": "0.03", "tol_minus": "0.01"}),
+        ),
         ("≥ 5", "MIN", "mm", None),  # no unit
         ("PET / PVF", "CATEGORICAL", "1", ("CATEGORICAL", {"allowed": ["PET", "PVF"]})),
         ("no bubbles", "ATTESTATION", "1", ("ATTESTATION", {"text": "no bubbles"})),
