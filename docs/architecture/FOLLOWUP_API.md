@@ -100,5 +100,8 @@ Codes. Warnings: BANK_ACCOUNT_CHANGED, INSTRUCTION_IN_MESSAGE, SPECIFICATION_MES
 - WORSE is a larger lack, also at a stop that already began; a day that passes is no change.
 - A suggested date is never given for shipment days, "about", conditions, samples or cancellations. `/lines` takes an optional `by`.
 - An answered question stays in `questions`, with its answer, until the buyer decides; `waiting_for` is then without `MATERIAL_CONTROL`: it is the buyer's turn.
+- A line that is decided again counts as the newest word, also after a date told by phone. A line that nobody touched keeps its place in the history.
+- A new date without a quantity is for the quantity known so far; pieces without a date stay without one.
+- An older reply closes only if the same question was answered: a new date does not answer a question about the price.
 - An older reply that waits for an attachment or a general sentence is never closed automatically.
 - Further error codes: `not_asked`, `nothing_suggested`.

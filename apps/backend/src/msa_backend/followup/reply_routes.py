@@ -527,6 +527,7 @@ def add_reply(message: MessageBody, request: Request, store: Store) -> dict[str,
             "supplier_name": names.get(supplier_id, supplier_id) if supplier_id else None,
             "received_on": message.received_on.isoformat(),
             "promised": {},
+            "decided_now": [],
             "result": None,
         }
         if supplier_id is None:
@@ -740,6 +741,9 @@ def decide(reply_id: str, body: DecisionsBody, request: Request, store: Store) -
                     d = d.model_copy(update=update)
                 differences.append(d)
             lines[key] = line.model_copy(update={"differences": tuple(differences)})
+            decided = f"{one.po_id}|{one.line_no}"
+            if decided not in record["decided_now"]:
+                record["decided_now"].append(decided)
         record["decided_by"] = body.by
         _save(
             request, store, record, comparison.model_copy(update={"lines": tuple(lines.values())})
@@ -839,6 +843,7 @@ def done(reply_id: str, body: DoneBody, request: Request, store: Store) -> dict[
 
         # 2. Accepted dates for flow A, and the table of changes for the ERP.
         snapshot = store.snapshot(store.days()[-1])
+        erp_open = {(o.po_id, o.line_no, o.schedule_no): open_quantity(o) for o in snapshot.orders}
         new: list[PromisedDate] = []
         promised: dict[str, Any] = {}
         changes: list[dict[str, Any]] = []
@@ -848,7 +853,14 @@ def done(reply_id: str, body: DoneBody, request: Request, store: Store) -> dict[
                 continue
             schedules = _schedules(record, line.po_id, line.line_no)
             entries = promises_for(
-                schedules, line, accepted, snapshot.as_of, _newest(store), reply_id, body.by
+                schedules,
+                line,
+                accepted,
+                snapshot.as_of,
+                _newest(store),
+                reply_id,
+                body.by,
+                lambda s: erp_open.get((s.po_id, s.line_no, s.schedule_no), open_quantity(s)),
             )
             key = f"{line.po_id}|{line.line_no}"
             told = [[p.schedule_no, str(p.promised_date), str(p.quantity)] for p in entries]
@@ -889,12 +901,14 @@ def done(reply_id: str, body: DoneBody, request: Request, store: Store) -> dict[
         before = record["promised"]
         record["promised"] = promised
         record["result"] = result
-        # Deciding again replaces what this reply gave before; the same decisions change nothing.
+        # Deciding again replaces what this reply gave before. Lines nobody decided on since the
+        # last time keep their place in the history: a date told later by phone stays the newest.
         moved = set()
         for key in promised.keys() | before.keys():
-            if promised.get(key) != before.get(key):
+            if promised.get(key) != before.get(key) or key in record["decided_now"]:
                 po_id, line_no = key.rsplit("|", 1)
                 moved.add((po_id, int(line_no)))
+        record["decided_now"] = []
         if moved:
             changed = [p for p in new if (p.po_id, p.line_no) in moved]
             store.set_reply_promises(reply_id, moved, changed)
@@ -919,19 +933,34 @@ def _close_answered(store: FollowupStore, record: dict[str, Any]) -> None:
         asked_generally = any(s.decision == "ASK_BACK" for s in comparison.other_sentences)
         if comparison.missing_attachments or asked_generally:
             continue
-        open_lines = set()
+        # A date does not answer a question about the price, and the other way round.
+        prices = {DifferenceField.PRICE, DifferenceField.CURRENCY}
+        waits_for = set()
         for line in comparison.lines:
-            asked = {d.decision for d in line.differences}
-            if is_open(line) or asked & {Decision.ASK_BACK, Decision.ASK_INTERNAL}:
-                open_lines.add((line.po_id, line.line_no))
+            key = (line.po_id, line.line_no)
+            if is_open(line):
+                waits_for.add((*key, "DELIVERY"))
+                if Topic.PRICE in line.topics:
+                    waits_for.add((*key, "PRICE"))
+            for d in line.differences:
+                if d.decision in (Decision.ASK_BACK, Decision.ASK_INTERNAL):
+                    waits_for.add((*key, "PRICE" if d.field in prices else "DELIVERY"))
         closed_by = None
         for newer in of_supplier[i + 1 :]:
             for line in ReplyComparison.model_validate(newer["comparison"]).lines:
-                clear = line.status in (LineStatus.SAME, LineStatus.CHANGED) and not line.unclear
-                if clear and (line.po_id, line.line_no) in open_lines:
-                    open_lines.remove((line.po_id, line.line_no))
+                if line.status not in (LineStatus.SAME, LineStatus.CHANGED) or line.unclear:
+                    continue
+                key = (line.po_id, line.line_no)
+                fields = {d.field for d in line.differences}
+                answered = set()
+                if fields & prices:
+                    answered.add((*key, "PRICE"))
+                if fields - prices or line.deliveries or line.status is LineStatus.SAME:
+                    answered.add((*key, "DELIVERY"))
+                if answered & waits_for:
+                    waits_for -= answered
                     closed_by = newer["reply_id"]
-        if closed_by and not open_lines:
+        if closed_by and not waits_for:
             older["status"] = "DONE"
             older["closed_by"] = closed_by
             store.write(f"replies/{older['reply_id']}", older)

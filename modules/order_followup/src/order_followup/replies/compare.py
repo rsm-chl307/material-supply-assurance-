@@ -627,10 +627,12 @@ def promises_for(
     newest: Callable[[OpenPoLine], date],
     reply_id: str,
     entered_by: str | None = None,
+    erp_open: Callable[[OpenPoLine], Decimal] = open_quantity,
 ) -> list[PromisedDate]:
     """The dates and quantities a person accepted, for each delivery schedule of the line.
 
     `newest`: the date known today, which may be a date accepted before and not yet in the ERP.
+    `erp_open`: what is open in the ERP. `schedules` may show less: a part without a date.
     """
     schedules = sorted(schedules, key=lambda s: (s.due_date, s.schedule_no))
     first = schedules[0]
@@ -655,16 +657,17 @@ def promises_for(
                 entries.append((s.schedule_no, newest(s), Decimal(0)))  # nothing comes any more
     elif len(schedules) == 1 and line.deliveries:
         said = line.deliveries[0]
-        day = None
-        quantity_kept = None
-        if DifferenceField.DATE in accepted:
-            day = said.promised_date
-        reduced = said.quantity is not None and said.quantity < open_quantity(first)
-        if DifferenceField.QUANTITY in accepted and reduced:
-            quantity_kept = said.quantity
-            day = day or newest(first)
+        day = said.promised_date if DifferenceField.DATE in accepted else None
+        quantity = open_quantity(first)
+        if DifferenceField.QUANTITY in accepted and said.quantity is not None:
+            if said.quantity != quantity:
+                day = day or newest(first)
+            quantity = said.quantity
         if day is not None:
-            entries.append((first.schedule_no, day, quantity_kept))
+            # Without a quantity the date is for everything open. A part must say how much it is,
+            # otherwise the pieces without a date would get this date too.
+            whole = quantity >= erp_open(first)
+            entries.append((first.schedule_no, day, None if whole else quantity))
     out = []
     for schedule_no, day, quantity_said in entries:
         out.append(

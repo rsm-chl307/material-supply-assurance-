@@ -481,3 +481,46 @@ def test_the_table_of_changes_after_a_split(client: TestClient) -> None:
         (2, "DATE", "", "2027-03-23"),
         (2, "QUANTITY", "0", "40"),
     ]
+
+
+def by_hand(client: TestClient, reply: Any, deliveries: list[dict[str, Any]]) -> Any:
+    path = f"/replies/{reply['reply_id']}"
+    line = {"po_id": "PO-6001", "line_no": 1, "deliveries": deliveries}
+    return post(client, f"{path}/lines", line)
+
+
+def test_a_part_without_a_date_stays_without_one(client: TestClient) -> None:
+    first = add(client, "PO-6001 第2項如期。")
+    part = [{"promised_date": "2027-03-29", "quantity": "60", "basis": "ARRIVAL"}]
+    finish(client, by_hand(client, first, part), "ACCEPT")
+    assert str(replied(client)[-1].quantity) == "60"  # of 100; 40 have no date
+    second = add(client, "PO-6001 第2項如期。", received_on="2027-03-09")
+    earlier = [{"promised_date": "2027-03-16", "quantity": "60", "basis": "ARRIVAL"}]
+    finish(client, by_hand(client, second, earlier), "ACCEPT")
+    newest = replied(client)[-1]
+    assert (newest.promised_date.day, str(newest.quantity)) == (16, "60")
+
+
+def test_accepting_again_after_a_phone_call_counts(client: TestClient) -> None:
+    reply = add(client, "PO-6001 第1項改 3/25 到貨，第2項不清楚。")  # waits for line 2
+    finish(client, reply, "ACCEPT")
+    [entry] = replied(client)
+    phoned = {"reply_id": "T-0001", "promised_date": entry.promised_date.replace(day=12)}
+    store: Any = client.app.state.followup_store  # type: ignore[attr-defined]
+    store.add_promises([entry.model_copy(update=phoned)])
+    post(client, f"/replies/{reply['reply_id']}/done", {"by": "Lin"})
+    assert store.promises()[-1].promised_date.day == 12  # nobody decided again
+    finish(client, reply, "ACCEPT")
+    assert store.promises()[-1].promised_date.day == 25
+
+
+def test_a_date_does_not_answer_a_question_about_the_price(client: TestClient) -> None:
+    asked = add(client, "PO-6001 第1項單價改為 TWD 12，第2項如期。")
+    finish(client, asked, "ASK_BACK")
+    finish(client, add(client, "PO-6001 第1項 3/15 到貨。", received_on="2027-03-09"), "ACCEPT")
+    path = f"{BASE}/replies/{asked['reply_id']}"
+    assert client.get(path).json()["status"] == "WAITING"
+    price = add(client, "PO-6001 第1項單價改為 TWD 11。", received_on="2027-03-10")
+    finish(client, price, "ACCEPT")
+    shown = client.get(path).json()
+    assert (shown["status"], shown["closed_by"]) == ("DONE", price["reply_id"])
