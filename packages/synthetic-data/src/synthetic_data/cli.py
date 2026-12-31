@@ -31,6 +31,7 @@ from synthetic_data.documents import (
 )
 from synthetic_data.enterprise_coa_v2 import build_coa_benchmark
 from synthetic_data.enterprise_specs import build_enterprise_specs
+from synthetic_data.erp_demo import write_erp
 from synthetic_data.followup import write_followup
 from synthetic_data.spec_v3.build import PRESETS as V3_PRESETS
 from synthetic_data.spec_v3.build import CorpusError, build_corpus
@@ -100,6 +101,9 @@ def main(argv: list[str] | None = None) -> int:
     follow.add_argument("--first-day", type=date.fromisoformat, default=date(2027, 1, 4))
     follow.add_argument("--out", type=Path, required=True)
     follow.add_argument("--answers", type=Path, required=True, help="for QA only")
+    erp = sub.add_parser("erp-demo", help="tables of the simulated ERP per morning (ADR-072)")
+    erp.add_argument("--example", type=Path, required=True, help="folder made by followup")
+    erp.add_argument("--out", type=Path, required=True)
     v2 = sub.add_parser("specs-v2", help="generate controlled English synthetic SPEC drafts")
     v2.add_argument("--seed", type=int, default=1)
     v2.add_argument("--out", type=Path, required=True)
@@ -173,6 +177,15 @@ def main(argv: list[str] | None = None) -> int:
             print(f"refused: {exc}", file=sys.stderr)
             return 1
         print(f"wrote {count} files to {args.out}; answers to {args.answers}")
+        return 0
+
+    if args.command == "erp-demo":
+        try:
+            count = write_erp(args.example, args.out)
+        except FileExistsError as exc:
+            print(f"refused: {exc}", file=sys.stderr)
+            return 1
+        print(f"wrote {count} files to {args.out}")
         return 0
 
     if args.command == "spec-library":

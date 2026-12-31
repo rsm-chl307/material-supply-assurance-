@@ -86,6 +86,17 @@ def supplier(material: int) -> int:
     return material % len(SUPPLIERS)
 
 
+def work_orders(rng: random.Random) -> tuple[list[int], list[tuple[str, int, int, int]]]:
+    """Pieces of each material per unit, and the work orders: number, product, day, quantity."""
+    per_unit = [rng.choice([1, 2, 4]) for _ in range(len(PARTS))]
+    orders: list[tuple[str, int, int, int]] = []
+    for day in range(WORKDAYS):
+        for product in (day % 4, (day + 2) % 4):
+            quantity = rng.randrange(80, 260, 10)
+            orders.append((f"WO-27{len(orders) + 1:04d}", product, day, quantity))
+    return per_unit, orders
+
+
 def build(seed: int, first: date) -> tuple[dict[str, bytes], dict[str, Any]]:
     """The files of the example by path, and the answers."""
     rng = random.Random(f"followup/{seed}")
@@ -94,18 +105,11 @@ def build(seed: int, first: date) -> tuple[dict[str, bytes], dict[str, Any]]:
 
     # Work orders: two products a day, each material belongs to one of four products.
     needs: list[Need] = []
-    per_unit = [rng.choice([1, 2, 4]) for _ in range(n)]
-    number = 0
-    for day in range(WORKDAYS):
-        for product in (day % 4, (day + 2) % 4):
-            number += 1
-            quantity = rng.randrange(80, 260, 10)
-            for m in range(n):
-                if m % 4 == product:
-                    order = f"WO-27{number:04d}"
-                    needs.append(
-                        Need(order, m, day, quantity * per_unit[m], f"MOD-{product + 1}00")
-                    )
+    per_unit, orders_to_build = work_orders(rng)
+    for order, product, day, quantity in orders_to_build:
+        for m in range(n):
+            if m % 4 == product:
+                needs.append(Need(order, m, day, quantity * per_unit[m], f"MOD-{product + 1}00"))
 
     def needed(m: int, start: int, end: int) -> int:
         return sum(x.required for x in needs if x.material == m and start <= x.day < end)
