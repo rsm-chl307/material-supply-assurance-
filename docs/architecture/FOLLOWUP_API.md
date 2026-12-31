@@ -18,6 +18,12 @@ All paths begin with `/api/followup`.
 
 The example folder (`MSA_FOLLOWUP_DEMO`, SYNTHETIC, made by `msa-synthetic followup`): `manifest.json` (`days`, `start_day`), `days/<date>/{needs.csv,orders.xlsx,stock.csv}`, `messages/<date>.json`, `parts.json`, `contacts.json`.
 
+### Rules shared by both flows
+
+- History: for one delivery schedule the newest entry counts. Entries by a person (`SUPPLIER_REPLY`, `MANUAL`) with the same `known_on` and source as the newest one belong together: a split delivery with its quantities. If quantities are given, only these count; a remainder does not.
+- The backend sets `app.state.followup_stop_date`, a function `(material_id, extra: list[PromisedDate]) -> date | None`: the stop date as if the replied dates were accepted. Flow B uses it for `LineResult.stop_date` and works without it (`None`).
+- A reply is stored under `replies/<reply_id>` with at least `reply_id` and `status`.
+
 ## State and demo
 
 | Call | Answer |

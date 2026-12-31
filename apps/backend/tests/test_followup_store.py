@@ -58,8 +58,11 @@ def test_an_accepted_date_is_not_counted_again_when_the_erp_shows_it(tmp_path: P
         source=PromiseSource.SUPPLIER_REPLY,
     )
     store.add_promises([accepted])
-    store.save_snapshot(snapshot(5, 15), [])
+    store.save_snapshot(snapshot(5, 8), [])  # the ERP is not updated yet
+    store.save_snapshot(snapshot(6, 15), [])
     assert dates(store) == [(4, 8), (4, 15)]
+    store.save_snapshot(snapshot(7, 22), [])
+    assert dates(store) == [(4, 8), (4, 15), (7, 22)]
 
 
 def test_it_refuses_the_cloud(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

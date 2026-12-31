@@ -63,19 +63,25 @@ class FollowupStore:
         with self.lock:
             history = self.promises()
             latest: dict[PromiseKey, PromisedDate] = {}
+            latest_erp: dict[PromiseKey, PromisedDate] = {}
             for p in history:
                 # The same day imported again is judged against the days before it.
                 if p.source is PromiseSource.ERP_EXPORT and p.known_on >= snapshot.as_of:
                     continue
                 latest[p.po_id, p.line_no, p.schedule_no] = p
+                if p.source is PromiseSource.ERP_EXPORT:
+                    latest_erp[p.po_id, p.line_no, p.schedule_no] = p
             kept = [
                 p
                 for p in history
                 if p.source is not PromiseSource.ERP_EXPORT or p.known_on != snapshot.as_of
             ]
             for o in snapshot.orders:
-                before = latest.get((o.po_id, o.line_no, o.schedule_no))
-                if before is not None and before.promised_date == o.due_date:
+                key = (o.po_id, o.line_no, o.schedule_no)
+                if key in latest and latest[key].promised_date == o.due_date:
+                    continue
+                # The ERP still shows its old date after a person accepted a new one.
+                if key in latest_erp and latest_erp[key].promised_date == o.due_date:
                     continue
                 kept.append(
                     PromisedDate(
