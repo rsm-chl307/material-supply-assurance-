@@ -379,7 +379,7 @@ def test_material_control_answers_and_the_buyer_decides(client: TestClient) -> N
     assert post(client, f"{path}/answer", answer, 409) == "not_asked"
     decide(client, reply, "ASK_INTERNAL")
     letter = post(client, f"{path}/done", {"by": "Lin"})["draft"]["body"]
-    assert "2027-03-25仍在內部確認中，我們尚未同意" in letter
+    assert "2027-03-25」仍在內部確認中，我們尚未同意" in letter
     shown = client.get(BASE + path).json()
     assert shown["waiting_for"] == ["SUPPLIER", "MATERIAL_CONTROL"]
     [asked] = internal_questions(store)
