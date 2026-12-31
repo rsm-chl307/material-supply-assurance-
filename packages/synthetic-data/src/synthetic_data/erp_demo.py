@@ -155,6 +155,7 @@ def build_erp(example: Path) -> dict[str, dict[str, list[list[Any]]]]:
     # 3. Orders of customers: one to three work orders of one product each.
     customer_orders: list[CustomerOrder] = []
     order_of: dict[str, tuple[str, int]] = {}
+    sold_on: dict[str, int] = {}
     for product in range(4):
         own = [x for x in orders if x[1] == product]
         while own:
@@ -172,6 +173,7 @@ def build_erp(example: Path) -> dict[str, dict[str, list[list[Any]]]]:
     customer_orders.sort(key=lambda so: (so.promised, so.work_orders[0]))
     for i, so in enumerate(customer_orders):
         so.number = f"SO-{i + 1:05d}"
+        sold_on[so.number] = so.ordered
         for wo in so.work_orders:
             order_of[wo] = (so.number, 1)
 
@@ -287,7 +289,10 @@ def build_erp(example: Path) -> dict[str, dict[str, list[list[Any]]]]:
             done = made.get(wo, 0)
             status = "CLOSED" if done == quantity else "IN_PROCESS" if done else "RELEASED"
             line = "WC-A" if product < 2 else "WC-B"
-            row = [wo, f"MOD-{product + 1}00", line, *order_of[wo], quantity]
+            # Planned before the customer ordered: the work order names no order yet.
+            known = sold_on[order_of[wo][0]] <= today
+            row = [wo, f"MOD-{product + 1}00", line, *(order_of[wo] if known else ("", ""))]
+            row.append(quantity)
             tables["work_order"].append([*row, text(calendar[index]), status])
 
         # A customer order leaves in one shipment, when its last work order is complete.

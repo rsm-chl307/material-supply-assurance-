@@ -89,6 +89,9 @@ def test_documents_fit_together(folders: tuple[Path, Path]) -> None:
             sent[r["so_no"]] += int(r["qty"])
         for r in table(erp, "sales_order_line"):
             assert sent[r["so_no"]] == int(r["shipped_qty"])
+        # A work order names only customer orders that are there.
+        sold = {r["so_no"] for r in table(erp, "sales_order_line")}
+        assert {r["so_no"] for r in table(erp, "work_order")} <= sold | {""}
         # Documents lie before this morning and never change afterwards.
         for name, column in (
             ("goods_receipt", "receipt_date"),

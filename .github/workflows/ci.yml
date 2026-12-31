@@ -45,6 +45,7 @@ jobs:
           - modules/order_followup
           - apps/backend
           - services/logistics-collector
+          - services/erp-pipeline
     defaults:
       run:
         working-directory: ${{ matrix.component }}

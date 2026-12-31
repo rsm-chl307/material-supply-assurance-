@@ -13,7 +13,7 @@
 | `staging` | typed rows; a row that cannot be used goes to `ops.problem` with its reason | pipeline | pipeline |
 | `core` | one shared model (items, suppliers, orders, stock, production, sales), per day | pipeline | pipeline |
 | `mart` | views for the consumers; the only contract to the outside | pipeline | `erp_mart_ro` |
-| `ops` | `run` (day, status, times, row counts, source state), `problem` | pipeline | `erp_mart_ro` |
+| `ops` | `run` (every attempt), `day` (the good run of each morning), `problem` | pipeline | pipeline; consumers see `mart.freshness` and `mart.followup_problem` |
 
 Database `msa_erp_demo`, local PostgreSQL. Addresses: `MSA_ERP_DEMO_{MIGRATOR,SIM,PIPELINE,MART}_URL` in the local secrets file, never in Git.
 
@@ -32,7 +32,7 @@ Database `msa_erp_demo`, local PostgreSQL. Addresses: `MSA_ERP_DEMO_{MIGRATOR,SI
 | `mart.followup_order` | day, purchase order line, schedule: open ones only, with supplier, buyer, price | shortage list, replies |
 | `mart.followup_stock` | day, material: usable and in inspection; scrap is left out | shortage list |
 | `mart.followup_problem` | day, problem that touches these three | shortage list |
-| `mart.supplier_delivery` | receipt: supplier, first due date, due date, receipt date, days late | meeting: supplier delivery |
+| `mart.supplier_delivery` | day, receipt: supplier, first due date, due date, receipt date, days late | meeting: supplier delivery |
 | `mart.production_day` | day, work center: planned, good, scrap | meeting: production result |
 | `mart.capacity_week` | snapshot day, work center, week: hours needed by open work orders, hours available | meeting: capacity |
 | `mart.customer_order` | day, sales order line: open quantity, promised date, linked work orders | meeting: orders to customers |
