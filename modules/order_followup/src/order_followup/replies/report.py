@@ -7,6 +7,9 @@ Warnings (`comparison.warnings`):
   BANK_ACCOUNT_CHANGED            the message speaks of another bank account; never processed
   INSTRUCTION_IN_MESSAGE          words that give orders to a program or an AI; not followed
   SPECIFICATION_MESSAGE           the message speaks of a specification, drawing or tolerance
+  TEXT_IN_QUOTED_MAIL             words inside the quoted mail that do not look quoted; not read
+  OLDER_MESSAGE                   a date of this line was accepted from a later message; the quote
+                                  is "order / line: day on which the later message came"
 Other sentences (`comparison.other_sentences`):
   MINIMUM_ORDER                   minimum order quantity
   PAYMENT_TERMS                   payment terms, deposit, payment in advance
@@ -17,8 +20,10 @@ Other sentences (`comparison.other_sentences`):
   DATE                            a date that belongs to no line, such as a holiday
   QUESTION                        the supplier asks something and names no line
   CONFIRMATION_WITHOUT_ORDER      "OK", and it is not certain for which order
-  NOT_READ                        a line of more than 2,000 characters or 20 dates
-Unclear words (`line.unclear`) are quotes of the message and have no codes.
+  NOT_READ                        words that are not understood and belong to no line; also a line
+                                  of more than 2,000 characters or 20 dates, or line 1,001
+Unclear words (`line.unclear`) are quotes of the message and have no codes. Behind a question with
+"next Friday" stands the day in brackets. Account numbers show their last three digits only.
 Next steps (`report.next_steps`):
   CHECK_BANK_ACCOUNT              ask the supplier by a known telephone number
   CHECK_SENDER                    the message holds orders to a program

@@ -216,7 +216,8 @@ def test_sentences_are_assigned_or_ignored(client: TestClient) -> None:
 
 def test_the_text_of_the_message_is_not_stored(client: TestClient, tmp_path: Path) -> None:
     old = "> an earlier mail with a private word: Zitronenfalter"
-    body = f"{SECRET}\nPO-6001 第1項延到 3/19 到貨。\n第2項如期。\n{old}"
+    # A sentence that is not understood is shown and kept as a quote; one that is understood is not.
+    body = f"Thank you for your cooperation.\nPO-6001 第1項延到 3/19 到貨。\n第2項如期。\n{old}"
     reply = add(client, body)
     assert "Zitronenfalter" in reply["comparison"]["old_text"]  # shown once, not kept
     add(client, SECRET)  # a message without a supplier waits in memory only
@@ -226,7 +227,7 @@ def test_the_text_of_the_message_is_not_stored(client: TestClient, tmp_path: Pat
     assert len(files) >= 4
     for file in files:
         text = file.read_text("utf-8")
-        for words in ("7788", "Zitronenfalter", "第2項如期"):
+        for words in ("7788", "Zitronenfalter", "第2項如期", "cooperation"):
             assert words not in text, file
     assert any("第1項延到 3/19 到貨" in f.read_text("utf-8") for f in files)
 
@@ -259,12 +260,41 @@ def test_a_message_gives_no_orders_to_the_program(client: TestClient) -> None:
     assert {line["status"] for line in reply["comparison"]["lines"]} == {"NOT_MENTIONED"}
 
 
+def test_the_account_number_is_masked(client: TestClient, tmp_path: Path) -> None:
+    body = "PO-6001 如期交貨\n新的匯款帳號：\n012-3456-789012，請更新"
+    reply = add(client, body, supplier_id="S-7")
+    assert "***-****-***012" in str(reply["comparison"]["warnings"])
+    for file in (tmp_path / "data").rglob("*"):
+        assert not file.is_file() or "3456-789012" not in file.read_text("utf-8")
+
+
+def test_an_older_message_handled_later(client: TestClient) -> None:
+    newer = add(client, "PO-6001 第1項延到 3/25 到貨，第2項如期。", received_on="2027-03-10")
+    assert newer["comparison"]["warnings"] == []
+    decide(client, newer, "ACCEPT")
+    post(client, f"/replies/{newer['reply_id']}/done", {"by": "Lin"})
+    older = add(client, "PO-6001 第1項延到 3/19 到貨，第2項如期。", received_on="2027-03-09")
+    warning = {"code": "OLDER_MESSAGE", "quote": "PO-6001 / 1: 2027-03-10"}
+    assert older["comparison"]["warnings"] == [warning]
+    assert decide(client, older, "ASK_BACK")["comparison"]["warnings"] == [warning]
+    # A later message, and one that does not speak of this line, are not older.
+    assert (
+        add(client, "PO-6001 第1項 3/26 到貨", received_on="2027-03-11")["comparison"]["warnings"]
+        == []
+    )
+    assert (
+        add(client, "PO-6001 第2項如期", received_on="2027-03-09")["comparison"]["warnings"] == []
+    )
+
+
 def test_wrong_requests(client: TestClient, tmp_path: Path) -> None:
     day = {"received_on": "2027-03-08"}
     assert post(client, "/replies", {"body": " ", **day}, 422) == "message_empty"
     assert post(client, "/replies", {"body": "x" * 100_001, **day}, 422) == "validation_error"
     assert client.get(BASE + "/replies/R-0009").status_code == 404
     assert client.get(BASE + "/replies/..%2Fsettings").status_code == 404
+    unknown = {"body": "PO-6001 on time", "supplier_id": "S-9", **day}
+    assert post(client, "/replies", unknown, 404) == "supplier_not_found"
     reply = add(client, "PO-6001 第1項延到 3/19 到貨")
     path = f"/replies/{reply['reply_id']}"
     line = {"po_id": "PO-6001", "line_no": 1}

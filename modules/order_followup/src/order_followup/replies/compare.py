@@ -15,6 +15,7 @@ from followup_contracts import (
     LineResult,
     LineStatus,
     OpenPoLine,
+    OtherSentence,
     PromisedDate,
     PromiseSource,
     ReplyComparison,
@@ -115,6 +116,18 @@ def compare_line(schedules: list[OpenPoLine], readings: list[Reading]) -> LineRe
     complete = [(p.day, p.quantity) for p in replied if p.day and p.quantity is not None]
     planned = [(s.due_date, open_quantity(s)) for s in schedules]
     date_known = "DATE" in same
+    if len(schedules) == 1 and len(replied) == 1 and replied[0].day:
+        direction = next((r.moves for r in readings if r.moves), 0)
+        if (replied[0].day - first.due_date).days * direction < 0 or (
+            direction and replied[0].day == first.due_date
+        ):
+            unclear.append(replied[0].quote)  # "postponed" to the old date or an earlier one
+    typed = any(r.typed for r in readings)
+    amounts = [p.quantity for p in [*replied, *loose] if p.quantity is not None]
+    if amounts and not typed:
+        said_in_all = sum(amounts, Decimal(0))
+        if said_in_all * 10 < total or said_in_all > max(total, ordered) * 10:
+            unclear += [p.quote for p in [*replied, *loose]]  # hardly this order line
     if len(schedules) > 1 and loose and not replied:
         unclear += [p.quote for p in loose if p.quantity not in (total, ordered)]  # on which day?
     elif len(replied) > 1 or (len(schedules) > 1 and replied):
@@ -185,6 +198,14 @@ def compare_line(schedules: list[OpenPoLine], readings: list[Reading]) -> LineRe
         elif reading.price_by is not None:
             price = price + reading.price_by
         price = round(price, 6)
+        other_currency = reading.currency and reading.currency != first.currency
+        if (
+            not typed
+            and not other_currency
+            and abs(price - first.unit_price) * 2 > first.unit_price
+        ):
+            unclear.append(reading.price_quote)  # another price base, or a slip
+            continue
         if price != first.unit_price and price not in prices:
             prices.add(price)
             differences.append(
@@ -214,8 +235,8 @@ def compare_line(schedules: list[OpenPoLine], readings: list[Reading]) -> LineRe
     # 6. SAME only if the message says so, and at least for the date.
     if not single and not unclear and not date_known:
         unclear.append(quote)
-    if not single and not unclear and any(r.unknown_words for r in readings):
-        unclear.append(next(r.quote for r in readings if r.unknown_words))
+    shown = {d.quote for d in single.values()}
+    unclear += [r.quote for r in readings if r.leftover and r.quote not in shown]
     if single:
         status = LineStatus.CHANGED
     elif unclear:
@@ -264,6 +285,7 @@ def compare_message(
     named_orders = {s.po_id for s in message.statements if s.po_id}
 
     lines: list[LineResult] = []
+    used: set[int] = set()  # the readings that were compared with a line
     for key in sorted(schedules):
         readings = list(specific.get(key, []))
         said_day = any(p.day for r in readings for p in r.parts)
@@ -282,14 +304,17 @@ def compare_message(
                 # The order has several lines, and the words do not say "all".
                 if not said_day:
                     readings.append(Reading(quote=r.quote, parts=r.parts, unclear=[r.quote]))
+                    used.add(id(r))
             elif any(p.quantity is not None for p in r.parts):
                 readings.append(Reading(quote=r.quote, unclear=[r.quote]))
+                used.add(id(r))
             elif said_day and not r.says_price():
                 continue  # the line has its own date
             elif r.same and not r.parts and not r.unclear and key in doubtful:
                 continue  # "the rest as ordered" while it is open which line is meant before
             else:
                 readings.append(r)
+                used.add(id(r))
         if readings:
             lines.append(compare_line(schedules[key], readings))
         else:
@@ -301,12 +326,39 @@ def compare_message(
                     status=LineStatus.NOT_MENTIONED,
                 )
             )
+    # A subject like "PO-1 delay" is explained if the text tells something new about a line.
+    news = any(line.status in (LineStatus.CHANGED, LineStatus.UNCLEAR) for line in lines)
+    loose = list(message.loose)
+    if message.topic and not news and not not_assigned and not message.warnings:
+        loose.append(message.topic)
+
+    # What is not understood and tied to no line may take back every confirmation.
+    for i, line in enumerate(lines):
+        if loose and line.status is LineStatus.SAME:
+            update = {"status": LineStatus.UNCLEAR, "unclear": tuple(loose[:5])}
+            lines[i] = line.model_copy(update=update)
+
+    # Nothing is passed over: what no line shows stands among the other sentences.
+    shown = [quote for line in lines for quote in (*line.unclear, line.quote or "")]
+    shown += [d.quote for line in lines for d in line.differences]
+    shown += [s.quote for s in message.other_sentences] + [x.quote for x in message.warnings]
+    shown += [r.quote for r in not_assigned] + message.missing_attachments
+    not_shown = loose
+    for s in wide:
+        r = s.reading
+        if id(r) not in used and (r.leftover or r.unclear or r.parts or r.says_price()):
+            not_shown.append(r.quote)
+    others = list(message.other_sentences)
+    for quote in dict.fromkeys(not_shown):
+        if not any(quote in words for words in shown):
+            others.append(OtherSentence(quote=quote, code="NOT_READ"))
+
     comparison = ReplyComparison(
         message_id=message_id,
         supplier_id=supplier_id,
         lines=tuple(lines),
         not_assigned=tuple(not_assigned),
-        other_sentences=tuple(message.other_sentences),
+        other_sentences=tuple(others),
         old_text=message.old_text,
         missing_attachments=tuple(message.missing_attachments),
         warnings=tuple(message.warnings),
@@ -392,7 +444,7 @@ def correct_line(
 ) -> LineResult:
     """A person typed what the message means. A typed day is an arrival day."""
     quote = present.quote or TYPED
-    reading = Reading(quote=quote, price=unit_price, price_quote=quote, same={"DATE"})
+    reading = Reading(quote=quote, price=unit_price, price_quote=quote, same={"DATE"}, typed=True)
     for d in deliveries:
         basis = d.basis
         if basis is DateBasis.UNKNOWN:

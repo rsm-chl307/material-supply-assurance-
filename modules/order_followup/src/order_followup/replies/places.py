@@ -38,13 +38,38 @@ CLOSING = re.compile(
     r"|sent from my [^\n]{1,40}|祝?\s?商祺|順頌[^\n]{0,8}|敬祝[^\n]{0,10}|祝[^\n]{0,8}(?:安好|順心|愉快|商祺)|此致|敬上|從我的 [^\n]{1,20}傳送)\s*[,.，。!]?\s*$",
     re.IGNORECASE,
 )
+# A name below "thank you" begins the signature, too. Only what can hardly be anything but a name.
+THANKS = re.compile(
+    r"^\s*(?:(?:非常)?(?:謝謝|感謝|感恩|多謝)[^\n]{0,6}|thanks[^\n]{0,12}|thank you[^\n]{0,12}|have a [a-z ]{3,20})\s*[,.，。!！~]*\s*$",
+    re.IGNORECASE,
+)
+SIGNED = re.compile(
+    r"^\s*(?:[小阿][\u4e00-\u9fff]|[陳林黃張李王吳劉蔡楊許鄭謝洪郭邱曾廖賴徐周葉蘇莊呂江何蕭羅簡朱鍾彭游詹胡施沈余盧梁趙顏柯翁魏孫戴][\u4e00-\u9fff]{1,2}|[A-Z][a-z]+(?: [A-Z][a-z]+)?)\s*$"
+)
+CONTACT = re.compile(
+    r"\b(?:tel|phone|fax|mobile|cell|e-?mail|dept|department|manager|director|engineer|co\.|ltd|gmbh|inc)\b|@|www\.|https?:|電話|傳真|手機|分機|地址|統編|有限公司|(?:部|課|處)\s*$|\bconfidential\b|\bintended recipient\b|機密|保密",
+    re.IGNORECASE,
+)
+LINE_NUMBER = re.compile(r"第\s?\d+\s?項|\b(?:item|line|po)[ -]?\d", re.IGNORECASE)
 KEEP_AFTER_CLOSING = re.compile(
     r"^\s*(?:p\.?\s?s\b|附註|又|另|註|note)|%|單價|漲|第\s?\d+\s?項|\bitem\s?\d|\bline\s?\d|到貨|交期|延|出貨|匯款|帳號|\baccount\b|\bbank\b|\bdeliver|\bship|\bpric|\bdelay|\barriv",
     re.IGNORECASE,
 )
 
+# Words typed into the quoted mail: marks before an answer, and what a supplier says of an order.
+ANSWER_MARK = re.compile(
+    r"^(?:\W{0,3}(?:==?=?>|-->|→|<<|>>|【|★|※|回覆\s?:|答覆\s?:|答\s?:|ans(?:wer)?\s?:|reply\s?:|a\s?:))|==+>|-->|<==|<<",
+    re.IGNORECASE,
+)
+SUPPLIER_WORDS = w.words(
+    r"最快|才能|來不及|無法|沒辦法|缺料|停產|延到|延至|順延|改為|我司|敝司|\bcannot\b|\bunable\b|\bwill be (?:delayed|late|shipped)|\bearliest\b|\bonly possible"
+)
+BUYER_WORDS = w.words(
+    r"請|若|如|是否|能否|可否|嗎|\?|\bplease\b|\bif\b|\bcan you\b|\bcould you\b|\bwould you\b|\bwe need\b"
+)
+
 CHINESE = r"[一二三四五六七八九十]{1,3}"
-NOT_A_LINE = r"(?!\d|[/.]\d|,\d{3}|\s?(?:[月日號%]|" + w.UNIT + r"))"
+NOT_A_LINE = r"(?!\d|[/.]\d|,\d{3}|\s?(?:[月日號%]|(?!unit price)" + w.UNIT + r"))"
 MORE = r"(?:\s?(?:[、~&+-]|和|及|與|跟|到|至|and|to)\s?第?\s?\d{1,5}" + NOT_A_LINE + r"){0,20}"
 LINE_WORDS = [
     re.compile(r"(?<![\w#])#\s?(\d{1,3})" + NOT_A_LINE),
@@ -60,7 +85,7 @@ SCOPES = [
     (Scope.OTHER_ORDERS, w.words(r"(?:其餘|其他|其它|別的)的?(?:訂單|採購單|PO\b)|\b(?:the |all |all the )?(?:other|remaining) (?:open )?(?:orders|pos|purchase orders)\b")),
     (Scope.ALL_ORDERS, w.words(r"(?:所有|全部|每張|各)的?(?:未交|未結)?(?:訂單|採購單|PO\b)|\b(?:all|every) (?:the |of the |your |our |open )?(?:open )?(?:orders?|pos?|purchase orders?)\b")),
     (Scope.OTHERS, w.words(
-        r"(?:其餘|其他|其它|剩下|剩餘|另外|別)的?(?:[兩二三四五六七八九\d]\s?)?(?:項次|項目|品項|料號|料件|材料|物料|項)|(?:其餘|其他|其它)的?(?=\s?(?:[,，]|皆|都|均|照|依|按|不變|沒|無|如|維持|準時|OK|同|確認|也|一樣|仍))"
+        r"(?:其餘|其他|其它|剩下|剩餘|另外|別)的?(?:[兩二三四五六七八九\d]\s?)?(?:項次|項目|品項|料號|料件|材料|物料|項)|(?:其餘|其他|其它)的?(?=\s?(?:[,，]|皆|都|均|照|依|按|不變|不受|不會|沒|無|如|維持|準時|OK|同|確認|也|一樣|仍))"
         r"|\b(?:all )?(?:the )?(?:other|remaining) (?:items?|lines?|positions?|parts|materials)\b|\b(?:all (?:the )?|the )others?\b|\bothers\b|\bthe rest(?: of the (?:items|lines|order))?(?= (?:is|are|as|will|remains?|stays?|unchanged|on time|can)\b)|\beverything else\b"
     )),
     (Scope.ALL, w.words(r"(?:全部|所有|各|每一?個?)的?(?:訂單)?(?:項次|項目|品項|料號|料件|物料|材料|項)|整張(?:訂單|單)?|整單|全單|\b(?:all|every|each) (?:the |of the |of |\d{1,2} )?(?:items?|lines?|line items?|positions?|materials|parts|goods)\b|\b(?:entire|whole|complete|full) (?:order|po)\b|\beverything\b")),

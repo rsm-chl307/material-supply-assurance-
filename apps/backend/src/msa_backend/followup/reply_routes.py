@@ -42,6 +42,7 @@ from followup_contracts import (
     InternalReport,
     LineResult,
     LineStatus,
+    MessageWarning,
     OpenPoLine,
     PromisedDate,
     PromiseSource,
@@ -179,9 +180,37 @@ def _save(
         # The words of an unchanged line are not needed any more.
         quote = None if line.status is LineStatus.SAME else line.quote
         lines.append(line.model_copy(update={"stop_date": stop, "quote": quote}))
-    stored = comparison.model_copy(update={"lines": tuple(lines), "old_text": ""})
+    warnings = [w for w in comparison.warnings if w.code != "OLDER_MESSAGE"]
+    warnings += _older_than_accepted(store, record, comparison)
+    update = {"lines": tuple(lines), "old_text": "", "warnings": tuple(warnings)}
+    stored = comparison.model_copy(update=update)
     record["comparison"] = stored.model_dump(mode="json")
     store.write(f"replies/{record['reply_id']}", record)
+
+
+def _older_than_accepted(
+    store: FollowupStore, record: dict[str, Any], comparison: ReplyComparison
+) -> list[MessageWarning]:
+    """A message handled late: for its lines a person already accepted what came after it."""
+    mentioned = set()
+    for line in comparison.lines:
+        if line.status is not LineStatus.NOT_MENTIONED:
+            mentioned.add((line.po_id, line.line_no))
+    later: dict[tuple[str, int], str] = {}
+    received: dict[str, str] = {}
+    for p in store.promises():
+        key = (p.po_id, p.line_no)
+        if key not in mentioned or p.reply_id is None or p.reply_id == record["reply_id"]:
+            continue
+        if p.reply_id not in received:
+            other = store.read(f"replies/{p.reply_id}")
+            received[p.reply_id] = other["received_on"] if other else ""
+        if received[p.reply_id] > record["received_on"]:
+            later[key] = max(later.get(key, ""), received[p.reply_id])
+    out = []
+    for (po_id, line_no), day in sorted(later.items()):
+        out.append(MessageWarning(code="OLDER_MESSAGE", quote=f"{po_id} / {line_no}: {day}"))
+    return out
 
 
 def _newest(store: FollowupStore) -> Any:
@@ -242,7 +271,9 @@ def _read(
     record["candidates"] = []
     if record["supplier_id"] is None:
         # Which words belong to an order is not known yet: only the warnings are shown.
-        comparison = comparison.model_copy(update={"not_assigned": ()})
+        understood = [s for s in comparison.other_sentences if s.code != "NOT_READ"]
+        update = {"not_assigned": (), "other_sentences": tuple(understood)}
+        comparison = comparison.model_copy(update=update)
         candidates = []
     for i, lines in enumerate(candidates):
         fitting = [{"po_id": po_id, "line_no": line_no} for po_id, line_no in lines]
@@ -280,6 +311,9 @@ def add_reply(message: MessageBody, request: Request, store: Store) -> dict[str,
             raise ApiError(409, "no_orders", "Import the open orders first")
         orders = store.snapshot(days[-1]).orders
         names = {o.supplier_id: o.supplier_name for o in orders}
+
+        if message.supplier_id is not None and message.supplier_id not in names:
+            raise ApiError(404, "supplier_not_found", "There is no such supplier")
 
         # The supplier: as given, else by the order numbers, else by the name in the text.
         supplier_id = message.supplier_id
