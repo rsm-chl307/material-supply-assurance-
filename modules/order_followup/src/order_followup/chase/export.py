@@ -60,7 +60,7 @@ SOLVED = {
     SolvedReason.FILE_INCOMPLETE: "檔案可能不完整,尚不能確定已解除",
     SolvedReason.UNKNOWN: "原因不明,請確認",
 }
-FILE = {"needs": "工單用料檔", "orders": "採購單檔", "stock": "庫存檔"}
+FILE = {"needs": "工單用料檔", "orders": "採購單檔", "stock": "庫存檔", "item": "料號主檔"}
 # Why a material cannot be calculated.
 PROBLEM = {
     "BAD_DATE": "日期不正確",

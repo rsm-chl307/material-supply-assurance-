@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 from functools import partial
 from pathlib import Path
@@ -28,13 +29,16 @@ def store_of(request: Request) -> FollowupStore:
     return store
 
 
-def create_app(root: Path, origins: tuple[str, ...] = (), demo: Path | None = None) -> FastAPI:
+def create_app(
+    root: Path, origins: tuple[str, ...] = (), demo: Path | None = None, mart: str | None = None
+) -> FastAPI:
     if os.environ.get("K_SERVICE"):
         raise RuntimeError("supplier follow-up has no accounts yet and runs on this computer only")
     app = FastAPI(title="Supplier follow-up (local)", docs_url=None, redoc_url=None)
     app.state.followup_store = FollowupStore(root)
     app.state.origins = origins
     app.state.demo = demo
+    app.state.mart = mart  # address of the marts of the ERP pipeline; None: files only
     install_error_handlers(app)
     # Another website must not reach this service under a name of its own (DNS rebinding).
     hosts = ["localhost", "127.0.0.1", "testserver"]
@@ -58,8 +62,20 @@ def create_app(root: Path, origins: tuple[str, ...] = (), demo: Path | None = No
 def create_local_app() -> FastAPI:
     """For uvicorn --factory; see scripts/run_followup.sh."""
     demo = os.environ.get("MSA_FOLLOWUP_DEMO")
-    return create_app(
+    app = create_app(
         Path(os.environ["MSA_FOLLOWUP_ROOT"]),
         tuple(os.environ.get("MSA_FOLLOWUP_ORIGINS", "").split(",")),
         Path(demo) if demo else None,
+        os.environ.get("MSA_ERP_DEMO_MART_URL") or None,
     )
+    # With the ERP pipeline the data are there without a click. If it does not answer now, the
+    # page still opens and says so (GET /source).
+    from msa_backend.followup.state_routes import start_example
+
+    store = app.state.followup_store
+    if app.state.mart and app.state.demo and not store.days():
+        try:
+            start_example(store, app.state.demo, app.state.mart)
+        except (ApiError, FileNotFoundError):
+            logging.getLogger(__name__).warning("the ERP data could not be loaded at the start")
+    return app

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import PurePosixPath
@@ -17,6 +18,7 @@ from followup_contracts import (
     ChaseState,
     EnteredDate,
     ErpCode,
+    ErpSnapshot,
     ImportProblem,
     ManualCount,
     OpenPoLine,
@@ -312,6 +314,16 @@ def known_deliveries(
     return known, highest
 
 
+@dataclass
+class DaySource:
+    """Where the rows of one kind come from."""
+
+    name: str
+    exported_at: datetime | None
+    rows: int
+    sha256: str
+
+
 def commit_day(
     store: FollowupStore,
     body: CommitBody,
@@ -360,26 +372,58 @@ def commit_day(
         problems += [RowProblem(blocks=False, problem=p) for p in tables[kind].problems]
 
     with store.lock:
-        days = store.days()
-        before = [d for d in days if d < body.as_of]
         if not body.files["orders"].mapping.get("schedule_no"):
             old_lines, highest = known_deliveries(store, body.as_of, snapshot.orders)
             snapshot, not_matched = keep_schedule_numbers(snapshot, old_lines, highest)
             problems += not_matched
+        sources = {
+            kind: DaySource(
+                name=uploads[kind][0],
+                exported_at=body.files[kind].exported_at,
+                rows=len(tables[kind].rows),
+                sha256=hashlib.sha256(uploads[kind][1]).hexdigest(),
+            )
+            for kind in KINDS
+        }
+        chase = save_day(store, snapshot, problems, sources)
+        for kind in KINDS:
+            old = store.read(f"mappings/{kind}")
+            known = old["warehouses"] if old else {}
+            store.write(
+                f"mappings/{kind}",
+                {
+                    "columns": tables[kind].columns,
+                    "mapping": body.files[kind].mapping,
+                    "warehouses": {**known, **(warehouses if kind == "stock" else {})},
+                },
+            )
+        return chase
 
-        hashes = {kind: hashlib.sha256(uploads[kind][1]).hexdigest() for kind in KINDS}
+
+def save_day(
+    store: FollowupStore,
+    snapshot: ErpSnapshot,
+    problems: list[RowProblem],
+    sources: Mapping[Kind, DaySource],
+) -> ChaseList:
+    """Writes a checked morning, from files or from the ERP pipeline."""
+    as_of = snapshot.as_of
+    with store.lock:
+        days = store.days()
+        before = [d for d in days if d < as_of]
+        hashes = {kind: sources[kind].sha256 for kind in KINDS}
         hashes_before = store.read(f"hashes/{before[-1]}", {}) if before else {}
         rows_before = {f.kind: f.rows for f in store.files(before[-1])} if before else {}
         files: list[SourceFile] = []
         for kind in KINDS:
-            exported_at = body.files[kind].exported_at
+            exported_at = sources[kind].exported_at
             if exported_at is not None and exported_at.tzinfo is None:
                 exported_at = exported_at.replace(tzinfo=TAIPEI)
-            count, count_before = len(tables[kind].rows), rows_before.get(kind)
+            count, count_before = sources[kind].rows, rows_before.get(kind)
             files.append(
                 SourceFile(
                     kind=kind,
-                    name=uploads[kind][0],
+                    name=sources[kind].name,
                     exported_at=exported_at,
                     rows=count,
                     rows_before=count_before,
@@ -387,20 +431,20 @@ def commit_day(
             )
             # An export of another day, or much shorter or longer than the last one, is doubtful.
             doubts: list[tuple[str, str]] = []
-            if exported_at and exported_at.astimezone(TAIPEI).date() != body.as_of:
+            if exported_at and exported_at.astimezone(TAIPEI).date() != as_of:
                 doubts.append(("EXPORT_DAY_DIFFERS", exported_at.isoformat()))
             if count_before is not None and 2 * count < count_before:
                 doubts.append(("FILE_INCOMPLETE", f"{count_before} -> {count}"))
             if count_before is not None and count > 2 * count_before:
                 doubts.append(("ROWS_VERY_DIFFERENT", f"{count_before} -> {count}"))
             if hashes_before.get(kind) == hashes[kind]:
-                doubts.append(("SAME_FILE_AS_BEFORE", f"{uploads[kind][0]}: {before[-1]}"))
+                doubts.append(("SAME_FILE_AS_BEFORE", f"{sources[kind].name}: {before[-1]}"))
             for code, detail in doubts:
                 problem = ImportProblem(file=kind, row=None, code=code, detail=detail, used=True)
                 problems.append(RowProblem(blocks=False, problem=problem))
 
         # A new day: the counts of the day before are now older than the export.
-        if days and body.as_of > days[-1]:
+        if days and as_of > days[-1]:
             active = [c.model_dump(mode="json") for c in store.counts()]
             store.write(f"past_counts/{days[-1]}", active)
             undecided_then = [c.model_dump(mode="json") for c in store.old_counts()]
@@ -409,7 +453,7 @@ def commit_day(
             store.write("counts_decided", [])
         # An old count ends quietly if the export agrees; else it stays until somebody decides.
         # An older day that is imported later has no counts of its own and changes nothing here.
-        if not days or body.as_of >= days[-1]:
+        if not days or as_of >= days[-1]:
             decided = store.read("counts_decided", [])
             stock = {s.material_id: s.on_hand_qty for s in snapshot.stock}
             open_counts: list[ManualCount] = []
@@ -428,21 +472,10 @@ def commit_day(
             store.save_old_counts(open_counts)
 
         # The problems first: without them a wrong row would look like a good one.
-        store.write(f"imports/{body.as_of}", [p.model_dump(mode="json") for p in problems])
+        store.write(f"imports/{as_of}", [p.model_dump(mode="json") for p in problems])
         store.save_snapshot(snapshot, files)
-        store.write(f"hashes/{body.as_of}", hashes)
-        for kind in KINDS:
-            old = store.read(f"mappings/{kind}")
-            known = old["warehouses"] if old else {}
-            store.write(
-                f"mappings/{kind}",
-                {
-                    "columns": tables[kind].columns,
-                    "mapping": body.files[kind].mapping,
-                    "warehouses": {**known, **(warehouses if kind == "stock" else {})},
-                },
-            )
-        chase_list(store, body.as_of)  # for the history
+        store.write(f"hashes/{as_of}", hashes)
+        chase_list(store, as_of)  # for the history
         # Like every other change this answers with the present list, also after an older day.
         return chase_list(store)
 

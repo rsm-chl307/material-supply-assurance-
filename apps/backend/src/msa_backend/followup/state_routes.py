@@ -20,8 +20,10 @@ from msa_backend.followup.chase_routes import (
     chase_list,
     commit_day,
     preview_of,
+    save_day,
     summary_of,
 )
+from msa_backend.followup.erp_source import read_freshness, read_morning
 from msa_backend.followup.store import FollowupStore
 
 router = APIRouter()
@@ -43,8 +45,11 @@ def demo_folder(request: Request) -> Path:
     return folder
 
 
-def load_demo_day(store: FollowupStore, folder: Path, day: date) -> None:
-    """The example goes through the same code as a file of the user."""
+def load_demo_day(store: FollowupStore, folder: Path, mart: str | None, day: date) -> None:
+    """From the pipeline if it is connected; else as if the user had chosen the three files."""
+    if mart is not None:
+        save_day(store, *read_morning(mart, day))
+        return
     uploads: dict[Kind, tuple[str, bytes]] = {}
     files: dict[Kind, CommitFile] = {}
     for kind in KINDS:
@@ -58,6 +63,18 @@ def load_demo_day(store: FollowupStore, folder: Path, day: date) -> None:
             warehouses=preview.warehouses,
         )
     commit_day(store, CommitBody(as_of=day, files=files), uploads, DataOrigin.SYNTHETIC)
+
+
+def start_example(store: FollowupStore, folder: Path, mart: str | None) -> None:
+    """The example from its first day; what was there before is gone."""
+    manifest = json.loads((folder / "manifest.json").read_text("utf-8"))
+    if mart is not None:
+        read_morning(mart, date.fromisoformat(manifest["start_day"]))  # can it be read at all?
+    store.clear()
+    store.write("demo", {"loaded": True})
+    for day in manifest["days"]:
+        if day <= manifest["start_day"]:
+            load_demo_day(store, folder, mart, date.fromisoformat(day))
 
 
 def state_of(request: Request, store: FollowupStore) -> dict[str, Any]:
@@ -99,16 +116,10 @@ def get_state(request: Request, store: Store) -> dict[str, Any]:
 @router.post("/demo")
 def load_demo(request: Request, store: Store) -> dict[str, Any]:
     folder = demo_folder(request)
-    manifest = json.loads((folder / "manifest.json").read_text("utf-8"))
     with store.lock:
         if store.days() and not store.read("demo"):
             raise ApiError(409, "data_present", "Delete your data before you load the example")
-        # The example always starts from its first day.
-        store.clear()
-        store.write("demo", {"loaded": True})
-        for day in manifest["days"]:
-            if day <= manifest["start_day"]:
-                load_demo_day(store, folder, date.fromisoformat(day))
+        start_example(store, folder, request.app.state.mart)
         return state_of(request, store)
 
 
@@ -122,7 +133,7 @@ def next_demo_day(request: Request, store: Store) -> dict[str, Any]:
         coming = [d for d in manifest["days"] if d > str(store.days()[-1])]
         if not coming:
             raise ApiError(409, "demo_finished", "The example has no further day")
-        load_demo_day(store, folder, date.fromisoformat(coming[0]))
+        load_demo_day(store, folder, request.app.state.mart, date.fromisoformat(coming[0]))
         return state_of(request, store)
 
 
@@ -139,8 +150,17 @@ def go_to_demo_day(body: DemoDay, request: Request, store: Store) -> dict[str, A
         latest = str(store.days()[-1])
         for day in manifest["days"]:
             if latest < day <= str(body.day):
-                load_demo_day(store, folder, date.fromisoformat(day))
+                load_demo_day(store, folder, request.app.state.mart, date.fromisoformat(day))
         return state_of(request, store)
+
+
+@router.get("/source")
+def get_source(request: Request) -> dict[str, Any]:
+    """Where the data come from and how fresh they are."""
+    mart: str | None = request.app.state.mart
+    if mart is None:
+        return {"kind": "FILES"}
+    return {"kind": "ERP", **read_freshness(mart)}
 
 
 @router.get("/demo/messages")

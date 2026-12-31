@@ -1,0 +1,175 @@
+"""A morning from the marts of the ERP pipeline (ADR-072, docs/architecture/ERP_PIPELINE.md).
+
+Read only. The database holds SYNTHETIC data only, and so do the snapshots made here.
+"""
+
+from __future__ import annotations
+
+import hashlib
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Any
+
+import psycopg
+from followup_contracts import (
+    ErpSnapshot,
+    ImportProblem,
+    OpenPoLine,
+    Part,
+    StockRow,
+    WorkOrderNeed,
+)
+from order_followup.chase.fields import Kind
+from order_followup.chase.importer import RowProblem
+from order_followup.chase.table import TAIPEI
+from psycopg.rows import DictRow, dict_row
+
+from domain_contracts.provenance import DataOrigin
+from msa_backend.errors import ApiError
+from msa_backend.followup.chase_routes import DaySource
+
+
+def connect(url: str) -> psycopg.Connection[DictRow]:
+    try:
+        return psycopg.connect(url, row_factory=dict_row, connect_timeout=3)
+    except psycopg.OperationalError as error:
+        # The message of the driver can hold the address, so it is not passed on.
+        raise ApiError(503, "erp_unreachable", "The ERP data cannot be read now") from error
+
+
+def plain(number: Decimal) -> Decimal:
+    """972 instead of 972.000000: the digits are printed in letters and exports."""
+    return Decimal(f"{number.normalize():f}")
+
+
+def read_morning(
+    url: str, day: date
+) -> tuple[ErpSnapshot, list[RowProblem], dict[Kind, DaySource]]:
+    # 1. The rows of this morning.
+    with connect(url) as conn:
+        need_rows = conn.execute(
+            "SELECT * FROM mart.followup_need WHERE as_of = %s ORDER BY source_row", (day,)
+        ).fetchall()
+        order_rows = conn.execute(
+            "SELECT * FROM mart.followup_order WHERE as_of = %s ORDER BY source_row", (day,)
+        ).fetchall()
+        stock_rows = conn.execute(
+            "SELECT * FROM mart.followup_stock WHERE as_of = %s ORDER BY material_id", (day,)
+        ).fetchall()
+        problem_rows = conn.execute(
+            "SELECT * FROM mart.followup_problem WHERE as_of = %s"
+            " ORDER BY source_table, source_row",
+            (day,),
+        ).fetchall()
+        found = conn.execute("SELECT exported_at FROM mart.day WHERE as_of = %s", (day,)).fetchone()
+    # Without needs or stock the list would be empty, which reads as "nothing is missing".
+    if found is None or not need_rows or not stock_rows:
+        raise ApiError(404, "day_unknown", "The ERP pipeline has no data for this day")
+
+    # 2. In the form of the contract.
+    needs = [
+        WorkOrderNeed(
+            work_order_id=r["work_order_id"],
+            material_id=r["material_id"],
+            need_date=r["need_date"],
+            required_qty=plain(r["required_qty"]),
+            issued_qty=plain(r["issued_qty"]),
+            unit=r["unit"],
+            product=r["product_no"],
+        )
+        for r in need_rows
+    ]
+    orders = [
+        OpenPoLine(
+            po_id=r["po_id"],
+            line_no=r["line_no"],
+            schedule_no=r["schedule_no"],
+            material_id=r["material_id"],
+            supplier_id=r["supplier_id"],
+            supplier_name=r["supplier_name"] or r["supplier_id"],
+            ordered_qty=plain(r["ordered_qty"]),
+            received_qty=plain(r["received_qty"]),
+            unit=r["unit"],
+            due_date=r["due_date"],
+            unit_price=None if r["unit_price"] is None else plain(r["unit_price"]),
+            currency=r["currency"],
+            buyer=r["buyer_name"],
+        )
+        for r in order_rows
+    ]
+    stock = [
+        StockRow(
+            material_id=r["material_id"],
+            on_hand_qty=plain(r["on_hand_qty"]),
+            in_inspection_qty=plain(r["in_inspection_qty"]),
+            unit=r["unit"],
+        )
+        for r in stock_rows
+    ]
+    parts: dict[str, Part] = {}
+    for r in [*need_rows, *order_rows, *stock_rows]:
+        if r["material_name"] and r["material_id"] not in parts:
+            parts[r["material_id"]] = Part(
+                material_id=r["material_id"], name=r["material_name"], unit=r["unit"]
+            )
+    snapshot = ErpSnapshot(
+        as_of=day,
+        data_origin=DataOrigin.SYNTHETIC,
+        needs=tuple(needs),
+        orders=tuple(orders),
+        stock=tuple(stock),
+        parts=tuple(parts.values()),
+    )
+
+    # 3. What could not be used, and where the rows come from.
+    problems = [
+        RowProblem(
+            material_id=r["material_id"],
+            blocks=r["blocks"],
+            problem=ImportProblem(
+                file=r["file"],
+                row=r["source_row"],
+                code=r["code"],
+                detail=r["detail"],
+                used=r["used"],
+            ),
+        )
+        for r in problem_rows
+    ]
+    sources: dict[Kind, DaySource] = {}
+    exported_at: datetime | None
+    try:
+        exported_at = datetime.strptime(found["exported_at"], "%Y/%m/%d %H:%M")
+        exported_at = exported_at.replace(tzinfo=TAIPEI)
+    except (TypeError, ValueError):
+        exported_at = None  # the ERP does not say it in this form
+    rows_of: dict[Kind, list[DictRow]] = {
+        "needs": need_rows,
+        "orders": order_rows,
+        "stock": stock_rows,
+    }
+    for kind, rows in rows_of.items():
+        # The number of a raw row can change from day to day without a change of the data.
+        content = [{k: v for k, v in r.items() if k != "as_of" and "source" not in k} for r in rows]
+        sources[kind] = DaySource(
+            name="ERP",
+            exported_at=exported_at,
+            rows=len(rows),
+            sha256=hashlib.sha256(repr(content).encode()).hexdigest(),
+        )
+    return snapshot, problems, sources
+
+
+def read_freshness(url: str) -> dict[str, Any]:
+    """The last good run and its problems. If the database is down, the page says so."""
+    try:
+        conn = connect(url)
+    except ApiError:
+        return {"reachable": False}
+    with conn:
+        fresh = conn.execute("SELECT * FROM mart.freshness").fetchone()
+        problems = conn.execute(
+            "SELECT p.* FROM mart.followup_problem p JOIN mart.freshness f USING (as_of)"
+            " ORDER BY p.blocks DESC, p.material_id, p.source_table LIMIT 200"
+        ).fetchall()
+    return {"reachable": True, "last_run": fresh, "rows_with_problems": problems}

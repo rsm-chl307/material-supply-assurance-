@@ -16,6 +16,8 @@ Every change needs the header `X-Followup: 1` and an allowed `Origin`. Errors: `
 
 All paths begin with `/api/followup`.
 
+**Source (ADR-072).** With `MSA_ERP_DEMO_MART_URL` the mornings come from the ERP pipeline (`docs/architecture/ERP_PIPELINE.md`) and the first ones are loaded when the service starts; without it from the example files. Both give the same shortage list (`tests/test_followup_erp.py`). If the database does not answer: 503 `erp_unreachable`, and nothing is deleted. The import of files stays as a fallback.
+
 The example folder (`MSA_FOLLOWUP_DEMO`, SYNTHETIC, made by `msa-synthetic followup`): `manifest.json` (`days`, `start_day`), `days/<date>/{needs.csv,orders.xlsx,stock.csv}`, `messages/<date>.json`, `parts.json`, `contacts.json`.
 
 ### Rules shared by both flows
@@ -31,6 +33,7 @@ The example folder (`MSA_FOLLOWUP_DEMO`, SYNTHETIC, made by `msa-synthetic follo
 |---|---|
 | `GET /state` | `{as_of, days: [date], files: [SourceFile], open_replies, waiting_replies, stop_count, undetermined_count, demo: bool, demo_days: [date], demo_days_left}`; `demo_days` are all days of the example, also those not yet imported; `as_of` null: nothing imported |
 | `POST /demo` | loads the SYNTHETIC example, first day and the days before it; answer as `/state` |
+| `GET /source` | `{kind: "FILES"}` or `{kind: "ERP", reachable, last_run, rows_with_problems}`: last good run of the ERP pipeline (`mart.freshness`) and its rows with problems |
 | `POST /demo/next-day` | imports the next example day |
 | `POST /demo/day` `{day}` | imports the example days up to this one, in order; an earlier day changes nothing (look at it with `GET /chase?day=`); 404 `day_unknown`, 409 `demo_not_loaded` |
 | `GET /demo/messages` | example messages `[{id, title, subject, body, received_at, supplier_id, attachments}]` of the present day |

@@ -36,6 +36,7 @@ Database `msa_erp_demo`, local PostgreSQL. Addresses: `MSA_ERP_DEMO_{MIGRATOR,SI
 | `mart.production_day` | day, work center: planned, good, scrap | meeting: production result |
 | `mart.capacity_week` | snapshot day, work center, week: hours needed by open work orders, hours available | meeting: capacity |
 | `mart.customer_order` | day, sales order line: open quantity, promised date, linked work orders | meeting: orders to customers |
+| `mart.day` | morning: run and time of the ERP export | choice of the date |
 | `mart.freshness` | last good run, its problems | every page |
 
 On-time delivery is measured against `first_due_date` (what was agreed first) and shown beside the figure against the present due date. Not every ERP keeps the first date.
