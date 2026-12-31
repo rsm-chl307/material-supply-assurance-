@@ -624,3 +624,38 @@ def test_a_finished_reply_is_decided_again(client: TestClient) -> None:
     assert len(replied(client)) == 1
     post(client, f"{path}/done", {"by": "Lin"})
     assert replied(client) == []
+
+
+def next_day(client: TestClient, day: int, due: int, quantity: int) -> None:
+    store: Any = client.app.state.followup_store  # type: ignore[attr-defined]
+    last = store.snapshot(store.days()[-1])
+    orders = [order("PO-6001", 1, "AB-1", "S-7", quantity, due), *last.orders[1:]]
+    update = {"as_of": date(2027, 3, day), "orders": tuple(orders)}
+    store.save_snapshot(last.model_copy(update=update), [])
+
+
+def test_another_line_does_not_push_a_date_past_the_erp(client: TestClient) -> None:
+    reply = add(client, "PO-6001 第1項改 3/12 到貨，第2項改 3/29 到貨。")
+    path = f"/replies/{reply['reply_id']}"
+    for line_no, decision in ((1, "ACCEPT"), (2, "ASK_BACK")):
+        one = {"po_id": "PO-6001", "line_no": line_no, "field": "DATE", "decision": decision}
+        post(client, f"{path}/decisions", {"decisions": [one], "by": "Lin"})
+    post(client, f"{path}/done", {"by": "Lin"})
+    next_day(client, 9, 25, 150)  # more, and later
+    one = {"po_id": "PO-6001", "line_no": 2, "field": "DATE", "decision": "REFUSE"}
+    post(client, f"{path}/decisions", {"decisions": [one], "by": "Lin"})
+    post(client, f"{path}/done", {"by": "Lin"})
+    store: Any = client.app.state.followup_store  # type: ignore[attr-defined]
+    own = [p for p in store.promises() if (p.po_id, p.line_no) == ("PO-6001", 1)]
+    assert own[-1].promised_date.day == 25
+
+
+def test_a_refusal_after_the_erp_took_the_date_over(client: TestClient) -> None:
+    store: Any = client.app.state.followup_store  # type: ignore[attr-defined]
+    reply = add(client, "PO-6001 第1項改 3/25 到貨，第2項如期。")
+    part = [{"promised_date": "2027-03-25", "quantity": "60", "basis": "ARRIVAL"}]
+    finish(client, by_hand(client, reply, part), "ACCEPT")
+    next_day(client, 9, 25, 100)  # only the date was typed into the ERP
+    finish(client, post(client, f"/replies/{reply['reply_id']}/reopen", {}), "REFUSE")
+    own = [p for p in store.promises() if (p.po_id, p.line_no) == ("PO-6001", 1)]
+    assert (own[-1].promised_date.day, own[-1].quantity) == (25, None)  # what the ERP says

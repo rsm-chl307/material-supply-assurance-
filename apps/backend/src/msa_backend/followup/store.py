@@ -161,27 +161,38 @@ class FollowupStore:
                 return False
             call = next(p for p in history if p.reply_id == call_id)
             key = (call.po_id, call.line_no, call.schedule_no)
+            # First, because the export came before what was typed on that day.
+            kept = [*self._taken_over(history, key, call_id), *kept]
+            self._write_promises(kept)
+            return True
 
-            # An export that took over the typed date got no entry of its own (save_snapshot).
-            # Without the call it is a change in the ERP, and newer than everything before it.
-            old: OpenPoLine | None = None
-            for day in self.days():
-                order: OpenPoLine | None = None
-                for o in self.snapshot(day).orders:
-                    if (o.po_id, o.line_no, o.schedule_no) == key:
-                        order = o
-                if order is None:
-                    continue
-                newest: PromisedDate | None = None
-                for p in history:
-                    if (p.po_id, p.line_no, p.schedule_no) == key and p.known_on <= day:
-                        newest = p
-                changed = old is not None and (old.due_date, old.ordered_qty) != (
-                    order.due_date,
-                    order.ordered_qty,
-                )
-                if changed and newest is not None and newest.reply_id == call_id:
-                    entry = PromisedDate(
+    def _taken_over(
+        self, history: list[PromisedDate], key: PromiseKey, reply_id: str
+    ) -> list[PromisedDate]:
+        """The ERP entries that are missing without the entries of this call or reply.
+
+        An export that took over the accepted date got no entry of its own (save_snapshot).
+        Without the acceptance it is a change in the ERP, and newer than everything before it."""
+        missing: list[PromisedDate] = []
+        old: OpenPoLine | None = None
+        for day in self.days():
+            order: OpenPoLine | None = None
+            for o in self.snapshot(day).orders:
+                if (o.po_id, o.line_no, o.schedule_no) == key:
+                    order = o
+            if order is None:
+                continue
+            newest: PromisedDate | None = None
+            for p in history:
+                if (p.po_id, p.line_no, p.schedule_no) == key and p.known_on <= day:
+                    newest = p
+            changed = old is not None and (old.due_date, old.ordered_qty) != (
+                order.due_date,
+                order.ordered_qty,
+            )
+            if changed and newest is not None and newest.reply_id == reply_id:
+                missing.append(
+                    PromisedDate(
                         po_id=order.po_id,
                         line_no=order.line_no,
                         schedule_no=order.schedule_no,
@@ -189,10 +200,9 @@ class FollowupStore:
                         promised_date=order.due_date,
                         source=PromiseSource.ERP_EXPORT,
                     )
-                    kept.insert(0, entry)  # the export came before what was typed that day
-                old = order
-            self._write_promises(kept)
-            return True
+                )
+            old = order
+        return missing
 
     def set_reply_promises(
         self, reply_id: str, lines: set[tuple[str, int]], new: list[PromisedDate]
@@ -201,10 +211,16 @@ class FollowupStore:
         it, also by nothing. Lines whose decision did not change keep their place in the history,
         otherwise an old date would count as the newest again."""
         with self.lock:
+            history = self.promises()
             others = []
-            for p in self.promises():
+            keys = set()
+            for p in history:
                 if p.reply_id != reply_id or (p.po_id, p.line_no) not in lines:
                     others.append(p)
+                else:
+                    keys.add((p.po_id, p.line_no, p.schedule_no))
+            for key in sorted(keys):
+                others = [*self._taken_over(history, key, reply_id), *others]
             self._write_promises([*others, *new])
 
     def _write_promises(self, promises: list[PromisedDate]) -> None:

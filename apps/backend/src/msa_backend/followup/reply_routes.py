@@ -770,7 +770,8 @@ def decide(reply_id: str, body: DecisionsBody, request: Request, store: Store) -
                 differences.append(d)
             lines[key] = line.model_copy(update={"differences": tuple(differences)})
             decided = f"{one.po_id}|{one.line_no}"
-            if decided not in record["decided_now"]:
+            about_price = one.field in (DifferenceField.PRICE, DifferenceField.CURRENCY)
+            if not about_price and decided not in record["decided_now"]:
                 record["decided_now"].append(decided)
         record["decided_by"] = body.by
         _save(
@@ -969,7 +970,7 @@ def done(reply_id: str, body: DoneBody, request: Request, store: Store) -> dict[
         # last time keep their place in the history: a date told later by phone stays the newest.
         moved = set()
         for key in promised.keys() | before.keys():
-            if promised.get(key) != before.get(key) or key in record["decided_now"]:
+            if (key in promised) != (key in before) or key in record["decided_now"]:
                 po_id, line_no = key.rsplit("|", 1)
                 moved.add((po_id, int(line_no)))
         record["decided_now"] = []
