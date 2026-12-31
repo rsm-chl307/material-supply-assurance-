@@ -134,7 +134,7 @@ Website `a754304`, public since 2026-12-30. One rule for the whole site, in `web
 
 ## 13. Asking the AI again, filled-in values, two-sided tolerances (CA-164, ADR-070)
 
-Local only; not deployed, not published.
+Public since 2026-12-31: service `6100fa59dd51`, website `ba6e267` (stage 30 §5).
 
 - **Agreement box:** it vanished after an error because the page hid it whenever nothing was to be sent (`calls` = 0), while the service still demanded it. Now the service asks only if something is really sent, and the page keeps the box after `ai_consent_required`.
 - **Ask again:** `POST .../ai` with `again: true`; the result carries `again` (`max_usd`, `consent_required`) and `runs`. The new reply is written to its own folder and replaces the stored one only if it is usable (else 502 `ai_again_failed`). `_keep_decided` keeps the reading of items a person decided. An earlier agreement for the same document is enough. Replay mode offers no button.

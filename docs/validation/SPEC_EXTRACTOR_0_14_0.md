@@ -1,10 +1,10 @@
 # Extractor 0.14.0: tolerances with two sides and in per cent (CA-164, 2026-12-31)
 
-**"300 -10/+30 mm" is now read as 290 to 330 mm, by the rules, in answers of the AI, in corrections by a person and in the requirement of the buyer. On 98 known documents nothing changed.** Local only, US$0. Decision: ADR-070.
+**"300 -10/+30 mm" is now read as 290 to 330 mm, by the rules, in answers of the AI, in corrections by a person and in the requirement of the buyer. On 98 known documents nothing changed.** US$0. Public since 2026-12-31. Decision: ADR-070.
 
 ## 1. A defect found on the way
 
-**The rules read "300 mm ±5%" as ± 5 mm instead of ± 15 mm.** The promise then looks narrower than it is, so a value could be called PASS although part of it is outside the requirement. Repaired here. **The public service `76a7601` still has it.** None of the 98 known documents is affected; how often it occurs in other documents is unknown.
+**The rules read "300 mm ±5%" as ± 5 mm instead of ± 15 mm.** The promise then looks narrower than it is, so a value could be called PASS although part of it is outside the requirement. Repaired here. The public service had it until 2026-12-31 (`76a7601`; repaired in `6100fa59dd51`). Results made there before with a tolerance in per cent should be checked again. None of the 98 known documents is affected; how often it occurs in other documents is unknown.
 
 ## 2. What is read
 
