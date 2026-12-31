@@ -29,9 +29,10 @@ The example folder (`MSA_FOLLOWUP_DEMO`, SYNTHETIC, made by `msa-synthetic follo
 
 | Call | Answer |
 |---|---|
-| `GET /state` | `{as_of, days: [date], files: [SourceFile], open_replies, waiting_replies, stop_count, undetermined_count, demo: bool, demo_days_left}`; `as_of` null: nothing imported |
+| `GET /state` | `{as_of, days: [date], files: [SourceFile], open_replies, waiting_replies, stop_count, undetermined_count, demo: bool, demo_days: [date], demo_days_left}`; `demo_days` are all days of the example, also those not yet imported; `as_of` null: nothing imported |
 | `POST /demo` | loads the SYNTHETIC example, first day and the days before it; answer as `/state` |
 | `POST /demo/next-day` | imports the next example day |
+| `POST /demo/day` `{day}` | imports the example days up to this one, in order; an earlier day changes nothing (look at it with `GET /chase?day=`); 404 `day_unknown`, 409 `demo_not_loaded` |
 | `GET /demo/messages` | example messages `[{id, title, subject, body, received_at, supplier_id, attachments}]` of the present day |
 | `DELETE /data` | deletes everything |
 

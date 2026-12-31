@@ -437,3 +437,23 @@ def test_without_the_example_folder(client: TestClient) -> None:
     assert client.post(f"{BASE}/demo").json()["error"]["code"] == "demo_missing"
     import_day(client, "2027-03-01")
     assert client.get(f"{BASE}/demo/messages").json() == []
+
+
+def test_a_day_of_the_example_can_be_chosen(tmp_path: Path) -> None:
+    if not (DEMO / "manifest.json").exists():
+        pytest.skip("the example folder data/synthetic/followup-demo is not on this computer")
+    client = client_for(tmp_path / "data", DEMO)
+    early = client.post(f"{BASE}/demo/day", json={"day": "2027-01-12"})
+    assert early.json()["error"]["code"] == "demo_not_loaded"
+    state = client.post(f"{BASE}/demo").json()
+    assert len(state["demo_days"]) == 10 and state["demo_days"][0] == "2027-01-04"
+    first = client.get(f"{BASE}/chase").json()
+
+    state = client.post(f"{BASE}/demo/day", json={"day": "2027-01-12"}).json()
+    assert state["as_of"] == "2027-01-12" and state["days"] == state["demo_days"][:7]
+    # An earlier day is looked at; the data stay at the latest day.
+    assert client.post(f"{BASE}/demo/day", json={"day": "2027-01-07"}).json() == state
+    before = client.get(f"{BASE}/chase", params={"day": "2027-01-07"}).json()
+    assert before["items"] == first["items"]
+    unknown = client.post(f"{BASE}/demo/day", json={"day": "2027-01-09"})
+    assert unknown.json()["error"]["code"] == "day_unknown"

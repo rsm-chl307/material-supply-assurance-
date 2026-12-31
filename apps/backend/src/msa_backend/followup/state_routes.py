@@ -9,6 +9,7 @@ from typing import Any
 
 from fastapi import APIRouter, Request
 from order_followup.chase.fields import KINDS, Kind
+from pydantic import BaseModel, ConfigDict
 
 from domain_contracts.provenance import DataOrigin
 from msa_backend.errors import ApiError
@@ -24,6 +25,14 @@ from msa_backend.followup.chase_routes import (
 from msa_backend.followup.store import FollowupStore
 
 router = APIRouter()
+
+
+class DemoDay(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    day: date
+
+
 DEMO_FILES: dict[Kind, str] = {"needs": "needs.csv", "orders": "orders.xlsx", "stock": "stock.csv"}
 
 
@@ -63,10 +72,12 @@ def state_of(request: Request, store: FollowupStore) -> dict[str, Any]:
             summary = summary_of(chase)
             files = [f.model_dump(mode="json") for f in chase.files]
         days_left = 0
+        demo_days: list[str] = []
         folder: Path | None = request.app.state.demo
         if demo and days and folder is not None and (folder / "manifest.json").exists():
             manifest = json.loads((folder / "manifest.json").read_text("utf-8"))
-            days_left = len([d for d in manifest["days"] if d > str(days[-1])])
+            demo_days = manifest["days"]
+            days_left = len([d for d in demo_days if d > str(days[-1])])
         return {
             "as_of": str(days[-1]) if days else None,
             "days": [str(d) for d in days],
@@ -75,6 +86,7 @@ def state_of(request: Request, store: FollowupStore) -> dict[str, Any]:
             "waiting_replies": statuses.count("WAITING"),
             **summary,
             "demo": demo,
+            "demo_days": demo_days,
             "demo_days_left": days_left,
         }
 
@@ -111,6 +123,23 @@ def next_demo_day(request: Request, store: Store) -> dict[str, Any]:
         if not coming:
             raise ApiError(409, "demo_finished", "The example has no further day")
         load_demo_day(store, folder, date.fromisoformat(coming[0]))
+        return state_of(request, store)
+
+
+@router.post("/demo/day")
+def go_to_demo_day(body: DemoDay, request: Request, store: Store) -> dict[str, Any]:
+    """Imports the example days up to this one. An earlier day is only looked at: GET /chase?day=."""
+    folder = demo_folder(request)
+    manifest = json.loads((folder / "manifest.json").read_text("utf-8"))
+    with store.lock:
+        if not store.read("demo"):
+            raise ApiError(409, "demo_not_loaded", "Load the example first")
+        if str(body.day) not in manifest["days"]:
+            raise ApiError(404, "day_unknown", "The example has no such day")
+        latest = str(store.days()[-1])
+        for day in manifest["days"]:
+            if latest < day <= str(body.day):
+                load_demo_day(store, folder, date.fromisoformat(day))
         return state_of(request, store)
 
 
