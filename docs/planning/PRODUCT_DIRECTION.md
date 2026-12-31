@@ -26,8 +26,8 @@ Status: **CONFIRMED by the Owner on 2026-12-31 (ADR-071), all 21 points.** Not y
 
 ## 4. Control Tower
 
-14. **Data:** three files only: material needs of the work orders, open purchase order lines, stock.
-15. **Hidden or removed:** line capacity and trade-off analysis are hidden; suggested purchase orders are removed.
+14. **Data (changed by ADR-072):** read from the ERP by a pipeline, without an import by the user; for now a simulated ERP. The import of three files (material needs of the work orders, open purchase order lines, stock) stays as a fallback.
+15. **Meeting mode (changed by ADR-072):** seven pages, one question each: today's points, material risk, supplier delivery, production result, capacity, orders to customers, scenario comparison. Suggested purchase orders are removed.
 
 ## 5. Not done
 
