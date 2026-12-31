@@ -385,7 +385,9 @@ def test_material_control_answers_and_the_buyer_decides(client: TestClient) -> N
     [asked] = internal_questions(store)
     assert (asked.ordered, asked.replied, asked.answer) == ("2027-03-15", "2027-03-25", None)
 
-    answered = post(client, f"{path}/answer", answer)
+    listed = post(client, f"{path}/answer", answer)["questions"]
+    assert [q["answer"]["acceptable"] for q in listed] == [False]
+    answered = client.get(BASE + path).json()
     assert answered["waiting_for"] == ["SUPPLIER"]
     difference = answered["comparison"]["lines"][0]["differences"][0]
     assert difference["decision"] == "ASK_INTERNAL"  # an opinion, no decision

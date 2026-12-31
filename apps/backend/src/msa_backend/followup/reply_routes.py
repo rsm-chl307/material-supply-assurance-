@@ -38,6 +38,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Request
 from followup_contracts import (
+    ChaseList,
     Decision,
     Delivery,
     Difference,
@@ -75,7 +76,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from msa_backend.errors import ApiError
 from msa_backend.followup.app import store_of
-from msa_backend.followup.chase_routes import chase_list
+from msa_backend.followup.chase_routes import chase_list, undated_of
 from msa_backend.followup.store import FollowupStore
 
 UNKNOWN_SUPPLIER = "UNKNOWN"
@@ -328,6 +329,7 @@ def _against_accepted_split(
         if (p.po_id, p.line_no) == (line.po_id, line.line_no)
         and p.reply_id != record["reply_id"]  # what this reply gave itself does not count
     ]
+    undated = undated_of(store, history)
     known: list[tuple[date, Decimal]] = []
     is_split = False
     for order in snapshot.orders:
@@ -337,7 +339,8 @@ def _against_accepted_split(
         groups = promise_groups(own)
         if groups and len(groups[-1]) > 1 and groups[-1][-1].reply_id is not None:
             is_split = True
-        for receipt in receipts_of(order, own, snapshot.as_of, store.settings()):
+        no_date = undated.get((order.po_id, order.line_no, order.schedule_no), Decimal(0))
+        for receipt in receipts_of(order, own, snapshot.as_of, store.settings(), no_date):
             known.append((receipt.promised_date, receipt.quantity))
     if not is_split:
         return line
@@ -690,9 +693,7 @@ def decide_sentence(
 
 
 @router.post("/replies/{reply_id}/answer")
-def answer_question(
-    reply_id: str, body: AnswerBody, request: Request, store: Store
-) -> dict[str, Any]:
+def answer_question(reply_id: str, body: AnswerBody, request: Request, store: Store) -> ChaseList:
     """What material control thinks of a change. The decision of the buyer stays open."""
     with store.lock:
         record = _load_open(store, reply_id)
@@ -713,7 +714,7 @@ def answer_question(
         if not asked:
             raise ApiError(409, "not_asked", "The buyer did not ask about this difference")
         _save(request, store, record, comparison.model_copy(update={"lines": tuple(lines)}))
-        return _answer(record)
+        return chase_list(store)  # material control works on this page
 
 
 @router.post("/replies/{reply_id}/decisions")

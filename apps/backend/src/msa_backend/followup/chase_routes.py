@@ -43,6 +43,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from domain_contracts.provenance import DataOrigin
 from msa_backend.errors import ApiError
 from msa_backend.followup.app import store_of
+from msa_backend.followup.questions import internal_questions
 from msa_backend.followup.store import FollowupStore
 
 router = APIRouter()
@@ -107,21 +108,10 @@ class PromiseBody(_Body):
 # Reading the store
 
 
-def day_data(store: FollowupStore, day: date, extra: list[PromisedDate] | None = None) -> DayData:
-    """What was known on that day. The latest day also knows everything entered since."""
-    later = [d for d in store.days() if d > day]
-    promises = sorted([*store.promises(), *(extra or [])], key=lambda p: p.known_on)
-    if later:
-        promises = [p for p in promises if p.known_on < later[0]]
-        counts = [ManualCount.model_validate(c) for c in store.read(f"past_counts/{day}", [])]
-        old_counts = [
-            ManualCount.model_validate(c) for c in store.read(f"past_old_counts/{day}", [])
-        ]
-    else:
-        counts = store.counts()
-        old_counts = store.old_counts()
-
-    # A person gave dates for a part of the open quantity: how much had no date that day?
+def undated_of(
+    store: FollowupStore, promises: list[PromisedDate]
+) -> dict[tuple[str, int, int], Decimal]:
+    """How much of each delivery had no date when a person entered dates for a part of it."""
     history: dict[tuple[str, int, int], list[PromisedDate]] = {}
     for p in promises:
         history.setdefault((p.po_id, p.line_no, p.schedule_no), []).append(p)
@@ -139,6 +129,23 @@ def day_data(store: FollowupStore, day: date, extra: list[PromisedDate] | None =
             key = (o.po_id, o.line_no, o.schedule_no)
             if key in parts:
                 undated[key] = max(o.ordered_qty - o.received_qty - parts[key], Decimal(0))
+    return undated
+
+
+def day_data(store: FollowupStore, day: date, extra: list[PromisedDate] | None = None) -> DayData:
+    """What was known on that day. The latest day also knows everything entered since."""
+    later = [d for d in store.days() if d > day]
+    promises = sorted([*store.promises(), *(extra or [])], key=lambda p: p.known_on)
+    if later:
+        promises = [p for p in promises if p.known_on < later[0]]
+        counts = [ManualCount.model_validate(c) for c in store.read(f"past_counts/{day}", [])]
+        old_counts = [
+            ManualCount.model_validate(c) for c in store.read(f"past_old_counts/{day}", [])
+        ]
+    else:
+        counts = store.counts()
+        old_counts = store.old_counts()
+
     problems = store.read(f"imports/{day}", [])
     return DayData(
         snapshot=store.snapshot(day),
@@ -147,7 +154,7 @@ def day_data(store: FollowupStore, day: date, extra: list[PromisedDate] | None =
         promises=promises,
         counts=counts,
         old_counts=old_counts,
-        undated=undated,
+        undated=undated_of(store, promises),
     )
 
 
@@ -162,6 +169,9 @@ def chase_list(store: FollowupStore, day: date | None = None) -> ChaseList:
         before = [d for d in days if d < day]
         previous = day_data(store, before[-1]) if before else None
         chase = build_list(day_data(store, day), previous, store.settings(), days[0])
+        if day == days[-1]:
+            questions = tuple(internal_questions(store))
+            chase = chase.model_copy(update={"questions": questions})
         # The history keeps what the list of a day showed last.
         if day == days[-1] or str(day) not in store.read("summaries", {}):
             summaries = store.read("summaries", {})

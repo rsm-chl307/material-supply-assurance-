@@ -98,3 +98,7 @@ Codes. Warnings: BANK_ACCOUNT_CHANGED, INSTRUCTION_IN_MESSAGE, SPECIFICATION_MES
 - `FILE_INCOMPLETE`: a file with less than half the rows of the day before; nothing is then called solved for another reason.
 - `ended_by` is the delivery on the first day that closes without a lack; a stop that opens again later is separate. Supplier, buyer and the number of moved dates follow this delivery.
 - WORSE is a larger lack, also at a stop that already began; a day that passes is no change.
+- A suggested date is never given for shipment days, "about", conditions, samples or cancellations. `/lines` takes an optional `by`.
+- An answered question stays in `questions`, with its answer, until the buyer decides; `waiting_for` is then without `MATERIAL_CONTROL`: it is the buyer's turn.
+- An older reply that waits for an attachment or a general sentence is never closed automatically.
+- Further error codes: `not_asked`, `nothing_suggested`.
