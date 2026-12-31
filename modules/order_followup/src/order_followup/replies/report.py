@@ -162,33 +162,37 @@ def build_report(
     sentences = []
     if verdict is ReportVerdict.NOTHING_TO_DO:
         if count[LineStatus.SAME]:
-            sentences.append(f"{supplier_name}：{count[LineStatus.SAME]} 項與訂單相同，無需處理。")
+            sentences.append(
+                f"{supplier_name}：{count[LineStatus.SAME]} 項與採購單相同，無需處理。"
+            )
         else:
             sentences.append(f"{supplier_name}：這封訊息沒有確認任何項次，也沒有變更。")
         if count[LineStatus.NOT_MENTIONED] and count[LineStatus.SAME]:
-            sentences.append(f"未提到 {count[LineStatus.NOT_MENTIONED]} 項。")
+            sentences.append(f"未提及 {count[LineStatus.NOT_MENTIONED]} 項。")
         for line in comparison.lines:
             for d in line.differences:  # here only "not this order"
                 name = f"{line.po_id} 第 {line.line_no} 項{FIELD_NAMES[d.field]}"
-                sentences.append(f"{name}：{d.ordered} → {d.replied}，不適用本訂單，訂單照舊。")
+                sentences.append(
+                    f"{name}：{d.ordered} → {d.replied}，不適用本採購單，採購單維持不變。"
+                )
     else:
         sentences.append(
-            f"{supplier_name}：變更 {count[LineStatus.CHANGED]} 項，不清楚 {count[LineStatus.UNCLEAR]} 項，"
-            f"相同 {count[LineStatus.SAME]} 項，未提到 {count[LineStatus.NOT_MENTIONED]} 項。"
+            f"{supplier_name}：變更 {count[LineStatus.CHANGED]} 項，待釐清 {count[LineStatus.UNCLEAR]} 項，"
+            f"相同 {count[LineStatus.SAME]} 項，未提及 {count[LineStatus.NOT_MENTIONED]} 項。"
         )
         words = {
             Decision.ACCEPT: "接受",
             Decision.REFUSE: "不接受",
-            Decision.ASK_BACK: "再詢問供應商",
-            Decision.ASK_INTERNAL: "先問內部，尚未同意",
-            Decision.NOT_THIS_ORDER: "不適用本訂單，訂單照舊",
+            Decision.ASK_BACK: "請供應商確認",
+            Decision.ASK_INTERNAL: "請物控確認，尚未同意",
+            Decision.NOT_THIS_ORDER: "不適用本採購單，採購單維持不變",
         }
         stops_told = set()
         for line in comparison.lines:
             for d in line.differences:
                 text = f"{line.po_id} 第 {line.line_no} 項{FIELD_NAMES[d.field]}：{d.ordered} → {d.replied}"
                 if d.days is not None:
-                    text += f"（{'晚' if d.days > 0 else '早'} {abs(d.days)} 天）"
+                    text += f"（{'延後' if d.days > 0 else '提前'} {abs(d.days)} 天）"
                 if d.decision is not None:
                     text += f"，{words[d.decision]}"
                 if d.corrected_by is not None:
@@ -202,29 +206,27 @@ def build_report(
                 about_price = [q for q in line.unclear if Topic.PRICE in topics_of([q], False)]
                 words_said = " / ".join(about_price or line.unclear)
                 name = f"{line.po_id} 第 {line.line_no} 項單價"
-                sentences.append(
-                    f"{name}：訊息提到價格但不確定，尚未同意，再詢問供應商「{words_said}」。"
-                )
+                sentences.append(f"{name}：價格待釐清，尚未同意，請供應商確認「{words_said}」。")
             if line.stop_date is not None and (line.material_id, line.stop_date) not in stops_told:
                 stops_told.add((line.material_id, line.stop_date))
                 basis = "回覆" if line.differences else "目前"
                 sentences.append(
-                    f"{line.material_id} 依{basis}的日期，{line.stop_date.isoformat()} 會停線。"
+                    f"{line.material_id} 依{basis}的日期，{line.stop_date.isoformat()} 預計停線。"
                 )
         if "BANK_ACCOUNT_CHANGED" in codes:
-            sentences.append("訊息提到匯款帳號變更，請用已知的電話向供應商查證，系統不處理。")
+            sentences.append("訊息提到匯款帳號變更，請以原有的聯絡電話向供應商查證，系統不處理。")
         if "INSTRUCTION_IN_MESSAGE" in codes:
             sentences.append("訊息中有對程式下指令的文字，系統沒有執行。")
         if "SPECIFICATION_MESSAGE" in codes:
             sentences.append("訊息提到規格文件，請品保確認。")
         for s in comparison.other_sentences:
             if s.decision is not None:
-                done = "再詢問供應商" if s.decision == "ASK_BACK" else "已知悉"
+                done = "請供應商確認" if s.decision == "ASK_BACK" else "已知悉"
                 sentences.append(f"「{s.quote}」：{done}。")
         if unread:
-            sentences.append(f"另有 {len(unread)} 句不屬於任何項次，請閱讀。")
+            sentences.append(f"另有 {len(unread)} 句未對應到任何項次，請閱讀原文。")
         if comparison.missing_attachments:
-            sentences.append("訊息提到附件，但沒有收到。")
+            sentences.append("訊息提到附件，但未收到。")
     return InternalReport(
         report_id=report_id,
         created_at=created_at,

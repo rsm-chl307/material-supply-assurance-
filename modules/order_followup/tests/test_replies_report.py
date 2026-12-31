@@ -130,7 +130,7 @@ def test_the_report() -> None:
     assert result.verdict is ReportVerdict.ACTION_NEEDED
     assert result.kind is MessageKind.ORDER_REPLY
     assert "UPDATE_ERP" in [step.code for step in result.next_steps]
-    assert "PO-4711 第 1 項交期：2027-03-15 → 2027-03-19（晚 4 天），接受。" in result.summary
+    assert "PO-4711 第 1 項交期：2027-03-15 → 2027-03-19（延後 4 天），接受。" in result.summary
 
     nothing = report_of(compare("所有訂單準時交貨")[0])
     assert nothing.verdict is ReportVerdict.NOTHING_TO_DO
@@ -191,6 +191,6 @@ def test_the_letter_says_what_was_agreed_and_what_is_open() -> None:
 
 def test_the_report_of_the_new_decisions() -> None:
     later = decided(compare("PO-4711 第2項下一批起單價 15 元")[0], Decision.NOT_THIS_ORDER)
-    assert "不適用本訂單，訂單照舊" in report_of(later).summary
+    assert "不適用本採購單，採購單維持不變" in report_of(later).summary
     asked = decided(compare("所有訂單準時交貨，PO-4711 第2項 3/24 到貨")[0], Decision.ASK_INTERNAL)
-    assert "先問內部，尚未同意" in report_of(asked).summary
+    assert "請物控確認，尚未同意" in report_of(asked).summary

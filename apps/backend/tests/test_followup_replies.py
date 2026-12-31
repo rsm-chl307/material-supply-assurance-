@@ -470,7 +470,7 @@ def test_not_this_order_leaves_the_order(client: TestClient) -> None:
     assert price["from_later"] and float(price["amount"]) == 200
     decide(client, reply, "NOT_THIS_ORDER")
     result = post(client, f"/replies/{reply['reply_id']}/done", {"by": "Lin"})
-    assert result["changes"] == [] and "不適用本訂單" in result["report"]["summary"]
+    assert result["changes"] == [] and "不適用本採購單" in result["report"]["summary"]
     assert result["report"]["created_at"].startswith("2027-03-08")  # the day of the data
 
 

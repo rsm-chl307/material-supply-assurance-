@@ -419,7 +419,7 @@ def test_a_day_that_passes_moves_no_stop() -> None:
             io.StringIO(to_csv(chase(day(2, stock(0), need(1, 9)), before)).decode("utf-8-sig"))
         )
     )
-    assert change[2][20] == "缺得更多"
+    assert change[2][20] == "缺量增加"
 
 
 def test_an_incomplete_file_solves_nothing_for_another_reason() -> None:
@@ -503,8 +503,8 @@ def test_the_file_says_what_a_person_typed_and_that_a_file_is_incomplete() -> No
     result = result.model_copy(update={"entered_dates": tuple(typed)})
     rows = list(csv.reader(io.StringIO(to_csv(result).decode("utf-8-sig"))))
     assert "工單用料檔可能不完整(列數 9 -> 2)" in rows[1][0] and rows[2][0] == "分類"
-    by_phone = "電話問到的交期,不是 ERP 的:PO-1-1 2027-03-09 來 4(王)"
-    counted = f"庫存是人點的:0; {by_phone}; 最多缺算到 {result.horizon_end}"
+    by_phone = "電話確認的交期,ERP 尚未更新:PO-1-1 2027-03-09 到貨 4(王)"
+    counted = f"實盤數量:0; {by_phone}; 累計缺量計算至 {result.horizon_end}"
     assert (rows[3][1], rows[3][-1]) == ("M-1", counted)
     assert (rows[4][0], rows[4][1], rows[4][-1]) == ("不在清單上", "M-7", by_phone)
     sheet = load_workbook(io.BytesIO(to_xlsx(result))).active

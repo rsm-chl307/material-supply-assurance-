@@ -16,25 +16,25 @@ HEADER = (
     "料號",
     "品名",
     "停線日",
-    "缺料工單",
-    "停線日缺",
-    "到料前最多缺",
+    "影響工單",
+    "首日缺量",
+    "累計缺量",
     "單位",
-    "補足的到貨日",
-    "補足的採購單",
-    "停線後幾天到料",
-    "下次交貨",
-    "下次交貨採購單",
-    "沒有交期的數量",
+    "補足日",
+    "補足採購單",
+    "缺料天數",
+    "下一批交期",
+    "下一批採購單",
+    "無交期數量",
     "供應商",
     "採購員",
     "延後次數",
     "提前次數",
-    "待驗數量",
-    "下一步找誰",
-    "與前一次比較",
+    "待檢驗數量",
+    "後續處理",
+    "與前次比較",
     "前次停線日",
-    "前次缺",
+    "前次缺量",
     "備註",
 )
 PARTY = {
@@ -44,32 +44,32 @@ PARTY = {
     NextParty.NOBODY: "",
 }
 STATE = {
-    ChaseState.FIRST: "第一次匯入",
-    ChaseState.NEW: "新出現",
-    ChaseState.DATE_MOVED: "交期改了",
-    ChaseState.WORSE: "變差",
-    ChaseState.BETTER: "比上次好",
-    ChaseState.UNCHANGED: "和上次一樣",
-    ChaseState.SOLVED: "解決了",
+    ChaseState.FIRST: "首次匯入",
+    ChaseState.NEW: "新增",
+    ChaseState.DATE_MOVED: "交期異動",
+    ChaseState.WORSE: "惡化",
+    ChaseState.BETTER: "改善",
+    ChaseState.UNCHANGED: "無變化",
+    ChaseState.SOLVED: "已解除",
 }
 SOLVED = {
-    SolvedReason.RECEIVED: "貨到了",
-    SolvedReason.ORDER_CHANGED: "訂單的交期或數量改了",
-    SolvedReason.NEED_CHANGED: "工單的用料改了",
-    SolvedReason.STOCK_CORRECTED: "庫存數量更正了",
-    SolvedReason.FILE_INCOMPLETE: "檔案可能不完整,不一定真的解決",
-    SolvedReason.UNKNOWN: "看不出原因,請確認",
+    SolvedReason.RECEIVED: "已到貨",
+    SolvedReason.ORDER_CHANGED: "採購單交期或數量異動",
+    SolvedReason.NEED_CHANGED: "工單需求異動",
+    SolvedReason.STOCK_CORRECTED: "庫存數量更正",
+    SolvedReason.FILE_INCOMPLETE: "檔案可能不完整,尚不能確定已解除",
+    SolvedReason.UNKNOWN: "原因不明,請確認",
 }
 FILE = {"needs": "工單用料檔", "orders": "採購單檔", "stock": "庫存檔"}
 # Why a material cannot be calculated.
 PROBLEM = {
     "BAD_DATE": "日期不正確",
     "BAD_NUMBER": "數字不正確",
-    "BAD_VALUE": "內容不能用",
-    "MISSING_VALUE": "少了內容",
-    "CONFLICTING_ROWS": "同一筆出現好幾次,內容不一樣",
-    "DIFFERENT_UNITS": "三個檔案的單位不一樣",
-    "NO_STOCK_ROW": "庫存檔裡沒有這個料",
+    "BAD_VALUE": "內容無效",
+    "MISSING_VALUE": "缺少內容",
+    "CONFLICTING_ROWS": "同一筆資料重複且內容不同",
+    "DIFFERENT_UNITS": "三個檔案的單位不同",
+    "NO_STOCK_ROW": "庫存檔無此物料",
 }
 
 Cell = str | int | Decimal | None
@@ -78,12 +78,12 @@ Cell = str | int | Decimal | None
 def meeting_rows(chase: ChaseList) -> list[list[Cell]]:
     """Title, warnings, header, what cannot be calculated, then the list in its order. At the end
     what a person typed for a material that is not on the list: it may be the reason for that."""
-    title = f"追料清單 {chase.as_of}(資料來源:{chase.data_origin.value})"
+    title = f"缺料清單 {chase.as_of}(資料來源:{chase.data_origin.value})"
     rows: list[list[Cell]] = [[title]]
     for p in chase.problems:
         if p.code == "FILE_INCOMPLETE":
             name = FILE[p.file]
-            rows.append([f"注意:{name}可能不完整(列數 {p.detail}),少掉的料不一定真的解決"])
+            rows.append([f"注意:{name}可能不完整(列數 {p.detail}),清單減少的物料不一定已解除"])
     rows.append(list(HEADER))
     for u in chase.undetermined:
         reasons: list[str] = []
@@ -99,15 +99,15 @@ def meeting_rows(chase: ChaseList) -> list[list[Cell]]:
     notes: dict[str, list[str]] = {}
     typed_names: dict[str, str | None] = {}
     for c in chase.count_conflicts:
-        text = f"點到 {c.counted_qty:f}、ERP {c.erp_qty:f},還沒決定,先用較小的"
+        text = f"實盤 {c.counted_qty:f}、ERP {c.erp_qty:f},尚未決定,暫以較小者計算"
         notes.setdefault(c.material_id, []).append(text)
         typed_names[c.material_id] = c.material_name
     for e in chase.entered_dates:
         dates: list[str] = []
         for typed in e.parts:
-            quantity = f" 來 {typed.quantity:f}" if typed.quantity is not None else ""
+            quantity = f" 到貨 {typed.quantity:f}" if typed.quantity is not None else ""
             dates.append(f"{typed.promised_date}{quantity}")
-        text = f"電話問到的交期,不是 ERP 的:{e.po_id}-{e.line_no} {'、'.join(dates)}"
+        text = f"電話確認的交期,ERP 尚未更新:{e.po_id}-{e.line_no} {'、'.join(dates)}"
         if e.parts[0].entered_by:
             text += f"({e.parts[0].entered_by})"
         notes.setdefault(e.material_id, []).append(text)
@@ -117,7 +117,7 @@ def meeting_rows(chase: ChaseList) -> list[list[Cell]]:
     for item in chase.items:
         stop, before = item.stop_date, item.previous_stop_date
         if stop is None:
-            part = "解決了"
+            part = "已解除"
         elif stop <= tomorrow:
             part = "今天與明天"
         elif stop <= chase.near_end:
@@ -126,7 +126,7 @@ def meeting_rows(chase: ChaseList) -> list[list[Cell]]:
             part = "之後"
 
         delivery = item.next_delivery
-        coming = str(delivery.promised_date) if delivery else "沒有交期"
+        coming = str(delivery.promised_date) if delivery else "無交期"
         if delivery is None and item.undated_qty == 0:
             coming = "無採購單"
         if delivery and delivery.usable_from is None:
@@ -142,9 +142,9 @@ def meeting_rows(chase: ChaseList) -> list[list[Cell]]:
         change = STATE[item.state]
         if item.state is ChaseState.WORSE and stop is not None and before is not None:
             if stop < before:
-                change = "更早停線"
+                change = "停線日提前"
             elif item.missing_qty > (item.previous_missing_qty or 0):
-                change = "缺得更多"
+                change = "缺量增加"
             elif item.overdue:
                 change = "交貨逾期"
         if item.solved_reason is not None:
@@ -152,13 +152,13 @@ def meeting_rows(chase: ChaseList) -> list[list[Cell]]:
 
         note = notes.pop(item.material_id, [])
         if item.counted and item.material_id not in in_conflict:
-            counted = "庫存是人點的"
+            counted = "採用實盤數量"
             if item.days:
                 first = item.days[0]
-                counted = f"庫存是人點的:{first.balance - first.incoming + first.needed:f}"
+                counted = f"實盤數量:{first.balance - first.incoming + first.needed:f}"
             note.insert(0, counted)
         if stop is not None and ended_by is None:
-            note.append(f"最多缺算到 {chase.horizon_end}")
+            note.append(f"累計缺量計算至 {chase.horizon_end}")
         rows.append(
             [
                 part,
@@ -212,7 +212,7 @@ def to_xlsx(chase: ChaseList) -> bytes:
     book = Workbook()
     sheet = book.active
     assert sheet is not None
-    sheet.title = "追料清單"
+    sheet.title = "缺料清單"
     rows = meeting_rows(chase)
     for row in rows:
         sheet.append(row)
