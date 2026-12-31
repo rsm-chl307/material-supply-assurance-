@@ -34,6 +34,10 @@ MATERIAL = Field(
         "子件料號",
         "子件品號",
         "物料編號",
+        "物料編碼",
+        "物料號",
+        "子項物料編碼",
+        "存貨編碼",
         "物料號碼",
         "物料代碼",
         "物料",
@@ -66,6 +70,8 @@ NAME = Field(
         "材料品名",
         "元件品名",
         "物料名稱",
+        "物料描述",
+        "存貨名稱",
         "物料說明",
         "品名規格",
         "material name",
@@ -110,6 +116,10 @@ FIELDS: dict[Kind, tuple[Field, ...]] = {
                 "製令編號",
                 "製令",
                 "生產訂單",
+                "生產訂單號",
+                "生產訂單編號",
+                "生產工單",
+                "生產工單號",
                 "生產單號",
                 "製造命令",
                 "work order",
@@ -218,23 +228,6 @@ FIELDS: dict[Kind, tuple[Field, ...]] = {
             False,
             ("產線", "生產線", "線別", "生產線別", "工作中心", "line", "work center"),
         ),
-        Field(
-            "item_no",
-            "text",
-            False,
-            (
-                "製程",
-                "製程代號",
-                "製程編號",
-                "作業編號",
-                "作業序號",
-                "元件序號",
-                "材料項次",
-                "項次",
-                "operation",
-                "reservation item",
-            ),
-        ),
     ),
     "orders": (
         Field(
@@ -247,6 +240,9 @@ FIELDS: dict[Kind, tuple[Field, ...]] = {
                 "採購單號碼",
                 "採購單編號",
                 "採購訂單",
+                "採購訂單號",
+                "採購訂單編號",
+                "訂單號",
                 "採購憑證",
                 "訂單號碼",
                 "訂單編號",
@@ -305,6 +301,7 @@ FIELDS: dict[Kind, tuple[Field, ...]] = {
                 "廠商代碼",
                 "供應商代號",
                 "供應商編號",
+                "供應商編碼",
                 "供應商代碼",
                 "供應廠商",
                 "廠商",
@@ -364,6 +361,8 @@ FIELDS: dict[Kind, tuple[Field, ...]] = {
                 "已交貨量",
                 "已收量",
                 "已收數量",
+                "已收貨數量",
+                "累計入庫數量",
                 "已進貨量",
                 "已進數量",
                 "已入庫量",
@@ -441,6 +440,7 @@ FIELDS: dict[Kind, tuple[Field, ...]] = {
                 "倉庫名稱",
                 "倉庫別",
                 "倉庫代號",
+                "倉庫編碼",
                 "庫別代號",
                 "倉別代號",
                 "儲存地點",
@@ -458,6 +458,7 @@ FIELDS: dict[Kind, tuple[Field, ...]] = {
             (
                 "庫存數量",
                 "庫存量",
+                "結存數量",
                 "現有庫存",
                 "現有庫存量",
                 "現存量",
@@ -498,9 +499,22 @@ FIELDS: dict[Kind, tuple[Field, ...]] = {
 }
 
 
+# Simplified Chinese names are read as the traditional ones above.
+_TO_TRADITIONAL = str.maketrans(
+    "号单库数仓采购厂应发领订价别员预计货编码称产制线项币种废检验进滞离维冻结现场总际约"
+    "确认复覆达开时间划储标准规说给实与积个环诺简边帐账",
+    "號單庫數倉採購廠應發領訂價別員預計貨編碼稱產製線項幣種廢檢驗進滯離維凍結現場總際約"
+    "確認複複達開時間劃儲標準規說給實與積個環諾簡邊帳帳",
+)
+
+
+def traditional(text: str) -> str:
+    return text.translate(_TO_TRADITIONAL)
+
+
 def normal(header: str) -> str:
     """Case, width, spaces, punctuation and a remark in brackets make no other column."""
-    text = unicodedata.normalize("NFKC", header).casefold()
+    text = traditional(unicodedata.normalize("NFKC", header).casefold())
     without_remark = re.sub(r"\(.*?\)|\[.*?\]", "", text)
     if without_remark.strip():
         text = without_remark
@@ -520,7 +534,20 @@ for _kind, _fields in FIELDS.items():
 _WAREHOUSE_WORDS: tuple[tuple[WarehouseUse, tuple[str, ...], tuple[str, ...]], ...] = (
     (
         "IGNORE",
-        ("不良", "非良", "報廢", "廢", "呆滯", "退", "隔離", "維修", "停用", "封存", "凍結"),
+        (
+            "不良",
+            "非良",
+            "不合格",
+            "報廢",
+            "廢",
+            "呆滯",
+            "退",
+            "隔離",
+            "維修",
+            "停用",
+            "封存",
+            "凍結",
+        ),
         (
             "scrap",
             "reject",
@@ -548,7 +575,7 @@ _WAREHOUSE_WORDS: tuple[tuple[WarehouseUse, tuple[str, ...], tuple[str, ...]], .
 
 def propose_warehouse(name: str) -> WarehouseUse | None:
     """None: the name says nothing, the user decides."""
-    text = unicodedata.normalize("NFKC", name).casefold()
+    text = traditional(unicodedata.normalize("NFKC", name).casefold())
     english = re.findall(r"[a-z]+", text)
     for use, chinese_words, english_words in _WAREHOUSE_WORDS:
         for word in chinese_words:

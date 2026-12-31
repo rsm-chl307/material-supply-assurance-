@@ -53,6 +53,11 @@ class Row:
     number: int
     material_id: str
     values: dict[str, Any]
+    sheet: str = ""  # only if the file has several
+
+
+def with_sheet(text: str, sheet: str) -> str:
+    return f"{text} [{sheet}]" if sheet else text
 
 
 @dataclass
@@ -70,7 +75,7 @@ def propose_mapping(
     mapping: dict[str, str | None] = {f.name: None for f in FIELDS[kind]}
     problems: list[ImportProblem] = []
     for name, column in old_mapping.items():
-        if column in columns:
+        if name in mapping and column in columns:
             mapping[name] = column
 
     # Known names, the most certain first. A column the user left out last time stays out.
@@ -144,34 +149,48 @@ def read_rows(
             place[name] = table.columns.index(column)
 
     def report(
-        row: int | None, code: str, detail: str, material: str | None, used: bool = False
+        row: int, sheet: str, code: str, detail: str, material: str | None, used: bool = False
     ) -> None:
+        detail = with_sheet(detail, sheet)
         problem = ImportProblem(file=kind, row=row, code=code, detail=detail, used=used)
         blocks = not used and material is not None
         out.problems.append(RowProblem(material_id=material, blocks=blocks, problem=problem))
 
-    seen: dict[tuple[str, ...], int] = {}
-    ignored: dict[str, tuple[int, str]] = {}  # row and unit
-    for number, cells in table.rows:
+    # 1,234 beside 1.234 in one column: is the point a decimal point?
+    doubtful: set[str] = set()
+    for f in FIELDS[kind]:
+        if f.name in place and f.type in ("quantity", "price"):
+            column_cells = [cells[place[f.name]] for _, cells in table.rows]
+            commas = any(re.fullmatch(r"-?[0-9]{1,3}(,[0-9]{3})+-?", c) for c in column_cells)
+            points = any(re.fullmatch(r"-?[0-9]{1,3}\.[0-9]{3}-?", c) for c in column_cells)
+            if commas and points:
+                doubtful.add(f.name)
+
+    seen: dict[tuple[str, ...], str] = {}
+    ignored: dict[str, tuple[int, str, str]] = {}  # row, sheet and unit
+    for (number, cells), sheet in zip(table.rows, table.sheets, strict=True):
         text = {name: cells[index] for name, index in place.items()}
 
         # Whose row is it?
         material = unicodedata.normalize("NFKC", text["material_id"])
         if not material:
-            is_total = any(re.match(r"(合計|小計|總計|total\b)", c, re.IGNORECASE) for c in cells)
+            is_total = any(
+                re.match(r"(合計|小計|總計|合计|小计|总计|total\b)", c, re.IGNORECASE)
+                for c in cells
+            )
             code = "TOTAL_ROW" if is_total else "MISSING_VALUE"
-            report(number, code, "material_id", None)
+            report(number, sheet, code, "material_id", None)
             continue
         try:
             _ERP_CODE.validate_python(material)
         except ValidationError:
-            report(number, "BAD_ID", f"material_id: {material[:80]}", None)
+            report(number, sheet, "BAD_ID", f"material_id: {material[:80]}", None)
             continue
 
         # The user decided that this warehouse does not count.
         warehouse = text.get("warehouse", "")
         if warehouse and warehouses and warehouses.get(warehouse) == "IGNORE":
-            ignored.setdefault(material, (number, text["unit"].upper()))
+            ignored.setdefault(material, (number, sheet, text["unit"].upper()))
             continue
 
         # The same row twice is probably an error of the export; it counts once.
@@ -180,11 +199,11 @@ def read_rows(
                 file=kind,
                 row=number,
                 code="DUPLICATE_ROW",
-                detail=f"{material}: = {seen[tuple(cells)]}",
+                detail=with_sheet(f"{material}: = {seen[tuple(cells)]}", sheet),
             )
             out.problems.append(RowProblem(material_id=material, blocks=False, problem=problem))
             continue
-        seen[tuple(cells)] = number
+        seen[tuple(cells)] = with_sheet(str(number), sheet)
 
         # Convert each field; the first value that cannot be read makes the row unusable.
         values: dict[str, Any] = {}
@@ -195,6 +214,9 @@ def read_rows(
             raw = text[f.name]
             value: Any = raw or None
             code = "BAD_NUMBER"
+            if f.name in doubtful and re.fullmatch(r"-?[0-9]{1,3}\.[0-9]{3}-?", raw):
+                detail = f"{material}: {f.name}: {raw}"
+                report(number, sheet, "NUMBER_DOUBTFUL", detail, material, used=True)
             if not raw:
                 if f.required or f.name == "warehouse":
                     failed = failed or ("MISSING_VALUE", f.name)
@@ -214,12 +236,21 @@ def read_rows(
                 # A price does not change the chase list, so the row is still used.
                 value = parse_number(raw)
                 if value is None or value < 0 or (f.name == "price_per" and value == 0):
-                    report(number, "BAD_PRICE", f"{material}: {raw[:80]}", material, used=True)
+                    report(
+                        number, sheet, "BAD_PRICE", f"{material}: {raw[:80]}", material, used=True
+                    )
                     continue
             elif f.type == "currency":
                 value = _SAME_CURRENCY.get(raw.upper(), raw.upper())
                 if not re.fullmatch(r"[A-Z]{3}", value):
-                    report(number, "BAD_CURRENCY", f"{material}: {raw[:80]}", material, used=True)
+                    report(
+                        number,
+                        sheet,
+                        "BAD_CURRENCY",
+                        f"{material}: {raw[:80]}",
+                        material,
+                        used=True,
+                    )
                     continue
             elif f.type == "unit":
                 value = _SAME_UNIT.get(raw.upper(), raw.upper())
@@ -229,43 +260,44 @@ def read_rows(
                 failed = failed or (code, f"{f.name}: {raw[:80]}")
             values[f.name] = value
         if failed:
-            report(number, failed[0], f"{material}: {failed[1]}", material)
+            report(number, sheet, failed[0], f"{material}: {failed[1]}", material)
             continue
-        out.rows.append(Row(number, material, values))
+        out.rows.append(Row(number, material, values, sheet))
 
     # Rows for the same thing that say different things: nobody knows which one is right.
+    # Needs are added up: a work order can take a component twice, for two operations.
+    keys: list[tuple[Any, ...]] = []
     groups: dict[tuple[Any, ...], list[Row]] = {}
-    for row in out.rows:
+    materials_of_line: dict[tuple[Any, ...], set[str]] = {}
+    for place_in_file, row in enumerate(out.rows):
         v = row.values
         key: tuple[Any, ...]
         if kind == "needs":
-            key = (v["work_order_id"], row.material_id, v["need_date"], v.get("item_no"))
+            key = (place_in_file,)
         elif kind == "stock":
             key = (row.material_id, v.get("warehouse"), v.get("lot"), v.get("location"))
         elif "schedule_no" in place:
             key = (v["po_id"], v["line_no"], v.get("schedule_no", 1))
         else:
             key = (v["po_id"], v["line_no"], v["due_date"])
+        keys.append(key)
         groups.setdefault(key, []).append(row)
-    materials_of_line: dict[tuple[Any, ...], set[str]] = {}
-    if kind == "orders":
-        for row in out.rows:
-            line = (row.values["po_id"], row.values["line_no"])
-            materials_of_line.setdefault(line, set()).add(row.material_id)
+        if kind == "orders":
+            materials = materials_of_line.setdefault((v["po_id"], v["line_no"]), set())
+            materials.add(row.material_id)
     good: list[Row] = []
-    for group in groups.values():
-        for row in group:
-            line = (row.values.get("po_id"), row.values.get("line_no"))
-            if len(group) > 1 or len(materials_of_line.get(line, ())) > 1:
-                numbers = ", ".join(str(r.number) for r in group)
-                report(
-                    row.number, "CONFLICTING_ROWS", f"{row.material_id}: {numbers}", row.material_id
-                )
-            else:
-                good.append(row)
-    out.rows = sorted(good, key=lambda r: r.number)
+    for row, key in zip(out.rows, keys, strict=True):
+        line = (row.values.get("po_id"), row.values.get("line_no"))
+        if len(groups[key]) > 1 or len(materials_of_line.get(line, ())) > 1:
+            numbers = ", ".join(with_sheet(str(r.number), r.sheet) for r in groups[key])
+            detail = f"{row.material_id}: {numbers}"
+            report(row.number, row.sheet, "CONFLICTING_ROWS", detail, row.material_id)
+        else:
+            good.append(row)
+    out.rows = good
 
     # Without a schedule column the deliveries of one order line are numbered as they come.
+    # `keep_schedule_numbers` puts the numbers of the import before in their place.
     if kind == "orders" and "schedule_no" not in place:
         last: dict[tuple[str, int], int] = {}
         for row in out.rows:
@@ -277,15 +309,15 @@ def read_rows(
         # Known to the ERP, but nothing of it lies in a warehouse that counts: usable stock 0.
         elsewhere = {r.material_id for r in out.rows}
         elsewhere |= {p.material_id for p in out.problems if p.blocks and p.material_id}
-        for material, (number, unit) in ignored.items():
+        for material, (number, sheet, unit) in ignored.items():
             if unit and material not in elsewhere:
-                report(number, "ONLY_IN_IGNORED_WAREHOUSE", material, material, used=True)
+                report(number, sheet, "ONLY_IN_IGNORED_WAREHOUSE", material, material, used=True)
                 nothing = {"on_hand_qty": Decimal(0), "unit": _SAME_UNIT.get(unit, unit)}
-                out.rows.append(Row(number, material, nothing))
+                out.rows.append(Row(number, material, nothing, sheet))
         for row in out.rows:
             if row.values["on_hand_qty"] < 0:
                 detail = f"{row.material_id}: {row.values['on_hand_qty']}"
-                report(row.number, "NEGATIVE_STOCK", detail, row.material_id, used=True)
+                report(row.number, row.sheet, "NEGATIVE_STOCK", detail, row.material_id, used=True)
     return out
 
 
@@ -298,17 +330,17 @@ def make_snapshot(
     problems = [problem for kind in KINDS for problem in files[kind].problems]
 
     # One material has one unit in all three files; there are no conversions.
-    units: dict[str, dict[str, tuple[Kind, int]]] = {}
+    units: dict[str, dict[str, tuple[Kind, Row]]] = {}
     for kind in KINDS:
         for row in files[kind].rows:
             first = units.setdefault(row.material_id, {})
-            first.setdefault(row.values["unit"], (kind, row.number))
+            first.setdefault(row.values["unit"], (kind, row))
     for material, first in units.items():
         if len(first) > 1:
-            for unit, (kind, number) in first.items():
-                detail = f"{material}: {unit}"
+            for unit, (kind, row) in first.items():
+                detail = with_sheet(f"{material}: {unit}", row.sheet)
                 problem = ImportProblem(
-                    file=kind, row=number, code="DIFFERENT_UNITS", detail=detail
+                    file=kind, row=row.number, code="DIFFERENT_UNITS", detail=detail
                 )
                 problems.append(RowProblem(material_id=material, blocks=True, problem=problem))
 
@@ -331,7 +363,7 @@ def make_snapshot(
                     names[row.material_id] = part
             except ValidationError as error:
                 bad = str(error.errors()[0]["loc"][0])
-                detail = f"{row.material_id}: {bad}"
+                detail = with_sheet(f"{row.material_id}: {bad}", row.sheet)
                 problem = ImportProblem(file=kind, row=row.number, code="BAD_VALUE", detail=detail)
                 problems.append(
                     RowProblem(material_id=row.material_id, blocks=True, problem=problem)
@@ -364,7 +396,8 @@ def make_snapshot(
             )
         except ValidationError:
             number = rows[0].number
-            problem = ImportProblem(file="stock", row=number, code="BAD_VALUE", detail=material)
+            detail = with_sheet(material, rows[0].sheet)
+            problem = ImportProblem(file="stock", row=number, code="BAD_VALUE", detail=detail)
             problems.append(RowProblem(material_id=material, blocks=True, problem=problem))
 
     snapshot = ErpSnapshot(
@@ -376,3 +409,69 @@ def make_snapshot(
         parts=tuple(names.values()),
     )
     return snapshot, problems
+
+
+def keep_schedule_numbers(
+    snapshot: ErpSnapshot,
+    before: Mapping[tuple[str, int], list[OpenPoLine]],
+    highest: Mapping[tuple[str, int], int],
+) -> tuple[ErpSnapshot, list[RowProblem]]:
+    """Give each delivery the number it had, for an export without a schedule column.
+
+    An accepted date hangs on this number. A wrong match would give it to another delivery, so
+    what does not match for certain gets a new number, above `highest` ever used for the line.
+    """
+    problems: list[RowProblem] = []
+    lines: dict[tuple[str, int], list[OpenPoLine]] = {}
+    for order in snapshot.orders:
+        lines.setdefault((order.po_id, order.line_no), []).append(order)
+
+    orders: list[OpenPoLine] = []
+    for line, deliveries in lines.items():
+        old = sorted(before.get(line, []), key=lambda o: (o.due_date, o.schedule_no))
+        new = sorted(deliveries, key=lambda o: o.due_date)
+        numbers: dict[date, int] = {}  # by due date, which is unique within a line here
+
+        # 1. Same date and same quantity.
+        for n in new:
+            for o in old:
+                if (o.due_date, o.ordered_qty) == (n.due_date, n.ordered_qty):
+                    numbers[n.due_date] = o.schedule_no
+                    old.remove(o)
+                    break
+        new = [n for n in new if n.due_date not in numbers]
+
+        # 2. Same quantity, if as many deliveries had it before as have it now.
+        for quantity in sorted({n.ordered_qty for n in new}):
+            old_same = [o for o in old if o.ordered_qty == quantity]
+            new_same = [n for n in new if n.ordered_qty == quantity]
+            if len(old_same) == len(new_same):
+                for o, n in zip(old_same, new_same, strict=True):
+                    numbers[n.due_date] = o.schedule_no
+                    old.remove(o)
+        new = [n for n in new if n.due_date not in numbers]
+
+        # 3. What is left in its order, if the counts agree; else new numbers.
+        if len(old) == len(new):
+            for o, n in zip(old, new, strict=True):
+                numbers[n.due_date] = o.schedule_no
+        else:
+            next_number = highest.get(line, 0) + 1
+            for n in new:
+                numbers[n.due_date] = next_number
+                next_number += 1
+                if old:
+                    detail = f"{n.material_id}: {n.po_id}-{n.line_no} {n.due_date}"
+                    problem = ImportProblem(
+                        file="orders",
+                        row=None,
+                        code="DELIVERY_NOT_MATCHED",
+                        detail=detail,
+                        used=True,
+                    )
+                    problems.append(
+                        RowProblem(material_id=n.material_id, blocks=False, problem=problem)
+                    )
+        for n in deliveries:
+            orders.append(n.model_copy(update={"schedule_no": numbers[n.due_date]}))
+    return snapshot.model_copy(update={"orders": tuple(orders)}), problems

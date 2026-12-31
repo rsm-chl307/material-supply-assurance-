@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Mapping
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -17,6 +18,7 @@ from followup_contracts import (
     ErpCode,
     ImportProblem,
     ManualCount,
+    OpenPoLine,
     PromisedDate,
     PromiseSource,
     SourceFile,
@@ -28,6 +30,7 @@ from order_followup.chase.importer import (
     FileRows,
     RowProblem,
     check_mapping,
+    keep_schedule_numbers,
     make_snapshot,
     propose_mapping,
     propose_warehouses,
@@ -72,6 +75,7 @@ class CommitFile(_Body):
     mapping: dict[str, str | None]
     exported_at: datetime | None = None
     warehouses: dict[str, WarehouseUse | None] | None = None
+    confirm_empty: bool = False  # orders only: there really is no open order
 
 
 class CommitBody(_Body):
@@ -162,6 +166,7 @@ def preview_of(store: FollowupStore, kind: Kind, name: str, data: bytes) -> Impo
     except ImportRefused as error:
         raise ApiError(422, error.code, error.message) from error
     mapping, problems = propose_mapping(kind, table.columns, remembered)
+    problems += table.problems
 
     names = warehouse_names(table, mapping.get("warehouse"))
     warehouses = propose_warehouses(names, remembered["warehouses"] if remembered else {})
@@ -175,6 +180,8 @@ def preview_of(store: FollowupStore, kind: Kind, name: str, data: bytes) -> Impo
     if all(mapping[f.name] for f in FIELDS[kind] if f.required):
         rows = read_rows(kind, table, mapping, warehouses)
         problems += [p.problem for p in rows.problems]
+        if not rows.rows:
+            problems.append(ImportProblem(file=kind, row=None, code="NO_ROWS"))
     return ImportPreview(
         kind=kind,
         name=name,
@@ -189,6 +196,36 @@ def preview_of(store: FollowupStore, kind: Kind, name: str, data: bytes) -> Impo
         exported_at=table.exported_at,
         problems=problems,
     )
+
+
+def known_deliveries(
+    store: FollowupStore, as_of: date, orders: tuple[OpenPoLine, ...]
+) -> tuple[dict[tuple[str, int], list[OpenPoLine]], dict[tuple[str, int], int]]:
+    """The deliveries of these order lines at the import before, and the highest number used."""
+    highest: dict[tuple[str, int], int] = {}
+    for p in store.promises():
+        line = (p.po_id, p.line_no)
+        highest[line] = max(highest.get(line, 0), p.schedule_no)
+
+    # A line can be absent for a day, for example with an unreadable row: look further back.
+    known: dict[tuple[str, int], list[OpenPoLine]] = {}
+    wanted = {(o.po_id, o.line_no) for o in orders} & highest.keys()
+    days = store.days()
+    for day in reversed([d for d in days if d < as_of]):
+        if not wanted:
+            break
+        for o in store.snapshot(day).orders:
+            if (o.po_id, o.line_no) in wanted:
+                known.setdefault((o.po_id, o.line_no), []).append(o)
+        wanted -= known.keys()
+
+    # The same day imported again keeps the numbers that it gave to new deliveries.
+    if as_of in days:
+        for o in store.snapshot(as_of).orders:
+            deliveries = known.setdefault((o.po_id, o.line_no), [])
+            if o.schedule_no not in [k.schedule_no for k in deliveries]:
+                deliveries.append(o)
+    return known, highest
 
 
 def commit_day(
@@ -229,11 +266,25 @@ def commit_day(
                 refused.details = [{"file": kind, "name": n} for n in undecided]
                 raise refused
         read[kind] = read_rows(kind, tables[kind], chosen.mapping, warehouses)
+        # An empty file would give an empty list, which reads as "nothing is missing".
+        if not read[kind].rows and not (kind == "orders" and chosen.confirm_empty):
+            refused = ApiError(422, "no_rows", f"The {kind} file has no row that can be used")
+            refused.details = [{"file": kind}]
+            raise refused
     snapshot, problems = make_snapshot(body.as_of, origin, read, warehouses)
+    for kind in KINDS:
+        problems += [RowProblem(blocks=False, problem=p) for p in tables[kind].problems]
 
     with store.lock:
         days = store.days()
         before = [d for d in days if d < body.as_of]
+        if not body.files["orders"].mapping.get("schedule_no"):
+            old_lines, highest = known_deliveries(store, body.as_of, snapshot.orders)
+            snapshot, not_matched = keep_schedule_numbers(snapshot, old_lines, highest)
+            problems += not_matched
+
+        hashes = {kind: hashlib.sha256(uploads[kind][1]).hexdigest() for kind in KINDS}
+        hashes_before = store.read(f"hashes/{before[-1]}", {}) if before else {}
         rows_before = {f.kind: f.rows for f in store.files(before[-1])} if before else {}
         files: list[SourceFile] = []
         for kind in KINDS:
@@ -256,6 +307,8 @@ def commit_day(
                 doubts.append(("EXPORT_DAY_DIFFERS", exported_at.isoformat()))
             if count_before is not None and not count_before <= 2 * count <= 4 * count_before:
                 doubts.append(("ROWS_VERY_DIFFERENT", f"{count_before} -> {count}"))
+            if hashes_before.get(kind) == hashes[kind]:
+                doubts.append(("SAME_FILE_AS_BEFORE", f"{uploads[kind][0]}: {before[-1]}"))
             for code, detail in doubts:
                 problem = ImportProblem(file=kind, row=None, code=code, detail=detail, used=True)
                 problems.append(RowProblem(blocks=False, problem=problem))
@@ -282,6 +335,7 @@ def commit_day(
         # The problems first: without them a wrong row would look like a good one.
         store.write(f"imports/{body.as_of}", [p.model_dump(mode="json") for p in problems])
         store.save_snapshot(snapshot, files)
+        store.write(f"hashes/{body.as_of}", hashes)
         for kind in KINDS:
             old = store.read(f"mappings/{kind}")
             known = old["warehouses"] if old else {}
@@ -364,6 +418,11 @@ def export_chase(store: Store, format: Literal["xlsx", "csv"] = "xlsx") -> Respo
 
 
 # What a person enters
+
+
+@router.get("/counts")
+def get_counts(store: Store) -> list[ManualCount]:
+    return store.counts()
 
 
 @router.put("/counts")

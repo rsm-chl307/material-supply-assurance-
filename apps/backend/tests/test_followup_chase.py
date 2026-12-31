@@ -34,9 +34,16 @@ def client(tmp_path: Path) -> TestClient:
     return client_for(tmp_path / "data")
 
 
-def import_day(client: TestClient, day: str, orders: str = ORDERS, stock: str = STOCK) -> Any:
+def import_day(
+    client: TestClient,
+    day: str,
+    orders: str = ORDERS,
+    stock: str = STOCK,
+    needs: str = NEEDS,
+    confirm_empty: bool = False,
+) -> Any:
     files: dict[str, Any] = {}
-    for kind, text in (("needs", NEEDS), ("orders", orders), ("stock", stock)):
+    for kind, text in (("needs", needs), ("orders", orders), ("stock", stock)):
         answer = client.post(
             f"{BASE}/imports/{kind}",
             params={"filename": f"C:\\x\\{kind}.csv"},
@@ -50,6 +57,7 @@ def import_day(client: TestClient, day: str, orders: str = ORDERS, stock: str = 
             "exported_at": f"{day}T07:30:00",
         }
     files["stock"]["warehouses"] = {"A03": "USABLE"}
+    files["orders"]["confirm_empty"] = confirm_empty
     return client.post(f"{BASE}/imports/commit", json={"as_of": day, "files": files})
 
 
@@ -101,7 +109,11 @@ def test_doubtful_files_are_reported(client: TestClient) -> None:
     import_day(client, "2027-03-01")
     more = "".join(f"PO-9,{n},1,M-2,S-1,1,PCS,2027/3/9\n" for n in range(1, 9))
     result = import_day(client, "2027-03-02", ORDERS + more).json()
-    assert [(p["code"], p["used"]) for p in result["problems"]] == [("ROWS_VERY_DIFFERENT", True)]
+    assert [(p["file"], p["code"], p["used"]) for p in result["problems"]] == [
+        ("needs", "SAME_FILE_AS_BEFORE", True),
+        ("orders", "ROWS_VERY_DIFFERENT", True),
+        ("stock", "SAME_FILE_AS_BEFORE", True),
+    ]
 
 
 def test_a_count_and_a_date_by_phone(client: TestClient) -> None:
@@ -128,7 +140,82 @@ def test_a_count_and_a_date_by_phone(client: TestClient) -> None:
         ("M-1", False, None),
         ("M-2", False, "STOCK_CORRECTED"),
     ]
-    assert [p["code"] for p in result["problems"]] == ["COUNT_DIFFERS"]
+    codes = [p["code"] for p in result["problems"]]
+    assert codes == ["SAME_FILE_AS_BEFORE"] * 3 + ["COUNT_DIFFERS"]
+
+
+TWO = "採購單號,項次,料號,廠商代號,訂購量,單位,預交日\nPO-1,1,M-1,S-1,5,PCS,2027/3/2\n"
+SECOND = "PO-1,1,M-1,S-1,10,PCS,2027/3/3\n"
+
+
+def tell(client: TestClient) -> None:
+    told = {"po_id": "PO-1", "line_no": 1, "schedule_no": 2, "promised_date": "2027-03-19"}
+    assert client.post(f"{BASE}/promises", json={**told, "by": "王"}).status_code == 200
+
+
+def test_a_phoned_date_stays_with_its_delivery_without_schedule_numbers(
+    client: TestClient,
+) -> None:
+    import_day(client, "2027-03-01", TWO + SECOND)
+    tell(client)
+    only_second = TWO.splitlines()[0] + "\n" + SECOND
+    for _ in range(2):  # importing the day again keeps the number too
+        item = import_day(client, "2027-03-02", only_second).json()["items"][0]
+        assert item["stop_date"] == "2027-03-04"
+        delivery = item["next_delivery"]
+        assert (delivery["schedule_no"], delivery["promised_date"]) == (2, "2027-03-19")
+
+
+def test_a_new_delivery_never_takes_a_number_that_was_used(client: TestClient) -> None:
+    import_day(client, "2027-03-01", TWO + SECOND)
+    tell(client)
+    import_day(client, "2027-03-02", TWO)  # the second is gone
+    third = "PO-1,1,M-1,S-1,5,PCS,2027/3/26\n"
+    result = import_day(client, "2027-03-03", TWO + third).json()
+    receipts = result["items"][0]["receipts"]
+    assert [(r["schedule_no"], r["promised_date"]) for r in receipts] == [
+        (1, "2027-03-02"),
+        (3, "2027-03-26"),
+    ]
+
+
+def test_an_empty_file_is_not_an_empty_list(client: TestClient) -> None:
+    needs, orders, stock = (t.splitlines()[0] + "\n" for t in (NEEDS, ORDERS, STOCK))
+    preview = client.post(f"{BASE}/imports/needs", content=needs.encode()).json()
+    assert [p["code"] for p in preview["problems"]] == ["NO_ROWS"]
+    for kind, files in {
+        "needs": {"needs": needs},
+        "stock": {"stock": stock},
+        "orders": {"orders": orders},
+    }.items():
+        confirmed = kind != "orders"  # a confirmation helps only for the orders
+        answer = import_day(client, "2027-03-01", confirm_empty=confirmed, **files)
+        assert answer.status_code == 422
+        assert answer.json()["error"]["code"] == "no_rows"
+        assert answer.json()["error"]["details"] == [{"file": kind}]
+    assert client.get(f"{BASE}/state").json()["days"] == []
+    result = import_day(client, "2027-03-01", orders=orders, confirm_empty=True).json()
+    assert [i["next_party"] for i in result["items"]] == ["PURCHASE_REQUEST"]
+
+
+def test_the_file_of_yesterday_is_noticed(client: TestClient) -> None:
+    import_day(client, "2027-03-01")
+    result = import_day(client, "2027-03-02", stock=STOCK.replace("M-2,A03,5", "M-2,A03,4")).json()
+    assert [(p["file"], p["code"], p["detail"], p["used"]) for p in result["problems"]] == [
+        ("needs", "SAME_FILE_AS_BEFORE", "needs.csv: 2027-03-01", True),
+        ("orders", "SAME_FILE_AS_BEFORE", "orders.csv: 2027-03-01", True),
+    ]
+
+
+def test_active_counts(client: TestClient) -> None:
+    import_day(client, "2027-03-01")
+    assert client.get(f"{BASE}/counts").json() == []
+    client.put(
+        f"{BASE}/counts", json={"material_id": "M-1", "counted_qty": "50", "counted_by": "王"}
+    )
+    assert [c["material_id"] for c in client.get(f"{BASE}/counts").json()] == ["M-1"]
+    client.delete(f"{BASE}/counts/M-1")
+    assert client.get(f"{BASE}/counts").json() == []
 
 
 def test_settings_and_the_stop_date_for_replies(tmp_path: Path) -> None:

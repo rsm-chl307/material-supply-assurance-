@@ -13,6 +13,7 @@ from decimal import Decimal
 
 from openpyxl import load_workbook
 
+from followup_contracts import ImportProblem
 from order_followup.chase.fields import KNOWN_HEADERS, Kind, normal
 
 MAX_BYTES = 10 * 1024 * 1024
@@ -38,26 +39,30 @@ class Table:
     columns: list[str]
     rows: list[tuple[int, list[str]]]  # row number in the file, cells; as long as columns
     exported_at: datetime | None
+    # The sheet of each row; empty names if the rows come from one sheet.
+    sheets: list[str]
+    problems: list[ImportProblem]
 
 
 def read_table(kind: Kind, data: bytes, remembered_columns: list[str] | None = None) -> Table:
     if len(data) > MAX_BYTES:
         raise ImportRefused("file_too_large", "The file is larger than 10 MB")
+    known = set(KNOWN_HEADERS[kind])
+    for column in remembered_columns or []:
+        known.add(normal(column))
+    sheets: list[tuple[str, list[list[str]]]]
     if data.startswith(b"PK"):
         sheets = _read_xlsx(data)
     elif data.startswith(b"\xd0\xcf\x11\xe0"):
         raise ImportRefused("old_excel_format", "Save the file as .xlsx or .csv")
     else:
-        sheets = [_read_csv(data)]
+        sheets = [("", _read_csv(data, known))]
 
     # The header is the row with the most known column names; titles stand above it.
-    known = set(KNOWN_HEADERS[kind])
-    for column in remembered_columns or []:
-        known.add(normal(column))
     best_score = (0, 0)
     best_sheet: list[list[str]] = []
     header_at = 0
-    for sheet in sheets:
+    for _, sheet in sheets:
         for index, cells in enumerate(sheet[:HEADER_WITHIN]):
             matches = len({normal(c) for c in cells} & known)
             filled = len([c for c in cells if c])
@@ -79,36 +84,65 @@ def read_table(kind: Kind, data: bytes, remembered_columns: list[str] | None = N
             copy += 1
         columns.append(unique)
 
+    # Sheets with the same header are parts of one table. Another table is not read, but named.
     rows: list[tuple[int, list[str]]] = []
-    for index, cells in enumerate(best_sheet[header_at + 1 :], start=header_at + 2):
-        # Empty rows and the header repeated on every printed page hold no data.
-        if not any(cells) or cells == header:
+    row_sheets: list[str] = []
+    problems: list[ImportProblem] = []
+    same_header = [normal(c) for c in header]
+    for title, sheet in sheets:
+        start: int | None = None
+        for index, cells in enumerate(sheet[:HEADER_WITHIN]):
+            if start is None and [normal(c) for c in cells] == same_header:
+                start = index
+        if start is None:
+            if len([cells for cells in sheet if len([c for c in cells if c]) >= 2]) >= 2:
+                problems.append(
+                    ImportProblem(file=kind, row=None, code="OTHER_SHEET", detail=title)
+                )
             continue
-        padded = cells + [""] * (len(columns) - len(cells))
-        rows.append((index, padded[: len(columns)]))
+        for index, cells in enumerate(sheet[start + 1 :], start=start + 2):
+            # Empty rows and the header repeated on every printed page hold no data.
+            if not any(cells) or cells == header:
+                continue
+            padded = cells + [""] * (len(columns) - len(cells))
+            rows.append((index, padded[: len(columns)]))
+            row_sheets.append(title)
+    if len(set(row_sheets)) <= 1:
+        row_sheets = [""] * len(rows)
     if len(rows) > MAX_ROWS:
         raise ImportRefused("too_many_rows", f"The file has more than {MAX_ROWS} rows")
 
     exported_at = None
     for cells in best_sheet[:header_at]:
         exported_at = exported_at or _export_time(" ".join(cells))
-    return Table(columns, rows, exported_at)
+    return Table(columns, rows, exported_at, row_sheets, problems)
 
 
-def _read_csv(data: bytes) -> list[list[str]]:
+def _read_csv(data: bytes, known: set[str]) -> list[list[str]]:
+    texts: list[str] = []
     if data.startswith((b"\xff\xfe", b"\xfe\xff")):
         encodings = ["utf-16"]
     else:
-        encodings = ["utf-8-sig", "cp950", "big5hkscs"]
-    text = None
+        encodings = ["utf-8-sig", "cp950", "big5hkscs", "gb18030"]
     for encoding in encodings:
         try:
-            text = data.decode(encoding)
-            break
+            texts.append(data.decode(encoding))
         except UnicodeDecodeError:
             continue
-    if text is None:
-        raise ImportRefused("unknown_encoding", "The text is neither UTF-8 nor Big5")
+        if encoding == "utf-8-sig":
+            break
+    if not texts:
+        raise ImportRefused("unknown_encoding", "The text is neither UTF-8, Big5 nor GB18030")
+
+    # Big5 and GB18030 share most byte pairs; the right one shows known column names.
+    text = texts[0]
+    most_names = -1
+    for candidate in texts:
+        names = 0
+        for line in candidate.splitlines()[:HEADER_WITHIN]:
+            names = max(names, len({normal(c) for c in re.split(r"[,;\t]", line)} & known))
+        if names > most_names:
+            text, most_names = candidate, names
 
     beginning = "\n".join(text.splitlines()[:HEADER_WITHIN])
     delimiter = max(",;\t", key=beginning.count)
@@ -123,7 +157,7 @@ def _read_csv(data: bytes) -> list[list[str]]:
     return rows
 
 
-def _read_xlsx(data: bytes) -> list[list[list[str]]]:
+def _read_xlsx(data: bytes) -> list[tuple[str, list[list[str]]]]:
     # A small file that unpacks to a huge one is refused before anything is unpacked.
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
@@ -133,7 +167,7 @@ def _read_xlsx(data: bytes) -> list[list[list[str]]]:
     if unpacked > MAX_UNPACKED_BYTES:
         raise ImportRefused("file_too_large", "The unpacked Excel file is too large")
 
-    sheets: list[list[list[str]]] = []
+    sheets: list[tuple[str, list[list[str]]]] = []
     filled_rows = 0
     try:
         # data_only: the stored results of formulas; nothing is calculated here.
@@ -148,7 +182,7 @@ def _read_xlsx(data: bytes) -> list[list[list[str]]]:
                     filled_rows += 1
                 if filled_rows > MAX_ROWS + HEADER_WITHIN:
                     raise ImportRefused("too_many_rows", f"The file has more than {MAX_ROWS} rows")
-            sheets.append(rows)
+            sheets.append((sheet.title, rows))
         book.close()
     except ImportRefused:
         raise
@@ -187,7 +221,7 @@ def _clean_row(cells: list[str]) -> list[str]:
 def parse_date(text: str) -> date | None:
     """2027/1/8, 2027-01-08, 20270108, 116/01/08 or 1160108 (ROC). None: not certain."""
     text = re.sub(r"[ T]\d{1,2}:\d{2}(:\d{2}(\.\d+)?)?$", "", text.strip())
-    text = re.sub(r"^民國\s*", "", text)
+    text = re.sub(r"^民[國国]\s*", "", text)
     match = re.fullmatch(r"([0-9]{3,4})([/.-])([0-9]{1,2})\2([0-9]{1,2})", text)
     if match:
         year, month, day = match.group(1), match.group(3), match.group(4)
@@ -224,7 +258,7 @@ def parse_number(text: str) -> Decimal | None:
 
 def _export_time(title: str) -> datetime | None:
     found = re.search(
-        r"(?:列印|匯出|製表|產生|轉出|print|export|created)\D*"
+        r"(?:列印|匯出|製表|產生|轉出|打印|导出|制表|生成|print|export|created)\D*"
         r"([0-9]{3,4}[/.-][0-9]{1,2}[/.-][0-9]{1,2}|[0-9]{3,4}年[0-9]{1,2}月[0-9]{1,2}日)"
         r"\D{0,8}(?:([0-9]{1,2}):([0-9]{2}))?",
         title,

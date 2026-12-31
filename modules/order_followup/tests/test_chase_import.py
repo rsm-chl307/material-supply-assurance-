@@ -11,12 +11,13 @@ import pytest
 from openpyxl import Workbook
 
 from domain_contracts.provenance import DataOrigin
-from followup_contracts import ErpSnapshot
+from followup_contracts import ErpSnapshot, OpenPoLine
 from order_followup.chase.fields import KINDS, Kind, propose_warehouse
 from order_followup.chase.importer import (
     FileRows,
     RowProblem,
     check_mapping,
+    keep_schedule_numbers,
     make_snapshot,
     propose_mapping,
     propose_warehouses,
@@ -288,3 +289,132 @@ def test_an_unreadable_price_does_not_hide_the_delivery() -> None:
     snapshot, problems = load(orders=header + row)
     assert snapshot.orders[0].unit_price is None and snapshot.orders[0].currency == "TWD"
     assert found(problems) == [("BAD_PRICE", 2, False)] and problems[0].problem.used
+
+
+def workbook(*sheets: tuple[str, list[list[object]]]) -> bytes:
+    book = Workbook()
+    book.remove(book.worksheets[0])
+    for title, rows in sheets:
+        sheet = book.create_sheet(title)
+        for row in rows:
+            sheet.append(row)
+    out = io.BytesIO()
+    book.save(out)
+    return out.getvalue()
+
+
+def test_sheets_with_the_same_header_are_one_table() -> None:
+    header: list[object] = ["料號", "倉別", "庫存數量", "單位"]
+    data = workbook(
+        ("一廠", [header, ["M-1", "原料倉", 5, "PCS"]]),
+        ("二廠", [["標題"], header, ["M-2", "原料倉", "x", "PCS"], ["M-1", "原料倉", 5, "PCS"]]),
+        ("單價", [["料號", "單價"], ["M-1", 3]]),
+        ("說明", [["由 ERP 匯出"]]),
+    )
+    table = read_table("stock", data)
+    assert table.sheets == ["一廠", "二廠", "二廠"]
+    assert [(p.code, p.detail, p.used) for p in table.problems] == [("OTHER_SHEET", "單價", False)]
+    mapping, _ = propose_mapping("stock", table.columns, None)
+    rows = read_rows("stock", table, mapping, {"原料倉": "USABLE"})
+    assert [(p.problem.code, p.problem.row, p.problem.detail) for p in rows.problems] == [
+        ("BAD_NUMBER", 3, "M-2: on_hand_qty: x [二廠]"),
+        ("DUPLICATE_ROW", 4, "M-1: = 2 [一廠] [二廠]"),
+    ]
+    assert [r.material_id for r in rows.rows] == ["M-1"]
+
+
+def test_one_sheet_is_not_named() -> None:
+    table = read_table("stock", workbook(("A", [["料號", "庫存數量", "單位"], ["M-1", 1, "PCS"]])))
+    assert table.sheets == [""] and table.problems == []
+
+
+def test_a_component_twice_in_a_work_order_is_added_up() -> None:
+    needs = (
+        "WO-1,M-1,2027/3/2,5,0,PCS\nWO-1,M-1,2027/3/2,7,0,PCS\n"
+        "WO-1,M-1,2027/3/4,5,0,PCS\nWO-1,M-1,2027/3/2,5,0,PCS\n"
+    )
+    snapshot, problems = load(needs=NEEDS + needs)
+    assert [int(n.required_qty) for n in snapshot.needs] == [5, 7, 5]
+    assert found(problems) == [("DUPLICATE_ROW", 5, False)]
+
+
+def test_simplified_chinese_files() -> None:
+    header = "工单号,物料编码,物料名称,需求日期,需求数量,已领数量,计量单位\n"
+    text = header + "WO-1,M-1,铝框长边,2027/3/2,5,1,PCS\n"
+    table = read_table("needs", text.encode("gb18030"))
+    assert table.rows[0][1][2] == "铝框长边"
+    mapping, problems = propose_mapping("needs", table.columns, None)
+    assert problems == [] and mapping["issued_qty"] == "已领数量"
+    # The bytes of these names are valid Big5 as well; only one reading has known names.
+    both = "料号,仓库,库存数量,单位\nM-1,A,1,PCS\n".encode("gb18030")
+    both.decode("cp950")
+    assert read_table("stock", both).columns == ["料号", "仓库", "库存数量", "单位"]
+    traditional = STOCK.encode("cp950")
+    assert read_table("stock", traditional + b"M-1,A,1,PCS\n").columns[0] == "料號"
+    assert propose_warehouse("待检仓") == "INSPECTION" and propose_warehouse("报废仓") == "IGNORE"
+
+
+def test_a_point_that_may_separate_thousands_is_reported() -> None:
+    stock = 'M-1,原料倉,1.900,PCS\nM-2,原料倉,"1,234",PCS\nM-3,原料倉,2.5,PCS\n'
+    snapshot, problems = load(stock=STOCK + stock)
+    assert snapshot.stock[0].on_hand_qty == Decimal("1.9")
+    assert found(problems) == [("NUMBER_DOUBTFUL", 2, False)] and problems[0].problem.used
+    _, problems = load(stock=STOCK + "M-1,原料倉,1.900,PCS\n")  # three decimals everywhere
+    assert problems == []
+
+
+Deliveries = list[tuple[int, int, int]]  # schedule number, day in March, quantity
+
+
+def renumbered(before: Deliveries, now: Deliveries, highest: int) -> tuple[Deliveries, list[str]]:
+    lines: list[tuple[OpenPoLine, ...]] = []
+    for deliveries in (before, now):
+        orders = [
+            OpenPoLine(
+                po_id="PO-1",
+                line_no=1,
+                schedule_no=number,
+                material_id="M-1",
+                supplier_id="S-1",
+                supplier_name="S",
+                ordered_qty=Decimal(quantity),
+                unit="PCS",
+                due_date=date(2027, 3, day),
+            )
+            for number, day, quantity in deliveries
+        ]
+        lines.append(tuple(orders))
+    snapshot = ErpSnapshot(
+        as_of=date(2027, 3, 1),
+        data_origin=DataOrigin.SYNTHETIC,
+        needs=(),
+        orders=lines[1],
+        stock=(),
+    )
+    line = ("PO-1", 1)
+    result, problems = keep_schedule_numbers(snapshot, {line: list(lines[0])}, {line: highest})
+    numbers = [(o.schedule_no, o.due_date.day, int(o.ordered_qty)) for o in result.orders]
+    return numbers, [p.problem.code for p in problems]
+
+
+@pytest.mark.parametrize(
+    ("before", "now", "expected", "codes"),
+    [
+        # The first delivery is finished: the second stays the second.
+        ([(1, 4, 5), (2, 8, 5)], [(1, 8, 5)], [(2, 8, 5)], []),
+        # Another order of the rows.
+        ([(1, 4, 5), (2, 8, 6)], [(1, 8, 6), (2, 4, 5)], [(2, 8, 6), (1, 4, 5)], []),
+        # Moved to another day: known by its quantity.
+        ([(1, 4, 5), (2, 8, 6)], [(1, 12, 6)], [(2, 12, 6)], []),
+        # Date and quantity changed, one before and one now.
+        ([(1, 4, 5), (2, 8, 6)], [(1, 4, 5), (2, 12, 9)], [(1, 4, 5), (2, 12, 9)], []),
+        # Which of two equal ones was moved? Not guessed.
+        ([(1, 4, 5), (2, 8, 5)], [(1, 12, 5)], [(4, 12, 5)], ["DELIVERY_NOT_MATCHED"]),
+        # A delivery is added in front; nothing is lost, so nothing is reported.
+        ([(1, 8, 5)], [(1, 4, 5), (2, 8, 5)], [(4, 4, 5), (1, 8, 5)], []),
+    ],
+)
+def test_deliveries_keep_their_numbers(
+    before: Deliveries, now: Deliveries, expected: Deliveries, codes: list[str]
+) -> None:
+    assert renumbered(before, now, highest=3) == (expected, codes)
