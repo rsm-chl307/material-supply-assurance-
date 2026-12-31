@@ -98,6 +98,7 @@ class State:
     previous: str = ""
     announced: str = ""  # "in two deliveries:", and no date has followed yet
     in_list: bool = False
+    later_orders: bool = False  # the words speak of later orders, until a line is named again
 
 
 @dataclass
@@ -609,7 +610,17 @@ def read_row(line: str, quote: str, known: Known, state: State, result: MessageR
                     reading.unclear.append(quote)
             elif kind == "PRICE":
                 m = re.search(w.NUM, cell)
-                if m:
+                odd = [x[0] for x in w.ODD_NUMBER.finditer(cell) if not re.fullmatch(w.NUM, x[0])]
+                if m and len(odd) == 1 and w.DECIMAL_COMMA.fullmatch(odd[0]):
+                    reading.price = number(odd[0].replace(",", "."))
+                    reading.price_quote = quote
+                    reading.price_certain = False
+                    reading.price_unclear.append(quote)
+                elif odd or w.PERCENT.search(cell) or w.DISCOUNT.search(cell):
+                    reading.price_unclear.append(quote)
+                    reading.price_quote = quote
+                    reading.may_suggest = False
+                elif m:
                     reading.price = number(m[0])
                     reading.price_quote = quote
                 elif not (w.CONFIRM.search(cell) or w.NO_CHANGE.search(cell)):
@@ -638,6 +649,8 @@ def read_row(line: str, quote: str, known: Known, state: State, result: MessageR
                     reading.unclear.append(quote)
                 else:
                     reading.leftover += unexplained(cell)
+        if reading.unclear or reading.leftover:
+            reading.may_suggest = False
         if day is not None or quantity is not None:
             reading.parts.append(ReadPart(day, quantity, basis, quote, unit))
         if target.po_id is None and not target.unknown_po and state.context:
@@ -1011,6 +1024,10 @@ def read_sentence(
 
     # 6. Words outside of all pieces belong to no line.
     excepting = at.EXCEPT.search(sentence) is not None
+    if w.FROM_LATER.search(sentence):
+        state.later_orders = True
+    elif tokens:
+        state.later_orders = False
     if tokens:
         work = blank_all(work, at.EXCEPT)
     outside = work
@@ -1039,6 +1056,9 @@ def read_sentence(
         reading = read_facts(
             piece, quote_here, here, question, work, state.heading, known.received_on
         )
+
+        if state.later_orders:
+            reading.from_later = True
 
         # "All prices rise by 3%" is no price of the line that is named beside it.
         if reading.says_price() and w.GENERAL_PRICE.search(piece):
@@ -1136,6 +1156,7 @@ def read_sentence(
                         parts=[said_part],
                         unclear=[u for u in reading.unclear if len(here) != len(targets)],
                         leftover=reading.leftover,
+                        may_suggest=reading.may_suggest,
                     )
                     add_statement(
                         result, target, single, known.own_keys, known.material_of, known.own_pos

@@ -174,8 +174,8 @@ def test_the_letter_says_what_was_agreed_and_what_is_open() -> None:
     about = ("PO-4711",)
     chinese = build_draft("D", "S-A", "T", "zh-TW", questions, False, about, ("SURCHARGE",))
     for words in (
-        "我們同意到貨日 2027-03-19",
-        "到貨日 2027-03-24仍在內部確認中，我們尚未同意",
+        "我們同意到貨日「2027-03-19」",
+        "到貨日「2027-03-24」仍在內部確認中，我們尚未同意",
         "您提到 4，請確認這是否為單價",
         "確認之前訂單照舊",
         "您提到額外費用",

@@ -116,6 +116,51 @@ def read_facts(
         reading.unclear.append(quote + (f" ({', '.join(days)})" if days else ""))
         return reading
 
+    # A number is taken whole or not at all. "7,65" beside a currency is a decimal comma, which
+    # the person confirms; everything else that is no usual number is not read.
+    as_written = text
+    price_words = w.PRICE_WORD.search(text) or w.CURRENCY.search(text) or w.MONEY.search(text)
+    for odd in w.ODD_NUMBER.finditer(as_written):
+        if re.fullmatch(w.NUM, odd[0]):
+            continue
+        if price_words and w.DECIMAL_COMMA.fullmatch(odd[0]):
+            text = text[: odd.start()] + odd[0].replace(",", ".") + text[odd.end() :]
+            reading.price_unclear.append(quote)
+            reading.price_certain = False
+        elif price_words:
+            text = blank(text, odd.start(), odd.end())
+            reading.price_unclear.append(quote)
+            reading.may_suggest = False
+        elif "," in odd[0] or "." in odd[0]:
+            text = blank(text, odd.start(), odd.end())
+            reading.unclear.append(quote)
+            reading.may_suggest = False
+
+    # Several prices, or a price for a certain quantity: which one holds is a question.
+    prices = 0
+    quantities_said = 0
+    without_base = blank_all(text, w.PRICE_BASE)
+    for figure in re.finditer(r"(?<![\d.a-z])" + w.NUM, without_base, re.IGNORECASE):
+        if re.match(r"\s?" + w.UNIT, without_base[figure.end() :], re.IGNORECASE):
+            quantities_said += 1
+        elif not w.PERCENT.match(without_base, figure.start()):
+            prices += 1
+    changed = quantities_said < 2 and w.PRICE_MOVES.search(text)
+    several = prices > 1 and quantities_said > 0 and not changed
+    if price_words and prices and (several or w.SCALE.search(without_base)):
+        reading.price_quote = quote
+        reading.price_unclear.append(quote)
+        reading.unclear.append(quote)
+        reading.may_suggest = False
+        return reading
+    is_discount = w.DISCOUNT.search(text)
+    if is_discount:
+        text = blank_all(blank_all(text, w.PERCENT), w.DISCOUNT)
+        reading.price_quote = quote
+        reading.price_unclear.append(quote)
+        reading.may_suggest = False
+
+    whole_text = text
     text = blank_all(blank_all(text, w.POLITE), w.REASON)
     unread = text  # what is understood below is blanked out; the rest is `leftover`
     # "3/25, the price changes to 15": this change says nothing about the day.
@@ -240,6 +285,24 @@ def read_facts(
     # "The price is 15, effective 4/1": from another clause.
     if reading.says_price() and w.FROM_DAY.search(text):
         reading.from_later = True
+
+    # A suggestion needs a sentence of which every other word is understood and harmless.
+    other_words = whole_text
+    beside_price = ""
+    for a, b in price_clauses:
+        beside_price += " " + whole_text[a:b]
+        other_words = blank(other_words, a, b)
+    beside_price = blank_all(blank_all(beside_price, w.WITHOUT_TAX), w.MONEY)
+    beside_price = re.sub(w.NUM, " ", beside_price)
+    for beside in (w.PRICE_BASE, w.PRICE_EACH, w.PRICE_BESIDE, w.CURRENCY):
+        beside_price = blank_all(beside_price, beside)
+    other_words = blank_all(other_words, w.QUANTITY)
+    not_harmless = bool(unexplained(other_words) or unexplained(beside_price))
+    without_no_change = blank_all(blank_all(other_words, w.POLITE), w.NO_CHANGE)
+    for doubtful in (w.RESTRICTS, w.NEGATION, w.CHANGE, w.REASON, w.REASON_TO_DOUBT):
+        not_harmless = not_harmless or doubtful.search(without_no_change) is not None
+    if not_harmless or w.NEGATION.search(beside_price):
+        reading.may_suggest = False
 
     # 3. Which dates speak of this delivery, and what the day means.
     known_doubts = len(reading.unclear)

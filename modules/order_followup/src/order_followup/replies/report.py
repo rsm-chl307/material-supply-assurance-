@@ -296,7 +296,7 @@ def build_draft(
         if chinese:
             head = f"- {first.po_id} 第 {first.line_no} 項（{first.material_id}；訂單：{quantity}{price}）"
             wanted = "、".join(names[f][0] for f in q.fields)
-            said = "、".join(f"{names[f][0]} {value}" for f, value in q.named)
+            said = "、".join(f"{names[f][0]}「{value}」" for f, value in q.named)
             if q.cancel:
                 rows.append(f"{head}：您提到取消或無法供貨，請確認是否如此；確認之前訂單照舊。")
             elif q.refused:

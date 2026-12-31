@@ -102,11 +102,11 @@ SCOPES = [
         r"|\b(?:all )?(?:the )?(?:other|remaining) (?:items?|lines?|positions?|parts|materials)\b|\b(?:all (?:the )?|the )others?\b|\bothers\b|\bthe rest(?: of the (?:items|lines|order))?(?= (?:is|are|as|will|remains?|stays?|unchanged|on time|can)\b)|\beverything else\b"
     )),
     (Scope.ALL, w.words(r"(?:全部|所有|各|每一?個?)的?(?:訂單)?(?:項次|項目|品項|料號|料件|物料|材料|項)|整張(?:訂單|單)?|整單|全單|\b(?:all|every|each) (?:the |of the |of |\d{1,2} |two |three |four |five |six |seven |eight |nine |ten )?(?:items?|lines?|line items?|positions?|materials|parts|goods)\b|\b(?:entire|whole|complete|full) (?:order|po)\b|\beverything\b")),
-    (Scope.OPEN, w.words(r"(?:前|後|最後|其中|另外|另|有|以上)的?[一兩二三四五六\d]\s?(?:項|筆|個料)|(?<![\d第共])兩項|部分(?:項次|料號|品項|物料)|\b(?:first|last|two|some|several|both|another|one|either) (?:two |three |of the |of )?(?:items?|lines?|parts|materials)\b")),
+    (Scope.OPEN, w.words(r"(?:前|後|最後|其中|另外|另|有|以上)的?[一兩二三四五六\d]\s?(?:項|筆|個料)|(?<!第\s)(?<![\d第共])兩項|部分(?:項次|料號|品項|物料)|\b(?:first|last|two|some|several|both|another|one|either) (?:two |three |of the |of )?(?:items?|lines?|parts|materials)\b")),
 ]  # fmt: skip
 # "All five on time": five lines named above, or an order that has five lines.
 COUNTED = w.words(
-    r"(?:(?:以上|上述|這|共|全部)\s?|(?<![第他它餘外下前後的、~到至\-\d一兩二三四五六七八九十]))([一兩二三四五六七八九十]{1,3}|\d{1,2})\s?(?:個)?項(?:材料|料件|產品|貨)?(?=\s?(?:全部|全數|全|皆|都|均|也都|可以?|OK|交期|數量|單價|如期|準時|[，,]\s?(?:全部|都|皆|均|也都)))"
+    r"(?:(?:以上|上述|這|共|全部)\s?|(?<![第、,，~到至和及與跟\-]\s)(?<![第他它餘外下前後的、~到至\-\d一兩二三四五六七八九十]))([一兩二三四五六七八九十]{1,3}|\d{1,2})\s?(?:個)?項(?:材料|料件|產品|貨)?(?=\s?(?:全部|全數|全|皆|都|均|也都|可以?|OK|交期|數量|單價|如期|準時|[，,]\s?(?:全部|都|皆|均|也都)))"
 )
 ALL_ABOVE = w.words(
     r"(?:以上|上述)(?:所列)?(?:各項|項目|項次|日期|交期|品項)?(?=\s?(?:全部|全數|皆|都|均|無誤|確認|OK|沒有?問題|準時|如期))|\ball (?:of )?the above\b|\bthe above (?:dates?|items?|lines?|deliveries)\b"

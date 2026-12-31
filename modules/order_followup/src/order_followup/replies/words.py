@@ -64,7 +64,7 @@ QUESTION = words(
     r"|(?:confirm|advise|check|know) (?:if|whether)\b|\bdo you\b|\bare you\b|\bwould like to\b|\brequest(?:ing)? (?:to|a|an|for)\b|希望(?!您|貴|能?諒)|想請|懇請|拜託|建議|\bpropos"
 )
 HEDGE = words(
-    r"\bweeks? of\b|(?:那|當|該)(?:一)?[週周]|大概|大約|每(?:週|天|日|月)|\bweekly\b|\bdaily\b|\bper week\b|(?<![合簽])約(?![定好])|可能|應該|或許|也許|左右|前後|暫定|暫時|爭取|盡量|儘量|盡力|力拼|原則上|最快|最早|以後|之後|目標|估計|如果|假如|倘若|若(?!干)|除非|前提|為準|看情況|不一定|不確定|未定|待定|還沒定"
+    r"\bweeks? of\b|再說(?!明)|再看|(?:那|當|該)(?:一)?[週周]|大概|大約|每(?:週|天|日|月)|\bweekly\b|\bdaily\b|\bper week\b|(?<![合簽])約(?![定好])|可能|應該|或許|也許|左右|前後|暫定|暫時|爭取|盡量|儘量|盡力|力拼|原則上|最快|最早|以後|之後|目標|估計|如果|假如|倘若|若(?!干)|除非|前提|為準|看情況|不一定|不確定|未定|待定|還沒定"
     r"|收到.{0,8}後|付款後|(?:OK|核可|核准|認可|承認|同意|簽回|簽樣|打樣|試樣|驗收|測試)(?:了|完成)?(?:之|以)?後|(?<!期)待(?!遇)|\babout\b|\baround\b|\bapprox|\broughly\b|\bmaybe\b|\bmight\b|\bpossibl[ey]\b|\bprobabl[ey]\b|\bperhaps\b|\btentative|\bhope|\bshould\b|\btry(?:ing)?\b|\baim|\btarget|\bearliest\b"
     r"|\bafter\b|\bnot before\b|\bif\b|\bunless\b|\bsubject to\b|\bprovided\b|\bdepend|\bonce\b|\bonly when\b|\bbest effort"
 )
@@ -163,6 +163,9 @@ ANOTHER = words(
     r"(?:另外?|還|還有|尚|下)(?:還)?(?:有)?(?:的)?(?:一|兩|幾|\d{1,2})?\s?(?:批|車|櫃|票)|(?:別|其他|其它)的?(?:批|貨)"
     r"|\b(?:another|other|next|second) (?:lot|batch|shipment|delivery|consignment|part)\b"
 )
+WITHOUT_TAX = words(
+    r"(?:未|不|內|外)?(?:含|加)?\s?(?:營業)?稅|\b(?:excluding|including|excl\.?|incl\.?|without|plus|before|net of) (?:tax|vat|gst)\b|\b(?:tax|vat|gst)\b"
+)
 TAX = words(r"稅|\btax\b|\bvat\b|\bgst\b")
 LATER = words(
     r"順延|延後|延至|延到|延遲|延誤|推遲|往後|晚到|\bdelay\w*|\bpostpon\w*|\bpushed? (?:back|out)|\blater\b"
@@ -201,7 +204,22 @@ CANCEL = words(
 )
 # A price of later orders: this order may not be meant.
 FROM_LATER = words(
-    r"下(?:一)?(?:批|次|張|個訂單|筆)(?:訂單|採購單|貨)?(?:開始|起)?|(?:之後|以後|往後|後續|未來|新)的?(?:訂單|採購單|批次)|\b(?:next|future|new|later|following|subsequent) (?:order|batch|lot|po|purchase order|shipment|deliver(?:y|ie))s?\b|\bfrom now on\b|\bgoing forward\b"
+    r"下(?:一)?(?:批|次|張|個訂單|筆)(?:訂單|採購單|貨)?(?:開始|起)?|(?:之後|以後|往後|後續|未來|日後|新)的?(?:訂單|採購單|批次|單(?!價))|(?:以後|往後|日後|今後)(?!延|移|推)|從此"
+    r"|\b(?:next|future|new|later|following|subsequent|upcoming) (?:purchase )?(?:order|batch|lot|po|shipment|deliver(?:y|ie)|contract)s?\b|\bfrom now on\b|\bfrom then on\b|\bgoing forward\b|\bin (?:the )?future\b|\bnext time\b|\bhenceforth\b|\borders after\b"
+)
+# "9折", "5% discount": a rebate, whose number is no price.
+DISCOUNT = words(
+    r"(?:(?:\d{1,2}(?:\.\d)?|[一二三四五六七八九對]{1,3})\s?折)|折扣|優惠|\bdiscount\w*|\brebate|(?:%|percent)\s?off\b"
+)
+# A number with signs that the reader does not know: 13.6.5, 1,23,4, 13'65, 13k.
+ODD_NUMBER = re.compile(
+    r"(?<![\w.,'])\d+(?:[.,']\d+)+(?![\d])|(?<![\w.,'])\d+(?:\.\d+)?(?:k(?![a-z])|\s?[萬千百億½¼¾])",
+    re.IGNORECASE,
+)
+DECIMAL_COMMA = re.compile(r"\d{1,9},\d{1,2}")
+# Known words that still give a reason to doubt a day beside them.
+REASON_TO_DOUBT = words(
+    r"因|由於|問題|影響|吃緊|緊張|塞|\bbecause\b|\bdue to\b|\bcaused by\b|\breason\b|\bproblem|\btrouble|\bshortage|\bfailure"
 )
 PRICE_CLAUSE = words(
     r"[^，,。;\n]{0,40}(?:單價|價格|報價|售價|新價|漲價|降價|\bprice)[^，,。;\n]{0,60}"
@@ -235,6 +253,24 @@ UNITS = {
     "OTHER": r"箱|桶|包|棧板|噸|公噸|打|boxe?s?|cartons?|ctns?|pallets?|tons?|tonnes?|drums?|bags?",
 }
 UNIT = r"(?:" + "|".join(UNITS.values()) + r")(?![a-z0-9])"
+# A price for a certain quantity, not the quantity that is delivered.
+SCALE = words(
+    r"(?:滿|達|超過|至少|每次)\s?"
+    + NUM
+    + r"|"
+    + NUM
+    + r"\s?"
+    + UNIT
+    + r"\s?(?:以上|以下|以內|起)|\b(?:for|over|above|from|at least|under|below) (?:orders of )?"
+    + NUM
+    + r"\s?"
+    + UNIT
+    + r"|"
+    + NUM
+    + r"\s?"
+    + UNIT
+    + r" (?:or more|and above|and more|minimum)\b"
+)
 QUANTITY = words(
     r"(?<![\d.a-z±+/-])(?<!\d,)("
     + NUM
@@ -297,6 +333,7 @@ PRICE_EACH = words(r"(?:/|每|\bper\s|\ba\s)\s?(?:1\s?)?" + UNIT + r"|\beach\b")
 PERCENT = words(
     r"([+-]?)\s?(\d{1,3}(?:\.\d+)?)\s?(?:%|趴|percent|pct)|百分之\s?([一二三四五六七八九十]{1,3}|\d{1,3}(?:\.\d+)?)"
 )
+PRICE_MOVES = words(r"改|調|→|->|=>|變|漲|降|原|\bto\b|\bfrom\b|\binstead\b|\bwas\b|\bnow\b")
 UP = words(r"漲|升|上調|增|加|\bup\b|\bincreas|\brais|\brise|\bhigher|\+")
 DOWN = words(r"降|減|折|下調|低|\bdown\b|\bdecreas|\breduc|\blower|\bdiscount|\bcut\b|\bless\b")
 PRICE_TO = words(

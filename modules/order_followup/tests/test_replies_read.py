@@ -336,3 +336,24 @@ def test_a_large_or_hostile_text_ends_soon() -> None:
         started = time.monotonic()
         compare((piece * 100_000)[:100_000])
         assert time.monotonic() - started < 20
+
+
+@pytest.mark.parametrize(
+    "lines",
+    [
+        "第 1 項、第 2 項、第 3 項都",
+        "第1項、第2項、第3項",
+        "第 1、2、3 項皆",
+        "第 1 ~ 3 項均",
+        "第1~3項都",
+        "第 1 項、第 2 項和第 3 項都",
+        "第 1 項及第 2 項跟第 3 項均",
+        "lines 1, 2 and 3 ",
+    ],
+)
+def test_a_list_of_lines_belongs_together(lines: str) -> None:
+    same = compare(f"PO-4711 {lines}照交期。")[0].lines[:3]
+    assert [line.status.value for line in same] == ["SAME"] * 3
+    # What is not understood is quoted as the whole sentence.
+    unclear = compare(f"PO-4711 {lines}再說吧。")[0].lines[:3]
+    assert [line.unclear for line in unclear] == [(f"PO-4711 {lines}再說吧。",)] * 3
