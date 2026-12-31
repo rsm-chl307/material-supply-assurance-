@@ -137,11 +137,26 @@ def test_a_split_gives_a_date_and_a_quantity_for_each_delivery(client: TestClien
         (23, "40"),
     ]
 
-    # Another split on the same day would be counted on top of the first one.
+    # Another reply with another split on the same day takes the place of the first one.
     again = add(client, "PO-6001 第1項 3/17 先到 50，其餘 3/24 到。第2項如期。")
     decide(client, again, "ACCEPT")
-    code = post(client, f"/replies/{again['reply_id']}/done", {"by": "Lin"}, 409)
-    assert code == "already_accepted_today" and len(replied(client)) == 2
+    post(client, f"/replies/{again['reply_id']}/done", {"by": "Lin"})
+    entries = replied(client)
+    assert len(entries) == 4 and {p.reply_id for p in entries} == {
+        reply["reply_id"],
+        again["reply_id"],
+    }
+    assert {p.entered_by for p in entries} == {"Lin"}
+
+
+def test_a_reply_that_goes_back_to_the_old_erp_date_is_a_change(client: TestClient) -> None:
+    reply = add(client, "PO-6001 第1項改 3/25 到貨，第2項如期。")
+    decide(client, reply, "ACCEPT")
+    post(client, f"/replies/{reply['reply_id']}/done", {"by": "Lin"})
+    back = add(client, "PO-6001 第1項 3/15 到貨，第2項如期。")
+    [difference] = back["comparison"]["lines"][0]["differences"]
+    assert (difference["ordered"], difference["replied"]) == ("2027-03-25", "2027-03-15")
+    assert difference["days"] == -10
 
 
 def test_a_waiting_reply_is_done_again_without_a_second_promise(client: TestClient) -> None:

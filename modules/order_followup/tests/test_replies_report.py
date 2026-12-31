@@ -48,7 +48,12 @@ def line_of(body: str, po: str, line_no: int) -> LineResult:
 
 def accepted(line: LineResult, *fields: DifferenceField) -> list[tuple[int, str, str]]:
     entries = promises_for(
-        schedules(line.po_id, line.line_no), line, set(fields), MONDAY, lambda s: s.due_date
+        schedules(line.po_id, line.line_no),
+        line,
+        set(fields),
+        MONDAY,
+        lambda s: s.due_date,
+        "R-0001",
     )
     return [(p.schedule_no, str(p.promised_date), str(p.quantity)) for p in entries]
 

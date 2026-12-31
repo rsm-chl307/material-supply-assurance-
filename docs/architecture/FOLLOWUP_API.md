@@ -20,7 +20,7 @@ The example folder (`MSA_FOLLOWUP_DEMO`, SYNTHETIC, made by `msa-synthetic follo
 
 ### Rules shared by both flows
 
-- History: for one delivery schedule the newest entry counts. Entries by a person (`SUPPLIER_REPLY`, `MANUAL`) with the same `known_on` and source as the newest one belong together: a split delivery with its quantities. If quantities are given, only these count; a remainder does not.
+- History: for one delivery schedule the newest entry counts. Entries by a person (`SUPPLIER_REPLY`, `MANUAL`) with the same `known_on`, source and `reply_id` as the newest one belong together: a split delivery with its quantities. If quantities are given, only these count; a remainder does not.
 - The backend sets `app.state.followup_stop_date`, a function `(material_id, extra: list[PromisedDate]) -> date | None`: the stop date as if the replied dates were accepted. Flow B uses it for `LineResult.stop_date` and works without it (`None`).
 - A reply is stored under `replies/<reply_id>` with at least `reply_id` and `status`.
 
@@ -56,15 +56,22 @@ Notes: an undecided warehouse is `null` in the preview (`WAREHOUSE_UNKNOWN`); a 
 |---|---|
 | `POST /replies` | `{body, subject?, received_on, supplier_id?, attachments: [name]}`; answer `Reply` |
 | `GET /replies` | `[{reply_id, supplier_name, received_on, status, changed, not_mentioned, unclear, warnings, earliest_stop_date}]`, status `OPEN`, `WAITING`, `DONE` |
-| `GET /replies/{id}` | `Reply`: `{reply_id, status, supplier_id, supplier_name, received_on, comparison: ReplyComparison, orders: [OpenPoLine], candidates: [{index, lines: [{po_id, line_no}]}]}` |
+| `GET /replies/{id}` | `Reply`: `{reply_id, status, supplier_id, supplier_name, received_on, comparison: ReplyComparison, orders: [OpenPoLine], candidates: [{index, lines: [{po_id, line_no}]}], materials: {material_id: name}, not_calculated: [material_id]}` |
 | `POST /replies/{id}/supplier` | `{supplier_id}` if it could not be recognised |
 | `POST /replies/{id}/assign` | `{index, po_id, line_no}` for `not_assigned[index]`; or `{index, ignore: true}` |
 | `POST /replies/{id}/lines` | `{po_id, line_no, deliveries, unit_price?}`: a person corrects or completes the reading |
 | `POST /replies/{id}/decisions` | `{decisions: [{po_id, line_no, field, decision}], by}` |
 | `GET /replies/{id}/draft?language=` | `SupplierDraft`; allowed at any time |
-| `POST /replies/{id}/done` | `{by}`; answer `{report: InternalReport, draft: SupplierDraft\|null, changes: [{po_id, line_no, schedule_no, material_id, field, before, after}]}`. Accepted dates are added to the promise history; refused, asked and internal ones are not. With an open question the status is `WAITING` |
-| `POST /replies/{id}/close` | a waiting reply is closed by hand |
+| `POST /replies/{id}/done` | `{by}`; answer `{report: InternalReport, draft: SupplierDraft\|null, changes: [{po_id, line_no, schedule_no, material_id, field, before, after}]}`. Accepted dates are added to the promise history; refused, asked and internal ones are not. `WAITING` if something was asked back, is unclear, not mentioned, or an attachment is missing; else `DONE`. The draft asks about all of these. Every difference needs a decision and every sentence of `not_assigned` must be assigned or ignored first |
+| `GET /replies/{id}/result` | the same body as `done`; 409 `not_done` before |
+| `POST /replies/{id}/close` | a waiting reply is closed by hand; answer `Reply` |
 | `GET /replies/{id}/report` | `InternalReport` |
 | `GET /suppliers` | `[{supplier_id, supplier_name, open_lines}]` |
 
 The message text is not stored: only quotes of differences, unclear words and other sentences stay (point 18).
+
+`Difference.ordered` / `replied`: DATE is an ISO date; QUANTITY and PRICE a plain number; CURRENCY a code; SPLIT is `YYYY-MM-DD quantity` parts joined by `; `. In `changes` a split gives one DATE and one QUANTITY row per delivery. `stop_date` null: no stop in sight, unless the material is in `not_calculated`. The order values are those known today: an accepted date counts although the ERP still shows the old one. `ChaseItem.next_delivery` can come before the stop and be too small; `days_late` belongs to the delivery that ends the stop.
+
+Unknown supplier: `supplier_id` is null, `comparison.supplier_id` is `UNKNOWN`; the text stays in the memory of the program only until `/supplier`. `old_text` comes only in the answer that reads the message.
+
+Codes. Warnings: BANK_ACCOUNT_CHANGED, INSTRUCTION_IN_MESSAGE, SPECIFICATION_MESSAGE. Other sentences: MINIMUM_ORDER, PAYMENT_TERMS, SURCHARGE, CONDITION, PRICE, PERCENT, DATE, QUESTION, CONFIRMATION_WITHOUT_ORDER, NOT_READ. Next steps: CHECK_BANK_ACCOUNT, CHECK_SENDER, CHECK_SPECIFICATION, READ_OTHER_SENTENCES, UPDATE_ERP, ASK_INTERNAL, WAIT_FOR_SUPPLIER, SEND_REFUSAL, ASK_FOR_ATTACHMENT. Errors: top of `reply_routes.py`. `unclear` holds words of the message, no codes.

@@ -1,5 +1,5 @@
 {
-  "$comment": "followup-contracts schema_version 0.2.0; generated",
+  "$comment": "followup-contracts schema_version 0.3.0; generated",
   "$defs": {
     "ChaseItem": {
       "additionalProperties": false,
@@ -536,6 +536,21 @@
           ],
           "default": null,
           "title": "Quantity"
+        },
+        "reply_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reply Id"
         },
         "schedule_no": {
           "default": 1,

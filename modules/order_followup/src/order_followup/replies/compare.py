@@ -428,6 +428,8 @@ def promises_for(
     accepted: set[DifferenceField],
     known_on: date,
     newest: Callable[[OpenPoLine], date],
+    reply_id: str,
+    entered_by: str | None = None,
 ) -> list[PromisedDate]:
     """The dates and quantities a person accepted, for each delivery schedule of the line.
 
@@ -477,6 +479,8 @@ def promises_for(
                 promised_date=day,
                 quantity=quantity_said,
                 source=PromiseSource.SUPPLIER_REPLY,
+                entered_by=entered_by,
+                reply_id=reply_id,
             )
         )
     return out

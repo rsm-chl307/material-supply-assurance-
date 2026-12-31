@@ -22,7 +22,7 @@ Error codes; the website translates them (all others: order_followup/replies/rep
   difference_not_found    404  the line has no such difference
   not_assigned_open       409  sentences wait to be assigned or ignored
   decision_missing        409  a difference has no decision
-  already_accepted_today  409  a split of this line was accepted today; import the next export
+  already_accepted_today  409  this reply gave a split of this line today; import the next export
   not_done                409  report and result exist after "done"
 Codes of all routes: header_missing, origin_not_allowed (403), validation_error (422).
 """
@@ -49,6 +49,7 @@ from followup_contracts import (
     SupplierDraft,
 )
 from followup_contracts.erp import Price, Text
+from order_followup.chase.calculate import promise_groups
 from order_followup.replies import (
     Question,
     assign_line,
@@ -66,6 +67,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from msa_backend.errors import ApiError
 from msa_backend.followup.app import store_of
+from msa_backend.followup.chase_routes import chase_list
 from msa_backend.followup.store import FollowupStore
 
 UNKNOWN_SUPPLIER = "UNKNOWN"
@@ -74,7 +76,7 @@ Language = Literal["zh-TW", "en"]
 
 
 Store = Annotated[FollowupStore, Depends(store_of)]
-router = APIRouter(prefix="/api/followup")
+router = APIRouter()
 
 
 class Body(BaseModel):
@@ -159,6 +161,11 @@ def _save(
 ) -> None:
     """Works out the stop dates again and stores the reply without the text of the message."""
     stop_date = getattr(request.app.state, "followup_stop_date", None)
+    # A missing stop date means "none in sight" only if the material can be calculated at all.
+    undetermined = {u.material_id for u in chase_list(store).undetermined}
+    record["not_calculated"] = sorted(
+        {n.material_id for n in comparison.lines if n.material_id in undetermined}
+    )
     lines = []
     for line in comparison.lines:
         stop = None
@@ -166,7 +173,8 @@ def _save(
         if stop_date is not None and fields:
             schedules = _schedules(record, line.po_id, line.line_no)
             as_of = store.days()[-1]
-            extra = promises_for(schedules, line, fields, as_of, _newest(store))
+            newest = _newest(store)
+            extra = promises_for(schedules, line, fields, as_of, newest, record["reply_id"])
             stop = stop_date(line.material_id, extra)
         # The words of an unchanged line are not needed any more.
         quote = None if line.status is LineStatus.SAME else line.quote
@@ -192,9 +200,28 @@ def _read(
 ) -> dict[str, Any]:
     """Reads the message for the supplier of the record, stores the result and answers."""
     snapshot = store.snapshot(store.days()[-1])
+    history: dict[tuple[str, int, int], list[PromisedDate]] = {}
+    for p in store.promises():
+        history.setdefault((p.po_id, p.line_no, p.schedule_no), []).append(p)
     own = []
     for order in snapshot.orders:
-        if order.supplier_id == record["supplier_id"] and open_quantity(order) > 0:
+        if order.supplier_id != record["supplier_id"] or open_quantity(order) <= 0:
+            continue
+        # A date accepted before counts, although the ERP still shows the old one. Otherwise a
+        # reply that goes back to the old date would look unchanged. (After a split: the ERP.)
+        groups = promise_groups(history.get((order.po_id, order.line_no, order.schedule_no), []))
+        newest = groups[-1] if groups else []
+        if len(newest) == 1 and newest[0].source is not PromiseSource.ERP_EXPORT:
+            known = newest[0]
+            still_open = open_quantity(order)
+            if known.quantity is not None:
+                still_open = min(known.quantity, still_open)
+            update = {
+                "due_date": known.promised_date,
+                "ordered_qty": order.received_qty + still_open,
+            }
+            order = order.model_copy(update=update)
+        if open_quantity(order) > 0:
             own.append(order)
     reading = read_message(
         message.subject,
@@ -212,7 +239,6 @@ def _read(
     record["materials"] = {
         p.material_id: p.name for p in snapshot.parts if p.material_id in own_materials
     }
-    record["not_calculated"] = []  # materials without a stop date for lack of data
     record["candidates"] = []
     if record["supplier_id"] is None:
         # Which words belong to an order is not known yet: only the warnings are shown.
@@ -480,7 +506,9 @@ def done(reply_id: str, body: DoneBody, request: Request, store: Store) -> dict[
             if not accepted:
                 continue
             schedules = _schedules(record, line.po_id, line.line_no)
-            entries = promises_for(schedules, line, accepted, snapshot.as_of, _newest(store))
+            entries = promises_for(
+                schedules, line, accepted, snapshot.as_of, _newest(store), reply_id, body.by
+            )
             key = f"{line.po_id}|{line.line_no}"
             told = [[p.schedule_no, str(p.promised_date), str(p.quantity)] for p in entries]
             if entries and promised.get(key) != told:
@@ -519,8 +547,8 @@ def done(reply_id: str, body: DoneBody, request: Request, store: Store) -> dict[
 
 
 def _refuse_mixture(history: list[PromisedDate], entries: list[PromisedDate]) -> None:
-    """Entries of one day for one schedule are read as one split delivery. A second, different
-    split of the same day would be counted on top of the first one."""
+    """The entries of one reply for one schedule are one split delivery. If the same reply is
+    changed later that day, its new split would be counted on top of the first one."""
     for entry in entries:
         for p in history:
             same_schedule = (p.po_id, p.line_no, p.schedule_no) == (
@@ -528,7 +556,7 @@ def _refuse_mixture(history: list[PromisedDate], entries: list[PromisedDate]) ->
                 entry.line_no,
                 entry.schedule_no,
             )
-            same_day = p.known_on == entry.known_on and p.source is PromiseSource.SUPPLIER_REPLY
+            same_day = p.known_on == entry.known_on and p.reply_id == entry.reply_id
             if same_schedule and same_day and p.quantity is not None:
                 raise ApiError(
                     409,

@@ -136,11 +136,11 @@ def balance_of(
 def promise_groups(entries: Sequence[PromisedDate]) -> list[list[PromisedDate]]:
     """The history of one delivery schedule, newest last.
 
-    Entries with the same day and source belong together: a split delivery.
+    Entries with the same day, source and reply belong together: a split delivery.
     """
-    groups: dict[tuple[date, PromiseSource], list[PromisedDate]] = {}
+    groups: dict[tuple[date, PromiseSource, str | None], list[PromisedDate]] = {}
     for entry in entries:
-        key = (entry.known_on, entry.source)
+        key = (entry.known_on, entry.source, entry.reply_id)
         group = groups.pop(key, [])
         groups[key] = [*group, entry]
     return list(groups.values())
