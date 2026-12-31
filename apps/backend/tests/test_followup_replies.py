@@ -335,3 +335,35 @@ def test_a_question_to_material_control_keeps_the_reply_waiting(client: TestClie
     decide(client, reply, "ACCEPT")
     post(client, f"/replies/{reply['reply_id']}/done", {"by": "Lin"})
     assert len(replied(client)) == 1
+
+
+def finish(client: TestClient, reply: Any, decision: str) -> None:
+    decide(client, reply, decision)
+    post(client, f"/replies/{reply['reply_id']}/done", {"by": "Lin"})
+
+
+def test_after_a_split_the_old_date_is_a_change(client: TestClient) -> None:
+    finish(client, add(client, "PO-6001 第1項 3/16 先到 60，其餘 3/23 到。第2項如期。"), "ACCEPT")
+    back = add(client, "PO-6001 第1項 3/15 到貨，數量 100。")
+    [difference] = back["comparison"]["lines"][0]["differences"]
+    assert difference["ordered"] == "2027-03-16 60; 2027-03-23 40"
+    assert difference["replied"] == "2027-03-15 100"
+    assert back["comparison"]["warnings"][0]["code"] == "SAME_DAY_REPLY"
+    finish(client, back, "ACCEPT")
+    assert [(p.promised_date.day, str(p.quantity)) for p in replied(client)][-1] == (15, "100")
+    # The accepted reply shows the same difference when it is opened again.
+    path = f"/api/followup/replies/{back['reply_id']}"
+    shown = client.get(path).json()["comparison"]["lines"][0]
+    assert shown["differences"][0]["decision"] == "ACCEPT"
+
+
+def test_deciding_one_line_again_leaves_the_dates_of_the_others(client: TestClient) -> None:
+    reply = add(client, "PO-6001 第1項改 3/25 到貨，第2項改 3/29 到貨。")
+    finish(client, reply, "ACCEPT")
+    first, second = replied(client)
+    third = {"reply_id": "R-0099", "promised_date": first.promised_date.replace(day=30)}
+    store: Any = client.app.state.followup_store  # type: ignore[attr-defined]
+    store.add_promises([first.model_copy(update=third)])
+    store.set_reply_promises(reply["reply_id"], {(second.po_id, second.line_no)}, [])
+    days = [p.promised_date.day for p in store.promises() if p.line_no == first.line_no]
+    assert days[-1] == 30

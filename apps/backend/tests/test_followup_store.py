@@ -78,6 +78,15 @@ def test_a_smaller_quantity_stays_when_only_the_date_is_typed_into_the_erp(tmp_p
     assert dates(store) == [(4, 15), (4, 8)]
 
 
+def test_the_erp_date_of_the_last_part_ends_a_split(tmp_path: Path) -> None:
+    store = FollowupStore(tmp_path / "x")
+    store.save_snapshot(snapshot(4, 8), [])
+    parts = [accepted(8, "6"), accepted(18, "4")]
+    store.add_promises([p.model_copy(update={"reply_id": "R-0001"}) for p in parts])
+    store.save_snapshot(snapshot(5, 18), [])  # everything on the later day
+    assert dates(store)[-1] == (5, 18) and store.promises()[-1].quantity is None
+
+
 def test_a_line_missing_for_one_day_keeps_its_accepted_date(tmp_path: Path) -> None:
     store = FollowupStore(tmp_path / "x")
     store.save_snapshot(snapshot(4, 8), [])

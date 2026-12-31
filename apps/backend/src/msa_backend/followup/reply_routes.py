@@ -37,6 +37,7 @@ from fastapi import APIRouter, Depends, Request
 from followup_contracts import (
     Decision,
     Delivery,
+    Difference,
     DifferenceField,
     InternalReport,
     LineResult,
@@ -49,7 +50,7 @@ from followup_contracts import (
     SupplierDraft,
 )
 from followup_contracts.erp import Price, Text
-from order_followup.chase.calculate import promise_groups
+from order_followup.chase.calculate import promise_groups, receipts_of
 from order_followup.replies import (
     Question,
     assign_line,
@@ -59,6 +60,7 @@ from order_followup.replies import (
     correct_line,
     is_open,
     open_quantity,
+    plan,
     promises_for,
     read_message,
     show,
@@ -168,6 +170,7 @@ def _save(
     )
     lines = []
     for line in comparison.lines:
+        line = _against_accepted_split(store, record, line)
         stop = None
         fields = {d.field for d in line.differences}
         if stop_date is not None and fields:
@@ -187,6 +190,65 @@ def _save(
     store.write(f"replies/{record['reply_id']}", record)
 
 
+def _against_accepted_split(
+    store: FollowupStore, record: dict[str, Any], line: LineResult
+) -> LineResult:
+    """After a split was accepted, a reply is compared with this split and not with the ERP.
+
+    Otherwise a reply that goes back to the ERP date would look unchanged, and the split would
+    go on counting."""
+    said = [d for d in line.deliveries if d.promised_date is not None]
+    if not said or line.status in (LineStatus.UNCLEAR, LineStatus.NOT_MENTIONED):
+        return line
+    snapshot = store.snapshot(store.days()[-1])
+    history = [
+        p
+        for p in store.promises()
+        if (p.po_id, p.line_no) == (line.po_id, line.line_no)
+        and p.reply_id != record["reply_id"]  # what this reply gave itself does not count
+    ]
+    known: list[tuple[date, Decimal]] = []
+    is_split = False
+    for order in snapshot.orders:
+        if (order.po_id, order.line_no) != (line.po_id, line.line_no):
+            continue
+        own = [p for p in history if p.schedule_no == order.schedule_no]
+        groups = promise_groups(own)
+        if groups and len(groups[-1]) > 1 and groups[-1][-1].reply_id is not None:
+            is_split = True
+        for receipt in receipts_of(order, own, snapshot.as_of, store.settings()):
+            known.append((receipt.promised_date, receipt.quantity))
+    if not is_split:
+        return line
+
+    total = sum((quantity for _, quantity in known), Decimal(0))
+    if len(said) > 1 and any(d.quantity is None for d in said):
+        return line.model_copy(update={"status": LineStatus.UNCLEAR, "differences": ()})
+    deliveries = [d.model_copy(update={"quantity": d.quantity or total}) for d in said]
+    ordered = plan(sorted(known))
+    replied = plan(sorted((d.promised_date or date.max, d.quantity or total) for d in deliveries))
+    in_plan = (DifferenceField.DATE, DifferenceField.QUANTITY, DifferenceField.SPLIT)
+    differences = [d for d in line.differences if d.field not in in_plan]
+    if ordered != replied:
+        decision = None
+        for d in line.differences:
+            if d.field is DifferenceField.SPLIT and (d.ordered, d.replied) == (ordered, replied):
+                decision = d.decision  # worked out before
+        differences.insert(
+            0,
+            Difference(
+                field=DifferenceField.SPLIT,
+                ordered=ordered,
+                replied=replied,
+                quote=line.quote or "-",
+                decision=decision,
+            ),
+        )
+    status = LineStatus.CHANGED if differences else LineStatus.SAME
+    update = {"status": status, "differences": tuple(differences), "deliveries": tuple(deliveries)}
+    return line.model_copy(update=update)
+
+
 def _older_than_accepted(
     store: FollowupStore, record: dict[str, Any], comparison: ReplyComparison
 ) -> list[MessageWarning]:
@@ -197,6 +259,7 @@ def _older_than_accepted(
             mentioned.add((line.po_id, line.line_no))
     later: dict[tuple[str, int], str] = {}
     received: dict[str, str] = {}
+    same_day = set()  # only the day is known, so a person says which one is newer
     for p in store.promises():
         key = (p.po_id, p.line_no)
         if key not in mentioned or p.reply_id is None or p.reply_id == record["reply_id"]:
@@ -204,11 +267,15 @@ def _older_than_accepted(
         if p.reply_id not in received:
             other = store.read(f"replies/{p.reply_id}")
             received[p.reply_id] = other["received_on"] if other else ""
+        if received[p.reply_id] == record["received_on"]:
+            same_day.add(key)
         if received[p.reply_id] > record["received_on"]:
             later[key] = max(later.get(key, ""), received[p.reply_id])
     out = []
     for (po_id, line_no), day in sorted(later.items()):
         out.append(MessageWarning(code="OLDER_MESSAGE", quote=f"{po_id} / {line_no}: {day}"))
+    for po_id, line_no in sorted(same_day):
+        out.append(MessageWarning(code="SAME_DAY_REPLY", quote=f"{po_id} / {line_no}"))
     return out
 
 
@@ -575,8 +642,14 @@ def done(reply_id: str, body: DoneBody, request: Request, store: Store) -> dict[
         record["promised"] = promised
         record["result"] = result
         # Deciding again replaces what this reply gave before; the same decisions change nothing.
-        if promised != before:
-            store.set_reply_promises(reply_id, new)
+        moved = set()
+        for key in promised.keys() | before.keys():
+            if promised.get(key) != before.get(key):
+                po_id, line_no = key.rsplit("|", 1)
+                moved.add((po_id, int(line_no)))
+        if moved:
+            changed = [p for p in new if (p.po_id, p.line_no) in moved]
+            store.set_reply_promises(reply_id, moved, changed)
         store.write(f"replies/{reply_id}", record)
         return result
 

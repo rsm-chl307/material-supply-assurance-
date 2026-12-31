@@ -6,6 +6,7 @@ from order_followup.replies.compare import (
     compare_message,
     correct_line,
     open_quantity,
+    plan,
     promises_for,
     show,
 )
@@ -22,6 +23,7 @@ __all__ = [
     "correct_line",
     "is_open",
     "open_quantity",
+    "plan",
     "promises_for",
     "read_message",
     "show",

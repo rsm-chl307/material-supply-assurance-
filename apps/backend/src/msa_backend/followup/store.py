@@ -74,9 +74,17 @@ class FollowupStore:
                 if p.source is not PromiseSource.ERP_EXPORT or p.known_on != snapshot.as_of
             ]
             latest: dict[PromiseKey, PromisedDate] = {}
+            split = set()  # the newest entry is one part of a split delivery
             for p in kept:
-                if p.known_on <= snapshot.as_of:
-                    latest[p.po_id, p.line_no, p.schedule_no] = p
+                if p.known_on > snapshot.as_of:
+                    continue
+                key = (p.po_id, p.line_no, p.schedule_no)
+                last = latest.get(key)
+                if last is not None and p.reply_id is not None and last.reply_id == p.reply_id:
+                    split.add(key)
+                else:
+                    split.discard(key)
+                latest[key] = p
 
             # What did the ERP show before? A line can be missing in one export (an unreadable
             # row), so for each line the last day that had it counts.
@@ -104,6 +112,7 @@ class FollowupStore:
                     and accepted is not None
                     and accepted.source is not PromiseSource.ERP_EXPORT
                     and accepted.quantity is not None
+                    and key not in split
                     and accepted.promised_date == o.due_date
                     and old.ordered_qty == o.ordered_qty
                 ):
@@ -134,10 +143,17 @@ class FollowupStore:
         with self.lock:
             self._write_promises([*self.promises(), *new])
 
-    def set_reply_promises(self, reply_id: str, new: list[PromisedDate]) -> None:
-        """What a person accepted from one reply. Deciding again replaces it, also by nothing."""
+    def set_reply_promises(
+        self, reply_id: str, lines: set[tuple[str, int]], new: list[PromisedDate]
+    ) -> None:
+        """What a person accepted from one reply for these order lines. Deciding again replaces
+        it, also by nothing. Lines whose decision did not change keep their place in the history,
+        otherwise an old date would count as the newest again."""
         with self.lock:
-            others = [p for p in self.promises() if p.reply_id != reply_id]
+            others = []
+            for p in self.promises():
+                if p.reply_id != reply_id or (p.po_id, p.line_no) not in lines:
+                    others.append(p)
             self._write_promises([*others, *new])
 
     def _write_promises(self, promises: list[PromisedDate]) -> None:
