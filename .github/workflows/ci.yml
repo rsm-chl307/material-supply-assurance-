@@ -34,6 +34,7 @@ jobs:
         component:
           - packages/domain-contracts
           - packages/logistics-contracts
+          - packages/followup-contracts
           - packages/llm-gateway
           - packages/synthetic-data
           - modules/eta_prediction
@@ -41,6 +42,7 @@ jobs:
           - modules/event_intelligence
           - modules/spec_compliance
           - modules/action_recommendation
+          - modules/order_followup
           - apps/backend
           - services/logistics-collector
     defaults:

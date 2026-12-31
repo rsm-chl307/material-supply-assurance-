@@ -1,0 +1,62 @@
+# Supplier follow-up: components and API (ADR-071)
+
+Local only. Data types: `packages/followup-contracts` (JSON names equal the field names; decimals are strings, dates ISO).
+
+| Part | Path | Owner |
+|---|---|---|
+| Calculation of the chase list, import of files | `modules/order_followup/src/order_followup/chase/` | Control Tower agent |
+| Reading and comparing messages, report, draft | `modules/order_followup/src/order_followup/replies/` | Buyer platform agent |
+| App, store | `apps/backend/src/msa_backend/followup/app.py`, `store.py` | main agent |
+| Routes | `followup/chase_routes.py`, `followup/reply_routes.py` in the same folder | the two agents |
+| Pages | website `web/src/pages/`, `web/src/components/followup/`, `web/src/api/followup.ts` | Frontend agent |
+
+Start: `scripts/run_followup.sh [port]` (default 8780; 127.0.0.1 only; refuses to start on Cloud Run). The data stay in one folder on this computer. The two modules do not import each other; they meet in the store and the contracts.
+
+Every change needs the header `X-Followup: 1` and an allowed `Origin`. Errors: `{"error": {"code": "...", "message": "..."}}`. The website translates the code.
+
+All paths begin with `/api/followup`.
+
+The example folder (`MSA_FOLLOWUP_DEMO`, SYNTHETIC, made by `msa-synthetic followup`): `manifest.json` (`days`, `start_day`), `days/<date>/{needs.csv,orders.xlsx,stock.csv}`, `messages/<date>.json`, `parts.json`, `contacts.json`.
+
+## State and demo
+
+| Call | Answer |
+|---|---|
+| `GET /state` | `{as_of, days: [date], files: [SourceFile], open_replies, waiting_replies, stop_count, undetermined_count, demo: bool, demo_days_left}`; `as_of` null: nothing imported |
+| `POST /demo` | loads the SYNTHETIC example, first day and the days before it; answer as `/state` |
+| `POST /demo/next-day` | imports the next example day |
+| `GET /demo/messages` | example messages `[{id, title, subject, body, received_at, supplier_id, attachments}]` of the present day |
+| `DELETE /data` | deletes everything |
+
+## Chase list (flow A)
+
+| Call | Body / answer |
+|---|---|
+| `POST /imports/{kind}?filename=` | raw CSV or XLSX, `kind` = `needs`, `orders`, `stock`. Answer `ImportPreview`: `{kind, name, columns: [str], sample: [[str]], fields: [{name, required, column}], warehouses: {name: "USABLE"\|"INSPECTION"\|"IGNORE"}, rows, exported_at, problems: [ImportProblem]}`; `column` is the proposed or remembered mapping. Nothing is used yet |
+| `POST /imports/commit` | `{as_of, files: {kind: {mapping: {field: column}, exported_at, warehouses?}}}`, `warehouses` as in the preview; answer `ChaseList`. Same day again replaces that day |
+| `GET /chase?day=` | `ChaseList`, default the latest day |
+| `GET /chase/history` | `[{as_of, stop_count, undetermined_count}]` |
+| `PUT /counts` | `ManualCount` without the time; answer `ChaseList` |
+| `DELETE /counts/{material_id}` | answer `ChaseList` |
+| `POST /promises` | `{po_id, line_no, schedule_no, promised_date, quantity?, by}`, a date told by phone; answer `ChaseList` |
+| `GET /settings`, `PUT /settings` | `ChaseSettings`; PUT answers with the `ChaseList` |
+| `GET /chase/export?format=xlsx\|csv` | the meeting list: today and tomorrow, this week, changed since yesterday |
+
+## Supplier replies (flow B)
+
+| Call | Body / answer |
+|---|---|
+| `POST /replies` | `{body, subject?, received_on, supplier_id?, attachments: [name]}`; answer `Reply` |
+| `GET /replies` | `[{reply_id, supplier_name, received_on, status, changed, not_mentioned, unclear, warnings, earliest_stop_date}]`, status `OPEN`, `WAITING`, `DONE` |
+| `GET /replies/{id}` | `Reply`: `{reply_id, status, supplier_id, supplier_name, received_on, comparison: ReplyComparison, orders: [OpenPoLine], candidates: [{index, lines: [{po_id, line_no}]}]}` |
+| `POST /replies/{id}/supplier` | `{supplier_id}` if it could not be recognised |
+| `POST /replies/{id}/assign` | `{index, po_id, line_no}` for `not_assigned[index]`; or `{index, ignore: true}` |
+| `POST /replies/{id}/lines` | `{po_id, line_no, deliveries, unit_price?}`: a person corrects or completes the reading |
+| `POST /replies/{id}/decisions` | `{decisions: [{po_id, line_no, field, decision}], by}` |
+| `GET /replies/{id}/draft?language=` | `SupplierDraft`; allowed at any time |
+| `POST /replies/{id}/done` | `{by}`; answer `{report: InternalReport, draft: SupplierDraft\|null, changes: [{po_id, line_no, schedule_no, material_id, field, before, after}]}`. Accepted dates are added to the promise history; refused, asked and internal ones are not. With an open question the status is `WAITING` |
+| `POST /replies/{id}/close` | a waiting reply is closed by hand |
+| `GET /replies/{id}/report` | `InternalReport` |
+| `GET /suppliers` | `[{supplier_id, supplier_name, open_lines}]` |
+
+The message text is not stored: only quotes of differences, unclear words and other sentences stay (point 18).

@@ -1,0 +1,54 @@
+{
+  "$comment": "followup-contracts schema_version 0.1.0; generated",
+  "additionalProperties": false,
+  "description": "A text for the user to send. The program never sends it.",
+  "properties": {
+    "audience": {
+      "const": "SUPPLIER",
+      "default": "SUPPLIER",
+      "title": "Audience",
+      "type": "string"
+    },
+    "body": {
+      "minLength": 1,
+      "title": "Body",
+      "type": "string"
+    },
+    "draft_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Draft Id",
+      "type": "string"
+    },
+    "language": {
+      "enum": [
+        "zh-TW",
+        "en"
+      ],
+      "title": "Language",
+      "type": "string"
+    },
+    "subject": {
+      "minLength": 1,
+      "title": "Subject",
+      "type": "string"
+    },
+    "supplier_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Supplier Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "draft_id",
+    "supplier_id",
+    "language",
+    "subject",
+    "body"
+  ],
+  "title": "SupplierDraft",
+  "type": "object"
+}

@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import sys
 import time
+from datetime import date
 from pathlib import Path
 
 from synthetic_data.config import PRESETS, GeneratorConfig
@@ -30,6 +31,7 @@ from synthetic_data.documents import (
 )
 from synthetic_data.enterprise_coa_v2 import build_coa_benchmark
 from synthetic_data.enterprise_specs import build_enterprise_specs
+from synthetic_data.followup import write_followup
 from synthetic_data.spec_v3.build import PRESETS as V3_PRESETS
 from synthetic_data.spec_v3.build import CorpusError, build_corpus
 from synthetic_data.world import build_world
@@ -93,6 +95,11 @@ def main(argv: list[str] | None = None) -> int:
     docs.add_argument("--seed", type=int)
     docs.add_argument("--out", type=Path, required=True)
     docs.add_argument("--overwrite", action="store_true")
+    follow = sub.add_parser("followup", help="generate ERP exports and supplier messages (ADR-071)")
+    follow.add_argument("--seed", type=int, default=1)
+    follow.add_argument("--first-day", type=date.fromisoformat, default=date(2027, 1, 4))
+    follow.add_argument("--out", type=Path, required=True)
+    follow.add_argument("--answers", type=Path, required=True, help="for QA only")
     v2 = sub.add_parser("specs-v2", help="generate controlled English synthetic SPEC drafts")
     v2.add_argument("--seed", type=int, default=1)
     v2.add_argument("--out", type=Path, required=True)
@@ -159,6 +166,14 @@ def main(argv: list[str] | None = None) -> int:
     lib.add_argument("--seed", type=int, default=1)
     lib.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
+    if args.command == "followup":
+        try:
+            count = write_followup(args.out, args.answers, args.seed, args.first_day)
+        except FileExistsError as exc:
+            print(f"refused: {exc}", file=sys.stderr)
+            return 1
+        print(f"wrote {count} files to {args.out}; answers to {args.answers}")
+        return 0
 
     if args.command == "spec-library":
         from synthetic_data.spec_library.build import LibraryError, build

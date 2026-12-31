@@ -670,8 +670,10 @@ dependencies = [
     { name = "msa-action-recommendation" },
     { name = "msa-domain-contracts" },
     { name = "msa-eta-prediction" },
+    { name = "msa-followup-contracts" },
     { name = "msa-llm-gateway" },
     { name = "msa-logistics-contracts" },
+    { name = "msa-order-followup" },
     { name = "msa-shortage-risk" },
     { name = "msa-spec-compliance" },
     { name = "psycopg", extra = ["binary"] },
@@ -700,8 +702,10 @@ requires-dist = [
     { name = "msa-action-recommendation", editable = "../../modules/action_recommendation" },
     { name = "msa-domain-contracts", editable = "../../packages/domain-contracts" },
     { name = "msa-eta-prediction", editable = "../../modules/eta_prediction" },
+    { name = "msa-followup-contracts", editable = "../../packages/followup-contracts" },
     { name = "msa-llm-gateway", editable = "../../packages/llm-gateway" },
     { name = "msa-logistics-contracts", editable = "../../packages/logistics-contracts" },
+    { name = "msa-order-followup", editable = "../../modules/order_followup" },
     { name = "msa-shortage-risk", editable = "../../modules/shortage_risk" },
     { name = "msa-spec-compliance", editable = "../../modules/spec_compliance" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2,<4" },
@@ -765,6 +769,28 @@ dev = [
 ]
 
 [[package]]
+name = "msa-followup-contracts"
+version = "0.1.0"
+source = { editable = "../../packages/followup-contracts" }
+dependencies = [
+    { name = "msa-domain-contracts" },
+    { name = "pydantic" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "msa-domain-contracts", editable = "../../packages/domain-contracts" },
+    { name = "pydantic", specifier = ">=2.10,<3" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "mypy", specifier = ">=1.13" },
+    { name = "pytest", specifier = ">=8.3" },
+    { name = "ruff", specifier = ">=0.8" },
+]
+
+[[package]]
 name = "msa-llm-gateway"
 version = "0.1.0"
 source = { editable = "../../packages/llm-gateway" }
@@ -798,6 +824,33 @@ dev = [
     { name = "mypy", specifier = ">=1.13" },
     { name = "pytest", specifier = ">=8.3" },
     { name = "ruff", specifier = ">=0.8" },
+]
+
+[[package]]
+name = "msa-order-followup"
+version = "0.1.0"
+source = { editable = "../../modules/order_followup" }
+dependencies = [
+    { name = "msa-domain-contracts" },
+    { name = "msa-followup-contracts" },
+    { name = "openpyxl" },
+    { name = "pydantic" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "msa-domain-contracts", editable = "../../packages/domain-contracts" },
+    { name = "msa-followup-contracts", editable = "../../packages/followup-contracts" },
+    { name = "openpyxl", specifier = ">=3.1,<4" },
+    { name = "pydantic", specifier = ">=2.10,<3" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "mypy", specifier = ">=1.13" },
+    { name = "pytest", specifier = ">=8.3" },
+    { name = "ruff", specifier = ">=0.8" },
+    { name = "types-openpyxl", specifier = ">=3.1" },
 ]
 
 [[package]]

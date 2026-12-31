@@ -17,6 +17,8 @@ The platform is an inbound material assurance and decision-support product. It a
 
 The product connects material/specification compliance, inbound logistics, ETA uncertainty, inventory availability, shortage exposure, event intelligence, and human-reviewed actions. It is not a full ERP, MRP, TMS, WMS, or autonomous procurement system.
 
+**Direction since 2026-12-31 (ADR-071, CONFIRMED):** the product is a daily tool for supplier follow-up. Primary users are the **buyer** ("Supplier replies") and the **material controller** ("Materials to chase today"); see `docs/planning/PRODUCT_DIRECTION.md`. Where this document sets another priority, ADR-071 applies: the specification check is one function of the buyer platform, management views are a meeting mode, and arrival-time prediction (§6) is paused. The other sections stay valid for their subject.
+
 ### 1.1 Primary users and use cases
 
 | Role | Primary need |
@@ -402,6 +404,8 @@ MLOps requirements in full scope: model/config/data versioning, reproducible eva
 ## 13. Delivery sequencing
 
 The scope is the **complete product scope**, not a two-week-only MVP. Implement in dependency order; do not silently remove later capabilities. Exact sprint dates are not committed.
+
+**Current order of work: `docs/planning/PRODUCT_DIRECTION.md` §7 (ADR-071).** The sequence below is the earlier one and shows the dependencies.
 
 Suggested dependency sequence:
 

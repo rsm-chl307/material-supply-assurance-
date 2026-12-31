@@ -126,6 +126,7 @@
 | CA-159 | 2026-12-30 | Claude Code（主 agent） | 可讀性重構第 1–3 項（AGENTS.md §5.1），輸出不變 | Completed（本機，未部署）：新舊程式 5,711 個比對欄位零差異 | 本次 commit |
 | CA-160 | 2026-12-30 | Claude Code（主 agent） | 「單位由 AI 選擇」說明文字與部署前免費檢查 | Completed（本機，未部署、未公開） | 網站 `1aa610f`、本次 commit |
 | CA-161 | 2026-12-30 | Claude Code（主 agent） | 首頁直接顯示三份示範，一按看到結果 | Completed（本機，未公開） | 網站 `3b83fba`、`2d5ff73`、本次 commit |
+| CA-165 | 2026-12-31 | Claude Code（主 agent） | 追供應商的日常工具：定案、共用資料格式、合成資料（ADR-071，第 1 階段） | Completed with limitations |
 | CA-164 | 2026-12-31 | Claude Code（主 agent） | 上下不同的公差、AI 數值帶入人工覆核、同意框、再判讀一次（ADR-070） | Completed（2026-12-31 公開） | 網站 `ba6e267`、本次 commit |
 | CA-163 | 2026-12-30 | Claude Code（主 agent） | Control Tower：不再自動載入 Demo；每頁有返回鍵 | Completed（2026-12-30 公開） | 網站 `1a39ce4`、本次 commit |
 | CA-162 | 2026-12-30 | Claude Code（主 agent） | 全站「返回」一次退一層；首頁只留範例與上傳 | Completed（本機，未公開） | 網站 `a754304`、本次 commit |
@@ -314,6 +315,16 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-165 — 追供應商的日常工具：定案、共用資料格式、合成資料
+
+- 日期：2026-12-31；授權：Owner「同意以這 21 項定案，開始第 1 階段」；之後「如果沒有要我決策的部分你就直接開發，不用每個階段都停下來 如果有重大品質缺陷或者是不清楚的開發路線再停下來跟我報告」；費用 US$0；沒有部署
+- 定案：`docs/planning/PRODUCT_DIRECTION.md`、ADR-071、`PROJECT_SCOPE.md` §1、§13
+- 委派（唯讀）：採購角色與物控角色 agent 各檢視一次流程。採納的修改在 PRODUCT_DIRECTION §9a。這是角色扮演的假設，不是使用者證據
+- 新增：`packages/followup-contracts` 0.1.0、`modules/order_followup`（骨架）、`msa_backend/followup`（本機服務與儲存）、`docs/architecture/FOLLOWUP_API.md`、`msa-synthetic followup`（10 個早上、72 個料、17 種埋入情況）；CI 與 `check_all.sh` 加入兩個元件
+- 標準答案在儲存庫外的 `/workspace/followup-qa/`，只給 QA；開發 agent 不得讀答案與產生器。雜湊（SHA-256 前 12 碼）：seed 1 `9be9fb864a0e`、seed 2 `d0152df15488`、seed 3 `b80f354e1a81`
+- 測試：followup-contracts 5 通過；order_followup 1 通過（只有骨架）；合成資料新增 8 通過；後端新增 3 通過；ruff、mypy 通過。合成資料與後端的完整測試未執行（只新增檔案），由 CI 執行
+- 沒有測：真實使用者、真實 ERP 匯出檔；網頁尚未開始
 
 ### CA-164 — 上下不同的公差、AI 數值帶入、重複判讀
 

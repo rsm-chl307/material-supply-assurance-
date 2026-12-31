@@ -1,0 +1,487 @@
+{
+  "$comment": "followup-contracts schema_version 0.1.0; generated",
+  "$defs": {
+    "DataOrigin": {
+      "description": "Evidence class of a record (PROJECT_SCOPE.md \u00a73.1). Never blend these in reporting.",
+      "enum": [
+        "UNVERIFIED",
+        "REAL_OBSERVED",
+        "PUBLIC_PROXY",
+        "SYNTHETIC"
+      ],
+      "title": "DataOrigin",
+      "type": "string"
+    },
+    "DateBasis": {
+      "enum": [
+        "ARRIVAL",
+        "SHIPMENT",
+        "UNKNOWN"
+      ],
+      "title": "DateBasis",
+      "type": "string"
+    },
+    "Decision": {
+      "enum": [
+        "ACCEPT",
+        "REFUSE",
+        "ASK_BACK",
+        "ASK_INTERNAL"
+      ],
+      "title": "Decision",
+      "type": "string"
+    },
+    "Delivery": {
+      "additionalProperties": false,
+      "properties": {
+        "basis": {
+          "$ref": "#/$defs/DateBasis",
+          "default": "UNKNOWN"
+        },
+        "promised_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Promised Date"
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Quantity"
+        }
+      },
+      "title": "Delivery",
+      "type": "object"
+    },
+    "Difference": {
+      "additionalProperties": false,
+      "properties": {
+        "days": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Days"
+        },
+        "decision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Decision"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "field": {
+          "$ref": "#/$defs/DifferenceField"
+        },
+        "ordered": {
+          "title": "Ordered",
+          "type": "string"
+        },
+        "quote": {
+          "minLength": 1,
+          "title": "Quote",
+          "type": "string"
+        },
+        "replied": {
+          "title": "Replied",
+          "type": "string"
+        }
+      },
+      "required": [
+        "field",
+        "ordered",
+        "replied",
+        "quote"
+      ],
+      "title": "Difference",
+      "type": "object"
+    },
+    "DifferenceField": {
+      "enum": [
+        "DATE",
+        "QUANTITY",
+        "SPLIT",
+        "PRICE",
+        "CURRENCY"
+      ],
+      "title": "DifferenceField",
+      "type": "string"
+    },
+    "LineResult": {
+      "additionalProperties": false,
+      "properties": {
+        "deliveries": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Delivery"
+          },
+          "title": "Deliveries",
+          "type": "array"
+        },
+        "differences": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Difference"
+          },
+          "title": "Differences",
+          "type": "array"
+        },
+        "line_no": {
+          "minimum": 1,
+          "title": "Line No",
+          "type": "integer"
+        },
+        "material_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Material Id",
+          "type": "string"
+        },
+        "po_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Po Id",
+          "type": "string"
+        },
+        "quote": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Quote"
+        },
+        "status": {
+          "$ref": "#/$defs/LineStatus"
+        },
+        "stop_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stop Date"
+        },
+        "unclear": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Unclear",
+          "type": "array"
+        }
+      },
+      "required": [
+        "po_id",
+        "line_no",
+        "material_id",
+        "status"
+      ],
+      "title": "LineResult",
+      "type": "object"
+    },
+    "LineStatus": {
+      "enum": [
+        "SAME",
+        "CHANGED",
+        "NOT_MENTIONED",
+        "UNCLEAR"
+      ],
+      "title": "LineStatus",
+      "type": "string"
+    },
+    "MessageKind": {
+      "enum": [
+        "ORDER_REPLY",
+        "SPECIFICATION",
+        "OTHER"
+      ],
+      "title": "MessageKind",
+      "type": "string"
+    },
+    "MessageWarning": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "pattern": "^[A-Z][A-Z_]+$",
+          "title": "Code",
+          "type": "string"
+        },
+        "quote": {
+          "default": "",
+          "title": "Quote",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "title": "MessageWarning",
+      "type": "object"
+    },
+    "NextStep": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "pattern": "^[A-Z][A-Z_]+$",
+          "title": "Code",
+          "type": "string"
+        },
+        "due": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Due"
+        },
+        "line_no": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line No"
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Owner"
+        },
+        "po_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Po Id"
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "title": "NextStep",
+      "type": "object"
+    },
+    "OtherSentence": {
+      "additionalProperties": false,
+      "description": "A sentence with an amount, a price or a condition that belongs to no compared line.",
+      "properties": {
+        "code": {
+          "pattern": "^[A-Z][A-Z_]+$",
+          "title": "Code",
+          "type": "string"
+        },
+        "quote": {
+          "minLength": 1,
+          "title": "Quote",
+          "type": "string"
+        }
+      },
+      "required": [
+        "quote",
+        "code"
+      ],
+      "title": "OtherSentence",
+      "type": "object"
+    },
+    "ReportVerdict": {
+      "enum": [
+        "ACTION_NEEDED",
+        "WAITING_FOR_SUPPLIER",
+        "NOTHING_TO_DO"
+      ],
+      "title": "ReportVerdict",
+      "type": "string"
+    },
+    "SummaryAuthor": {
+      "enum": [
+        "PROGRAM",
+        "AI"
+      ],
+      "title": "SummaryAuthor",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "audience": {
+      "const": "INTERNAL",
+      "default": "INTERNAL",
+      "title": "Audience",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "created_by": {
+      "title": "Created By",
+      "type": "string"
+    },
+    "data_origin": {
+      "$ref": "#/$defs/DataOrigin"
+    },
+    "kind": {
+      "$ref": "#/$defs/MessageKind"
+    },
+    "lines": {
+      "items": {
+        "$ref": "#/$defs/LineResult"
+      },
+      "title": "Lines",
+      "type": "array"
+    },
+    "message_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Message Id",
+      "type": "string"
+    },
+    "missing": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Missing",
+      "type": "array"
+    },
+    "next_steps": {
+      "items": {
+        "$ref": "#/$defs/NextStep"
+      },
+      "title": "Next Steps",
+      "type": "array"
+    },
+    "other_sentences": {
+      "items": {
+        "$ref": "#/$defs/OtherSentence"
+      },
+      "title": "Other Sentences",
+      "type": "array"
+    },
+    "report_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Report Id",
+      "type": "string"
+    },
+    "schema_id": {
+      "const": "followup-report/1",
+      "default": "followup-report/1",
+      "title": "Schema Id",
+      "type": "string"
+    },
+    "summary": {
+      "title": "Summary",
+      "type": "string"
+    },
+    "summary_author": {
+      "$ref": "#/$defs/SummaryAuthor"
+    },
+    "supplier_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Supplier Id",
+      "type": "string"
+    },
+    "supplier_name": {
+      "title": "Supplier Name",
+      "type": "string"
+    },
+    "verdict": {
+      "$ref": "#/$defs/ReportVerdict"
+    },
+    "warnings": {
+      "items": {
+        "$ref": "#/$defs/MessageWarning"
+      },
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "report_id",
+    "created_at",
+    "created_by",
+    "data_origin",
+    "verdict",
+    "kind",
+    "message_id",
+    "supplier_id",
+    "supplier_name",
+    "lines",
+    "other_sentences",
+    "missing",
+    "warnings",
+    "next_steps",
+    "summary",
+    "summary_author"
+  ],
+  "title": "InternalReport",
+  "type": "object"
+}

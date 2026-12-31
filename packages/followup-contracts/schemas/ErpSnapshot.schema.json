@@ -1,0 +1,394 @@
+{
+  "$comment": "followup-contracts schema_version 0.1.0; generated",
+  "$defs": {
+    "DataOrigin": {
+      "description": "Evidence class of a record (PROJECT_SCOPE.md \u00a73.1). Never blend these in reporting.",
+      "enum": [
+        "UNVERIFIED",
+        "REAL_OBSERVED",
+        "PUBLIC_PROXY",
+        "SYNTHETIC"
+      ],
+      "title": "DataOrigin",
+      "type": "string"
+    },
+    "OpenPoLine": {
+      "additionalProperties": false,
+      "description": "One delivery schedule of an open purchase order line. Still to come = ordered - received.",
+      "properties": {
+        "buyer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Buyer"
+        },
+        "currency": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Z]{3}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Currency"
+        },
+        "due_date": {
+          "format": "date",
+          "title": "Due Date",
+          "type": "string"
+        },
+        "line_no": {
+          "minimum": 1,
+          "title": "Line No",
+          "type": "integer"
+        },
+        "material_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Material Id",
+          "type": "string"
+        },
+        "ordered_qty": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Ordered Qty"
+        },
+        "po_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Po Id",
+          "type": "string"
+        },
+        "price_per": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": "1",
+          "title": "Price Per"
+        },
+        "received_qty": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": "0",
+          "title": "Received Qty"
+        },
+        "schedule_no": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Schedule No",
+          "type": "integer"
+        },
+        "supplier_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Supplier Id",
+          "type": "string"
+        },
+        "supplier_name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Supplier Name",
+          "type": "string"
+        },
+        "unit": {
+          "maxLength": 20,
+          "minLength": 1,
+          "title": "Unit",
+          "type": "string"
+        },
+        "unit_price": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit Price"
+        }
+      },
+      "required": [
+        "po_id",
+        "line_no",
+        "material_id",
+        "supplier_id",
+        "supplier_name",
+        "ordered_qty",
+        "unit",
+        "due_date"
+      ],
+      "title": "OpenPoLine",
+      "type": "object"
+    },
+    "Part": {
+      "additionalProperties": false,
+      "properties": {
+        "material_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Material Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "spec_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Spec Version"
+        },
+        "unit": {
+          "maxLength": 20,
+          "minLength": 1,
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "material_id",
+        "name",
+        "unit"
+      ],
+      "title": "Part",
+      "type": "object"
+    },
+    "StockRow": {
+      "additionalProperties": false,
+      "description": "Usable stock of a material. What waits for inspection is not usable and kept apart.",
+      "properties": {
+        "in_inspection_qty": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": "0",
+          "title": "In Inspection Qty"
+        },
+        "material_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Material Id",
+          "type": "string"
+        },
+        "on_hand_qty": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "On Hand Qty"
+        },
+        "unit": {
+          "maxLength": 20,
+          "minLength": 1,
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "material_id",
+        "on_hand_qty",
+        "unit"
+      ],
+      "title": "StockRow",
+      "type": "object"
+    },
+    "WorkOrderNeed": {
+      "additionalProperties": false,
+      "description": "One material of one work order. Open need = required - issued.",
+      "properties": {
+        "issued_qty": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": "0",
+          "title": "Issued Qty"
+        },
+        "line": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line"
+        },
+        "material_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Material Id",
+          "type": "string"
+        },
+        "need_date": {
+          "format": "date",
+          "title": "Need Date",
+          "type": "string"
+        },
+        "product": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Product"
+        },
+        "required_qty": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Required Qty"
+        },
+        "unit": {
+          "maxLength": 20,
+          "minLength": 1,
+          "title": "Unit",
+          "type": "string"
+        },
+        "work_order_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Work Order Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "work_order_id",
+        "material_id",
+        "need_date",
+        "required_qty",
+        "unit"
+      ],
+      "title": "WorkOrderNeed",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The state of one morning.",
+  "properties": {
+    "as_of": {
+      "format": "date",
+      "title": "As Of",
+      "type": "string"
+    },
+    "data_origin": {
+      "$ref": "#/$defs/DataOrigin"
+    },
+    "needs": {
+      "items": {
+        "$ref": "#/$defs/WorkOrderNeed"
+      },
+      "title": "Needs",
+      "type": "array"
+    },
+    "orders": {
+      "items": {
+        "$ref": "#/$defs/OpenPoLine"
+      },
+      "title": "Orders",
+      "type": "array"
+    },
+    "parts": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Part"
+      },
+      "title": "Parts",
+      "type": "array"
+    },
+    "stock": {
+      "items": {
+        "$ref": "#/$defs/StockRow"
+      },
+      "title": "Stock",
+      "type": "array"
+    }
+  },
+  "required": [
+    "as_of",
+    "data_origin",
+    "needs",
+    "orders",
+    "stock"
+  ],
+  "title": "ErpSnapshot",
+  "type": "object"
+}

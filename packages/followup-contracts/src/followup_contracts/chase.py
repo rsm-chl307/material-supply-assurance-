@@ -1,0 +1,149 @@
+"""The chase list of the material controller."""
+
+from __future__ import annotations
+
+from datetime import date
+from decimal import Decimal
+from enum import StrEnum
+
+from pydantic import AwareDatetime, Field
+
+from domain_contracts.base import ContractModel, EntityId
+from domain_contracts.provenance import DataOrigin
+from followup_contracts.erp import PromisedDate, Qty, UnitText
+
+
+class ChaseState(StrEnum):
+    """What changed since the export before. The first export knows no change."""
+
+    FIRST = "FIRST"
+    NEW = "NEW"
+    DATE_MOVED = "DATE_MOVED"
+    WORSE = "WORSE"
+    BETTER = "BETTER"
+    UNCHANGED = "UNCHANGED"
+    SOLVED = "SOLVED"  # listed once more on the day it is solved
+
+
+class ReceiptUse(ContractModel):
+    """An expected delivery as the calculation used it."""
+
+    po_id: EntityId
+    line_no: int = Field(ge=1)
+    schedule_no: int = Field(default=1, ge=1)
+    quantity: Qty
+    promised_date: date
+    usable_from: date | None  # None: overdue without a new date, not counted
+    overdue_days: int = Field(ge=0)
+    not_yet_in_erp: bool = False
+
+
+class NextParty(StrEnum):
+    """Whom the material controller asks next."""
+
+    BUYER = "BUYER"
+    QUALITY = "QUALITY"  # the goods are here and wait for inspection
+    PURCHASE_REQUEST = "PURCHASE_REQUEST"  # there is no open order
+    NOBODY = "NOBODY"
+
+
+class SolvedReason(StrEnum):
+    RECEIVED = "RECEIVED"
+    ORDER_CHANGED = "ORDER_CHANGED"  # an earlier date or a larger quantity
+    NEED_CHANGED = "NEED_CHANGED"
+    STOCK_CORRECTED = "STOCK_CORRECTED"
+    UNKNOWN = "UNKNOWN"
+
+
+class DayBalance(ContractModel):
+    """Stock at the end of a day on which something happens."""
+
+    day: date
+    incoming: Qty
+    needed: Qty
+    balance: Decimal  # below zero: missing
+
+
+class ChaseItem(ContractModel):
+    rank: int = Field(ge=1)
+    material_id: EntityId
+    material_name: str | None = None
+    unit: UnitText
+    stop_date: date | None  # first day a work order lacks this material; None: solved
+    first_work_order: EntityId | None
+    work_orders: tuple[EntityId, ...]  # all that lack it, first one first
+    missing_qty: Qty  # on the stop date
+    next_delivery: ReceiptUse | None
+    days_late: int | None  # from the stop date to the delivery that ends it; None: no such order
+    supplier_id: EntityId | None = None
+    supplier_name: str | None = None
+    buyer: str | None = None
+    first_promised: date | None = None  # as far back as the imports go
+    times_later: int = Field(ge=0)
+    times_earlier: int = Field(ge=0)
+    overdue: bool
+    in_inspection_qty: Qty = Decimal(0)
+    state: ChaseState
+    previous_stop_date: date | None = None
+    solved_reason: SolvedReason | None = None
+    stop_date_if_overdue_arrives: date | None = None  # as if the overdue goods came today
+    next_party: NextParty
+    counted: bool = False  # the stock was counted by a person, not taken from the ERP
+    days: tuple[DayBalance, ...]
+    receipts: tuple[ReceiptUse, ...]
+    promises: tuple[PromisedDate, ...]
+
+
+class ImportProblem(ContractModel):
+    """A row that was not used, or was used with a doubt. Nothing is dropped silently."""
+
+    file: str
+    row: int | None
+    code: str = Field(pattern=r"^[A-Z][A-Z_]+$")
+    detail: str = ""
+    used: bool = False
+
+
+class Undetermined(ContractModel):
+    """A material that cannot be calculated. It is on the list: hiding it would be dangerous."""
+
+    material_id: EntityId
+    material_name: str | None = None
+    first_need_date: date | None
+    problems: tuple[ImportProblem, ...]
+
+
+class SourceFile(ContractModel):
+    kind: str = Field(pattern=r"^(needs|orders|stock)$")
+    name: str
+    exported_at: AwareDatetime | None  # typed or taken from the file; None: unknown
+    rows: int = Field(ge=0)
+    rows_before: int | None = None
+
+
+class ChaseSettings(ContractModel):
+    """Where factories differ. Every value is shown to the user with the list."""
+
+    workdays_until_usable: int = Field(default=1, ge=0, le=30)  # after the delivery day
+    inspection_workdays: int = Field(default=0, ge=0, le=60)
+    preparation_workdays: int = Field(default=0, ge=0, le=30)  # before the need date
+    saturday_is_workday: bool = False
+    holidays: tuple[date, ...] = ()
+    extra_workdays: tuple[date, ...] = ()
+    near_workdays: int = Field(default=5, ge=1, le=60)
+    later_workdays: int = Field(default=10, ge=0, le=120)
+
+
+class ChaseList(ContractModel):
+    as_of: date
+    previous_as_of: date | None
+    data_origin: DataOrigin
+    horizon_end: date
+    near_end: date  # up to here the items are shown at once
+    history_since: date
+    settings: ChaseSettings
+    files: tuple[SourceFile, ...]
+    items: tuple[ChaseItem, ...]
+    undetermined: tuple[Undetermined, ...]
+    materials_checked: int = Field(ge=0)
+    problems: tuple[ImportProblem, ...]

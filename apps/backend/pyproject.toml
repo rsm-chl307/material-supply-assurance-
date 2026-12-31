@@ -14,6 +14,8 @@ dependencies = [
     "sqlalchemy>=2.0,<3",
     "msa-domain-contracts",
     "msa-logistics-contracts",
+    "msa-followup-contracts",
+    "msa-order-followup",  # ADR-071: chase list and supplier replies
     "langgraph>=1.3.4,<1.4",
     "msa-shortage-risk",
     "msa-action-recommendation",
@@ -27,6 +29,8 @@ dependencies = [
 [tool.uv.sources]
 msa-domain-contracts = { path = "../../packages/domain-contracts", editable = true }
 msa-logistics-contracts = { path = "../../packages/logistics-contracts", editable = true }
+msa-followup-contracts = { path = "../../packages/followup-contracts", editable = true }
+msa-order-followup = { path = "../../modules/order_followup", editable = true }
 msa-shortage-risk = { path = "../../modules/shortage_risk", editable = true }
 msa-action-recommendation = { path = "../../modules/action_recommendation", editable = true }
 msa-eta-prediction = { path = "../../modules/eta_prediction", editable = true }

@@ -1,0 +1,824 @@
+{
+  "$comment": "followup-contracts schema_version 0.1.0; generated",
+  "$defs": {
+    "ChaseItem": {
+      "additionalProperties": false,
+      "properties": {
+        "buyer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Buyer"
+        },
+        "counted": {
+          "default": false,
+          "title": "Counted",
+          "type": "boolean"
+        },
+        "days": {
+          "items": {
+            "$ref": "#/$defs/DayBalance"
+          },
+          "title": "Days",
+          "type": "array"
+        },
+        "days_late": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Days Late"
+        },
+        "first_promised": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "First Promised"
+        },
+        "first_work_order": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "First Work Order"
+        },
+        "in_inspection_qty": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": "0",
+          "title": "In Inspection Qty"
+        },
+        "material_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Material Id",
+          "type": "string"
+        },
+        "material_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Material Name"
+        },
+        "missing_qty": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Missing Qty"
+        },
+        "next_delivery": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReceiptUse"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "next_party": {
+          "$ref": "#/$defs/NextParty"
+        },
+        "overdue": {
+          "title": "Overdue",
+          "type": "boolean"
+        },
+        "previous_stop_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Previous Stop Date"
+        },
+        "promises": {
+          "items": {
+            "$ref": "#/$defs/PromisedDate"
+          },
+          "title": "Promises",
+          "type": "array"
+        },
+        "rank": {
+          "minimum": 1,
+          "title": "Rank",
+          "type": "integer"
+        },
+        "receipts": {
+          "items": {
+            "$ref": "#/$defs/ReceiptUse"
+          },
+          "title": "Receipts",
+          "type": "array"
+        },
+        "solved_reason": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SolvedReason"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "state": {
+          "$ref": "#/$defs/ChaseState"
+        },
+        "stop_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Stop Date"
+        },
+        "stop_date_if_overdue_arrives": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stop Date If Overdue Arrives"
+        },
+        "supplier_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Supplier Id"
+        },
+        "supplier_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Supplier Name"
+        },
+        "times_earlier": {
+          "minimum": 0,
+          "title": "Times Earlier",
+          "type": "integer"
+        },
+        "times_later": {
+          "minimum": 0,
+          "title": "Times Later",
+          "type": "integer"
+        },
+        "unit": {
+          "maxLength": 20,
+          "minLength": 1,
+          "title": "Unit",
+          "type": "string"
+        },
+        "work_orders": {
+          "items": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "type": "string"
+          },
+          "title": "Work Orders",
+          "type": "array"
+        }
+      },
+      "required": [
+        "rank",
+        "material_id",
+        "unit",
+        "stop_date",
+        "first_work_order",
+        "work_orders",
+        "missing_qty",
+        "next_delivery",
+        "days_late",
+        "times_later",
+        "times_earlier",
+        "overdue",
+        "state",
+        "next_party",
+        "days",
+        "receipts",
+        "promises"
+      ],
+      "title": "ChaseItem",
+      "type": "object"
+    },
+    "ChaseSettings": {
+      "additionalProperties": false,
+      "description": "Where factories differ. Every value is shown to the user with the list.",
+      "properties": {
+        "extra_workdays": {
+          "default": [],
+          "items": {
+            "format": "date",
+            "type": "string"
+          },
+          "title": "Extra Workdays",
+          "type": "array"
+        },
+        "holidays": {
+          "default": [],
+          "items": {
+            "format": "date",
+            "type": "string"
+          },
+          "title": "Holidays",
+          "type": "array"
+        },
+        "inspection_workdays": {
+          "default": 0,
+          "maximum": 60,
+          "minimum": 0,
+          "title": "Inspection Workdays",
+          "type": "integer"
+        },
+        "later_workdays": {
+          "default": 10,
+          "maximum": 120,
+          "minimum": 0,
+          "title": "Later Workdays",
+          "type": "integer"
+        },
+        "near_workdays": {
+          "default": 5,
+          "maximum": 60,
+          "minimum": 1,
+          "title": "Near Workdays",
+          "type": "integer"
+        },
+        "preparation_workdays": {
+          "default": 0,
+          "maximum": 30,
+          "minimum": 0,
+          "title": "Preparation Workdays",
+          "type": "integer"
+        },
+        "saturday_is_workday": {
+          "default": false,
+          "title": "Saturday Is Workday",
+          "type": "boolean"
+        },
+        "workdays_until_usable": {
+          "default": 1,
+          "maximum": 30,
+          "minimum": 0,
+          "title": "Workdays Until Usable",
+          "type": "integer"
+        }
+      },
+      "title": "ChaseSettings",
+      "type": "object"
+    },
+    "ChaseState": {
+      "description": "What changed since the export before. The first export knows no change.",
+      "enum": [
+        "FIRST",
+        "NEW",
+        "DATE_MOVED",
+        "WORSE",
+        "BETTER",
+        "UNCHANGED",
+        "SOLVED"
+      ],
+      "title": "ChaseState",
+      "type": "string"
+    },
+    "DataOrigin": {
+      "description": "Evidence class of a record (PROJECT_SCOPE.md \u00a73.1). Never blend these in reporting.",
+      "enum": [
+        "UNVERIFIED",
+        "REAL_OBSERVED",
+        "PUBLIC_PROXY",
+        "SYNTHETIC"
+      ],
+      "title": "DataOrigin",
+      "type": "string"
+    },
+    "DayBalance": {
+      "additionalProperties": false,
+      "description": "Stock at the end of a day on which something happens.",
+      "properties": {
+        "balance": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Balance"
+        },
+        "day": {
+          "format": "date",
+          "title": "Day",
+          "type": "string"
+        },
+        "incoming": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Incoming"
+        },
+        "needed": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Needed"
+        }
+      },
+      "required": [
+        "day",
+        "incoming",
+        "needed",
+        "balance"
+      ],
+      "title": "DayBalance",
+      "type": "object"
+    },
+    "ImportProblem": {
+      "additionalProperties": false,
+      "description": "A row that was not used, or was used with a doubt. Nothing is dropped silently.",
+      "properties": {
+        "code": {
+          "pattern": "^[A-Z][A-Z_]+$",
+          "title": "Code",
+          "type": "string"
+        },
+        "detail": {
+          "default": "",
+          "title": "Detail",
+          "type": "string"
+        },
+        "file": {
+          "title": "File",
+          "type": "string"
+        },
+        "row": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Row"
+        },
+        "used": {
+          "default": false,
+          "title": "Used",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "file",
+        "row",
+        "code"
+      ],
+      "title": "ImportProblem",
+      "type": "object"
+    },
+    "NextParty": {
+      "description": "Whom the material controller asks next.",
+      "enum": [
+        "BUYER",
+        "QUALITY",
+        "PURCHASE_REQUEST",
+        "NOBODY"
+      ],
+      "title": "NextParty",
+      "type": "string"
+    },
+    "PromiseSource": {
+      "enum": [
+        "ERP_EXPORT",
+        "SUPPLIER_REPLY",
+        "MANUAL"
+      ],
+      "title": "PromiseSource",
+      "type": "string"
+    },
+    "PromisedDate": {
+      "additionalProperties": false,
+      "description": "A promised date as it became known. The history is only added to, never changed.",
+      "properties": {
+        "known_on": {
+          "format": "date",
+          "title": "Known On",
+          "type": "string"
+        },
+        "line_no": {
+          "minimum": 1,
+          "title": "Line No",
+          "type": "integer"
+        },
+        "po_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Po Id",
+          "type": "string"
+        },
+        "promised_date": {
+          "format": "date",
+          "title": "Promised Date",
+          "type": "string"
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Quantity"
+        },
+        "schedule_no": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Schedule No",
+          "type": "integer"
+        },
+        "source": {
+          "$ref": "#/$defs/PromiseSource"
+        }
+      },
+      "required": [
+        "po_id",
+        "line_no",
+        "known_on",
+        "promised_date",
+        "source"
+      ],
+      "title": "PromisedDate",
+      "type": "object"
+    },
+    "ReceiptUse": {
+      "additionalProperties": false,
+      "description": "An expected delivery as the calculation used it.",
+      "properties": {
+        "line_no": {
+          "minimum": 1,
+          "title": "Line No",
+          "type": "integer"
+        },
+        "not_yet_in_erp": {
+          "default": false,
+          "title": "Not Yet In Erp",
+          "type": "boolean"
+        },
+        "overdue_days": {
+          "minimum": 0,
+          "title": "Overdue Days",
+          "type": "integer"
+        },
+        "po_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Po Id",
+          "type": "string"
+        },
+        "promised_date": {
+          "format": "date",
+          "title": "Promised Date",
+          "type": "string"
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Quantity"
+        },
+        "schedule_no": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Schedule No",
+          "type": "integer"
+        },
+        "usable_from": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Usable From"
+        }
+      },
+      "required": [
+        "po_id",
+        "line_no",
+        "quantity",
+        "promised_date",
+        "usable_from",
+        "overdue_days"
+      ],
+      "title": "ReceiptUse",
+      "type": "object"
+    },
+    "SolvedReason": {
+      "enum": [
+        "RECEIVED",
+        "ORDER_CHANGED",
+        "NEED_CHANGED",
+        "STOCK_CORRECTED",
+        "UNKNOWN"
+      ],
+      "title": "SolvedReason",
+      "type": "string"
+    },
+    "SourceFile": {
+      "additionalProperties": false,
+      "properties": {
+        "exported_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Exported At"
+        },
+        "kind": {
+          "pattern": "^(needs|orders|stock)$",
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "rows": {
+          "minimum": 0,
+          "title": "Rows",
+          "type": "integer"
+        },
+        "rows_before": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rows Before"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "exported_at",
+        "rows"
+      ],
+      "title": "SourceFile",
+      "type": "object"
+    },
+    "Undetermined": {
+      "additionalProperties": false,
+      "description": "A material that cannot be calculated. It is on the list: hiding it would be dangerous.",
+      "properties": {
+        "first_need_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "First Need Date"
+        },
+        "material_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Material Id",
+          "type": "string"
+        },
+        "material_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Material Name"
+        },
+        "problems": {
+          "items": {
+            "$ref": "#/$defs/ImportProblem"
+          },
+          "title": "Problems",
+          "type": "array"
+        }
+      },
+      "required": [
+        "material_id",
+        "first_need_date",
+        "problems"
+      ],
+      "title": "Undetermined",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "as_of": {
+      "format": "date",
+      "title": "As Of",
+      "type": "string"
+    },
+    "data_origin": {
+      "$ref": "#/$defs/DataOrigin"
+    },
+    "files": {
+      "items": {
+        "$ref": "#/$defs/SourceFile"
+      },
+      "title": "Files",
+      "type": "array"
+    },
+    "history_since": {
+      "format": "date",
+      "title": "History Since",
+      "type": "string"
+    },
+    "horizon_end": {
+      "format": "date",
+      "title": "Horizon End",
+      "type": "string"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/$defs/ChaseItem"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "materials_checked": {
+      "minimum": 0,
+      "title": "Materials Checked",
+      "type": "integer"
+    },
+    "near_end": {
+      "format": "date",
+      "title": "Near End",
+      "type": "string"
+    },
+    "previous_as_of": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Previous As Of"
+    },
+    "problems": {
+      "items": {
+        "$ref": "#/$defs/ImportProblem"
+      },
+      "title": "Problems",
+      "type": "array"
+    },
+    "settings": {
+      "$ref": "#/$defs/ChaseSettings"
+    },
+    "undetermined": {
+      "items": {
+        "$ref": "#/$defs/Undetermined"
+      },
+      "title": "Undetermined",
+      "type": "array"
+    }
+  },
+  "required": [
+    "as_of",
+    "previous_as_of",
+    "data_origin",
+    "horizon_end",
+    "near_end",
+    "history_since",
+    "settings",
+    "files",
+    "items",
+    "undetermined",
+    "materials_checked",
+    "problems"
+  ],
+  "title": "ChaseList",
+  "type": "object"
+}
