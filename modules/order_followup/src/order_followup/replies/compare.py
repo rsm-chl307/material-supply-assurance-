@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from datetime import date
 from decimal import Decimal
@@ -20,8 +21,10 @@ from followup_contracts import (
     PromiseSource,
     ReplyComparison,
     ReplyLine,
+    Topic,
 )
-from order_followup.replies.facts import Part, Reading, unit_class
+from order_followup.replies import words as w
+from order_followup.replies.facts import Part, Reading, blank_all, unit_class
 from order_followup.replies.places import Scope
 from order_followup.replies.read import LineKey, MessageReading, Statement
 
@@ -41,6 +44,40 @@ def plan(deliveries: list[tuple[date, Decimal]]) -> str:
     return "; ".join(f"{day.isoformat()} {show(quantity)}" for day, quantity in deliveries)
 
 
+def ordered_deliveries(schedules: list[OpenPoLine]) -> tuple[Delivery, ...]:
+    """The deliveries as the order has them, for words that say "as ordered"."""
+    out = []
+    for s in sorted(schedules, key=lambda s: (s.due_date, s.schedule_no)):
+        quantity = open_quantity(s)
+        out.append(Delivery(promised_date=s.due_date, quantity=quantity, basis=DateBasis.ARRIVAL))
+    return tuple(out)
+
+
+def topics_of(quotes: list[str], day_in_doubt: bool) -> tuple[Topic, ...]:
+    """What the unclear words are about, for the question to the supplier."""
+    topics = []
+    for quote in quotes:
+        text = w.plain(quote)
+        found = []
+        if w.CANCEL.search(blank_all(text, w.POLITE)):
+            found.append(Topic.CANCEL)
+        about_price = w.PRICE_WORD.search(text) or w.MONEY.search(text) or w.PERCENT.search(text)
+        if about_price or w.PRICE_CHANGE.search(text):
+            found.append(Topic.PRICE)
+        if w.FIELD_WORDS["QUANTITY"].search(text) or w.MISSING_QUANTITY_WORDS.search(text):
+            found.append(Topic.QUANTITY)
+        about_day = w.FIELD_WORDS["DATE"].search(text) or w.ARRIVAL.search(text)
+        about_day = about_day or w.DITTO.search(text) or re.search(r"交貨|deliver", text, re.I)
+        if about_day or w.SHIPMENT.search(text) or w.LATER.search(text) or w.EARLIER.search(text):
+            found.append(Topic.DATE)
+        topics += found
+    if day_in_doubt and Topic.CANCEL not in topics:
+        topics.append(Topic.DATE)
+    if not topics and quotes:
+        topics.append(Topic.OTHER)
+    return tuple(topic for topic in Topic if topic in topics)
+
+
 def compare_line(schedules: list[OpenPoLine], readings: list[Reading]) -> LineResult:
     """One order line with all its delivery schedules against all that was said about it."""
     schedules = sorted(schedules, key=lambda s: (s.due_date, s.schedule_no))
@@ -50,8 +87,15 @@ def compare_line(schedules: list[OpenPoLine], readings: list[Reading]) -> LineRe
     same: set[str] = set()
     unclear: list[str] = []
     parts: list[Part] = []
+    new_day = any(
+        p.day and p.day != first.due_date and p.basis is DateBasis.ARRIVAL
+        for r in readings
+        for p in r.parts
+    )
     for reading in readings:
         same |= reading.same
+        if reading.announces and new_day:
+            continue  # "Item 2 is delayed. New arrival date: 3/24."
         unclear += reading.unclear
         parts += reading.parts
     quote = readings[0].quote
@@ -118,18 +162,22 @@ def compare_line(schedules: list[OpenPoLine], readings: list[Reading]) -> LineRe
     complete = [(p.day, p.quantity) for p in replied if p.day and p.quantity is not None]
     planned = [(s.due_date, open_quantity(s)) for s in schedules]
     date_known = "DATE" in same
+    moves_the_other_way = False
+    hardly = False  # the quantity does not fit this line at all
     if len(schedules) == 1 and len(replied) == 1 and replied[0].day:
         direction = next((r.moves for r in readings if r.moves), 0)
         if (replied[0].day - first.due_date).days * direction < 0 or (
             direction and replied[0].day == first.due_date
         ):
             unclear.append(replied[0].quote)  # "postponed" to the old date or an earlier one
+            moves_the_other_way = True
     typed = any(r.typed for r in readings)
     amounts = [p.quantity for p in [*replied, *loose] if p.quantity is not None]
     if amounts and not typed:
         said_in_all = sum(amounts, Decimal(0))
         if said_in_all * 10 < total or said_in_all > max(total, ordered) * 10:
             unclear += [p.quote for p in [*replied, *loose]]  # hardly this order line
+            hardly = True
     if len(schedules) > 1 and loose and not replied:
         unclear += [p.quote for p in loose if p.quantity not in (total, ordered)]  # on which day?
     elif len(replied) > 1 or (len(schedules) > 1 and replied):
@@ -144,7 +192,7 @@ def compare_line(schedules: list[OpenPoLine], readings: list[Reading]) -> LineRe
                 Difference(field=field, ordered=plan(planned), replied=plan(complete), quote=words)
             )
             total_replied = sum((quantity for _, quantity in complete), Decimal(0))
-            if total_replied not in (total, ordered):
+            if total_replied not in (total, ordered) and not typed:  # typed: one decision
                 differences.append(
                     Difference(
                         field=DifferenceField.QUANTITY,
@@ -180,15 +228,21 @@ def compare_line(schedules: list[OpenPoLine], readings: list[Reading]) -> LineRe
     if unclear:
         differences = []  # the words are shown; a value in doubt is not offered for acceptance
 
-    # 5. Price. An uncertain date does not hide a certain new price.
+    # 5. Price. An uncertain date does not hide a certain new price, and the other way round.
+    in_doubt = bool(unclear)
+    topics = set(topics_of(unclear, any(p.day for p in replied)) if unclear else ())
+    for reading in readings:
+        if reading.price_unclear:
+            topics |= {Topic.PRICE, *topics_of(reading.price_unclear, False)} - {Topic.DATE}
+    suggested_price: Decimal | None = None
+    for reading in readings:
+        unclear += reading.price_unclear
     prices: set[Decimal] = set()
     for reading in readings:
         if not reading.says_price() and reading.currency is None:
             continue
         if first.unit_price is None:
             unclear.append(reading.price_quote)  # nothing to compare with
-            continue
-        if not reading.price_certain:
             continue
         price = first.unit_price
         if reading.price is not None:
@@ -200,6 +254,10 @@ def compare_line(schedules: list[OpenPoLine], readings: list[Reading]) -> LineRe
         elif reading.price_by is not None:
             price = price + reading.price_by
         price = round(price, 6)
+        if not reading.price_certain:
+            if price != first.unit_price:
+                suggested_price = Decimal(show(price))
+            continue
         other_currency = reading.currency and reading.currency != first.currency
         if (
             not typed
@@ -216,6 +274,8 @@ def compare_line(schedules: list[OpenPoLine], readings: list[Reading]) -> LineRe
                     ordered=show(first.unit_price),
                     replied=show(price),
                     quote=reading.price_quote,
+                    amount=round((price - first.unit_price) / first.price_per * total, 2),
+                    from_later=reading.from_later,
                 )
             )
         if reading.currency and first.currency and reading.currency != first.currency:
@@ -235,10 +295,18 @@ def compare_line(schedules: list[OpenPoLine], readings: list[Reading]) -> LineRe
         single.setdefault(difference.field, difference)
 
     # 6. SAME only if the message says so, and at least for the date.
-    if not single and not unclear and not date_known:
-        unclear.append(quote)
     shown = {d.quote for d in single.values()}
-    unclear += [r.quote for r in readings if r.leftover and r.quote not in shown]
+    not_read = []
+    for r in readings:
+        if r.leftover and r.quote not in shown and not (r.announces and new_day):
+            not_read.append(r.quote)
+    if not single and not unclear and not date_known:
+        not_read.append(quote)
+    unclear += not_read
+    if not_read:
+        topics |= set(topics_of(not_read, False))
+    elif unclear and not topics:
+        topics.add(Topic.PRICE)  # another price base, or a price the order does not have
     if single:
         status = LineStatus.CHANGED
     elif unclear:
@@ -250,6 +318,24 @@ def compare_line(schedules: list[OpenPoLine], readings: list[Reading]) -> LineRe
         deliveries.append(
             Delivery(promised_date=part.day, quantity=part.quantity, basis=part.basis)
         )
+
+    # 7. A value was read, and only its meaning or a word beside it is in doubt: then the person
+    #    can confirm it with one click.
+    suggested: tuple[Delivery, ...] = ()
+    one_plan = bool(replied) and len(complete) == len(replied)
+    one_plan = one_plan or (len(replied) == 1 and len(schedules) == 1)
+    on_the_way = any(p.basis is DateBasis.SHIPMENT for p in replied)
+    not_fixed = loose or on_the_way or moves_the_other_way or hardly
+    not_fixed = not_fixed or not all(r.may_suggest for r in readings)
+    words_of_doubt = blank_all(w.plain(" ".join(unclear)), w.NO_CHANGE)
+    may_change = w.CHANGE.search(words_of_doubt) or w.NEGATION.search(words_of_doubt)
+    if (in_doubt or not_read) and not not_fixed and Topic.CANCEL not in topics:
+        if one_plan:
+            suggested = tuple(deliveries)
+        elif not replied and date_known and not may_change:
+            suggested = ordered_deliveries(schedules)
+    if status is not LineStatus.UNCLEAR and not in_doubt:
+        suggested = ()
     return LineResult(
         po_id=first.po_id,
         line_no=first.line_no,
@@ -259,6 +345,9 @@ def compare_line(schedules: list[OpenPoLine], readings: list[Reading]) -> LineRe
         deliveries=tuple(deliveries),
         quote=all_words,
         unclear=tuple(dict.fromkeys(unclear)),
+        topics=tuple(topic for topic in Topic if topic in topics),
+        suggested=suggested,
+        suggested_price=suggested_price,
     )
 
 
@@ -305,14 +394,17 @@ def compare_message(
             if s.scope is Scope.ORDER and (r.parts or r.says_price()):
                 # The order has several lines, and the words do not say "all".
                 if not said_day:
-                    readings.append(Reading(quote=r.quote, parts=r.parts, unclear=[r.quote]))
+                    alone = not any(o.code == "DATE" for o in message.other_sentences)
+                    doubtful_part = Reading(quote=r.quote, parts=r.parts, unclear=[r.quote])
+                    doubtful_part.may_suggest = alone and r.may_suggest
+                    readings.append(doubtful_part)
                     used.add(id(r))
             elif any(p.quantity is not None for p in r.parts):
-                readings.append(Reading(quote=r.quote, unclear=[r.quote]))
+                readings.append(Reading(quote=r.quote, unclear=[r.quote], may_suggest=False))
                 used.add(id(r))
             elif said_day and not r.says_price():
                 continue  # the line has its own date
-            elif r.same and not r.parts and not r.unclear and key in doubtful:
+            elif r.same and not (r.parts or r.unclear or r.price_unclear) and key in doubtful:
                 continue  # "the rest as ordered" while it is open which line is meant before
             else:
                 readings.append(r)
@@ -337,7 +429,18 @@ def compare_message(
     # What is not understood and tied to no line may take back every confirmation.
     for i, line in enumerate(lines):
         if loose and line.status is LineStatus.SAME:
-            update = {"status": LineStatus.UNCLEAR, "unclear": tuple(loose[:5])}
+            topics = topics_of(loose[:5], False)
+            words = blank_all(w.plain(" ".join(loose)), w.POLITE)
+            may_change = w.CHANGE.search(words) or w.NEGATION.search(words)
+            suggested = line.deliveries
+            if not any(d.promised_date for d in suggested):
+                suggested = ordered_deliveries(schedules[(line.po_id, line.line_no)])
+            update = {
+                "status": LineStatus.UNCLEAR,
+                "unclear": tuple(loose[:5]),
+                "topics": topics,
+                "suggested": () if may_change else suggested,
+            }
             lines[i] = line.model_copy(update=update)
 
     # Nothing is passed over: what no line shows stands among the other sentences.
@@ -348,12 +451,17 @@ def compare_message(
     not_shown = loose
     for s in wide:
         r = s.reading
-        if id(r) not in used and (r.leftover or r.unclear or r.parts or r.says_price()):
+        says_more = r.leftover or r.unclear or r.price_unclear or r.parts or r.says_price()
+        if id(r) not in used and says_more:
             not_shown.append(r.quote)
     others = list(message.other_sentences)
+    for i, sentence in enumerate(others):
+        if sentence.code == "NOT_READ" and w.CANCEL.search(w.plain(sentence.quote)):
+            others[i] = sentence.model_copy(update={"code": "CANCEL"})
     for quote in dict.fromkeys(not_shown):
         if not any(quote in words for words in shown):  # `shown` may join several quotes
-            others.append(OtherSentence(quote=quote, code="NOT_READ"))
+            code = "CANCEL" if w.CANCEL.search(w.plain(quote)) else "NOT_READ"
+            others.append(OtherSentence(quote=quote, code=code))
 
     comparison = ReplyComparison(
         message_id=message_id,
@@ -371,7 +479,7 @@ def compare_message(
 def to_reply_line(statement: Statement) -> ReplyLine:
     """What the contract cannot hold (per cent, price base, "the balance") goes to `unclear`."""
     r = statement.reading
-    unclear = list(r.unclear)
+    unclear = [*r.unclear, *r.price_unclear]
     not_held = r.price_percent is not None or r.price_by is not None or r.price_per is not None
     if not_held or any(p.rest or p.unit == "OTHER" for p in r.parts):
         unclear.append(r.quote)
@@ -415,6 +523,7 @@ def assign_line(
     both_days = present.deliveries and result.deliveries
     if both_days or len(fields) < len(present.differences) + len(result.differences):
         words = [present.quote or "", *present.unclear, reply.quote]
+        conflict = Topic.DATE if both_days else Topic.PRICE
         return LineResult(
             po_id=result.po_id,
             line_no=result.line_no,
@@ -423,6 +532,7 @@ def assign_line(
             deliveries=(*present.deliveries, *result.deliveries),
             quote=reply.quote,
             unclear=tuple(dict.fromkeys(word for word in words if word)),
+            topics=tuple(t for t in Topic if t in (*present.topics, *result.topics, conflict)),
         )
     differences = (*present.differences, *result.differences)
     unclear = tuple(dict.fromkeys((*present.unclear, *result.unclear)))
@@ -435,6 +545,9 @@ def assign_line(
         deliveries=present.deliveries or result.deliveries,
         quote=present.quote or reply.quote,
         unclear=unclear,
+        topics=tuple(t for t in Topic if t in (*present.topics, *result.topics)),
+        suggested=present.suggested or result.suggested,
+        suggested_price=present.suggested_price or result.suggested_price,
     )
 
 
@@ -443,8 +556,11 @@ def correct_line(
     present: LineResult,
     deliveries: list[Delivery],
     unit_price: Decimal | None,
+    by: str | None = None,
 ) -> LineResult:
-    """A person typed what the message means. A typed day is an arrival day."""
+    """A person typed what the message means. A typed day is an arrival day.
+
+    `by` is None if the person only confirmed what the program suggested."""
     quote = present.quote or TYPED
     reading = Reading(quote=quote, price=unit_price, price_quote=quote, same={"DATE"}, typed=True)
     for d in deliveries:
@@ -453,26 +569,53 @@ def correct_line(
             basis = DateBasis.ARRIVAL
         reading.parts.append(Part(d.promised_date, d.quantity, basis, quote))
     result = compare_line(schedules, [reading])
-    if not deliveries:
-        # Only the price was typed: what is known or open about the delivery stays.
-        other = tuple(d for d in present.differences if d.field not in PRICE_FIELDS)
-        differences = (*other, *result.differences)
-        status = present.status
-        if differences:
-            status = LineStatus.CHANGED
-        elif present.unclear:
-            status = LineStatus.UNCLEAR
-        elif status is LineStatus.CHANGED:
-            status = LineStatus.SAME if present.deliveries else LineStatus.NOT_MENTIONED
-        return present.model_copy(update={"status": status, "differences": differences})
-    if unit_price is not None:
-        return result
-    # A price difference that the person did not touch stays.
-    kept = tuple(d for d in present.differences if d.field in PRICE_FIELDS)
-    if not kept:
-        return result
-    return result.model_copy(
-        update={"status": LineStatus.CHANGED, "differences": (*result.differences, *kept)}
+    differences = [d.model_copy(update={"corrected_by": by}) for d in result.differences]
+
+    # What the person did not touch stays: words about the price, or those about the delivery.
+    about_price = [q for q in present.unclear if Topic.PRICE in topics_of([q], False)]
+    price_open = Topic.PRICE in present.topics
+    suggested_price = present.suggested_price
+    if deliveries:
+        old = present.differences if unit_price is None else ()
+        differences += [d for d in old if d.field in PRICE_FIELDS]
+        unclear = list(result.unclear)
+        topics = set(result.topics)
+        if price_open and unit_price is None:
+            unclear += about_price or present.unclear
+            topics.add(Topic.PRICE)
+        else:
+            suggested_price = None
+        known = result.deliveries
+        suggested = result.suggested
+    else:
+        differences = [d for d in present.differences if d.field not in PRICE_FIELDS] + differences
+        topics = set(present.topics) - {Topic.PRICE}
+        unclear = list(present.unclear)
+        if price_open and not topics:
+            unclear = []  # only the price was open
+        suggested_price = None
+        known = present.deliveries
+        suggested = present.suggested
+
+    if differences:
+        status = LineStatus.CHANGED
+    elif unclear:
+        status = LineStatus.UNCLEAR
+    elif deliveries or known or present.status is LineStatus.SAME:
+        status = LineStatus.SAME
+    else:
+        status = LineStatus.NOT_MENTIONED
+    return present.model_copy(
+        update={
+            "status": status,
+            "differences": tuple(differences),
+            "deliveries": known,
+            "quote": quote,
+            "unclear": tuple(dict.fromkeys(unclear)),
+            "topics": tuple(topic for topic in Topic if topic in topics),
+            "suggested": suggested,
+            "suggested_price": suggested_price,
+        }
     )
 
 

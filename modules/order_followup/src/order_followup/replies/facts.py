@@ -45,16 +45,21 @@ class Reading:
     same: set[str] = field(default_factory=set)
     weak: bool = False  # only "OK" or "no problem", without saying what
     unclear: list[str] = field(default_factory=list)
+    price_unclear: list[str] = field(default_factory=list)  # in doubt is only the price
     leftover: str = ""  # words that are not understood: they may change what stands beside them
     price_named: bool = False  # the clause of the price names the line itself
     moves: int = 0  # 1: "postponed", -1: "brought forward"
     typed: bool = False  # by a person, so an unusual value is meant
+    from_later: bool = False  # the price holds for later orders
+    announces: bool = False  # only "is delayed": the day may stand in another sentence
+    may_suggest: bool = True  # False: the words themselves say that the day is not fixed
 
     def says_price(self) -> bool:
         return any(v is not None for v in (self.price, self.price_percent, self.price_by))
 
     def is_empty(self) -> bool:
-        return not (self.parts or self.same or self.unclear or self.currency or self.says_price())
+        doubts = self.unclear or self.price_unclear
+        return not (self.parts or self.same or doubts or self.currency or self.says_price())
 
 
 def blank(text: str, start: int, end: int) -> str:
@@ -113,12 +118,16 @@ def read_facts(
 
     text = blank_all(blank_all(text, w.POLITE), w.REASON)
     unread = text  # what is understood below is blanked out; the rest is `leftover`
-    around = blank_all(around, w.POLITE)
+    # "3/25, the price changes to 15": this change says nothing about the day.
+    around = blank_all(blank_all(around, w.POLITE), w.PRICE_CLAUSE)
     no_dates = text  # the caller blanked the dates out, too; prices follow below
 
     # 1. Clauses. A comma inside a number does not end one.
     borders = [0]
-    for m in re.finditer(r"，|;|\(|\)|,(?!\d)|\n|\bbut\b|但|\bhowever\b", no_dates):
+    for m in re.finditer(
+        r"，|;|\(|\)|,(?!\d)|\n|\bbut\b|但|\bhowever\b|(?<=[元片個支件\d\x01])、(?=\s*(?:數量|單價|價格|交期|到貨|日期))",
+        no_dates,
+    ):
         borders += [m.start(), m.end()]
     borders.append(len(text))
     clauses = [(a, b) for a, b in zip(borders[::2], borders[1::2], strict=True) if b > a]
@@ -139,6 +148,7 @@ def read_facts(
         if not (w.PRICE_WORD.search(clause) or money or percent_of_price):
             if percent:
                 reading.unclear.append(quote)  # "80% on 1/18"
+                reading.may_suggest = False
                 no_dates = blank(no_dates, a + percent.start(), a + percent.end())
             continue
         price_clauses.append((a, b))
@@ -146,6 +156,10 @@ def read_facts(
         for d in dates:
             if a <= d.start < b:
                 without_dates = blank(without_dates, d.start - a, min(d.end, b) - a)
+        effective = any(a <= d.start < b for d in dates) and re.search(
+            r"起|生效|\bfrom\b|\beffective\b|\bstarting\b|\bas of\b", clause, re.IGNORECASE
+        )
+        reading.from_later = bool(w.FROM_LATER.search(clause) or effective)
         reading.price_named = bool(re.search(BLANK, without_dates))
         whole_clause = clause
         reading.price_quote = quote
@@ -191,25 +205,25 @@ def read_facts(
             if down or up:
                 reading.price_percent = -size if down else size
             else:
-                reading.unclear.append(quote)
+                reading.price_unclear.append(quote)
         elif len(numbers) > 1:
-            reading.unclear.append(quote)
+            reading.price_unclear.append(quote)
         # Certain is only a price whose words are all understood: "+3" and "one piece 3 dearer"
         # name no price, and nobody knows whether the price of the order includes the tax.
         difference = re.search(r"[+-]\s?" + w.ANY_MONEY + r"?\s?\d", whole_clause)
         if difference and not percent and not by:
             reading.price = None
-            reading.unclear.append(quote)
+            reading.price_unclear.append(quote)
         if by and not money:
             reading.price_by = None
-            reading.unclear.append(quote)
-        strange = blank_all(whole_clause, w.MONEY)
+            reading.price_unclear.append(quote)
+        strange = blank_all(blank_all(whole_clause, w.MONEY), w.FROM_LATER)
         for beside in (w.PRICE_BASE, w.PRICE_EACH, w.PERCENT, w.PRICE_BESIDE, w.CURRENCY):
             strange = blank_all(strange, beside)
         if reading.says_price() and unexplained(re.sub(w.NUM, " ", strange), beside_value=True):
             reading.price_certain = False
-            reading.unclear.append(quote)
-        elif reading.says_price():
+            reading.price_unclear.append(quote)
+        if reading.says_price():
             unread = blank(unread, a, b)
         for m in numbers:
             clause = blank(clause, m.start(), m.end())
@@ -217,13 +231,18 @@ def read_facts(
     rises = w.PRICE_CHANGE.search(blank_all(no_dates, w.NO_CHANGE))
     if rises and not reading.says_price():
         reading.price_quote = quote
-        reading.unclear.append(quote)  # a change without a number
+        reading.price_unclear.append(quote)  # a change without a number
 
     if w.TAX.search(text) and price_clauses:
         reading.price_certain = False
-        reading.unclear.append(quote)
+        reading.price_unclear.append(quote)
+
+    # "The price is 15, effective 4/1": from another clause.
+    if reading.says_price() and w.FROM_DAY.search(text):
+        reading.from_later = True
 
     # 3. Which dates speak of this delivery, and what the day means.
+    known_doubts = len(reading.unclear)
     doubt = False
     used: list[tuple[int, date | None, DateBasis]] = []
     unsaid = blank_all(blank_all(text, w.NO_LATER), w.NO_CHANGE)
@@ -275,6 +294,9 @@ def read_facts(
         in_price = (a, b) in price_clauses and not re.search(r"交|deliver", clause, re.IGNORECASE)
         if reply or (not way and (w.NOT_A_DELIVERY.search(clause) or in_price)):
             continue  # the day of an answer, a holiday, a new price
+        if w.SAMPLE.search(clause):
+            reading.unclear.append(quote)
+            continue
         kinds = {kind for _, _, kind in way}
         if len(kinds) == 1:
             basis = kinds.pop()
@@ -333,6 +355,9 @@ def read_facts(
                 continue
             more = len(found) > 1 or any(w.QUANTITY.search(body[c:d]) for c, d in clauses if c > a)
             unread = blank(unread, a + m.start(), a + m.end())
+            if not more and w.ONLY_OLD.search(before):
+                reading.unclear.append(quote)  # "(before: 450)": and now?
+                continue
             if more and (
                 w.OLD_QUANTITY.search(before) or re.match(r"\s?(?:之?中|當中|裡|改)", after)
             ):
@@ -361,6 +386,8 @@ def read_facts(
 
     if w.ANOTHER.search(text) and used and (len(used) < 2 or len(quantities) < len(used)):
         reading.unclear.append(quote)  # "another batch on 1/20" says nothing of this delivery
+    if w.DITTO.search(text) and not used:
+        reading.unclear.append(quote)  # the same day as which one?
 
     # 5. One delivery for each date.
     if len(quantities) == len(used) or not quantities:
@@ -377,6 +404,9 @@ def read_facts(
         for _, day, basis in used:
             reading.parts.append(Part(day, None, basis, quote))
         reading.unclear.append(quote)
+
+    if len(reading.unclear) > known_doubts:
+        reading.may_suggest = False  # in doubt is more than the meaning of the day
 
     # 6. "As ordered": only for the values the words name.
     named_before: set[str] = set()
@@ -418,9 +448,14 @@ def read_facts(
     if w.HEDGE.search(hedged) or w.PENDING.search(text) or conditional:
         reading.unclear.append(quote)
         reading.price_certain = False
+        reading.may_suggest = False
+    if says_change and not something and not reading.unclear and reading.moves:
+        more = doubt or bool(reading.same) or bool(unexplained(unread, beside_value=True))
+        reading.announces = not (more or reading.price_unclear)
     if (doubt and not has_day) or (says_change and not something):
         reading.unclear.append(quote)
     if w.SHIPMENT.search(no_dates) and not has_day and "DATE" not in reading.same:
         reading.unclear.append(quote)
     reading.unclear = list(dict.fromkeys(reading.unclear))
+    reading.price_unclear = list(dict.fromkeys(reading.price_unclear))
     return reading

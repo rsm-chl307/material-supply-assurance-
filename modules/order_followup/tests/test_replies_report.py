@@ -144,8 +144,12 @@ def test_the_report() -> None:
 
 def test_the_draft_can_hold_nothing_internal() -> None:
     allowed = {"draft_id", "supplier_id", "supplier_name", "language", "questions"}
-    assert set(inspect.signature(build_draft).parameters) == allowed | {"ask_for_attachment"}
-    assert set(Question.__dataclass_fields__) == {"schedules", "fields", "refused"}
+    # Round 3: `about` holds order numbers and `sentence_codes` codes of the program. `named` holds
+    # values of the supplier; agreed, checking and cancel are yes or no.
+    allowed |= {"ask_for_attachment", "about", "sentence_codes"}
+    assert set(inspect.signature(build_draft).parameters) == allowed
+    fields = {"schedules", "fields", "refused", "agreed", "checking", "cancel", "named"}
+    assert set(Question.__dataclass_fields__) == fields
 
     refused = Question(tuple(schedules("PO-4711", 1)), (F.PRICE,), refused=True)
     asked = Question(tuple(schedules("PO-4820", 4)), (F.DATE, F.QUANTITY))
@@ -157,3 +161,34 @@ def test_the_draft_can_hold_nothing_internal() -> None:
     assert english.body.isascii()
     for word in ("庫存", "停線", "stock", "work order"):
         assert word not in chinese.body + english.body
+
+
+def test_the_letter_says_what_was_agreed_and_what_is_open() -> None:
+    first, second, third = (tuple(schedules("PO-4711", n)) for n in (1, 2, 3))
+    questions = [
+        Question(first, (F.DATE,), agreed=True, named=((F.DATE, "2027-03-19"),)),
+        Question(second, (F.DATE,), checking=True, named=((F.DATE, "2027-03-24"),)),
+        Question(third, (F.PRICE,), named=((F.PRICE, "4"),)),
+        Question(third, (F.DATE,), cancel=True),
+    ]
+    about = ("PO-4711",)
+    chinese = build_draft("D", "S-A", "T", "zh-TW", questions, False, about, ("SURCHARGE",))
+    for words in (
+        "我們同意到貨日 2027-03-19",
+        "到貨日 2027-03-24仍在內部確認中，我們尚未同意",
+        "您提到 4，請確認這是否為單價",
+        "確認之前訂單照舊",
+        "您提到額外費用",
+    ):
+        assert words in chinese.body
+    assert "PO-4711" in chinese.subject
+    english = build_draft("D", "S-A", "T", "en", questions, False, about, ("CANCEL",))
+    assert "we agree to the arrival date at our plant 2027-03-19" in english.body
+    assert "have not agreed yet" in english.body and english.body.isascii()
+
+
+def test_the_report_of_the_new_decisions() -> None:
+    later = decided(compare("PO-4711 第2項下一批起單價 15 元")[0], Decision.NOT_THIS_ORDER)
+    assert "不適用本訂單，訂單照舊" in report_of(later).summary
+    asked = decided(compare("所有訂單準時交貨，PO-4711 第2項 3/24 到貨")[0], Decision.ASK_INTERNAL)
+    assert "先問內部，尚未同意" in report_of(asked).summary
