@@ -20,6 +20,7 @@ The example folder (`MSA_FOLLOWUP_DEMO`, SYNTHETIC, made by `msa-synthetic follo
 
 ### Rules shared by both flows
 
+- History: the ERP date counts again as soon as the ERP itself changes the date or quantity of that delivery; an unchanged ERP does not undo an accepted date.
 - History: for one delivery schedule the newest entry counts. Entries by a person (`SUPPLIER_REPLY`, `MANUAL`) with the same `known_on`, source and `reply_id` as the newest one belong together: a split delivery with its quantities. If quantities are given, only these count; a remainder does not.
 - The backend sets `app.state.followup_stop_date`, a function `(material_id, extra: list[PromisedDate]) -> date | None`: the stop date as if the replied dates were accepted. Flow B uses it for `LineResult.stop_date` and works without it (`None`).
 - A reply is stored under `replies/<reply_id>` with at least `reply_id` and `status`.
@@ -43,12 +44,13 @@ The example folder (`MSA_FOLLOWUP_DEMO`, SYNTHETIC, made by `msa-synthetic follo
 | `GET /chase?day=` | `ChaseList`, default the latest day |
 | `GET /chase/history` | `[{as_of, stop_count, undetermined_count}]` |
 | `PUT /counts` | `ManualCount` without the time; answer `ChaseList` |
+| `GET /counts` | `[ManualCount]` in force today |
 | `DELETE /counts/{material_id}` | answer `ChaseList` |
 | `POST /promises` | `{po_id, line_no, schedule_no, promised_date, quantity?, by}`, a date told by phone; answer `ChaseList` |
 | `GET /settings`, `PUT /settings` | `ChaseSettings`; PUT answers with the `ChaseList` |
 | `GET /chase/export?format=xlsx\|csv` | the meeting list: today and tomorrow, this week, changed since yesterday |
 
-Notes: an undecided warehouse is `null` in the preview (`WAREHOUSE_UNKNOWN`); a commit without the decision answers 422 `warehouses_undecided` with the names in `details`. A commit needs all three files. `ImportProblem.file` is the kind, not the file name. Rows without a readable material number appear only in `problems`, so the page shows `problems` too. The example and own files never mix: 409 `demo_loaded` / `data_present`. A stop date of `null` from the backend also covers "cannot be calculated"; flow B must not word it as "no effect".
+Notes: an undecided warehouse is `null` in the preview (`WAREHOUSE_UNKNOWN`); a commit without the decision answers 422 `warehouses_undecided` with the names in `details`. A commit needs all three files; a file without rows answers 422 `no_rows`, an empty orders file is accepted with `files.orders.confirm_empty: true`. Not blocking: `DELIVERY_NOT_MATCHED`, `OTHER_SHEET`, `NO_ROWS` (preview), `SAME_FILE_AS_BEFORE`, `NUMBER_DOUBTFUL`. `ImportProblem.file` is the kind, not the file name. Rows without a readable material number appear only in `problems`, so the page shows `problems` too. The example and own files never mix: 409 `demo_loaded` / `data_present`. A stop date of `null` from the backend also covers "cannot be calculated"; flow B must not word it as "no effect".
 
 ## Supplier replies (flow B)
 

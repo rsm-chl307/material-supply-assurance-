@@ -78,6 +78,25 @@ def test_a_smaller_quantity_stays_when_only_the_date_is_typed_into_the_erp(tmp_p
     assert dates(store) == [(4, 15), (4, 8)]
 
 
+def test_a_line_missing_for_one_day_keeps_its_accepted_date(tmp_path: Path) -> None:
+    store = FollowupStore(tmp_path / "x")
+    store.save_snapshot(snapshot(4, 8), [])
+    store.add_promises([accepted(15)])
+    store.save_snapshot(snapshot(5, 8).model_copy(update={"orders": ()}), [])
+    store.save_snapshot(snapshot(6, 8), [])
+    assert dates(store) == [(4, 8), (4, 15)]
+
+
+def test_a_new_delivery_leaves_the_accepted_date_of_the_other_one(tmp_path: Path) -> None:
+    store = FollowupStore(tmp_path / "x")
+    store.save_snapshot(snapshot(4, 8), [])
+    store.add_promises([accepted(15)])
+    day = snapshot(5, 8)
+    second = day.orders[0].model_copy(update={"schedule_no": 2, "due_date": date(2027, 1, 20)})
+    store.save_snapshot(day.model_copy(update={"orders": (*day.orders, second)}), [])
+    assert dates(store) == [(4, 8), (4, 15), (5, 20)]
+
+
 def test_only_this_computer_is_a_valid_address(tmp_path: Path) -> None:
     client = TestClient(create_app(tmp_path / "x"))
     assert client.get("/api/followup/health").status_code == 200

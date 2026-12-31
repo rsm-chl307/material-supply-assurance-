@@ -78,20 +78,15 @@ class FollowupStore:
                 if p.known_on <= snapshot.as_of:
                     latest[p.po_id, p.line_no, p.schedule_no] = p
 
-            # What did the export before show?
+            # What did the ERP show before? A line can be missing in one export (an unreadable
+            # row), so for each line the last day that had it counts.
             before: dict[PromiseKey, OpenPoLine] = {}
-            earlier = [d for d in self.days() if d < snapshot.as_of]
-            if earlier:
-                for o in self.snapshot(earlier[-1]).orders:
-                    before[o.po_id, o.line_no, o.schedule_no] = o
-
-            # A line with a new delivery schedule was changed as a whole.
-            known_lines = {(po, line) for po, line, _ in before}
-            changed_lines = set()
-            for o in snapshot.orders:
-                line = (o.po_id, o.line_no)
-                if line in known_lines and (*line, o.schedule_no) not in before:
-                    changed_lines.add(line)
+            wanted = {(o.po_id, o.line_no, o.schedule_no) for o in snapshot.orders} & latest.keys()
+            for day in reversed([d for d in self.days() if d < snapshot.as_of]):
+                if wanted <= before.keys():
+                    break
+                for o in self.snapshot(day).orders:
+                    before.setdefault((o.po_id, o.line_no, o.schedule_no), o)
 
             for o in snapshot.orders:
                 key = (o.po_id, o.line_no, o.schedule_no)
@@ -100,7 +95,7 @@ class FollowupStore:
                     o.due_date,
                     o.ordered_qty,
                 )
-                if same and (o.po_id, o.line_no) not in changed_lines and key in latest:
+                if same and key in latest:
                     continue
                 # Only the accepted date was typed into the ERP, not the accepted smaller quantity.
                 accepted = latest.get(key)
