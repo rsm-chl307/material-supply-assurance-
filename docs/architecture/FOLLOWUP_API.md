@@ -105,3 +105,10 @@ Codes. Warnings: BANK_ACCOUNT_CHANGED, INSTRUCTION_IN_MESSAGE, SPECIFICATION_MES
 - An older reply closes only if the same question was answered: a new date does not answer a question about the price.
 - An older reply that waits for an attachment or a general sentence is never closed automatically.
 - Further error codes: `not_asked`, `nothing_suggested`.
+
+## Round 4 (contracts 0.5.0), after the second walk of the buyer
+
+- `mentioned_days` of an unclear line: days in its words whose meaning is not certain. The page asks "the message says 1/12: arrival day / not", one line at a time, beside the full words; nothing is preselected, and no form is filled in beforehand. Empty if the words contain a refusal, an impossibility or a question. The answer "arrival day" is an ordinary `POST /lines` with this day.
+- After "not", the line stays unclear and the letter asks.
+- REFUSE waits for the supplier like ASK_BACK (`waiting_for: ["SUPPLIER"]`): nobody has agreed yet, and the stop remains. The buyer can close the reply by hand.
+- `done` gives a letter whenever something was refused, asked, is being checked internally, or was called NOT_THIS_ORDER; the letter says each of these.

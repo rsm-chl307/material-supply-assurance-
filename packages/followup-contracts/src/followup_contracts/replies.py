@@ -125,6 +125,9 @@ class LineResult(ContractModel):
     topics: tuple[Topic, ...] = ()  # of the unclear words
     suggested: tuple[Delivery, ...] = ()  # read but not certain: "1/12, is this the arrival day?"
     suggested_price: Price | None = None
+    # Days that stand in the words of an unclear line. Nothing is known about their meaning: the
+    # person is asked beside the full words, and none is chosen or typed in beforehand.
+    mentioned_days: tuple[date, ...] = ()
     confirmed_on: date | None = None  # an earlier reply confirmed the values known today
     stop_date: date | None = None  # of the material, with the replied values; internal only
 
