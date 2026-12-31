@@ -119,3 +119,7 @@ Contracts 0.6.0, after the second walk of the material controller:
 - A typed date that is corrected on the same day is no further postponement (`times_*` of the item).
 - `InternalQuestion.material_name` is filled.
 - `POST /replies/{id}/reopen` puts a finished reply back to OPEN with its decisions; dates change only at `done`.
+- `waiting_for` can also contain `ATTACHMENT`.
+- Sentence code `NOT_UNDERSTOOD`: words not understood; `NOT_READ` means only too long or too much.
+- An uncertain price blocks `done` with 409 `price_undecided`. It is typed with `/lines`, or asked with `/decisions` (field PRICE, ASK_BACK; any other decision gives 409 `price_not_known`). `Reply.price_asked` lists the lines asked this way.
+- `/reopen` gives 409 `reply_not_done` unless the reply is finished; the old result stays readable until the next `done`.
