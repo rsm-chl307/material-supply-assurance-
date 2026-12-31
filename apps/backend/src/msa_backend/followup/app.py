@@ -45,12 +45,13 @@ def create_app(
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
 
     # The routes use store_of above, so they are imported here.
-    from msa_backend.followup import chase_routes, reply_routes, state_routes
+    from msa_backend.followup import chase_routes, meeting_routes, reply_routes, state_routes
 
     app.state.followup_stop_date = partial(chase_routes.stop_date_with, app.state.followup_store)
     app.include_router(chase_routes.router, prefix=BASE)
     app.include_router(state_routes.router, prefix=BASE)
     app.include_router(reply_routes.router, prefix=BASE)
+    app.include_router(meeting_routes.router, prefix=BASE)
 
     @app.get(f"{BASE}/health")
     def health() -> dict[str, str]:
