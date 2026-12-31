@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from datetime import date
+from decimal import Decimal
 from enum import StrEnum
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import AwareDatetime, Field, model_validator
 
@@ -71,6 +72,15 @@ class Decision(StrEnum):
     REFUSE = "REFUSE"
     ASK_BACK = "ASK_BACK"
     ASK_INTERNAL = "ASK_INTERNAL"  # material control or the manager decides
+    NOT_THIS_ORDER = "NOT_THIS_ORDER"  # a price for later orders: noted, this order stays
+
+
+class InternalAnswer(ContractModel):
+    """What material control thinks of the change. The buyer still decides."""
+
+    acceptable: bool
+    note: str = Field(default="", max_length=500)
+    answered_by: str = Field(min_length=1, max_length=200)
 
 
 class Difference(ContractModel):
@@ -80,6 +90,20 @@ class Difference(ContractModel):
     quote: str = Field(min_length=1)
     days: int | None = None  # DATE: later (+) or earlier (-)
     decision: Decision | None = None
+    amount: Decimal | None = None  # PRICE: what the open quantity costs more (+) or less (-)
+    from_later: bool = False  # PRICE: the words speak of later orders, so this one may not be meant
+    corrected_by: str | None = None  # a person typed this value; the quote is still the supplier's
+    internal_answer: InternalAnswer | None = None
+
+
+class Topic(StrEnum):
+    """What unclear words are about, as far as the program can tell."""
+
+    DATE = "DATE"
+    QUANTITY = "QUANTITY"
+    PRICE = "PRICE"
+    CANCEL = "CANCEL"
+    OTHER = "OTHER"
 
 
 class LineStatus(StrEnum):
@@ -98,7 +122,11 @@ class LineResult(ContractModel):
     deliveries: tuple[Delivery, ...] = ()
     quote: str | None = None
     unclear: tuple[str, ...] = ()
-    stop_date: date | None = None  # from the chase list, with the replied date; internal only
+    topics: tuple[Topic, ...] = ()  # of the unclear words
+    suggested: tuple[Delivery, ...] = ()  # read but not certain: "1/12, is this the arrival day?"
+    suggested_price: Price | None = None
+    confirmed_on: date | None = None  # an earlier reply confirmed the values known today
+    stop_date: date | None = None  # of the material, with the replied values; internal only
 
     @model_validator(mode="after")
     def _changed_means_a_difference(self) -> Self:
@@ -117,6 +145,7 @@ class OtherSentence(ContractModel):
 
     quote: str = Field(min_length=1)
     code: str = Field(pattern=r"^[A-Z][A-Z_]+$")
+    decision: Literal["ASK_BACK", "NOTED"] | None = None  # needed for a price or a cancellation
 
 
 class ReplyComparison(ContractModel):

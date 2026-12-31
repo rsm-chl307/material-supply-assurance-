@@ -8,9 +8,10 @@ from enum import StrEnum
 
 from pydantic import AwareDatetime, Field
 
-from domain_contracts.base import ContractModel
+from domain_contracts.base import ContractModel, EntityId
 from domain_contracts.provenance import DataOrigin
 from followup_contracts.erp import ErpCode, PromisedDate, Qty, UnitText
+from followup_contracts.replies import DifferenceField, InternalAnswer
 
 
 class ChaseState(StrEnum):
@@ -52,6 +53,7 @@ class SolvedReason(StrEnum):
     ORDER_CHANGED = "ORDER_CHANGED"  # an earlier date or a larger quantity
     NEED_CHANGED = "NEED_CHANGED"
     STOCK_CORRECTED = "STOCK_CORRECTED"
+    FILE_INCOMPLETE = "FILE_INCOMPLETE"  # a file is much shorter than before: not to be believed
     UNKNOWN = "UNKNOWN"
 
 
@@ -73,6 +75,9 @@ class ChaseItem(ContractModel):
     first_work_order: ErpCode | None
     work_orders: tuple[ErpCode, ...]  # all that lack it, first one first
     missing_qty: Qty  # on the stop date
+    missing_total: Qty = Decimal(0)  # the largest lack until the delivery that ends the stop
+    ended_by: ReceiptUse | None = None  # the delivery that ends the stop: the one to pull forward
+    undated_qty: Qty = Decimal(0)  # ordered, but nobody knows a date; not counted
     next_delivery: ReceiptUse | None
     days_late: int | None  # from the stop date to the delivery that ends it; None: no such order
     supplier_id: ErpCode | None = None
@@ -85,6 +90,7 @@ class ChaseItem(ContractModel):
     in_inspection_qty: Qty = Decimal(0)
     state: ChaseState
     previous_stop_date: date | None = None
+    previous_missing_qty: Qty | None = None
     solved_reason: SolvedReason | None = None
     # As if the overdue goods came today. None with overdue=True: then nothing would stop.
     stop_date_if_overdue_arrives: date | None = None
@@ -135,6 +141,34 @@ class ChaseSettings(ContractModel):
     later_workdays: int = Field(default=10, ge=0, le=120)
 
 
+class CountConflict(ContractModel):
+    """A person counted the stock, and a newer export says something else. Until somebody decides,
+    the smaller quantity counts."""
+
+    material_id: ErpCode
+    material_name: str | None = None
+    unit: UnitText
+    counted_qty: Qty
+    counted_at: AwareDatetime
+    counted_by: str
+    erp_qty: Decimal
+
+
+class InternalQuestion(ContractModel):
+    """The buyer asks material control about a change that a supplier wants."""
+
+    reply_id: EntityId
+    supplier_name: str
+    po_id: ErpCode
+    line_no: int = Field(ge=1)
+    material_id: ErpCode
+    field: DifferenceField
+    ordered: str
+    replied: str
+    stop_date: date | None = None  # as if the change were accepted
+    answer: InternalAnswer | None = None
+
+
 class ChaseList(ContractModel):
     as_of: date
     previous_as_of: date | None
@@ -147,4 +181,6 @@ class ChaseList(ContractModel):
     items: tuple[ChaseItem, ...]
     undetermined: tuple[Undetermined, ...]
     materials_checked: int = Field(ge=0)
+    count_conflicts: tuple[CountConflict, ...] = ()
+    questions: tuple[InternalQuestion, ...] = ()
     problems: tuple[ImportProblem, ...]

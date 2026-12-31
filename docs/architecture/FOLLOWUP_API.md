@@ -78,3 +78,20 @@ The message text is not stored: only quotes of differences, unclear words and ot
 Unknown supplier: `supplier_id` is null, `comparison.supplier_id` is `UNKNOWN`; the text stays in the memory of the program only until `/supplier`. `old_text` comes only in the answer that reads the message.
 
 Codes. Warnings: BANK_ACCOUNT_CHANGED, INSTRUCTION_IN_MESSAGE, SPECIFICATION_MESSAGE, TEXT_IN_QUOTED_MAIL, OLDER_MESSAGE (quote `PO / line: day`), SAME_DAY_REPLY (quote `PO / line`: another reply of the same day was accepted). Other sentences: MINIMUM_ORDER, PAYMENT_TERMS, SURCHARGE, CONDITION, PRICE, PERCENT, DATE, QUESTION, CONFIRMATION_WITHOUT_ORDER, NOT_READ. Next steps: CHECK_BANK_ACCOUNT, CHECK_SENDER, CHECK_SPECIFICATION, READ_OTHER_SENTENCES, UPDATE_ERP, ASK_INTERNAL, WAIT_FOR_SUPPLIER, SEND_REFUSAL, ASK_FOR_ATTACHMENT. Errors: top of `reply_routes.py`. `unclear` holds words of the message, no codes.
+
+## Round 3 (contracts 0.4.0), after the walk of the two roles
+
+| Call | Body / answer |
+|---|---|
+| `POST /promises` | a quantity below the open one needs `rest`: `"ERP_DATE"`, `"UNKNOWN"` or `{"promised_date"}`; without it 422 `rest_missing` with the remaining quantity in `details`. All entries of one call share a `T-` id |
+| `DELETE /counts/{material_id}` | also ends a conflict: the ERP counts. `PUT /counts` ends it the other way |
+| `POST /replies/{id}/answer` | material control: `{po_id, line_no, field, acceptable, note, by}`; answer `ChaseList`. The buyer still decides |
+| `POST /replies/{id}/sentences` | `{index, decision: "ASK_BACK"\|"NOTED"}` for `other_sentences[index]`. PRICE, PERCENT, SURCHARGE and CANCEL need it before `done` (409 `sentence_undecided`) |
+| `POST /replies/{id}/confirm` | `{lines: [{po_id, line_no}]}`: the suggested deliveries of these unclear lines are right and are arrival days |
+
+- `Reply` and the list of replies carry `waiting_for`: any of `SUPPLIER`, `MATERIAL_CONTROL`; the list also `orders: [po_id]`.
+- `stop_date` of a line is given for every line, also unchanged and not mentioned ones.
+- `confirmed_on`: a line not mentioned today whose present values an earlier reply confirmed is not asked again. An older waiting reply is closed (`closed_by`: reply id) when newer replies answered all it waited for.
+- `NOT_THIS_ORDER` leaves the order as it is and appears in the report.
+- Stock counts: while a count and a newer export disagree, the smaller quantity counts and `count_conflicts` lists it; the state is then never BETTER or SOLVED because of the stock.
+- `FILE_INCOMPLETE`: a file with less than half the rows of the day before; nothing is then called solved for another reason.

@@ -26,6 +26,7 @@ from followup_contracts.replies import (
 class ReportVerdict(StrEnum):
     ACTION_NEEDED = "ACTION_NEEDED"
     WAITING_FOR_SUPPLIER = "WAITING_FOR_SUPPLIER"
+    WAITING_INTERNAL = "WAITING_INTERNAL"
     NOTHING_TO_DO = "NOTHING_TO_DO"
 
 

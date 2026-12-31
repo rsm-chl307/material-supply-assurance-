@@ -1,5 +1,5 @@
 {
-  "$comment": "followup-contracts schema_version 0.3.0; generated",
+  "$comment": "followup-contracts schema_version 0.4.0; generated",
   "$defs": {
     "DataOrigin": {
       "description": "Evidence class of a record (PROJECT_SCOPE.md \u00a73.1). Never blend these in reporting.",
@@ -26,7 +26,8 @@
         "ACCEPT",
         "REFUSE",
         "ASK_BACK",
-        "ASK_INTERNAL"
+        "ASK_INTERNAL",
+        "NOT_THIS_ORDER"
       ],
       "title": "Decision",
       "type": "string"
@@ -74,6 +75,33 @@
     "Difference": {
       "additionalProperties": false,
       "properties": {
+        "amount": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Amount"
+        },
+        "corrected_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Corrected By"
+        },
         "days": {
           "anyOf": [
             {
@@ -99,6 +127,22 @@
         },
         "field": {
           "$ref": "#/$defs/DifferenceField"
+        },
+        "from_later": {
+          "default": false,
+          "title": "From Later",
+          "type": "boolean"
+        },
+        "internal_answer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InternalAnswer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "ordered": {
           "title": "Ordered",
@@ -134,9 +178,50 @@
       "title": "DifferenceField",
       "type": "string"
     },
+    "InternalAnswer": {
+      "additionalProperties": false,
+      "description": "What material control thinks of the change. The buyer still decides.",
+      "properties": {
+        "acceptable": {
+          "title": "Acceptable",
+          "type": "boolean"
+        },
+        "answered_by": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Answered By",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "maxLength": 500,
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "acceptable",
+        "answered_by"
+      ],
+      "title": "InternalAnswer",
+      "type": "object"
+    },
     "LineResult": {
       "additionalProperties": false,
       "properties": {
+        "confirmed_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confirmed On"
+        },
         "deliveries": {
           "default": [],
           "items": {
@@ -199,6 +284,38 @@
           ],
           "default": null,
           "title": "Stop Date"
+        },
+        "suggested": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Delivery"
+          },
+          "title": "Suggested",
+          "type": "array"
+        },
+        "suggested_price": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Suggested Price"
+        },
+        "topics": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Topic"
+          },
+          "title": "Topics",
+          "type": "array"
         },
         "unclear": {
           "default": [],
@@ -333,6 +450,22 @@
           "title": "Code",
           "type": "string"
         },
+        "decision": {
+          "anyOf": [
+            {
+              "enum": [
+                "ASK_BACK",
+                "NOTED"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Decision"
+        },
         "quote": {
           "minLength": 1,
           "title": "Quote",
@@ -350,6 +483,7 @@
       "enum": [
         "ACTION_NEEDED",
         "WAITING_FOR_SUPPLIER",
+        "WAITING_INTERNAL",
         "NOTHING_TO_DO"
       ],
       "title": "ReportVerdict",
@@ -361,6 +495,18 @@
         "AI"
       ],
       "title": "SummaryAuthor",
+      "type": "string"
+    },
+    "Topic": {
+      "description": "What unclear words are about, as far as the program can tell.",
+      "enum": [
+        "DATE",
+        "QUANTITY",
+        "PRICE",
+        "CANCEL",
+        "OTHER"
+      ],
+      "title": "Topic",
       "type": "string"
     }
   },

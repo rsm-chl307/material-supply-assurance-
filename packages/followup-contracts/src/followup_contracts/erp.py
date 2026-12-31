@@ -112,7 +112,9 @@ class PromisedDate(ContractModel):
     quantity: Qty | None = None  # None: the whole open quantity
     source: PromiseSource
     entered_by: str | None = Field(default=None, max_length=200)  # None: from an export
-    reply_id: EntityId | None = None  # entries of one reply belong together: a split delivery
+    # Entries with the same id belong together, as in a split delivery. "R-..." is a supplier reply,
+    # "T-..." a date told by phone.
+    reply_id: EntityId | None = None
 
 
 class ManualCount(ContractModel):

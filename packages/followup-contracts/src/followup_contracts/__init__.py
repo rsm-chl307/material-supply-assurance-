@@ -5,8 +5,10 @@ from followup_contracts.chase import (
     ChaseList,
     ChaseSettings,
     ChaseState,
+    CountConflict,
     DayBalance,
     ImportProblem,
+    InternalQuestion,
     NextParty,
     ReceiptUse,
     SolvedReason,
@@ -32,6 +34,7 @@ from followup_contracts.replies import (
     Delivery,
     Difference,
     DifferenceField,
+    InternalAnswer,
     LineResult,
     LineStatus,
     MessageKind,
@@ -40,6 +43,7 @@ from followup_contracts.replies import (
     ReplyComparison,
     ReplyLine,
     SupplierMessage,
+    Topic,
 )
 from followup_contracts.report import (
     InternalReport,
@@ -49,7 +53,7 @@ from followup_contracts.report import (
     SupplierDraft,
 )
 
-SCHEMA_VERSION = "0.3.0"
+SCHEMA_VERSION = "0.4.0"
 
 __all__ = [
     "SCHEMA_VERSION",
@@ -59,6 +63,7 @@ __all__ = [
     "ChaseState",
     "Contact",
     "ContactKind",
+    "CountConflict",
     "DateBasis",
     "DayBalance",
     "Decision",
@@ -68,6 +73,8 @@ __all__ = [
     "ErpCode",
     "ErpSnapshot",
     "ImportProblem",
+    "InternalAnswer",
+    "InternalQuestion",
     "InternalReport",
     "LineResult",
     "LineStatus",
@@ -91,6 +98,7 @@ __all__ = [
     "SummaryAuthor",
     "SupplierDraft",
     "SupplierMessage",
+    "Topic",
     "Undetermined",
     "WorkOrderNeed",
 ]

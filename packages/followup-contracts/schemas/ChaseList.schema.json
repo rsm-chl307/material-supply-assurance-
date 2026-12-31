@@ -1,5 +1,5 @@
 {
-  "$comment": "followup-contracts schema_version 0.3.0; generated",
+  "$comment": "followup-contracts schema_version 0.4.0; generated",
   "$defs": {
     "ChaseItem": {
       "additionalProperties": false,
@@ -38,6 +38,17 @@
             }
           ],
           "title": "Days Late"
+        },
+        "ended_by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReceiptUse"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "first_promised": {
           "anyOf": [
@@ -110,6 +121,19 @@
           ],
           "title": "Missing Qty"
         },
+        "missing_total": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": "0",
+          "title": "Missing Total"
+        },
         "next_delivery": {
           "anyOf": [
             {
@@ -126,6 +150,22 @@
         "overdue": {
           "title": "Overdue",
           "type": "boolean"
+        },
+        "previous_missing_qty": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Previous Missing Qty"
         },
         "previous_stop_date": {
           "anyOf": [
@@ -234,6 +274,19 @@
           "minimum": 0,
           "title": "Times Later",
           "type": "integer"
+        },
+        "undated_qty": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": "0",
+          "title": "Undated Qty"
         },
         "unit": {
           "maxLength": 20,
@@ -354,6 +407,79 @@
       "title": "ChaseState",
       "type": "string"
     },
+    "CountConflict": {
+      "additionalProperties": false,
+      "description": "A person counted the stock, and a newer export says something else. Until somebody decides,\nthe smaller quantity counts.",
+      "properties": {
+        "counted_at": {
+          "format": "date-time",
+          "title": "Counted At",
+          "type": "string"
+        },
+        "counted_by": {
+          "title": "Counted By",
+          "type": "string"
+        },
+        "counted_qty": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Counted Qty"
+        },
+        "erp_qty": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Erp Qty"
+        },
+        "material_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+          "title": "Material Id",
+          "type": "string"
+        },
+        "material_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Material Name"
+        },
+        "unit": {
+          "maxLength": 20,
+          "minLength": 1,
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "material_id",
+        "unit",
+        "counted_qty",
+        "counted_at",
+        "counted_by",
+        "erp_qty"
+      ],
+      "title": "CountConflict",
+      "type": "object"
+    },
     "DataOrigin": {
       "description": "Evidence class of a record (PROJECT_SCOPE.md \u00a73.1). Never blend these in reporting.",
       "enum": [
@@ -419,6 +545,17 @@
       "title": "DayBalance",
       "type": "object"
     },
+    "DifferenceField": {
+      "enum": [
+        "DATE",
+        "QUANTITY",
+        "SPLIT",
+        "PRICE",
+        "CURRENCY"
+      ],
+      "title": "DifferenceField",
+      "type": "string"
+    },
     "ImportProblem": {
       "additionalProperties": false,
       "description": "A row that was not used, or was used with a doubt. Nothing is dropped silently.",
@@ -460,6 +597,117 @@
         "code"
       ],
       "title": "ImportProblem",
+      "type": "object"
+    },
+    "InternalAnswer": {
+      "additionalProperties": false,
+      "description": "What material control thinks of the change. The buyer still decides.",
+      "properties": {
+        "acceptable": {
+          "title": "Acceptable",
+          "type": "boolean"
+        },
+        "answered_by": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Answered By",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "maxLength": 500,
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "acceptable",
+        "answered_by"
+      ],
+      "title": "InternalAnswer",
+      "type": "object"
+    },
+    "InternalQuestion": {
+      "additionalProperties": false,
+      "description": "The buyer asks material control about a change that a supplier wants.",
+      "properties": {
+        "answer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InternalAnswer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "field": {
+          "$ref": "#/$defs/DifferenceField"
+        },
+        "line_no": {
+          "minimum": 1,
+          "title": "Line No",
+          "type": "integer"
+        },
+        "material_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+          "title": "Material Id",
+          "type": "string"
+        },
+        "ordered": {
+          "title": "Ordered",
+          "type": "string"
+        },
+        "po_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+          "title": "Po Id",
+          "type": "string"
+        },
+        "replied": {
+          "title": "Replied",
+          "type": "string"
+        },
+        "reply_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Reply Id",
+          "type": "string"
+        },
+        "stop_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stop Date"
+        },
+        "supplier_name": {
+          "title": "Supplier Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reply_id",
+        "supplier_name",
+        "po_id",
+        "line_no",
+        "material_id",
+        "field",
+        "ordered",
+        "replied"
+      ],
+      "title": "InternalQuestion",
       "type": "object"
     },
     "NextParty": {
@@ -651,6 +899,7 @@
         "ORDER_CHANGED",
         "NEED_CHANGED",
         "STOCK_CORRECTED",
+        "FILE_INCOMPLETE",
         "UNKNOWN"
       ],
       "title": "SolvedReason",
@@ -766,6 +1015,14 @@
       "title": "As Of",
       "type": "string"
     },
+    "count_conflicts": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/CountConflict"
+      },
+      "title": "Count Conflicts",
+      "type": "array"
+    },
     "data_origin": {
       "$ref": "#/$defs/DataOrigin"
     },
@@ -820,6 +1077,14 @@
         "$ref": "#/$defs/ImportProblem"
       },
       "title": "Problems",
+      "type": "array"
+    },
+    "questions": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/InternalQuestion"
+      },
+      "title": "Questions",
       "type": "array"
     },
     "settings": {
