@@ -126,6 +126,9 @@
 | CA-159 | 2026-12-30 | Claude Code（主 agent） | 可讀性重構第 1–3 項（AGENTS.md §5.1），輸出不變 | Completed（本機，未部署）：新舊程式 5,711 個比對欄位零差異 | 本次 commit |
 | CA-160 | 2026-12-30 | Claude Code（主 agent） | 「單位由 AI 選擇」說明文字與部署前免費檢查 | Completed（本機，未部署、未公開） | 網站 `1aa610f`、本次 commit |
 | CA-161 | 2026-12-30 | Claude Code（主 agent） | 首頁直接顯示三份示範，一按看到結果 | Completed（本機，未公開） | 網站 `3b83fba`、`2d5ff73`、本次 commit |
+| CA-168 | 2026-12-31 | Claude Code（主 agent＋subagents） | 追供應商工具：兩輪 QA 與修正（ADR-071，第 3 階段） | Completed with limitations |
+| CA-167 | 2026-12-31 | Claude Code（subagent，主 agent 合併） | 供應商回覆：讀信、比對、報告、回信草稿（ADR-071，第 2 階段） | Completed with limitations |
+| CA-166 | 2026-12-31 | Claude Code（subagent，主 agent 合併） | 今天要追的料：匯入、計算、清單（ADR-071，第 2 階段） | Completed with limitations |
 | CA-165 | 2026-12-31 | Claude Code（主 agent） | 追供應商的日常工具：定案、共用資料格式、合成資料（ADR-071，第 1 階段） | Completed with limitations |
 | CA-164 | 2026-12-31 | Claude Code（主 agent） | 上下不同的公差、AI 數值帶入人工覆核、同意框、再判讀一次（ADR-070） | Completed（2026-12-31 公開） | 網站 `ba6e267`、本次 commit |
 | CA-163 | 2026-12-30 | Claude Code（主 agent） | Control Tower：不再自動載入 Demo；每頁有返回鍵 | Completed（2026-12-30 公開） | 網站 `1a39ce4`、本次 commit |
@@ -315,6 +318,32 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-168 — 追供應商工具：兩輪 QA 與修正
+
+- 日期：2026-12-31；授權：ADR-071 與 Owner「如果沒有要我決策的部分你就直接開發…」；費用 US$0；沒有部署，網站沒有推送
+- 委派：QA agent（只回報，不改檔）兩輪；採購開發 agent 修正讀信；物控開發 agent 修正匯入；採購與物控角色 agent 以真實瀏覽器各走一遍。主 agent 修正接受日期的歷史、網址檢查，並合併
+- 結果（全部合成資料，完整表格在 `docs/validation/FOLLOWUP_QA_CA168.md`）：第二輪 150 封新信，默默漏掉 0、錯誤數值 1；平常信件 106 項中誤報 26 項。第一輪在 339 項中有 13 項被說成相同且沒有顯示原句、9 項錯誤數值，修正後都是 0（開發者已知這些例子）
+- 第二輪找到三個會藏住停線的流程問題（重新決定、分批後改回、ERP 改到分批的最後一天），已在 `c9e0356` 修正並加測試；**修正後尚未重跑隨機測試**
+- 測試（`c9e0356` 內容）：後端 `tests/test_followup*.py` 44 通過；`modules/order_followup` 667 通過；ruff、mypy 通過。後端完整測試未在本機重跑，由 CI 執行
+- 角色走查結論：兩個角色都認為還不能給 Owner 試用；要改的項目列為 CA-169
+- 沒有測：真實信件、真實 ERP 匯出檔、真實使用者、兩人同時使用
+
+### CA-167 — 供應商回覆：讀信、比對、報告、回信草稿
+
+- 日期：2026-12-31；執行：subagent（採購開發），主 agent 合併（`a8c16ef`、`b04d003`）；費用 US$0，沒有使用 AI 模型
+- 新增：`modules/order_followup/src/order_followup/replies/`、`msa_backend/followup/reply_routes.py`；接受的日期立即進入追料清單；契約 0.3.0
+- 內部報告與給供應商的草稿是兩種沒有共同父類別的資料；QA 檢查 440 份草稿，沒有內部資料外洩
+- 核對：三組合成資料 45 封信、215 項，210 項正確，5 項交給人看，漏掉 0（主 agent 執行）
+- 限制：附件不讀；沒有真實信件
+
+### CA-166 — 今天要追的料：匯入、計算、清單
+
+- 日期：2026-12-31；執行：subagent（物控開發），主 agent 合併（`4ffa42b`、`64f797a`、`e7febae`）；費用 US$0
+- 新增：`modules/order_followup/src/order_followup/chase/`、`msa_backend/followup/chase_routes.py`、`state_routes.py`；契約 0.2.0（接受真實 ERP 的編號寫法、記錄誰填日期）
+- 核對：三組合成資料 307 個缺料、所有欄位，與標準答案 0 差異（主 agent 執行）；QA 的獨立計算程式 320 個隨機情境、2,179 個停線日，0 差異
+- CI 曾失敗：新元件被列為執行時依賴，會進入公開服務包；改為開發依賴後通過
+- 網頁：Frontend subagent 完成兩個頁面並接上本機服務（網站 `feat/followup`，本機提交 `41f11a7`、`835e4f5` 及其後，未推送；正式建置預設關閉）
 
 ### CA-165 — 追供應商的日常工具：定案、共用資料格式、合成資料
 
@@ -2351,6 +2380,8 @@
 ---
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
+
+> CA-169（2026-12-31，進行中）：依兩個角色的走查修正追供應商工具（契約 0.4.0 已在 `e948eb5`）；三個 subagent 分別處理追料清單、供應商回覆、網頁。之後第三輪 QA（含隨機情境重跑），再交 Owner 在本機試用。
 
 > CA-164（2026-12-31）：公差、AI 數值帶入、重複判讀已公開（ADR-070；服務 `6100fa59dd51`、網站 `ba6e267`）。待 Owner：在公開版實際執行一次 AI 並試「再判讀一次」；決定是否開始抵達時間預測（CA-150）。
 >

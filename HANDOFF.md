@@ -53,7 +53,7 @@ Details and pitfalls: `docs/development/25_SPEC_V2_COA_BENCHMARK_P3.md` §§3, 7
 
 ### Active: supplier follow-up (ADR-071, stage 35)
 
-Direction and stages: `docs/planning/PRODUCT_DIRECTION.md`; API: `docs/architecture/FOLLOWUP_API.md`. The Owner wants development to go on without a stop between stages; stop only for a serious quality defect or an unclear direction. No deployment, paid call, sent message or real data without approval. Developers do not read `/workspace/followup-qa/` or `synthetic_data/followup.py` (answers). Work branches: `feat/followup-chase`, `feat/followup-replies` here, `feat/followup` in the website repository (from `origin/main` `34fc6fe`). Next: both modules and the website, then QA.
+Direction and stages: `docs/planning/PRODUCT_DIRECTION.md`; API: `docs/architecture/FOLLOWUP_API.md`. The Owner wants development to go on without a stop between stages; stop only for a serious quality defect or an unclear direction. No deployment, paid call, sent message or real data without approval. Developers do not read `/workspace/followup-qa/` or `synthetic_data/followup.py` (answers). Work branches: `feat/followup-chase`, `feat/followup-replies` here, `feat/followup` in the website repository (from `origin/main` `34fc6fe`). Both modules and the pages are built and joined; QA rounds 1 and 2: `docs/validation/FOLLOWUP_QA_CA168.md`. In progress: CA-169, corrections after a played buyer and controller used the pages (contracts 0.4.0, API section "Round 3"). Then: merge, wire `questions`, QA round 3 with new messages and the random worlds, local preview for the Owner. The website branch is never pushed without approval.
 
 ### Next candidates (need Owner scope review)
 
