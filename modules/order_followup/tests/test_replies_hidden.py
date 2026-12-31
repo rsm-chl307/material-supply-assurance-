@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import re
 import time
+from datetime import date
 
 import pytest
 from test_replies_example import MONDAY, NAMES, ROWS, compare, summary
@@ -286,6 +287,44 @@ def test_a_value_is_offered_only_if_its_role_is_certain(
 def test_a_question_shows_the_day_it_means() -> None:
     line = compare("PO-4711 第2項 下禮拜三到貨可以嗎")[0].lines[1]
     assert line.unclear == ("PO-4711 第2項 下禮拜三到貨可以嗎 (2027-03-17)",)
+
+
+def test_another_batch_belongs_to_no_line() -> None:
+    for words in ("還有一批要 3/20 才到貨", "The next lot will arrive on March 20."):
+        comparison, _ = compare(f"PO-4711 第2項 3/12 出貨\n{words}")
+        line = comparison.lines[1]
+        assert summary(comparison) == {"4711/2": "UNCLEAR"}
+        assert [d.promised_date for d in line.deliveries] == [date(2027, 3, 12)]
+        assert [(s.code, s.quote) for s in comparison.other_sentences] == [("DATE", words)]
+    split = compare("PO-4711 第1項第一批 600 片 3/16 到，另一批 400 片 3/23 到")[0]
+    assert summary(split) == {"4711/1": "SPLIT 2027-03-16 600; 2027-03-23 400"}
+
+
+def test_every_value_stands_in_the_quote_of_the_line() -> None:
+    line = compare("PO-4711 第2項 3/24 到貨。數量改 450 片。")[0].lines[1]
+    assert line.quote == "PO-4711 第2項 3/24 到貨。 / 數量改 450 片。"
+
+
+@pytest.mark.parametrize(
+    ("words", "code"),
+    [
+        ("想請教貴司連假休到幾號？", "QUESTION"),
+        ("四月起會酌收趕工費", "SURCHARGE"),
+        ("如果 3/12 前沒收到回信，這張單就作廢", "CONDITION"),
+        ("If we get no answer by March 12 we will cancel.", "CONDITION"),
+    ],
+)
+def test_sentences_about_no_line_have_their_code(words: str, code: str) -> None:
+    for body in (words, f"PO-4711 第2項 3/24 到貨。\n{words}"):
+        comparison, _ = compare(body)
+        assert [s.code for s in comparison.other_sentences] == [code]
+        assert comparison.not_assigned == ()
+
+
+def test_one_warning_for_all_sentences_about_the_specification() -> None:
+    comparison, _ = compare("附上規格書。\n圖面也改版了，請承認。")
+    [warning] = comparison.warnings
+    assert warning.quote == "附上規格書。 / 圖面也改版了，請承認。"
 
 
 def test_words_typed_into_the_quoted_mail_are_noticed() -> None:

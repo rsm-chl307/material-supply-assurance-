@@ -118,7 +118,7 @@ REQUEST = words(
 
 # Words that explain themselves beside a value: the value says what they mean for the order.
 BESIDE_VALUE = words(
-    r"只能?|僅能?|先|再|才能?|剩下?|餘|其餘|剩餘|尾數|共|合計|總共|總數|改為?|改到|改成|改交|分批|分|庫存不足|產能不足|原料不足|調整|變更|更新|延後|延至|延到|順延|延遲|延誤|延|提前|提早|晚|遲|要|需要?|須|預計|預定|預期|最新|新|目前|缺貨|缺料|短缺|最快|一次|全部|當中|其中|之中|中|至|自|成|前後|開始|不是|並非|無法|不能|沒辦法|來不及|趕不及|不及|空運|海運|陸運|貨運"
+    r"只能?|僅能?|先|再|另|才能?|剩下?|餘|其餘|剩餘|尾數|共|合計|總共|總數|改為?|改到|改成|改交|分批|分|庫存不足|產能不足|原料不足|調整|變更|更新|延後|延至|延到|順延|延遲|延誤|延|提前|提早|晚|遲|要|需要?|須|預計|預定|預期|最新|新|目前|缺貨|缺料|短缺|最快|一次|全部|當中|其中|之中|中|至|自|成|前後|開始|不是|並非|無法|不能|沒辦法|來不及|趕不及|不及|空運|海運|陸運|貨運"
     r"|\b(?:only|just|first|then|rest|balance|remaining|remainder|new|now|instead|of|revised|changed?|moved?|postponed|delayed|delay|late|later|earlier|pushed|slips?|slipped|expected|expect|estimated|estimate|until|unable|cannot|can't|not|partial|another|stock|short|shortage|need|have to|must|able|ship|shipped|shipment|in two|two|three|batch|batches|lots?|air|sea|truck)\b"
 )
 
@@ -148,6 +148,11 @@ EARLIEST_ARRIVAL = words(
     r"(?:最快|最早)(?=[^，,。;\w]{0,20}(?:可以?|才能?|會|能)?(?:送到|到貨|到廠|送達|交到|運到))"
 )
 FIRST_PART = words(r"先|第一批|首批|部分|\bfirst\b|\bpartial|\bpart of\b")
+# Another delivery than the one spoken of; which order it belongs to is not said.
+ANOTHER = words(
+    r"(?:另外?|還|還有|尚|下)(?:還)?(?:有)?(?:的)?(?:一|兩|幾|\d{1,2})?\s?(?:批|車|櫃|票)|(?:別|其他|其它)的?(?:批|貨)"
+    r"|\b(?:another|other|next|second) (?:lot|batch|shipment|delivery|consignment|part)\b"
+)
 TAX = words(r"稅|\btax\b|\bvat\b|\bgst\b")
 LATER = words(
     r"順延|延後|延至|延到|延遲|延誤|推遲|往後|晚到|\bdelay\w*|\bpostpon\w*|\bpushed? (?:back|out)|\blater\b"
@@ -275,8 +280,8 @@ PRICE_BY = words(
 OTHER_SENTENCES = [
     ("MINIMUM_ORDER", words(r"最低訂|最小訂|最低量|起訂|最低採購|每批最[少低]|最少.{0,4}(?:訂|批)|\bmoq\b|\bminimum (?:order|quantity|lot)")),
     ("PAYMENT_TERMS", words(r"付款|月結|預付|訂金|定金|現結|貨到|票期|\bpayment|\bdeposit|\bprepa|\bnet \d|\bt/t\b|\bl/c\b|\bin advance\b|\bcredit (?:term|limit|line)|\boverdue invoice")),
-    ("SURCHARGE", words(r"附加費|運費|模具費|開模費|急單費|手續費|加收|另計|\bsurcharge|\bfreight (?:cost|charge|fee|rate|sur)|\btooling|\bextra (?:cost|charge)|\bfees?\b|\bcharges?\b|\bexpedit")),
-    ("CONDITION", words(r"前提|條件|除非|否則|必須先|須先|需先|為準|才能(?:交|出|生產)|\bunless\b|\bprovided\b|\bsubject to\b|\bon condition|\bonly if\b|\bas long as\b|\botherwise\b|\bvalid (?:until|till|for)\b|有效期")),
+    ("SURCHARGE", words(r"附加費|運費|模具費|開模費|急[單件]費|加急費|趕工費|加班費|包裝費|處理費|手續費|加收|另計|(?:收|負擔|支付)[^，,。;\n]{0,6}費|\bsurcharge|\bfreight (?:cost|charge|fee|rate|sur)|\btooling|\bextra (?:cost|charge)|\bfees?\b|\bcharges?\b|\bexpedit")),
+    ("CONDITION", words(r"前提|條件|除非|否則|必須先|須先|需先|為準|才能(?:交|出|生產)|(?:若|如果|假如|要是)[^。;\n]{1,30}[就則]|\bif\b[^.;\n]{1,60}\b(?:we|will|then|must)\b|\bunless\b|\bprovided\b|\bsubject to\b|\bon condition|\bonly if\b|\bas long as\b|\botherwise\b|\bvalid (?:until|till|for)\b|有效期")),
 ]  # fmt: skip
 
 BANK = words(
