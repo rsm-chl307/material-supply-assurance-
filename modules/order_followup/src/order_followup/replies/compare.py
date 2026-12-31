@@ -255,7 +255,8 @@ def compare_line(schedules: list[OpenPoLine], readings: list[Reading]) -> LineRe
             price = price + reading.price_by
         price = round(price, 6)
         if not reading.price_certain:
-            if price != first.unit_price:
+            all_understood = all(r.may_suggest for r in readings) and not reading.from_later
+            if reading.price is not None and all_understood and price != first.unit_price:
                 suggested_price = Decimal(show(price))
             continue
         other_currency = reading.currency and reading.currency != first.currency
@@ -430,18 +431,15 @@ def compare_message(
     for i, line in enumerate(lines):
         if loose and line.status is LineStatus.SAME:
             topics = topics_of(loose[:5], False)
-            words = blank_all(w.plain(" ".join(loose)), w.POLITE)
-            may_change = w.CHANGE.search(words) or w.NEGATION.search(words)
-            suggested = line.deliveries
-            if not any(d.promised_date for d in suggested):
-                suggested = ordered_deliveries(schedules[(line.po_id, line.line_no)])
             update = {
                 "status": LineStatus.UNCLEAR,
                 "unclear": tuple(loose[:5]),
                 "topics": topics,
-                "suggested": () if may_change else suggested,
             }
             lines[i] = line.model_copy(update=update)
+        elif loose and line.status is LineStatus.UNCLEAR:
+            # Words that are not understood may speak of this line, too: nothing is suggested.
+            lines[i] = line.model_copy(update={"suggested": (), "suggested_price": None})
 
     # Nothing is passed over: what no line shows stands among the other sentences.
     shown = [quote for line in lines for quote in (*line.unclear, line.quote or "")]
