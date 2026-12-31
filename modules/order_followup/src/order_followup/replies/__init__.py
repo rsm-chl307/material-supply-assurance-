@@ -11,9 +11,16 @@ from order_followup.replies.compare import (
     show,
 )
 from order_followup.replies.read import read_message
-from order_followup.replies.report import Question, build_draft, build_report, is_open
+from order_followup.replies.report import (
+    NEED_DECISION,
+    Question,
+    build_draft,
+    build_report,
+    is_open,
+)
 
 __all__ = [
+    "NEED_DECISION",
     "TYPED",
     "Question",
     "assign_line",

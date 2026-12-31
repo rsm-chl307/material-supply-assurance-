@@ -35,16 +35,29 @@ HEADER = re.compile(
 FORWARD = re.compile(r"轉寄|轉發|forwarded", re.IGNORECASE)
 CLOSING = re.compile(
     r"^\s*(?:--\s*|_{3,}|(?:best |kind |warm |with (?:best |kind )?)?regards|best|sincerely(?: yours)?|yours (?:sincerely|truly|faithfully)|thanks (?:and|&) (?:best )?regards|many thanks|cheers"
-    r"|sent from my [^\n]{1,40}|祝?\s?商祺|順頌[^\n]{0,8}|敬祝[^\n]{0,10}|祝[^\n]{0,8}(?:安好|順心|愉快|商祺)|此致|敬上|從我的 [^\n]{1,20}傳送)\s*[,.，。!]?\s*$",
+    r"|sent from my [^\n]{1,40}|祝?\s?商祺|順頌[^\n]{0,8}|敬祝[^\n]{0,10}|祝[^\n]{0,8}(?:安好|順心|愉快|商祺)|with best wishes|best wishes|with thanks|talk soon|speak soon|take care|此致|敬上|順祝[^\n]{0,8}|thx|thanks!?|br|rgds|b\.?r\.?|(?:thanks|thx) (?:&|and) (?:br|rgds|regards)|從我的 [^\n]{1,20}傳送)\s*[,.，。!]?\s*$",
     re.IGNORECASE,
 )
 # A name below "thank you" begins the signature, too. Only what can hardly be anything but a name.
 THANKS = re.compile(
-    r"^\s*(?:(?:非常)?(?:謝謝|感謝|感恩|多謝)[^\n]{0,6}|thanks[^\n]{0,12}|thank you[^\n]{0,12}|have a [a-z ]{3,20})\s*[,.，。!！~]*\s*$",
+    r"^\s*(?:(?:非常)?(?:謝謝|感謝|感恩|多謝)[^\n]{0,6}|thx|br|thanks[^\n]{0,12}|thank you[^\n]{0,12}|have a [a-z ]{3,20})\s*[,.，。!！~]*\s*$",
     re.IGNORECASE,
 )
 SIGNED = re.compile(
     r"^\s*(?:[小阿][\u4e00-\u9fff]|[陳林黃張李王吳劉蔡楊許鄭謝洪郭邱曾廖賴徐周葉蘇莊呂江何蕭羅簡朱鍾彭游詹胡施沈余盧梁趙顏柯翁魏孫戴][\u4e00-\u9fff]{1,2}|[A-Z][a-z]+(?: [A-Z][a-z]+)?)\s*$"
+)
+# At the end of the message also with a company or a job in front, without a "thank you" above.
+SIGNED_BELOW = re.compile(
+    r"^\s*[\u4e00-\u9fff]{2,4}\s?(?:敬上|謹上|謹啟)\s*$|"
+    r"^\s*(?:\x01+\s*)?(?:[\u4e00-\u9fff]{2,10}(?:公司|材料|科技|電子|工業|企業|實業|精密|塑膠|五金|金屬|化工|光電|機械|國際|貿易|工廠)\s?)?(?:(?:國內|國外|海外)?(?:業務|營業|生管|採購|客服|品保|物流)(?:部|課|處|助理|專員|經理|代表|主任)?\s?)?"
+    r"(?:[\u4e00-\u9fff]{1,3}\s?(?:先生|小姐|女士|經理|課長|副理|主任)|(?<=[\u4e00-\u9fff\x01 ])(?:[小阿][\u4e00-\u9fff]|[陳林黃張李王吳劉蔡楊許鄭謝洪郭邱曾廖賴徐周葉蘇莊呂江何蕭羅簡朱鍾彭游詹胡施沈余盧梁趙顏柯翁魏孫戴][\u4e00-\u9fff]{1,2}))?\s*(?:敬上|上|留)?\s*$"
+)
+ADDRESSES = re.compile(
+    r"^\s*(?:to|from|attn|cc|致|受文者|發文者)\s?[:：][^\n]{1,60}$", re.IGNORECASE
+)
+PHONE = re.compile(
+    r"(?<![\d-])(?:\+\d{2,3}[ -]?\(?0?\)?\d{1,3}|0\d{1,3}|\(0\d{1,2}\))[ -]?\d{3,4}[ -]?\d{3,4}(?:\s?(?:#|分機|ext\.?)\s?\d{1,5})?(?![\d-])",
+    re.IGNORECASE,
 )
 CONTACT = re.compile(
     r"\b(?:tel|phone|fax|mobile|cell|e-?mail|dept|department|manager|director|engineer|co\.|ltd|gmbh|inc)\b|@|www\.|https?:|電話|傳真|手機|分機|地址|統編|有限公司|(?:部|課|處)\s*$|\bconfidential\b|\bintended recipient\b|機密|保密",
@@ -88,9 +101,19 @@ SCOPES = [
         r"(?:其餘|其他|其它|剩下|剩餘|另外|別)的?(?:[兩二三四五六七八九\d]\s?)?(?:項次|項目|品項|料號|料件|材料|物料|項)|(?:其餘|其他|其它)的?(?=\s?(?:[,，]|皆|都|均|照|依|按|不變|不受|不會|沒|無|如|維持|準時|OK|同|確認|也|一樣|仍))"
         r"|\b(?:all )?(?:the )?(?:other|remaining) (?:items?|lines?|positions?|parts|materials)\b|\b(?:all (?:the )?|the )others?\b|\bothers\b|\bthe rest(?: of the (?:items|lines|order))?(?= (?:is|are|as|will|remains?|stays?|unchanged|on time|can)\b)|\beverything else\b"
     )),
-    (Scope.ALL, w.words(r"(?:全部|所有|各|每一?個?)的?(?:訂單)?(?:項次|項目|品項|料號|料件|物料|材料|項)|整張(?:訂單|單)?|整單|全單|\b(?:all|every|each) (?:the |of the |of |\d{1,2} )?(?:items?|lines?|line items?|positions?|materials|parts|goods)\b|\b(?:entire|whole|complete|full) (?:order|po)\b|\beverything\b")),
+    (Scope.ALL, w.words(r"(?:全部|所有|各|每一?個?)的?(?:訂單)?(?:項次|項目|品項|料號|料件|物料|材料|項)|整張(?:訂單|單)?|整單|全單|\b(?:all|every|each) (?:the |of the |of |\d{1,2} |two |three |four |five |six |seven |eight |nine |ten )?(?:items?|lines?|line items?|positions?|materials|parts|goods)\b|\b(?:entire|whole|complete|full) (?:order|po)\b|\beverything\b")),
     (Scope.OPEN, w.words(r"(?:前|後|最後|其中|另外|另|有|以上)的?[一兩二三四五六\d]\s?(?:項|筆|個料)|(?<![\d第共])兩項|部分(?:項次|料號|品項|物料)|\b(?:first|last|two|some|several|both|another|one|either) (?:two |three |of the |of )?(?:items?|lines?|parts|materials)\b")),
 ]  # fmt: skip
+# "All five on time": five lines named above, or an order that has five lines.
+COUNTED = w.words(
+    r"(?:(?:以上|上述|這|共|全部)\s?|(?<![第他它餘外下前後的、~到至\-\d一兩二三四五六七八九十]))([一兩二三四五六七八九十]{1,3}|\d{1,2})\s?(?:個)?項(?:材料|料件|產品|貨)?(?=\s?(?:全部|全數|全|皆|都|均|也都|可以?|OK|交期|數量|單價|如期|準時|[，,]\s?(?:全部|都|皆|均|也都)))"
+)
+ALL_ABOVE = w.words(
+    r"(?:以上|上述)(?:所列)?(?:各項|項目|項次|日期|交期|品項)?(?=\s?(?:全部|全數|皆|都|均|無誤|確認|OK|沒有?問題|準時|如期))|\ball (?:of )?the above\b|\bthe above (?:dates?|items?|lines?|deliveries)\b"
+)
+BEFORE_ALL_ABOVE = w.words(
+    r"[，,](?=\s*(?:(?:以上|上述)[^，,。]{0,8}(?:皆|都|均|全|OK|沒|無|準時|如期|確認)|[一兩二三四五六七八九十\d]{1,2}\s?項(?:全部|全數|皆|都|均)))"
+)
 ALL_SHORT = w.words(r"全部|全數|所有|一律|都|皆|均|\ball\b")
 UNKNOWN_PO = re.compile(
     r"(?<![A-Za-z0-9])P\.?\s?O\.?(?![A-Za-z])(?:\s?(?:no\.?|number|#|:|-|_))*\s?([A-Z]{0,3}-?\d[\dA-Z-]{0,20})|(?:訂單|採購單|單號)(?:號碼|編號|號)?\s?[:#]?\s?([A-Z]{0,4}-?\d{4,}[\d-]{0,10})",

@@ -17,11 +17,13 @@ Other sentences (`comparison.other_sentences`):
   CONDITION                       a condition ("only if", "unless", "valid until")
   PRICE                           a price or amount that belongs to no compared line
   PERCENT                         a percentage that belongs to no compared line
+  CANCEL                          a cancellation that belongs to no compared line
   DATE                            a date that belongs to no line, such as a holiday
   QUESTION                        the supplier asks something and names no line
   CONFIRMATION_WITHOUT_ORDER      "OK", and it is not certain for which order
   NOT_READ                        words that are not understood and belong to no line; also a line
                                   of more than 2,000 characters or 20 dates, or line 1,001
+PRICE, PERCENT, SURCHARGE and CANCEL need a decision (ASK_BACK or NOTED) before the reply is done.
 Unclear words (`line.unclear`) are quotes of the message and have no codes. Behind a question with
 "next Friday" stands the day in brackets. Account numbers show their last three digits only.
 Next steps (`report.next_steps`):
@@ -69,10 +71,13 @@ FIELD_NAMES = {
 }
 
 
+NEED_DECISION = ("PRICE", "PERCENT", "SURCHARGE", "CANCEL")  # among the other sentences
+
+
 def is_open(line: LineResult) -> bool:
     """The supplier has to say more: not mentioned, or not clear."""
-    not_known = line.status in (LineStatus.NOT_MENTIONED, LineStatus.UNCLEAR)
-    return not_known or bool(line.unclear)
+    not_known = line.status is LineStatus.NOT_MENTIONED and line.confirmed_on is None
+    return not_known or line.status is LineStatus.UNCLEAR or bool(line.unclear)
 
 
 def build_report(
@@ -100,9 +105,13 @@ def build_report(
         steps.append(NextStep(code="CHECK_SENDER"))
     if "SPECIFICATION_MESSAGE" in codes:
         steps.append(NextStep(code="CHECK_SPECIFICATION"))
-    if comparison.other_sentences:
+    unread = [s for s in comparison.other_sentences if s.decision is None]
+    if unread:
         steps.append(NextStep(code="READ_OTHER_SENTENCES"))
     waiting: list[NextStep] = []
+    internal: list[NextStep] = []
+    if any(s.decision == "ASK_BACK" for s in comparison.other_sentences):
+        waiting.append(NextStep(code="WAIT_FOR_SUPPLIER"))
     if comparison.missing_attachments:
         waiting.append(NextStep(code="ASK_FOR_ATTACHMENT"))
     for line in comparison.lines:
@@ -110,7 +119,7 @@ def build_report(
         if Decision.ACCEPT in decisions:
             steps.append(NextStep(code="UPDATE_ERP", po_id=line.po_id, line_no=line.line_no))
         if Decision.ASK_INTERNAL in decisions:
-            steps.append(NextStep(code="ASK_INTERNAL", po_id=line.po_id, line_no=line.line_no))
+            internal.append(NextStep(code="ASK_INTERNAL", po_id=line.po_id, line_no=line.line_no))
         if is_open(line) or Decision.ASK_BACK in decisions:
             waiting.append(
                 NextStep(code="WAIT_FOR_SUPPLIER", po_id=line.po_id, line_no=line.line_no)
@@ -119,6 +128,8 @@ def build_report(
             waiting.append(NextStep(code="SEND_REFUSAL", po_id=line.po_id, line_no=line.line_no))
     if steps:
         verdict = ReportVerdict.ACTION_NEEDED
+    elif internal:
+        verdict = ReportVerdict.WAITING_INTERNAL
     elif waiting:
         verdict = ReportVerdict.WAITING_FOR_SUPPLIER
     else:
@@ -136,6 +147,10 @@ def build_report(
             sentences.append(f"{supplier_name}：這封訊息沒有確認任何項次，也沒有變更。")
         if count[LineStatus.NOT_MENTIONED] and count[LineStatus.SAME]:
             sentences.append(f"未提到 {count[LineStatus.NOT_MENTIONED]} 項。")
+        for line in comparison.lines:
+            for d in line.differences:  # here only "not this order"
+                name = f"{line.po_id} 第 {line.line_no} 項{FIELD_NAMES[d.field]}"
+                sentences.append(f"{name}：{d.ordered} → {d.replied}，不適用本訂單，訂單照舊。")
     else:
         sentences.append(
             f"{supplier_name}：變更 {count[LineStatus.CHANGED]} 項，不清楚 {count[LineStatus.UNCLEAR]} 項，"
@@ -145,8 +160,10 @@ def build_report(
             Decision.ACCEPT: "接受",
             Decision.REFUSE: "不接受",
             Decision.ASK_BACK: "再詢問供應商",
-            Decision.ASK_INTERNAL: "先問內部",
+            Decision.ASK_INTERNAL: "先問內部，尚未同意",
+            Decision.NOT_THIS_ORDER: "不適用本訂單，訂單照舊",
         }
+        stops_told = set()
         for line in comparison.lines:
             for d in line.differences:
                 text = f"{line.po_id} 第 {line.line_no} 項{FIELD_NAMES[d.field]}：{d.ordered} → {d.replied}"
@@ -154,10 +171,18 @@ def build_report(
                     text += f"（{'晚' if d.days > 0 else '早'} {abs(d.days)} 天）"
                 if d.decision is not None:
                     text += f"，{words[d.decision]}"
+                if d.corrected_by is not None:
+                    text += f"（{d.corrected_by} 更正）"
+                if d.internal_answer is not None:
+                    opinion = "可以接受" if d.internal_answer.acceptable else "不能接受"
+                    text += f"（物控 {d.internal_answer.answered_by}：{opinion}"
+                    text += f"，{d.internal_answer.note}）" if d.internal_answer.note else "）"
                 sentences.append(text + "。")
-            if line.stop_date is not None:
+            if line.stop_date is not None and (line.material_id, line.stop_date) not in stops_told:
+                stops_told.add((line.material_id, line.stop_date))
+                basis = "回覆" if line.differences else "目前"
                 sentences.append(
-                    f"{line.material_id} 依回覆的日期，{line.stop_date.isoformat()} 會停線。"
+                    f"{line.material_id} 依{basis}的日期，{line.stop_date.isoformat()} 會停線。"
                 )
         if "BANK_ACCOUNT_CHANGED" in codes:
             sentences.append("訊息提到匯款帳號變更，請用已知的電話向供應商查證，系統不處理。")
@@ -165,9 +190,12 @@ def build_report(
             sentences.append("訊息中有對程式下指令的文字，系統沒有執行。")
         if "SPECIFICATION_MESSAGE" in codes:
             sentences.append("訊息提到規格文件，請品保確認。")
-        if comparison.other_sentences:
-            number = len(comparison.other_sentences)
-            sentences.append(f"另有 {number} 句提到價格或條件，請閱讀。")
+        for s in comparison.other_sentences:
+            if s.decision is not None:
+                done = "再詢問供應商" if s.decision == "ASK_BACK" else "已知悉"
+                sentences.append(f"「{s.quote}」：{done}。")
+        if unread:
+            sentences.append(f"另有 {len(unread)} 句不屬於任何項次，請閱讀。")
         if comparison.missing_attachments:
             sentences.append("訊息提到附件，但沒有收到。")
     return InternalReport(
@@ -184,7 +212,7 @@ def build_report(
         other_sentences=comparison.other_sentences,
         missing=comparison.missing_attachments,
         warnings=comparison.warnings,
-        next_steps=(*steps, *waiting),
+        next_steps=(*steps, *internal, *waiting),
         summary="\n".join(sentences),
         summary_author=SummaryAuthor.PROGRAM,
     )
@@ -192,11 +220,16 @@ def build_report(
 
 @dataclass(frozen=True)
 class Question:
-    """What the supplier is asked about one order line. It has no field for internal data."""
+    """What the letter says about one order line. It has no field for internal data: only the order
+    as the supplier knows it, and the values that the supplier named."""
 
-    schedules: tuple[OpenPoLine, ...]  # the order as the supplier knows it
+    schedules: tuple[OpenPoLine, ...]
     fields: tuple[DifferenceField, ...]
-    refused: bool = False  # True: the values of the order shall stay
+    refused: bool = False  # the values of the order shall stay
+    agreed: bool = False
+    checking: bool = False  # we have not agreed yet
+    cancel: bool = False  # does the supplier really want to cancel?
+    named: tuple[tuple[DifferenceField, str], ...] = ()  # values of the supplier
 
 
 def build_draft(
@@ -206,9 +239,15 @@ def build_draft(
     language: Literal["zh-TW", "en"],
     questions: list[Question],
     ask_for_attachment: bool,
+    about: tuple[str, ...] = (),
+    sentence_codes: tuple[str, ...] = (),
 ) -> SupplierDraft:
-    """Only order data and open questions. No stock, stop date, work order or target price can
-    come in: there is no argument for them, and the words of the supplier are not repeated."""
+    """Only order data, the supplier's own values and open questions. No stock, stop date, work
+    order or target price can come in: there is no argument for them. The words of the supplier
+    are not repeated.
+
+    `about`: the orders the supplier wrote about. `sentence_codes`: a price, a surcharge or a
+    cancellation without an order line that needs an explanation."""
     chinese = language == "zh-TW"
     names = {
         DifferenceField.DATE: ("到貨日", "the arrival date at our plant"),
@@ -217,6 +256,30 @@ def build_draft(
         DifferenceField.PRICE: ("單價", "the unit price"),
         DifferenceField.CURRENCY: ("幣別", "the currency"),
     }
+    general = {
+        "PRICE": (
+            "您提到價格，請說明適用的訂單、項次、新單價與生效日",
+            "You mention a price. Which orders and items does it concern, what is the new unit "
+            "price, and from which day?",
+        ),
+        "PERCENT": (
+            "您提到價格的調整比例，請說明適用的訂單、項次與生效日",
+            "You mention a percentage. Which orders and items does it concern, and from which day?",
+        ),
+        "SURCHARGE": (
+            "您提到額外費用，請說明適用的訂單、金額與原因",
+            "You mention an extra cost. Which order does it concern, how much is it, and why?",
+        ),
+        "CANCEL": (
+            "您提到取消，請說明是哪一張訂單的哪一項；在確認之前訂單照舊",
+            "You mention a cancellation. Which order and item do you mean? Until this is clear, "
+            "the order stays as it is.",
+        ),
+    }
+    other = (
+        "您的訊息有一句我們不清楚，請說明適用的訂單與項次",
+        "One sentence of your message is not clear to us. Which order and item does it concern?",
+    )
     rows = []
     for q in questions:
         first = q.schedules[0]
@@ -229,23 +292,62 @@ def build_draft(
         ):
             per = "" if first.price_per == 1 else f" / {show(first.price_per)}"
             price = f", {show(first.unit_price)} {first.currency or ''}{per}".rstrip()
+        values = dict(q.named)
         if chinese:
-            wanted = "、".join(names[f][0] for f in q.fields)
             head = f"- {first.po_id} 第 {first.line_no} 項（{first.material_id}；訂單：{quantity}{price}）"
-            if q.refused:
+            wanted = "、".join(names[f][0] for f in q.fields)
+            said = "、".join(f"{names[f][0]} {value}" for f, value in q.named)
+            if q.cancel:
+                rows.append(f"{head}：您提到取消或無法供貨，請確認是否如此；確認之前訂單照舊。")
+            elif q.refused:
                 rows.append(f"{head}：{wanted}的變更我們無法接受，請依訂單執行並回覆確認。")
+            elif q.agreed:
+                rows.append(f"{head}：我們同意{said}。")
+            elif q.checking:
+                rows.append(f"{head}：您提出的{said}仍在內部確認中，我們尚未同意。")
             else:
-                rows.append(f"{head}：請確認{wanted}。")
+                asked = []
+                for f in q.fields:
+                    if f in values:
+                        asked.append(f"您提到 {values[f]}，請確認這是否為{names[f][0]}")
+                    else:
+                        asked.append(f"請確認{names[f][0]}")
+                if DifferenceField.PRICE in q.fields:
+                    asked.append("請說明單價是否含稅，以及從哪一張訂單開始")
+                rows.append(f"{head}：{'；'.join(asked)}。")
         else:
-            wanted = " and ".join(names[f][1] for f in q.fields)
             head = f"- {first.po_id} item {first.line_no} ({first.material_id}; order: {quantity}{price})"
-            if q.refused:
+            wanted = " and ".join(names[f][1] for f in q.fields)
+            said = " and ".join(f"{names[f][1]} {value}" for f, value in q.named)
+            if q.cancel:
+                rows.append(
+                    f"{head}: you mention that you cancel or cannot supply. Please confirm whether "
+                    "this is so. Until then the order stays as it is."
+                )
+            elif q.refused:
                 rows.append(
                     f"{head}: we cannot accept the change of {wanted}. "
                     "Please keep to the order and confirm."
                 )
+            elif q.agreed:
+                rows.append(f"{head}: we agree to {said}.")
+            elif q.checking:
+                rows.append(f"{head}: we are still checking {said} and have not agreed yet.")
             else:
-                rows.append(f"{head}: please confirm {wanted}.")
+                asked = []
+                for f in q.fields:
+                    if f in values:
+                        asked.append(
+                            f"you wrote {values[f]}; please confirm that this is {names[f][1]}"
+                        )
+                    else:
+                        asked.append(f"please confirm {names[f][1]}")
+                if DifferenceField.PRICE in q.fields:
+                    asked.append("does the price include tax, and from which order is it valid?")
+                rows.append(f"{head}: {'; '.join(asked)}.".replace("?.", "?"))
+    for code in dict.fromkeys(sentence_codes):
+        text = general.get(code, other)
+        rows.append(f"- {text[0]}。" if chinese else f"- {text[1]}")
     if ask_for_attachment:
         rows.append(
             "- 我們沒有收到附件，請再寄一次。"
@@ -253,22 +355,29 @@ def build_draft(
             else "- We did not receive the attachment. Please send it again."
         )
 
-    orders = ", ".join(dict.fromkeys(q.schedules[0].po_id for q in questions))
+    orders = ", ".join(about or dict.fromkeys(q.schedules[0].po_id for q in questions))
+    asks_date = any(
+        not (q.refused or q.agreed or q.checking or q.cancel)
+        and {DifferenceField.DATE, DifferenceField.SPLIT} & set(q.fields)
+        for q in questions
+    )
     if chinese:
-        subject = f"請確認訂單 {orders}" if orders else "您的回覆"
+        subject = f"關於訂單 {orders} 的回覆" if orders else "您的回覆"
         lines = [f"{supplier_name} 您好：", ""]
-        lines += ["謝謝您的回覆。以下事項請您確認：", *rows] if rows else ["您的回覆已收到，謝謝。"]
-        if questions:
+        lines += (
+            ["謝謝您的回覆。我們的答覆與問題如下：", *rows] if rows else ["您的回覆已收到，謝謝。"]
+        )
+        if asks_date:
             lines.append("日期請以到達我廠的日期為準。")
         lines += ["", "謝謝。"]
     else:
-        subject = f"Please confirm order {orders}" if orders else "Your reply"
+        subject = f"Your reply about order {orders}" if orders else "Your reply"
         lines = [f"Dear {supplier_name},", ""]
         if rows:
-            lines += ["Thank you for your reply. Please confirm the following:", *rows]
+            lines += ["Thank you for your reply. Our answers and questions:", *rows]
         else:
             lines.append("Thank you, we have received your reply.")
-        if questions:
+        if asks_date:
             lines.append("Please state each date as the day of arrival at our plant.")
         lines += ["", "Best regards"]
     return SupplierDraft(

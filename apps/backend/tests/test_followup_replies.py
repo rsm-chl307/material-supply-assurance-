@@ -9,10 +9,11 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from followup_contracts import ErpSnapshot, OpenPoLine, Part, PromisedDate
+from followup_contracts import ErpSnapshot, OpenPoLine, Part, PromisedDate, PromiseSource
 
 from domain_contracts.provenance import DataOrigin
 from msa_backend.followup.app import create_app
+from msa_backend.followup.questions import internal_questions
 from msa_backend.followup.store import FollowupStore
 
 BASE = "/api/followup"
@@ -367,3 +368,114 @@ def test_deciding_one_line_again_leaves_the_dates_of_the_others(client: TestClie
     store.set_reply_promises(reply["reply_id"], {(second.po_id, second.line_no)}, [])
     days = [p.promised_date.day for p in store.promises() if p.line_no == first.line_no]
     assert days[-1] == 30
+
+
+def test_material_control_answers_and_the_buyer_decides(client: TestClient) -> None:
+    store: Any = client.app.state.followup_store  # type: ignore[attr-defined]
+    reply = add(client, "PO-6001 第1項改 3/25 到貨，第2項不清楚。")
+    path = f"/replies/{reply['reply_id']}"
+    question = {"po_id": "PO-6001", "line_no": 1, "field": "DATE"}
+    answer = {**question, "acceptable": False, "note": "Lager reicht nicht", "by": "Wu"}
+    assert post(client, f"{path}/answer", answer, 409) == "not_asked"
+    decide(client, reply, "ASK_INTERNAL")
+    letter = post(client, f"{path}/done", {"by": "Lin"})["draft"]["body"]
+    assert "2027-03-25仍在內部確認中，我們尚未同意" in letter
+    shown = client.get(BASE + path).json()
+    assert shown["waiting_for"] == ["SUPPLIER", "MATERIAL_CONTROL"]
+    [asked] = internal_questions(store)
+    assert (asked.ordered, asked.replied, asked.answer) == ("2027-03-15", "2027-03-25", None)
+
+    answered = post(client, f"{path}/answer", answer)
+    assert answered["waiting_for"] == ["SUPPLIER"]
+    difference = answered["comparison"]["lines"][0]["differences"][0]
+    assert difference["decision"] == "ASK_INTERNAL"  # an opinion, no decision
+    [asked] = internal_questions(store)
+    assert asked.answer is not None and asked.answer.answered_by == "Wu"
+    result = post(client, f"{path}/done", {"by": "Lin"})
+    assert "Lager reicht nicht" in result["report"]["summary"]
+    for language in ("zh-TW", "en"):  # the opinion of material control is internal
+        letter = client.get(f"{BASE}{path}/draft?language={language}").text
+        assert "Lager" not in letter and "Wu" not in letter
+    assert not replied(client)
+    decide(client, reply, "REFUSE")
+    assert internal_questions(store) == []
+
+
+def test_a_price_among_the_other_sentences_needs_a_decision(client: TestClient) -> None:
+    reply = add(client, "PO-6001 第1、2項如期。\n急件費 2000 元另計")
+    path = f"/replies/{reply['reply_id']}"
+    [sentence] = reply["comparison"]["other_sentences"]
+    assert sentence["code"] == "SURCHARGE"
+    lines = [{"po_id": "PO-6001", "line_no": n} for n in (1, 2)]
+    if reply["comparison"]["lines"][0]["status"] == "UNCLEAR":
+        post(client, f"{path}/confirm", {"lines": lines})
+    assert post(client, f"{path}/done", {"by": "Lin"}, 409) == "sentence_undecided"
+    wrong = {"index": 5, "decision": "NOTED"}
+    assert post(client, f"{path}/sentences", wrong, 404) == "index_not_found"
+    post(client, f"{path}/sentences", {"index": 0, "decision": "ASK_BACK"})
+    result = post(client, f"{path}/done", {"by": "Lin"})
+    assert "您提到額外費用" in result["draft"]["body"]
+    assert client.get(BASE + path).json()["waiting_for"] == ["SUPPLIER"]
+    post(client, f"{path}/sentences", {"index": 0, "decision": "NOTED"})
+    assert post(client, f"{path}/done", {"by": "Lin"})["draft"] is None
+
+
+def test_several_lines_are_confirmed_at_once(client: TestClient) -> None:
+    reply = add(client, "PO-6001 第1項 3/19\n第2項 3/18")
+    path = f"/replies/{reply['reply_id']}"
+    assert [n["status"] for n in reply["comparison"]["lines"]] == ["UNCLEAR", "UNCLEAR"]
+    draft = client.get(f"{BASE}{path}/draft").json()
+    assert "您提到 2027-03-19，請確認這是否為到貨日" in draft["body"]
+    assert "PO-6001" in draft["subject"]
+    lines = [{"po_id": "PO-6001", "line_no": n} for n in (1, 2)]
+    reply = post(client, f"{path}/confirm", {"lines": lines})
+    assert [n["status"] for n in reply["comparison"]["lines"]] == ["CHANGED", "SAME"]
+    assert post(client, f"{path}/confirm", {"lines": lines}, 409) == "nothing_suggested"
+    listed = client.get(BASE + "/replies").json()[0]
+    assert listed["orders"] == ["PO-6001"] and listed["waiting_for"] == []
+
+
+def test_a_confirmed_line_is_not_asked_again(client: TestClient) -> None:
+    finish(client, add(client, "PO-6001 第2項如期。"), "ACCEPT")  # line 1 is asked
+    first = client.get(BASE + "/replies/R-0001").json()
+    assert first["status"] == "WAITING" and first["closed_by"] is None
+    later = add(client, "PO-6001 第1項改 3/25 到貨。", received_on="2027-03-09")
+    assert later["comparison"]["lines"][1]["confirmed_on"] == "2027-03-08"
+    finish(client, later, "ACCEPT")
+    assert client.get(BASE + "/replies/R-0002").json()["status"] == "DONE"
+    first = client.get(BASE + "/replies/R-0001").json()
+    assert (first["status"], first["closed_by"]) == ("DONE", "R-0002")
+    # The accepted date counts as confirmed, too, until another date is known.
+    third = add(client, "PO-6001 第2項如期。", received_on="2027-03-10")
+    assert third["comparison"]["lines"][0]["confirmed_on"] == "2027-03-09"
+    store: Any = client.app.state.followup_store  # type: ignore[attr-defined]
+    phone = {
+        "reply_id": "T-0001",
+        "promised_date": date(2027, 3, 29),
+        "source": PromiseSource.MANUAL,
+    }
+    store.add_promises([replied(client)[0].model_copy(update=phone)])
+    fourth = add(client, "PO-6001 第2項如期。", received_on="2027-03-11")
+    assert fourth["comparison"]["lines"][0]["confirmed_on"] is None
+
+
+def test_not_this_order_leaves_the_order(client: TestClient) -> None:
+    reply = add(client, "PO-6001 第1項下一批起單價 12 元，第2項如期。")
+    [price] = reply["comparison"]["lines"][0]["differences"]
+    assert price["from_later"] and float(price["amount"]) == 200
+    decide(client, reply, "NOT_THIS_ORDER")
+    result = post(client, f"/replies/{reply['reply_id']}/done", {"by": "Lin"})
+    assert result["changes"] == [] and "不適用本訂單" in result["report"]["summary"]
+    assert result["report"]["created_at"].startswith("2027-03-08")  # the day of the data
+
+
+def test_the_table_of_changes_after_a_split(client: TestClient) -> None:
+    reply = add(client, "PO-6001 第1項 3/15 先到 60，其餘 3/23 到。第2項如期。")
+    decide(client, reply, "ACCEPT")
+    result = post(client, f"/replies/{reply['reply_id']}/done", {"by": "Lin"})
+    rows = [(c["schedule_no"], c["field"], c["before"], c["after"]) for c in result["changes"]]
+    assert rows == [
+        (1, "QUANTITY", "100", "60"),
+        (2, "DATE", "", "2027-03-23"),
+        (2, "QUANTITY", "0", "40"),
+    ]

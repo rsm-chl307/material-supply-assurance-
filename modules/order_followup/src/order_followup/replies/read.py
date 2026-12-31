@@ -112,7 +112,9 @@ class Token:
     scope: Scope | None = None
 
 
-def split_old_text(body: str) -> tuple[str, list[tuple[int, int]]]:
+def split_old_text(
+    body: str, supplier_names: tuple[str, ...] = ()
+) -> tuple[str, list[tuple[int, int]]]:
     """The body with quoted mails, mail headers and signatures blanked out, and their places."""
     old: list[tuple[int, int]] = []
 
@@ -179,7 +181,42 @@ def split_old_text(body: str) -> tuple[str, list[tuple[int, int]]]:
         for i in range(a, b):
             if out[i] != "\n":
                 out[i] = " "
-    return "".join(out), sorted(old)
+    text = "".join(out)
+
+    # 4. "To: ..." and "From: ..." above the text, and a name below it without a closing word.
+    #    They are shown with the old text, so nothing is hidden.
+    lines = [m for m in re.finditer(r"[^\n]+", text) if m[0].strip()]
+    names: list[tuple[int, int]] = []
+    for m in lines:
+        if not at.ADDRESSES.match(m[0]) or re.search(r"\d", m[0]):
+            break
+        names.append((m.start(), m.end()))
+    for m in reversed(lines):
+        line_text = w.plain(m[0])
+        if at.PHONE.fullmatch(line_text.strip()):
+            names.append((m.start(), m.end()))
+            continue
+        # The name may stand behind the last sentence: "... on time. Testwerk 小吳"
+        name_start = max(line_text.rfind(sign) for sign in "。!~") + 1
+        if m is lines[0] and not name_start:
+            break
+        name = line_text[name_start:]
+        for supplier in supplier_names:
+            name = name.replace(supplier, BLANK)
+        thanked = re.search(r"(?:謝謝|感謝|感恩)[您你]?[。!~]$", line_text[:name_start])
+        if thanked and at.SIGNED.match(name) and not w.CHANGE.search(name):
+            names.append((m.start() + name_start, m.end()))
+            break
+        known_words = w.CHANGE.search(name) or w.NEGATION.search(name) or w.RESTRICTS.search(name)
+        if known_words or not name.strip() or not at.SIGNED_BELOW.match(name):
+            break
+        names.append((m.start() + name_start, m.end()))
+        if name_start:
+            break
+
+    for a, b in names:
+        text = text[:a] + " " * (b - a) + text[b:]
+    return text, sorted(old + names)
 
 
 def tolerant(identifier: str) -> str:
@@ -227,7 +264,14 @@ def read_message(
 ) -> MessageReading:
     """`own` are the open lines of the supplier, `orders` those of everybody."""
     result = MessageReading([], [], [], [], "")
-    current, old = split_old_text(body)
+    names_of_supplier = set()
+    for o in own:
+        name = w.plain(o.supplier_name)
+        names_of_supplier.add(name)
+        if re.match(r"[\u4e00-\u9fff]{4}", name):
+            names_of_supplier.add(name[:2])
+    longest_first = tuple(sorted(names_of_supplier, key=len, reverse=True))
+    current, old = split_old_text(body, longest_first)
     result.old_text = "\n".join(body[a:b] for a, b in old if body[a:b].strip())
 
     # The user pasted the mail with its own header: the subject stands there.
@@ -282,6 +326,9 @@ def read_message(
                 line,
             )
         ]
+        # "..., all of them on time" speaks of every line named before, not only of the last one.
+        ends += [m.end() for m in at.BEFORE_ALL_ABOVE.finditer(line)]
+        ends.sort()
         ends.append(len(line))
         begin = 0
         for end in ends:
@@ -316,7 +363,7 @@ def read_message(
             continue
         if not r.price_named and len(lines_named) > 1:
             r.price_certain = False
-            r.unclear.append(r.price_quote)
+            r.price_unclear.append(r.price_quote)
             result.loose.append(r.price_quote)
 
     # The quoted part and the signature: a new bank account, and words the supplier typed there.
@@ -467,7 +514,7 @@ def join_broken_lines(text: str) -> str:
         following = lines[i + 1].lstrip()
         stops = re.search(r"[.!?。;:|]\s*$", line)
         broken = re.search(
-            r"[，,、為到至於在]\s*$|\b(?:to|is|at|by|on|the|your|for|of|and|be|will|from)\s*$",
+            r"[，,、為至於在]\s*$|(?<![可會能才前就先])到\s*$|\b(?:to|is|at|by|on|the|your|for|of|and|be|will|from)\s*$",
             line,
             re.I,
         )
@@ -847,7 +894,46 @@ def read_sentence(
     for supplier in known.supplier_names:
         sentence = sentence.replace(supplier, BLANK * len(supplier))
     sentence = blank_all(sentence, w.GREETING)
+    for m in list(at.PHONE.finditer(sentence)):
+        if not any(pattern.search(m[0]) for _, pattern in known.po_patterns):
+            sentence = blank(sentence, m.start(), m.end())
+
+    # "All five on time" and "all of the above": the lines named before, or the whole order.
+    counted = at.COUNTED.search(sentence)
+    above = counted or at.ALL_ABOVE.search(sentence)
+    whole_order = False
+    if above:
+        named: list[LineKey] = []
+        for s in result.statements:
+            if s.scope is Scope.LINE and s.po_id and s.line_no:
+                named.append((s.po_id, s.line_no))
+        named = list(dict.fromkeys(named))
+        without = blank(sentence, above.start(), above.end())
+        tokens, work, dates = find_names(without, known)
+        orders_said = {t.po_id for t in tokens if t.kind == "PO"}
+        orders_said = orders_said or {t.po_id for t in state.context} or {known.only_order}
+        amount = len(named)
+        if counted:
+            amount = chinese_number(counted[1].replace("兩", "二"))
+        lines_of_order = [k for k in known.own_keys if k[0] in orders_said]
+        if named and amount == len(named) and not tokens and not dates:
+            state.context = [Target(po_id=po, line_no=line_no) for po, line_no in named]
+            sentence = without
+            # "All of the above arrive": now the meaning of the days before is known.
+            arrives_all = w.ARRIVAL.search(work) and not w.SHIPMENT.search(work)
+            doubts = (w.HEDGE, w.PENDING, w.NEGATION, w.CHANGE, w.QUESTION, w.ON_TIME, w.RESTRICTS)
+            if arrives_all and not any(pattern.search(work) for pattern in doubts):
+                for s in result.statements:
+                    for part in s.reading.parts if s.scope is Scope.LINE else []:
+                        if part.basis is DateBasis.UNKNOWN:
+                            part.basis = DateBasis.ARRIVAL
+        elif counted and amount == len(lines_of_order) and len(orders_said) == 1:
+            whole_order = True
+            sentence = without
     tokens, work, dates = find_names(sentence, known)
+    if whole_order and above:
+        tokens.append(Token(above.start(), above.end(), "SCOPE", scope=Scope.ALL))
+        tokens.sort(key=lambda t: t.start)
     if len(dates) > MOST_DATES:
         result.other_sentences.append(OtherSentence(quote=quote[:300], code="NOT_READ"))
         result.loose.append(quote[:300])
@@ -872,7 +958,7 @@ def read_sentence(
             if not tokens:
                 add_loose(result, work, quote)
                 return
-        elif not w.CONFIRM.search(sentence) and re.search(
+        elif not (w.CONFIRM.search(sentence) or w.NO_CHANGE.search(sentence)) and re.search(
             r"為|是|指|\bare\b|\bmean|皆|均|都", sentence
         ):
             state.all_dates_are = DateBasis.SHIPMENT if ships else DateBasis.ARRIVAL
@@ -1007,7 +1093,11 @@ def read_sentence(
             if not targets:
                 if len(known.own_pos) == 1 and not has_value and reading.same:
                     targets = [Target(po_id=known.own_pos[0])]
-                elif reading.same and not has_value and not reading.unclear:
+                elif (
+                    reading.same
+                    and not has_value
+                    and not (reading.unclear or reading.price_unclear)
+                ):
                     result.other_sentences.append(
                         OtherSentence(quote=quote, code="CONFIRMATION_WITHOUT_ORDER")
                     )
@@ -1220,7 +1310,7 @@ def add_statement(
             po_id = result.statements[-1].po_id  # the other lines of the order spoken of last
         if po_id is not None:
             result.statements.append(Statement(target.scope, reading, po_id))
-        elif reading.same and not reading.parts and not reading.unclear:
+        elif reading.same and not (reading.parts or reading.unclear or reading.price_unclear):
             code = "CONFIRMATION_WITHOUT_ORDER"  # of which order?
             result.other_sentences.append(OtherSentence(quote=reading.quote, code=code))
         else:
