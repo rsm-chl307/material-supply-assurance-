@@ -37,8 +37,19 @@ NUM = r"(?:\d{1,3}(?:,\d{3}){1,5}|\d{1,12})(?:\.\d{1,6})?"
 # Phrases that hold a date, a condition or a "no" and say nothing about the order.
 POLITE = words(
     r"(?:如|若|倘)(?:有|果有|您有)?(?:任何)?(?:其他|其它)?(?:問題|疑問|疑慮|需要|不便|需求|造成)|不好意思|不便之處|造成不便|特此(?:通知|告知|回覆|說明)"
-    r"|\bif (?:you have|there (?:are|is)|you need|any)\b[^.;,\n]{0,60}|\bshould you\b[^.;,\n]{0,60}|\bplease let (?:us|me) know\b"
+    r"|\b(?:if|should) (?:you have|there (?:are|is|be)|you need|you require|any)(?: (?:any|further|more|other|additional|a|need)){0,3} (?:questions?|problems?|concerns?|issues?|quer(?:y|ies)|information|details|help|assistance|comments?|clarification|doubts?)\b(?: arises?)?|\b(?:please )?(?:do not|don't) hesitate to (?:contact|call|ask|write)(?: (?:us|me))?|\bplease let (?:us|me) know\b"
     r"|(?:不|沒)會再(?:有)?變(?:動|更)?|敬請見諒|請多包涵|請查收"
+    r"|(?:延遲|延誤|遲|晚)了?(?:回覆|回信|回復|回您)|\bfor (?:the |my |our )?(?:late|delayed|delay in) (?:reply|response|answer|replying|responding)"
+    r"|(?:如|若|倘若?)有(?:任何)?(?:變動|異動|變化|變更)(?:我們|會|將|必|再|提前|立即|隨時|馬上|另行|儘快|盡快|第一時間){0,4}(?:告知|通知|回報|聯絡)(?:您|貴司)?|\b(?:sir or madam|sirs? / ?madams?)\b"
+    r"|\b(?:could|can|would) you (?:please |kindly )?(?:confirm|acknowledge) (?:the )?receipt|請問收到了?嗎?"
+)
+# "Dear Ms. Lin," and "王小姐早安": the name stands where a name belongs.
+GREETING = re.compile(
+    r"^\s*(?:[Dd]ear|[Hh]i|[Hh]ello|[Hh]ey|HI|DEAR)\s(?:Mr\.?|Ms\.?|Mrs\.?|Dr\.?)?\s?[A-Z][a-z]+(?:\s[A-Z][a-z]+)?(?=\s?(?:[,，:!。]|$))"
+    r"|^\s*(?:[Dd]ear|DEAR)\s[A-Za-z]+(?: [A-Za-z]+)?(?=\s?,?\s*$)"
+    r"|^\s*(?:[Dd]ear |[Hh]i |[Hh]ello )?[\u4e00-\u9fff]{1,3}\s?(?:先生|小姐|女士|經理|課長|副理|主任|總監|專員)好?"
+    r"|(?:^|(?<=[.,!]))\s?(?:[Cc]heers|[Rr]egards|[Tt]hanks),?\s[A-Z][a-z]+(?=\s*[.!]?\s*$)"
+    r"|^\s*(?:[Dd]ear |[Hh]i |[Hh]ello )?[A-Z][a-z]+\s?(?=您好|你好|早安|午安|,?\s?good (?:morning|afternoon))"
 )
 QUESTION = words(
     r"\?|嗎|可否|能否|是否|可不可以|能不能|行不行|好不好|請問|\b(?:can|could|may|shall|would) (?:we|you|it|i|this|that|the|they)\b"
@@ -55,7 +66,7 @@ PENDING = words(
     r"|\bwill (?:get back|advise|update|check|confirm|let you|revert|inform)|\bchecking\b|\bstill (?:waiting|checking)"
 )
 NEGATION = words(
-    r"無法|不能|不可(?!抗)|沒辦法|沒法|未能|不行|不會|來不及|趕不|不及|不是|並非|不OK|有困難|困難|有問題|出問題|異常|不同意|不接受|難以|做不到|達不到"
+    r"無法|不能|不可(?!抗)|沒辦法|沒法|未能|不行|不會|來不及|趕不|不及|不是|並非|不OK|有困難|困難|(?<!沒)有問題|出問題|異常|不同意|不接受|難以|做不到|達不到"
     r"|\bcannot\b|\bcan ?not\b|\bcan't\b|\bunable\b|\bwon't\b|\bnot\b|\bisn't\b|\baren't\b|\bdon't\b|\bimpossible\b|\bfail|\bdifficult|\bproblems? with\b|\bhave (?:a|some) (?:problem|issue)|\bnever\b|\bno longer\b"
 )
 NO_LATER = words(r"不會?晚於|不遲於|不會?超過|(?:no|not) later than|at the latest|最晚|最遲|最慢")
@@ -63,13 +74,13 @@ CHANGE = words(
     r"延|晚|遲|改|變更|變動|調整|提前|提早|取消|停產|缺料|短缺|不足|短少|缺|停工|故障|罷工|一半|半數|部分|例外|\bhalf\b|\bpartial|\bpartly|\bdelay|\bpostpon|\bcancel|\bshort|\breschedul|\bpush|\bchang|\blate\b|\bearl|\bstop|\bdiscontinu|\bon hold\b|\bbackorder|暫停|保留"
 )
 NO_CHANGE = words(
-    r"不變|沒有?變|無變|照舊|未變|不改|不受影響|不影響|不(?:會|再)?(?:延|晚|遲)[^\s，,。]{0,2}|沒有?(?:延|任何變)[^\s，,。]{0,2}|無延[^\s，,。]{0,2}|\bunchanged\b|\bnot affected\b|\b(?:won't|will not|not) be (?:changed|delayed|affected|late)\b|\bno changes?\b|\bnot? (?:be )?(?:change|delay)[a-z]*|\bwithout (?:any )?(?:change|delay)s?|\bnot changed\b"
+    r"不變|(?:沒有?|無|未)變(?:更|動|化)?|照舊|不改|不受影響|不影響|不(?:會|再)?(?:延|晚|遲)(?!於)(?:期|遲|誤|後|到|交貨|交)?|沒有?(?:延(?:期|遲|誤|後)?|任何變(?:更|動|化)?)|無延(?:期|遲|誤|後)?|\bunchanged\b|\bnot affected\b|\b(?:won't|will not|not) be (?:changed|delayed|affected|late)\b|\bno changes?\b|\bnot? (?:be )?(?:change|delay)[a-z]*|\bwithout (?:any )?(?:change|delay)s?|\bnot changed\b"
 )
 CONFIRM = words(
     r"(?:依|按|照|同|如|與|和|符合|遵照)照?(?:著)?(?:貴司|貴公司|您的?|原|原本的?|原來的?|原訂的?|原定的?)?(?:訂單|採購單|合約|交期|計畫|計劃|排程|日期|時間|數量|單價|條件|PO\b)"
-    r"|如期|準時|按時|準期|維持(?:原|不變)|無誤|沒有?問題|無問題|\bOK\b|\bokay\b|可以配合|可配合|(?<![請待再會未需後要])確認(?![後中是收一])"
-    r"|on time|on schedule|\bas (?:per )?(?:the |your |our )?(?:orders?|po|p\.o\.|scheduled?|planned|agreed|ordered|original|stated|requested)\b"
-    r"|(?:remain|stay|keep|is|are)s? the same|same [a-z ]{0,25}as (?:the |your |in the |on the |our )?(?:order|po|purchase|original)|\bconfirmed\b|\bwe (?:can |hereby |herewith )?confirm\b(?! receipt)|\b(?:hereby|herewith) confirm\b(?! receipt)"
+    r"|如期|準時|按時|準期|維持(?:原|不變)|無誤|沒有?問題|無問題|\bOK\b|\bokay\b|可以配合|可配合|(?<![請待再會未需後要])確認(?![後中是收一過])"
+    r"|on time|on schedule|on track|\bmeet the (?:requested |required |agreed )?(?:dates?|schedule|delivery)\b|\bas (?:per )?(?:the |your |our )?(?:orders?|po|p\.o\.|scheduled?|planned|agreed|ordered|original|stated|requested)\b"
+    r"|(?:remain|stay|keep|is|are)s? the same|same (?:(?:dates?|quantity|price|terms|delivery|schedule|conditions|and) ){0,4}as (?:the |your |in the |on the |our )?(?:order|po|purchase|original)|\bconfirmed\b|\bwe (?:can |hereby |herewith )?confirm\b(?! receipt)|\b(?:hereby|herewith) confirm\b(?! receipt)"
     r"|(?<!please )(?<!to )(?<!will )(?<!kindly )\bconfirm(?:ing)? (?:the|your|all|delivery|both|every)\b(?! receipt)|\bno problem\b|\bin line with (?:the|your) (?:order|po)|\bas is\b|\baccording to (?:the|your) (?:order|po|schedule)"
 )
 WEAK_CONFIRM = words(
@@ -79,14 +90,70 @@ ON_TIME = words(
     r"如期|準時|按時|準期|排程|計畫|計劃|on time|on schedule|as (?:scheduled|planned)|no(?:t)? (?:be )?delay|不(?:會|再)?(?:延|晚|遲)|沒有?延|無延"
 )
 
-# Words that may stand beside a confirmation without changing it. Any other word makes the
-# confirmation uncertain ("as ordered is hardly possible"), so a missing word here is safe.
+# Words that explain themselves: greetings, thanks, names of order fields, reasons without effect.
+# Every word of a message that is not in this list, not a value and not a confirmation is shown to
+# a person and makes a confirmation beside it uncertain. So a missing word here is safe, and a word
+# that can limit or change something ("only", "but", "first", "except") must not stand here.
 HARMLESS = words(
-    r"同一天|相同|一致|一樣|除了?|除外|例外|千|您好|你好|早安|午安|哈囉|好的|收到|了解|謝謝|感謝|多謝|麻煩|放心|親愛的|先生|小姐|女士|經理|關於|有關|貴司|貴公司|貴廠|我們|我司|敝司|本公司|本司|我方|工廠|廠內|這邊|目前|現在|今天|確定|確認|一定|仍然|依然|仍|還是|維持|執行|安排|處理|配合|進行|完成"
-    r"|訂單|採購單|單號|項次|料號|品號|品名|產品|貨品|貨物|貨|物料|材料|這張|那張|這批|那批|這項|該項|該批|部分的?(?=交)|批|張|單|件|款|兩|各|每|全部|全數|所有|整|分"
-    r"|原訂|原定|原本|原先|原|訂|到貨|到廠|送達|到達|抵達|進廠|送到|交貨|出貨|交付|交期|交|送|出|到|日期|時間|日|前|上午|下午|早上|數量|單價|價格|可以|可|能|會|將|應|已經|已|均|皆|都|也|亦|且|並|就|按|照|依|如|與|和|及|同|是|為|的|了|地|在|於|由|從|請|再|有|無|沒|不變|不|另|另外|此|上述|以上|喔|哦|啦|囉|呢|吧|唷|哈|嗯|個|元|計|共|只|僅|先|改|延|變|更|台幣|人民幣|美金"
-    r"|\b(?:dear|hello|hi|good|morning|afternoon|day|sir|madam|mr|ms|mrs|all|both|each|every|the|a|an|and|of|for|on|in|at|to|by|from|with|per|as|is|are|be|been|was|were|will|shall|would|can|may|has|have|had|we|our|us|you|your|yours|it|its|this|that|these|those|they|i|my|please|kindly|hereby|herewith|regarding|regard|regards|about|re|concerning|thanks|thank|yes|ok|okay|fine|well|noted|sure|now|new|current|currently|still|also|so|then|here|there|everything|only"
-    r"|order|orders|ordered|po|pos|purchase|item|items|line|lines|position|positions|part|parts|number|no|goods|material|materials|delivery|deliveries|deliver|delivered|delivering|arrive|arrives|arriving|arrival|receive|eta|due|date|dates|schedule|scheduled|planned|quantity|qty|price|prices|unit|pcs|pieces|each|plant|factory|warehouse|site|time|same|agreed|original|originally|confirm|confirms|confirmed|confirming|confirmation|acknowledge|accepted|usd|twd|ntd|eur|which|further|above|except|excluding|apart|other|than|mentioned|open|remain|remains|stay|stays|keep|kept|unchanged|full|complete|whole|entire|total)\b"
+    # Greetings, thanks, regret
+    r"您好|你好|大家好|早安|午安|早上好|下午好|哈囉|親愛的|敬愛的|敬啟者|附註|備註|先生|小姐|女士|經理|課長|主任|副理|採購部?|部門|同仁|窗口"
+    r"|好的|收到了?|了解|明白|知悉|謝謝|感謝|多謝|感恩|辛苦了?|請?安心|再次|提醒|訂購|下單|惠顧|愛用|敬悉|如題|當然|絕對|保證|必會|立即|馬上|隨即|持續|追蹤|盯緊|緊盯|掌握|進度|情況|狀況|如常|依約|承諾|約定好?的?|說好的|討論|通話|會議|承辦|貴單位|貴客戶|詢問|請教|要求的?|屆時|到時|收貨|點收|簽收|美好的一天|多多|麻煩(?:您|你|貴司|貴公司)?(?:了|查收|知悉|收貨|點收|簽收)|放心|請?知悉|請?參考|請?查照|查收|敬請|祝福|祝|順頌|商祺|順心|愉快|週末愉快|新年快樂|平安|生意興隆|合作愉快|期待|繼續|長期|支持|愛護|指教|關照|照顧|體諒|見諒|諒解|包涵|抱歉|歉意|致歉|耐心(?:等候|等待)?|協助|幫忙|合作|通知|告知|回覆|回信|回復|答覆|來信|來函|郵件|信件|訊息|電話|聯絡|聯繫|隨時"
+    # Us, you, the order and its fields
+    r"|關於|有關|針對|如主旨|主旨|以下|如下|上述|以上|貴司|貴公司|貴廠|貴我|我們|我司|敝司|敝公司|本公司|本司|我方|雙方|工廠|廠內|廠|這邊|那邊|目前|現在|今天|今年|本次|這次|此次|確定|確認過?|一定|[一二三四五六七八九]個(?=項)|必定|仍然|依然|仍|還是|維持|執行|安排|處理|配合|進行|完成|準備|順利|正常|一切|正在|排定|排好|無虞|送貨|在途中?|會?準時|均已?|皆已?|(?:原料|材料|零件)(?:都|均|皆)?已(?:經)?(?:到齊|到|備妥)|同意|剛剛?|才剛|跟|過去|過來|倉庫|收料區"
+    r"|訂單|採購單|單號|項次|項目|料號|品號|品名|產品|貨品|貨物|貨|物料|材料|數目|內容|資料|這張|那張|這批|那批|這項|該項|該批|全部|全數|所有"
+    r"|預計|預定|預估|分別|依序|各為|原訂|原定|原本|原先|原始|原來|原|訂|到貨|到廠|送達|送到|到達|抵達|進廠|交貨|出貨|交付|供貨|供應|交期|交到|交|送|出|到|日期|時間|時程|日|前|當天|上午|下午|早上|中午|傍晚|數量|單價|價格|報價|同一天|相同|一致|一樣|不變"
+    r"|但是?|惟|不過|編號|號碼|明細|清單|列表|可以|可|能夠?|會|將|應已|已經|已|均|皆|都|也|亦|且|而且|並且?|就|按|照|依|如|與|和|及|同|是|為|的|了|地|在|於|由|從|對|向|請|再|有|此|您|你|我|他|她|這|那|另外|另(?=[,， ])|所以|因此|喔|哦|啦|囉|呢|吧|唷|哈|嗯|呀|啊|台幣|人民幣|美金|該|批|張|單|件|款|兩|各|每(?=項|張|一項)|整|個|元|共"
+    # Reasons that say why a date is as it is, and work that has no effect of its own
+    r"|因為?|由於|原因是?|(?:原料|材料|模具|機台|設備|產能|人力|工廠|生產線|產線|船班|航班|物流|連假|假期|春節|颱風|天候)(?:問題|因素|關係|影響|維修|保養|吃緊|緊張)?(?=[,，。\s]|$|的?(?:關係|緣故|影響))|(?:模具|機台|設備)(?:維修|保養|修理)|已?排入生產|正在生產|生產中|製作中|(?:都|皆|均)?有?(?:備好|備妥|備齊)|生產|備貨|備料|排產"
+    r"|\b(?:p\.?s|dear|hello|hi|hey|good|morning|afternoon|evening|day|sirs?|madam|mr|ms|mrs|dr|team|all|everyone|both|each|every|the|a|an|and|of|for|on|in|at|to|by|from|with|per|as|is|are|be|been|was|were|will|shall|would|can|may|has|have|had|having|we|our|us|you|your|yours|it|its|this|that|these|those|they|them|i|i'm|we're|we'll|it's|my|me|please|kindly|hereby|herewith|regarding|regard|regards|about|re|concerning|reference|thanks?|yes|ok|okay|fine|great|perfect|well|noted|sure|now|current|currently|still|also|so|then|here|there|everything"
+    r"|but|however|though|many|much|very|appreciate[ds]?|business|cooperation|support|patience|understanding|attention|interest|continued|kind|best|warm|sincerely|happy|glad|pleased|nice|weekend|week ahead|new year|look(?:ing)? forward|hearing|sorry|apologi[sz]e|apologies|inconvenience|caused|mail|e-?mail|message|letter|reply|response|respond|replying|inform|advise|let|know|note|contact|call|questions?|further|feel free|hesitate|any time|anytime|wish(?:es)?"
+    r"|orders?|ordered|po|pos|purchase|items?|lines?|positions?|parts?|numbers?|no|goods|products?|materials?|delivery|deliveries|deliver|delivered|delivering|arrives?|reach(?:es)?|arriving|arrived|arrival|receive[ds]?|eta|due|dates?|schedule|scheduled|planned|quantity|quantities|qty|prices?|unit|pcs|pieces|plant|factory|warehouse|site|time|same|agreed|original|originally|confirms?|confirmed|confirming|confirmation|receipt|acknowledge[ds]?|able|meets?|requested|requirements?|reports?|on track|find|trouble|reminder|again|always|certainly|definitely|absolutely|of course|update|expect|in stock|arranged?|promised?|promptly|usual|madam|cheers|enquiry|inquiry|request|accept(?:ed)?|usd|twd|ntd|eur|which|above|mentioned|respectively|expected|estimated|open|remains?|stays?|keep|kept|unchanged|full|complete|whole|entire|total|production|running|normally|as usual|smoothly|ready|discussed|phone|talked|spoken|today|yesterday|nice day|great day|because|due to|reason)\b"
+)
+
+# A request with an object is a task for the buyer: "please confirm the quantity".
+REQUEST = words(
+    r"請(?:貴司|貴公司|您)?(?:再|另)?(?:確認|通知|告知|回覆|安排|處理|配合|協助)(?:我們|我司)?(?:交|出|數|單價|價|日|時|訂單|材|貨)"
+    r"|\bplease (?:confirm|advise|inform|arrange|note|reply|contact|keep|accept|deliver|let us know)(?: us| me)?(?: of| with| to)? (?:the |your |our |a |new )?(?:quantity|qty|price|dates?|delivery|schedule|goods|material|time|warehouse)\b"
+)
+
+# Words that explain themselves beside a value: the value says what they mean for the order.
+BESIDE_VALUE = words(
+    r"只能?|僅能?|先|再|才能?|剩下?|餘|其餘|剩餘|尾數|共|合計|總共|總數|改為?|改到|改成|改交|分批|分|庫存不足|產能不足|原料不足|調整|變更|更新|延後|延至|延到|順延|延遲|延誤|延|提前|提早|晚|遲|要|需要?|須|預計|預定|預期|最新|新|目前|缺貨|缺料|短缺|最快|一次|全部|當中|其中|之中|中|至|自|成|前後|開始|不是|並非|無法|不能|沒辦法|來不及|趕不及|不及|空運|海運|陸運|貨運"
+    r"|\b(?:only|just|first|then|rest|balance|remaining|remainder|new|now|instead|of|revised|changed?|moved?|postponed|delayed|delay|late|later|earlier|pushed|slips?|slipped|expected|expect|estimated|estimate|until|unable|cannot|can't|not|partial|another|stock|short|shortage|need|have to|must|able|ship|shipped|shipment|in two|two|three|batch|batches|lots?|air|sea|truck)\b"
+)
+
+# The subject of a mail names its topic; the text says what it is.
+TOPIC = words(
+    r"延期|延後|延遲|延誤|提前|分批|短交|不足|交期|數量|單價|價格|漲價|調漲|調整|規格書?|變更|變動|更新|更改|異動|改期|改善|計畫|進度|狀況|說明|最新|急件|重要"
+    r"|\b(?:delay(?:ed)?|update[ds]?|change[ds]?|revised|new|notice|status|split|partial|early|urgent|important|specification|increase|adjustment|information)\b"
+)
+
+# Beside these words a sentence of its own can limit what was confirmed before.
+RESTRICTS = words(
+    r"但|惟|不過|然而|只|僅|需|須|必須|先|才|除非|前提|否則|\bbut\b|\bhowever\b|\bonly\b|\bmust\b|\bexcept\b|\bunless\b|\bbefore we\b|\bprovided\b"
+)
+
+# Reasons in a clause of their own that hold a "not", and "the missing part will not follow".
+REASON = words(
+    r"(?:模具|機台|設備|產線|原料|材料|零件)[^，,。;\n\d]{0,4}(?:還沒|尚未|還未)(?:修好|修復|完成|到位?|到齊|進來|好)"
+    r"|(?:缺|不足|少)的?(?:部分|數量)?(?:這次|本次|此次|目前)?(?:就)?(?:沒辦法|無法|不能|不會?)再?補(?:交|貨|上|齊)?"
+)
+
+PRICE_BESIDE = words(
+    r"漲幅|漲價|降價|調價|調漲|調降|上漲|下降|上調|下調|漲|降|升|調到|調|新價|新|自?下一?批起|即日起|自|起|用|每|改|反映|成本|元|塊錢|圓"
+    r"|\b(?:increase[ds]?|raise[ds]?|rises?|reduced?|reduce|lower(?:ed)?|higher|goes|go|adjust(?:ed|ment)?|up|down|by|to|from|we|per|discount|price|pricing)\b"
+)
+# "At the earliest" beside a day of arrival, and "600 first" without the other ones.
+EARLIEST_ARRIVAL = words(
+    r"(?:最快|最早)(?=[^，,。;\w]{0,20}(?:可以?|才能?|會|能)?(?:送到|到貨|到廠|送達|交到|運到))"
+)
+FIRST_PART = words(r"先|第一批|首批|部分|\bfirst\b|\bpartial|\bpart of\b")
+TAX = words(r"稅|\btax\b|\bvat\b|\bgst\b")
+LATER = words(
+    r"順延|延後|延至|延到|延遲|延誤|推遲|往後|晚到|\bdelay\w*|\bpostpon\w*|\bpushed? (?:back|out)|\blater\b"
+)
+EARLIER = words(
+    r"提前|提早|\bearlier\b|\bbr(?:ing|ought) forward|\bpull(?:ed)? in\b|\badvanced? to\b"
 )
 
 FIELD_WORDS = {

@@ -85,6 +85,7 @@ class FoundDate:
     start: int
     end: int
     value: date | None  # None: unclear
+    in_words: bool = False  # "next Friday"; to be shown together with the day
 
 
 def chinese_number(text: str) -> int:
@@ -237,6 +238,9 @@ def find_dates(text: str, received_on: date, order: str) -> list[FoundDate]:
     for m in re.finditer(VAGUE, rest):
         found.append(FoundDate(m.start(), m.end(), None))
     found.sort(key=lambda f: f.start)
+
+    for one in found:
+        one.in_words = not re.search(r"\d", text[one.start : one.end])
 
     # 5. "1/18-1/20", "1/18~20", "1/18 or 1/20": two days, so none is certain.
     for i, one in enumerate(found):
