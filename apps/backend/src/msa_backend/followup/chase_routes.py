@@ -1,0 +1,428 @@
+"""Import of the three exports and the chase list (flow A, docs/architecture/FOLLOWUP_API.md)."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from datetime import UTC, date, datetime
+from decimal import Decimal
+from pathlib import PurePosixPath
+from typing import Annotated, Any, Literal
+
+from fastapi import APIRouter, Depends, Request, Response
+from fastapi.concurrency import run_in_threadpool
+from followup_contracts import (
+    ChaseList,
+    ChaseSettings,
+    ChaseState,
+    ImportProblem,
+    ManualCount,
+    PromisedDate,
+    PromiseSource,
+    SourceFile,
+)
+from order_followup.chase.calculate import DayData, build_list, stop_date
+from order_followup.chase.export import to_csv, to_xlsx
+from order_followup.chase.fields import FIELDS, KINDS, Kind, WarehouseUse
+from order_followup.chase.importer import (
+    FileRows,
+    RowProblem,
+    check_mapping,
+    make_snapshot,
+    propose_mapping,
+    propose_warehouses,
+    read_rows,
+    warehouse_names,
+)
+from order_followup.chase.table import MAX_BYTES, TAIPEI, ImportRefused, Table, read_table
+from pydantic import BaseModel, ConfigDict, Field
+
+from domain_contracts.base import EntityId
+from domain_contracts.provenance import DataOrigin
+from msa_backend.errors import ApiError
+from msa_backend.followup.app import store_of
+from msa_backend.followup.store import FollowupStore
+
+router = APIRouter()
+Store = Annotated[FollowupStore, Depends(store_of)]
+
+
+class _Body(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class FieldColumn(_Body):
+    name: str
+    required: bool
+    column: str | None
+
+
+class ImportPreview(_Body):
+    kind: Kind
+    name: str
+    columns: list[str]
+    sample: list[list[str]]
+    fields: list[FieldColumn]
+    warehouses: dict[str, WarehouseUse | None]  # None: the user must decide
+    rows: int
+    exported_at: datetime | None
+    problems: list[ImportProblem]
+
+
+class CommitFile(_Body):
+    mapping: dict[str, str | None]
+    exported_at: datetime | None = None
+    warehouses: dict[str, WarehouseUse | None] | None = None
+
+
+class CommitBody(_Body):
+    as_of: date
+    files: dict[Kind, CommitFile]
+
+
+class CountBody(_Body):
+    material_id: EntityId
+    counted_qty: Decimal = Field(ge=0, max_digits=18, decimal_places=6)
+    counted_by: str = Field(min_length=1, max_length=200)
+
+
+class PromiseBody(_Body):
+    po_id: EntityId
+    line_no: int = Field(ge=1)
+    schedule_no: int = Field(default=1, ge=1)
+    promised_date: date
+    quantity: Decimal | None = Field(default=None, gt=0, max_digits=18, decimal_places=6)
+    by: str = Field(min_length=1, max_length=200)
+
+
+# Reading the store
+
+
+def day_data(store: FollowupStore, day: date, extra: list[PromisedDate] | None = None) -> DayData:
+    """What was known on that day. The latest day also knows everything entered since."""
+    later = [d for d in store.days() if d > day]
+    promises = sorted([*store.promises(), *(extra or [])], key=lambda p: p.known_on)
+    if later:
+        promises = [p for p in promises if p.known_on < later[0]]
+        counts = [ManualCount.model_validate(c) for c in store.read(f"past_counts/{day}", [])]
+    else:
+        counts = store.counts()
+    problems = store.read(f"imports/{day}", [])
+    return DayData(
+        snapshot=store.snapshot(day),
+        files=store.files(day),
+        problems=[RowProblem.model_validate(p) for p in problems],
+        promises=promises,
+        counts=counts,
+    )
+
+
+def chase_list(store: FollowupStore, day: date | None = None) -> ChaseList:
+    with store.lock:
+        days = store.days()
+        if not days:
+            raise ApiError(404, "nothing_imported", "No export has been imported yet")
+        day = day or days[-1]
+        if day not in days:
+            raise ApiError(404, "day_unknown", "Nothing was imported for this day")
+        before = [d for d in days if d < day]
+        previous = day_data(store, before[-1]) if before else None
+        chase = build_list(day_data(store, day), previous, store.settings(), days[0])
+        # The history keeps what the list of a day showed last.
+        if day == days[-1] or str(day) not in store.read("summaries", {}):
+            summaries = store.read("summaries", {})
+            summary = summary_of(chase)
+            if summaries.get(str(day)) != summary:
+                store.write("summaries", {**summaries, str(day): summary})
+        return chase
+
+
+def summary_of(chase: ChaseList) -> dict[str, int]:
+    stops = [i for i in chase.items if i.state is not ChaseState.SOLVED]
+    return {"stop_count": len(stops), "undetermined_count": len(chase.undetermined)}
+
+
+def stop_date_with(
+    store: FollowupStore, material_id: str, extra: list[PromisedDate]
+) -> date | None:
+    """The stop date as if these dates were accepted; nothing is stored."""
+    with store.lock:
+        days = store.days()
+        if not days:
+            return None
+        return stop_date(day_data(store, days[-1], extra), store.settings(), material_id)
+
+
+# Import
+
+
+def preview_of(store: FollowupStore, kind: Kind, name: str, data: bytes) -> ImportPreview:
+    remembered = store.read(f"mappings/{kind}")
+    try:
+        table = read_table(kind, data, remembered["columns"] if remembered else None)
+    except ImportRefused as error:
+        raise ApiError(422, error.code, error.message) from error
+    mapping, problems = propose_mapping(kind, table.columns, remembered)
+
+    names = warehouse_names(table, mapping.get("warehouse"))
+    warehouses = propose_warehouses(names, remembered["warehouses"] if remembered else {})
+    for warehouse, use in warehouses.items():
+        if use is None:
+            problems.append(
+                ImportProblem(file=kind, row=None, code="WAREHOUSE_UNKNOWN", detail=warehouse)
+            )
+
+    # With a complete mapping the preview already says which rows cannot be used.
+    if all(mapping[f.name] for f in FIELDS[kind] if f.required):
+        rows = read_rows(kind, table, mapping, warehouses)
+        problems += [p.problem for p in rows.problems]
+    return ImportPreview(
+        kind=kind,
+        name=name,
+        columns=table.columns,
+        sample=[cells for _, cells in table.rows[:5]],
+        fields=[
+            FieldColumn(name=f.name, required=f.required, column=mapping[f.name])
+            for f in FIELDS[kind]
+        ],
+        warehouses=warehouses,
+        rows=len(table.rows),
+        exported_at=table.exported_at,
+        problems=problems,
+    )
+
+
+def commit_day(
+    store: FollowupStore,
+    body: CommitBody,
+    uploads: Mapping[Kind, tuple[str, bytes]],
+    origin: DataOrigin,
+) -> ChaseList:
+    """Everything is read and checked first; only then the day is written."""
+    tables: dict[Kind, Table] = {}
+    read: dict[Kind, FileRows] = {}
+    warehouses: dict[str, WarehouseUse] = {}
+    for kind in KINDS:
+        remembered = store.read(f"mappings/{kind}")
+        chosen = body.files[kind]
+        try:
+            columns = remembered["columns"] if remembered else None
+            tables[kind] = read_table(kind, uploads[kind][1], columns)
+            check_mapping(kind, tables[kind].columns, chosen.mapping)
+        except ImportRefused as error:
+            refused = ApiError(422, error.code, error.message)
+            refused.details = [{"file": kind, "name": n} for n in error.names]
+            raise refused from error
+        if kind == "stock":
+            names = warehouse_names(tables[kind], chosen.mapping.get("warehouse"))
+            proposed = propose_warehouses(names, remembered["warehouses"] if remembered else {})
+            undecided: list[str] = []
+            for name in names:
+                use = (chosen.warehouses or {}).get(name)
+                if chosen.warehouses is None:
+                    use = proposed[name]
+                if use is None:
+                    undecided.append(name)
+                else:
+                    warehouses[name] = use
+            if undecided:
+                refused = ApiError(422, "warehouses_undecided", "Say which warehouses count")
+                refused.details = [{"file": kind, "name": n} for n in undecided]
+                raise refused
+        read[kind] = read_rows(kind, tables[kind], chosen.mapping, warehouses)
+    snapshot, problems = make_snapshot(body.as_of, origin, read, warehouses)
+
+    with store.lock:
+        days = store.days()
+        before = [d for d in days if d < body.as_of]
+        rows_before = {f.kind: f.rows for f in store.files(before[-1])} if before else {}
+        files: list[SourceFile] = []
+        for kind in KINDS:
+            exported_at = body.files[kind].exported_at
+            if exported_at is not None and exported_at.tzinfo is None:
+                exported_at = exported_at.replace(tzinfo=TAIPEI)
+            count, count_before = len(tables[kind].rows), rows_before.get(kind)
+            files.append(
+                SourceFile(
+                    kind=kind,
+                    name=uploads[kind][0],
+                    exported_at=exported_at,
+                    rows=count,
+                    rows_before=count_before,
+                )
+            )
+            # An export of another day, or half or twice as long as the last one, is doubtful.
+            doubts: list[tuple[str, str]] = []
+            if exported_at and exported_at.astimezone(TAIPEI).date() != body.as_of:
+                doubts.append(("EXPORT_DAY_DIFFERS", exported_at.isoformat()))
+            if count_before is not None and not count_before <= 2 * count <= 4 * count_before:
+                doubts.append(("ROWS_VERY_DIFFERENT", f"{count_before} -> {count}"))
+            for code, detail in doubts:
+                problem = ImportProblem(file=kind, row=None, code=code, detail=detail, used=True)
+                problems.append(RowProblem(blocks=False, problem=problem))
+
+        # A counted stock ends with the next export; a difference that is left is reported.
+        if days and body.as_of > days[-1]:
+            active = [c.model_dump(mode="json") for c in store.counts()]
+            store.write(f"past_counts/{days[-1]}", active)
+            store.save_counts([])
+        if before:
+            stock = {s.material_id: s.on_hand_qty for s in snapshot.stock}
+            for raw in store.read(f"past_counts/{before[-1]}", []):
+                counted = ManualCount.model_validate(raw)
+                now = stock.get(counted.material_id)
+                if now is not None and now != counted.counted_qty:
+                    detail = f"{counted.material_id}: {counted.counted_qty} -> {now}"
+                    problem = ImportProblem(
+                        file="stock", row=None, code="COUNT_DIFFERS", detail=detail, used=True
+                    )
+                    problems.append(
+                        RowProblem(material_id=counted.material_id, blocks=False, problem=problem)
+                    )
+
+        # The problems first: without them a wrong row would look like a good one.
+        store.write(f"imports/{body.as_of}", [p.model_dump(mode="json") for p in problems])
+        store.save_snapshot(snapshot, files)
+        for kind in KINDS:
+            old = store.read(f"mappings/{kind}")
+            known = old["warehouses"] if old else {}
+            store.write(
+                f"mappings/{kind}",
+                {
+                    "columns": tables[kind].columns,
+                    "mapping": body.files[kind].mapping,
+                    "warehouses": {**known, **(warehouses if kind == "stock" else {})},
+                },
+            )
+        return chase_list(store, body.as_of)
+
+
+@router.post("/imports/commit")
+def commit_import(body: CommitBody, store: Store) -> ChaseList:
+    with store.lock:
+        if store.read("demo"):
+            # Example rows and real rows must never be in one history.
+            raise ApiError(409, "demo_loaded", "Delete the example before you import your files")
+        uploads: dict[Kind, tuple[str, bytes]] = {}
+        for kind in KINDS:
+            path = store.root / "uploads" / f"{kind}.bin"
+            if kind not in body.files or not path.exists():
+                raise ApiError(409, "file_missing", f"The {kind} file is missing")
+            uploads[kind] = (store.read(f"uploads/{kind}")["name"], path.read_bytes())
+        chase = commit_day(store, body, uploads, DataOrigin.UNVERIFIED)
+        # Used once: tomorrow's import must not take a file of today by mistake.
+        for kind in KINDS:
+            (store.root / "uploads" / f"{kind}.bin").unlink()
+        return chase
+
+
+@router.post("/imports/{kind}")
+async def preview_import(
+    kind: Kind, request: Request, store: Store, filename: str = ""
+) -> ImportPreview:
+    data = bytearray()
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > MAX_BYTES:
+            raise ApiError(413, "file_too_large", "The file is larger than 10 MB")
+    name = PurePosixPath(filename.replace("\\", "/")).name[:200] or kind
+    preview = await run_in_threadpool(preview_of, store, kind, name, bytes(data))
+    with store.lock:
+        store.write(f"uploads/{kind}", {"name": name})
+        (store.root / "uploads" / f"{kind}.bin").write_bytes(data)
+    return preview
+
+
+# The list
+
+
+@router.get("/chase")
+def get_chase(store: Store, day: date | None = None) -> ChaseList:
+    return chase_list(store, day)
+
+
+@router.get("/chase/history")
+def get_history(store: Store) -> list[dict[str, Any]]:
+    with store.lock:
+        days = store.days()
+        if days:
+            chase_list(store)  # today's numbers may have changed since the import
+        summaries = store.read("summaries", {})
+        return [{"as_of": str(d), **summaries[str(d)]} for d in days if str(d) in summaries]
+
+
+@router.get("/chase/export")
+def export_chase(store: Store, format: Literal["xlsx", "csv"] = "xlsx") -> Response:
+    chase = chase_list(store)
+    if format == "csv":
+        content, media = to_csv(chase), "text/csv; charset=utf-8"
+    else:
+        content = to_xlsx(chase)
+        media = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    name = f"chase-list-{chase.as_of}.{format}"
+    headers = {"Content-Disposition": f'attachment; filename="{name}"'}
+    return Response(content, media_type=media, headers=headers)
+
+
+# What a person enters
+
+
+@router.put("/counts")
+def put_count(body: CountBody, store: Store) -> ChaseList:
+    with store.lock:
+        chase = chase_list(store)
+        snapshot = store.snapshot(chase.as_of)
+        known = {n.material_id for n in snapshot.needs}
+        known |= {o.material_id for o in snapshot.orders}
+        known |= {s.material_id for s in snapshot.stock}
+        known |= {u.material_id for u in chase.undetermined}
+        if body.material_id not in known:
+            raise ApiError(404, "material_unknown", "The material is not in today's files")
+        count = ManualCount(**body.model_dump(), counted_at=datetime.now(UTC))
+        others = [c for c in store.counts() if c.material_id != body.material_id]
+        store.save_counts([*others, count])
+        return chase_list(store)
+
+
+@router.delete("/counts/{material_id:path}")
+def delete_count(material_id: str, store: Store) -> ChaseList:
+    with store.lock:
+        store.save_counts([c for c in store.counts() if c.material_id != material_id])
+        return chase_list(store)
+
+
+@router.post("/promises")
+def post_promise(body: PromiseBody, store: Store) -> ChaseList:
+    with store.lock:
+        as_of = chase_list(store).as_of
+        key = (body.po_id, body.line_no, body.schedule_no)
+        orders = store.snapshot(as_of).orders
+        if key not in [(o.po_id, o.line_no, o.schedule_no) for o in orders]:
+            raise ApiError(404, "order_line_unknown", "This order line is not open")
+        if body.promised_date < as_of:
+            raise ApiError(422, "date_in_the_past", "The promised date is before the list's day")
+        promise = PromisedDate(
+            po_id=body.po_id,
+            line_no=body.line_no,
+            schedule_no=body.schedule_no,
+            known_on=as_of,
+            promised_date=body.promised_date,
+            quantity=body.quantity,
+            source=PromiseSource.MANUAL,
+        )
+        store.add_promises([promise])
+        # The history has no field for the person; who said it is kept here.
+        entry = {**body.model_dump(mode="json"), "entered_at": datetime.now(UTC).isoformat()}
+        store.write("phone_log", [*store.read("phone_log", []), entry])
+        return chase_list(store)
+
+
+@router.get("/settings")
+def get_settings(store: Store) -> ChaseSettings:
+    return store.settings()
+
+
+@router.put("/settings")
+def put_settings(body: ChaseSettings, store: Store) -> ChaseList:
+    with store.lock:
+        store.save_settings(body)
+        return chase_list(store)

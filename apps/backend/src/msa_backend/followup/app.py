@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from functools import partial
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -34,6 +35,13 @@ def create_app(root: Path, origins: tuple[str, ...] = (), demo: Path | None = No
     app.state.origins = origins
     app.state.demo = demo
     install_error_handlers(app)
+
+    # The routes use store_of above, so they are imported here.
+    from msa_backend.followup import chase_routes, state_routes
+
+    app.state.followup_stop_date = partial(chase_routes.stop_date_with, app.state.followup_store)
+    app.include_router(chase_routes.router, prefix=BASE)
+    app.include_router(state_routes.router, prefix=BASE)
 
     @app.get(f"{BASE}/health")
     def health() -> dict[str, str]:

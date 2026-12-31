@@ -1,0 +1,129 @@
+"""The state of the local service and the SYNTHETIC example (docs/architecture/FOLLOWUP_API.md)."""
+
+from __future__ import annotations
+
+import json
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+from fastapi import APIRouter, Request
+from order_followup.chase.fields import KINDS, Kind
+
+from domain_contracts.provenance import DataOrigin
+from msa_backend.errors import ApiError
+from msa_backend.followup.chase_routes import (
+    CommitBody,
+    CommitFile,
+    Store,
+    chase_list,
+    commit_day,
+    preview_of,
+    summary_of,
+)
+from msa_backend.followup.store import FollowupStore
+
+router = APIRouter()
+DEMO_FILES: dict[Kind, str] = {"needs": "needs.csv", "orders": "orders.xlsx", "stock": "stock.csv"}
+
+
+def demo_folder(request: Request) -> Path:
+    folder: Path | None = request.app.state.demo
+    if folder is None or not (folder / "manifest.json").exists():
+        raise ApiError(404, "demo_missing", "The example files are not on this computer")
+    return folder
+
+
+def load_demo_day(store: FollowupStore, folder: Path, day: date) -> None:
+    """The example goes through the same code as a file of the user."""
+    uploads: dict[Kind, tuple[str, bytes]] = {}
+    files: dict[Kind, CommitFile] = {}
+    for kind in KINDS:
+        name = DEMO_FILES[kind]
+        data = (folder / "days" / str(day) / name).read_bytes()
+        preview = preview_of(store, kind, name, data)
+        uploads[kind] = (name, data)
+        files[kind] = CommitFile(
+            mapping={f.name: f.column for f in preview.fields},
+            exported_at=preview.exported_at,
+            warehouses=preview.warehouses,
+        )
+    commit_day(store, CommitBody(as_of=day, files=files), uploads, DataOrigin.SYNTHETIC)
+
+
+def state_of(request: Request, store: FollowupStore) -> dict[str, Any]:
+    with store.lock:
+        days = store.days()
+        demo = bool(store.read("demo"))
+        statuses = [store.read(f"replies/{name}")["status"] for name in store.names("replies")]
+        summary = {"stop_count": 0, "undetermined_count": 0}
+        files: list[dict[str, Any]] = []
+        if days:
+            chase = chase_list(store)
+            summary = summary_of(chase)
+            files = [f.model_dump(mode="json") for f in chase.files]
+        days_left = 0
+        folder: Path | None = request.app.state.demo
+        if demo and days and folder is not None and (folder / "manifest.json").exists():
+            manifest = json.loads((folder / "manifest.json").read_text("utf-8"))
+            days_left = len([d for d in manifest["days"] if d > str(days[-1])])
+        return {
+            "as_of": str(days[-1]) if days else None,
+            "days": [str(d) for d in days],
+            "files": files,
+            "open_replies": statuses.count("OPEN"),
+            "waiting_replies": statuses.count("WAITING"),
+            **summary,
+            "demo": demo,
+            "demo_days_left": days_left,
+        }
+
+
+@router.get("/state")
+def get_state(request: Request, store: Store) -> dict[str, Any]:
+    return state_of(request, store)
+
+
+@router.post("/demo")
+def load_demo(request: Request, store: Store) -> dict[str, Any]:
+    folder = demo_folder(request)
+    manifest = json.loads((folder / "manifest.json").read_text("utf-8"))
+    with store.lock:
+        if store.days() and not store.read("demo"):
+            raise ApiError(409, "data_present", "Delete your data before you load the example")
+        # The example always starts from its first day.
+        store.clear()
+        store.write("demo", {"loaded": True})
+        for day in manifest["days"]:
+            if day <= manifest["start_day"]:
+                load_demo_day(store, folder, date.fromisoformat(day))
+        return state_of(request, store)
+
+
+@router.post("/demo/next-day")
+def next_demo_day(request: Request, store: Store) -> dict[str, Any]:
+    folder = demo_folder(request)
+    manifest = json.loads((folder / "manifest.json").read_text("utf-8"))
+    with store.lock:
+        if not store.read("demo"):
+            raise ApiError(409, "demo_not_loaded", "Load the example first")
+        coming = [d for d in manifest["days"] if d > str(store.days()[-1])]
+        if not coming:
+            raise ApiError(409, "demo_finished", "The example has no further day")
+        load_demo_day(store, folder, date.fromisoformat(coming[0]))
+        return state_of(request, store)
+
+
+@router.get("/demo/messages")
+def demo_messages(request: Request, store: Store) -> list[dict[str, Any]]:
+    if not store.read("demo") or not store.days():
+        return []
+    path = demo_folder(request) / "messages" / f"{store.days()[-1]}.json"
+    messages: list[dict[str, Any]] = json.loads(path.read_text("utf-8")) if path.exists() else []
+    return messages
+
+
+@router.delete("/data")
+def delete_data(request: Request, store: Store) -> dict[str, Any]:
+    store.clear()
+    return state_of(request, store)

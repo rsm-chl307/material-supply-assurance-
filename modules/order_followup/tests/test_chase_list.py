@@ -1,0 +1,338 @@
+"""The chase list: small cases calculated by hand. 2027-03-01 is a Monday. SYNTHETIC."""
+
+from __future__ import annotations
+
+import csv
+import io
+from datetime import UTC, date, datetime
+from typing import Any
+
+import pytest
+from openpyxl import load_workbook
+
+from domain_contracts.provenance import DataOrigin
+from followup_contracts import (
+    ChaseItem,
+    ChaseList,
+    ChaseSettings,
+    ErpSnapshot,
+    ImportProblem,
+    ManualCount,
+    OpenPoLine,
+    Part,
+    PromisedDate,
+    PromiseSource,
+    StockRow,
+    WorkOrderNeed,
+)
+from order_followup.chase.calculate import DayData, add_workdays, build_list, stop_date
+from order_followup.chase.export import to_csv, to_xlsx
+from order_followup.chase.importer import RowProblem
+
+PLAIN = ChaseSettings()
+
+
+def march(day: int) -> date:
+    return date(2027, 3, day)
+
+
+def need(day: int, quantity: int, wo: str = "WO-1", issued: int = 0, m: str = "M-1") -> Any:
+    return WorkOrderNeed(
+        work_order_id=wo,
+        material_id=m,
+        need_date=march(day),
+        required_qty=quantity,
+        issued_qty=issued,
+        unit="PCS",
+    )
+
+
+def order(day: int, quantity: int, po: str = "PO-1", received: int = 0, m: str = "M-1") -> Any:
+    return OpenPoLine(
+        po_id=po,
+        line_no=1,
+        material_id=m,
+        supplier_id="S-1",
+        supplier_name="甲公司",
+        ordered_qty=quantity,
+        received_qty=received,
+        unit="PCS",
+        due_date=march(day),
+    )
+
+
+def stock(quantity: int, inspection: int = 0, m: str = "M-1") -> Any:
+    return StockRow(material_id=m, on_hand_qty=quantity, in_inspection_qty=inspection, unit="PCS")
+
+
+def day(as_of: int, *rows: Any, **more: Any) -> DayData:
+    snapshot = ErpSnapshot(
+        as_of=march(as_of),
+        data_origin=DataOrigin.SYNTHETIC,
+        needs=tuple(r for r in rows if isinstance(r, WorkOrderNeed)),
+        orders=tuple(r for r in rows if isinstance(r, OpenPoLine)),
+        stock=tuple(r for r in rows if isinstance(r, StockRow)),
+        parts=(Part(material_id="M-1", name="=鋁框", unit="PCS"),),
+    )
+    return DayData(snapshot=snapshot, **more)
+
+
+def promise(known: int, day: int, source: str = "ERP_EXPORT", quantity: int | None = None) -> Any:
+    return PromisedDate(
+        po_id="PO-1",
+        line_no=1,
+        known_on=march(known),
+        promised_date=march(day),
+        quantity=quantity,
+        source=PromiseSource(source),
+    )
+
+
+def chase(
+    today: DayData, before: DayData | None = None, settings: ChaseSettings = PLAIN
+) -> ChaseList:
+    return build_list(today, before, settings, march(1))
+
+
+def only(result: ChaseList) -> ChaseItem:
+    assert len(result.items) == 1
+    return result.items[0]
+
+
+def test_workdays() -> None:
+    assert add_workdays(march(5), 1, PLAIN) == march(8)
+    assert add_workdays(march(8), -1, PLAIN) == march(5)
+    assert add_workdays(march(6), 0, PLAIN) == march(6)
+    assert add_workdays(march(5), 1, ChaseSettings(saturday_is_workday=True)) == march(6)
+    special = ChaseSettings(holidays=(march(8),), extra_workdays=(march(7),))
+    assert add_workdays(march(5), 1, special) == march(7)
+    assert add_workdays(march(5), 2, special) == march(9)
+
+
+def test_stop_date_missing_quantity_and_work_orders() -> None:
+    # Stock 10. Need 4 on the 2nd, 5 + 3 on the 4th: 12 > 10. 20 more come on the 5th (Friday),
+    # usable on Monday the 8th; the 6 of the 9th are covered.
+    item = only(
+        chase(
+            day(
+                1,
+                stock(10),
+                need(4, 3, "WO-3"),
+                need(2, 4, "WO-1"),
+                need(4, 5, "WO-2"),
+                need(9, 6, "WO-4"),
+                order(5, 20),
+            )
+        )
+    )
+    assert (item.stop_date, int(item.missing_qty)) == (march(4), 2)
+    assert item.work_orders == ("WO-3",)  # WO-2 is served first: the smaller number
+    assert item.days_late == 4
+    assert item.next_delivery is not None and item.next_delivery.usable_from == march(8)
+    assert [(d.day.day, int(d.balance)) for d in item.days] == [(2, 6), (4, -2), (8, 18), (9, 12)]
+    assert (item.next_party, item.supplier_name) == ("BUYER", "甲公司")
+
+
+def test_exactly_enough_is_no_stop() -> None:
+    assert chase(day(1, stock(9), need(2, 4), need(4, 5, "WO-2"))).items == ()
+
+
+def test_finished_and_over_issued_needs_are_zero_and_old_needs_count_today() -> None:
+    item = only(
+        chase(
+            day(
+                3,
+                stock(0),
+                need(1, 5, "WO-1", issued=5),
+                need(1, 5, "WO-2", issued=9),
+                need(2, 5, "WO-3", issued=3),
+            )
+        )
+    )
+    assert (item.stop_date, int(item.missing_qty), item.work_orders) == (march(3), 2, ("WO-3",))
+
+
+def test_an_overdue_order_does_not_count() -> None:
+    result = chase(day(3, stock(0), need(5, 4), need(9, 4, "WO-2"), order(2, 4)))
+    item = only(result)
+    assert item.overdue and item.stop_date == march(5) and item.days_late is None
+    assert item.next_delivery is not None
+    assert (item.next_delivery.usable_from, item.next_delivery.overdue_days) == (None, 1)
+    # If the 4 came today they were usable tomorrow, and the 9th would lack them.
+    assert item.stop_date_if_overdue_arrives == march(9)
+    # A delivery of today is not overdue.
+    assert chase(day(3, stock(0), need(5, 4), order(3, 4))).items == ()
+
+
+def test_settings_change_the_dates() -> None:
+    rows = (stock(0), need(5, 4), order(3, 4))  # usable on the 4th
+    assert chase(day(1, *rows)).items == ()
+    inspected = ChaseSettings(inspection_workdays=2)  # usable on the 8th
+    assert only(chase(day(1, *rows), settings=inspected)).stop_date == march(5)
+    prepared = ChaseSettings(preparation_workdays=2)  # needed on the 3rd
+    assert only(chase(day(1, *rows), settings=prepared)).stop_date == march(3)
+    same_day = ChaseSettings(workdays_until_usable=0, preparation_workdays=2)
+    assert chase(day(1, *rows), settings=same_day).items == ()
+
+
+def test_the_horizon() -> None:
+    result = chase(day(1, stock(0), need(23, 1)))  # 15 workdays after the 1st is the 22nd
+    assert (result.near_end, result.horizon_end, result.items) == (march(8), march(22), ())
+    item = only(chase(day(1, stock(0), need(22, 1), need(23, 1, "WO-2"))))
+    assert item.work_orders == ("WO-1",)
+
+
+def test_negative_stock_is_calculated() -> None:
+    assert only(chase(day(1, stock(-2), need(2, 3)))).missing_qty == 5
+
+
+def test_undetermined() -> None:
+    bad = ImportProblem(file="orders", row=7, code="BAD_DATE")
+    problems = [RowProblem(material_id="M-2", blocks=True, problem=bad)]
+    result = chase(
+        day(1, need(4, 5), need(2, 5, m="M-2"), stock(0, m="M-2"), problems=problems),
+    )
+    assert result.items == () and result.materials_checked == 0
+    assert [(u.material_id, u.first_need_date) for u in result.undetermined] == [
+        ("M-2", march(2)),
+        ("M-1", march(4)),
+    ]
+    assert [p.code for p in result.problems] == ["BAD_DATE", "NO_STOCK_ROW"]
+
+
+def count(quantity: int) -> ManualCount:
+    return ManualCount(
+        material_id="M-1",
+        counted_qty=quantity,
+        counted_at=datetime(2027, 3, 1, tzinfo=UTC),
+        counted_by="QA",
+    )
+
+
+def test_counted_stock() -> None:
+    item = only(chase(day(1, stock(100), need(2, 5), counts=[count(3)])))
+    assert item.counted and item.missing_qty == 2
+    # It also makes up for a missing stock row.
+    result = chase(day(1, need(2, 5), counts=[count(3)]))
+    assert result.undetermined == () and only(result).missing_qty == 2
+
+
+def test_whom_to_ask() -> None:
+    def party(*rows: Any) -> str:
+        return only(chase(day(1, need(2, 5), need(4, 5, "WO-2"), *rows))).next_party
+
+    assert party(stock(0)) == "PURCHASE_REQUEST"
+    assert party(stock(0), order(9, 10)) == "BUYER"
+    assert party(stock(0, inspection=5), order(9, 10)) == "QUALITY"
+    assert party(stock(0, inspection=1), order(9, 10)) == "BUYER"  # 1 does not run the line
+
+
+def test_an_accepted_date_replaces_the_erp_date() -> None:
+    rows = (stock(0), need(10, 5), order(5, 5))
+    assert chase(day(1, *rows, promises=[promise(1, 5)])).items == ()
+    accepted = [promise(1, 5), promise(1, 12, "SUPPLIER_REPLY")]
+    item = only(chase(day(1, *rows, promises=accepted)))
+    assert item.next_delivery is not None and item.next_delivery.not_yet_in_erp
+    assert item.next_delivery.promised_date == march(12)
+    assert (item.first_promised, item.times_later, item.times_earlier) == (march(5), 1, 0)
+    # A newer date of the ERP counts again.
+    newer = [*accepted, promise(2, 5)]
+    assert chase(day(2, *rows, promises=newer)).items == ()
+
+
+def test_a_split_delivery_counts_only_its_quantities() -> None:
+    split = [
+        promise(1, 5),
+        promise(1, 4, "SUPPLIER_REPLY", quantity=4),
+        promise(1, 9, "SUPPLIER_REPLY", quantity=3),
+    ]
+    item = only(chase(day(1, stock(0), need(12, 10), order(5, 10), promises=split)))
+    assert [(r.promised_date.day, int(r.quantity)) for r in item.receipts] == [(4, 4), (9, 3)]
+    assert item.missing_qty == 3
+    assert (item.times_later, item.times_earlier) == (1, 0)  # complete on the 9th
+    # The first 4 have come: what is open belongs to the later date.
+    came = day(5, stock(4), need(12, 10), order(5, 10, received=7), promises=split)
+    assert [(r.promised_date.day, int(r.quantity)) for r in only(chase(came)).receipts] == [(9, 3)]
+
+
+@pytest.mark.parametrize(
+    ("today", "state"),
+    [
+        ((stock(0), need(4, 5), order(9, 5)), "UNCHANGED"),
+        ((stock(0), need(4, 5), order(10, 5)), "DATE_MOVED"),
+        ((stock(0), need(3, 5), order(9, 5)), "WORSE"),
+        ((stock(0), need(4, 6), order(9, 5)), "WORSE"),
+        ((stock(1), need(4, 5), order(9, 5)), "BETTER"),
+        ((stock(0), need(5, 5), order(9, 5)), "BETTER"),
+    ],
+)
+def test_change_since_the_day_before(today: tuple[Any, ...], state: str) -> None:
+    before = day(1, stock(0), need(4, 5), order(9, 5))
+    item = only(chase(day(2, *today), before))
+    assert (item.state, item.previous_stop_date) == (state, march(4))
+    assert only(chase(before)).state == "FIRST"
+    assert only(chase(day(2, *today), day(1, stock(9)))).state == "NEW"
+
+
+def test_a_stop_that_lasts_is_not_better_the_next_day() -> None:
+    before = day(1, stock(0), need(1, 5))
+    assert only(chase(day(2, stock(0), need(1, 5)), before)).state == "UNCHANGED"
+
+
+@pytest.mark.parametrize(
+    ("today", "reason"),
+    [
+        ((stock(8), need(4, 5)), "RECEIVED"),  # the order line is finished and gone
+        ((stock(5), need(4, 5), order(9, 8, received=5)), "RECEIVED"),
+        ((stock(0), need(4, 5), order(3, 8)), "ORDER_CHANGED"),
+        ((stock(0), order(9, 8)), "NEED_CHANGED"),
+        ((stock(5), need(4, 5), order(9, 8)), "STOCK_CORRECTED"),
+    ],
+)
+def test_solved_with_its_reason(today: tuple[Any, ...], reason: str) -> None:
+    before = day(1, stock(0), need(4, 5), order(9, 8))
+    item = only(chase(day(2, *today), before))
+    assert (item.state, item.stop_date, item.solved_reason) == ("SOLVED", None, reason)
+    assert item.next_party == "NOBODY" and item.missing_qty == 0
+
+
+def test_a_material_that_is_missing_today_is_not_solved() -> None:
+    before = day(1, stock(0), need(4, 5))
+    result = chase(day(2, stock(3, m="M-9")), before)
+    assert result.items == ()
+    assert [u.material_id for u in result.undetermined] == ["M-1"]
+
+
+def test_the_order_of_the_list() -> None:
+    result = chase(
+        day(
+            1,
+            *(stock(0, m=m) for m in ("M-1", "M-2", "M-3", "M-4", "M-5")),
+            need(4, 1, m="M-1"),
+            order(4, 1, "PO-1", m="M-1"),  # one day late
+            need(4, 1, m="M-2"),
+            order(9, 1, "PO-2", m="M-2"),  # later
+            need(4, 1, m="M-3"),  # no delivery at all
+            need(4, 1, m="M-4"),
+            need(4, 1, "WO-2", m="M-4"),  # none either, and two work orders
+            need(3, 1, m="M-5"),  # the first stop
+        )
+    )
+    assert [i.material_id for i in result.items] == ["M-5", "M-4", "M-3", "M-2", "M-1"]
+    assert [i.rank for i in result.items] == [1, 2, 3, 4, 5]
+
+
+def test_stop_date_of_one_material() -> None:
+    today = day(1, stock(0), need(10, 5), order(5, 5), promises=[promise(1, 11, "MANUAL")])
+    assert stop_date(today, PLAIN, "M-1") == march(10)
+    assert stop_date(today, PLAIN, "M-7") is None
+
+
+def test_the_meeting_list() -> None:
+    result = chase(day(1, stock(0), need(2, 5), need(2, 5, m="M-2")))
+    rows = list(csv.reader(io.StringIO(to_csv(result).decode("utf-8-sig"))))
+    assert "SYNTHETIC" in rows[0][0]
+    assert rows[2][:2] == ["無法計算", "M-2"]
+    assert rows[3][:4] == ["今天與明天", "M-1", "'=鋁框", "2027-03-02"]
+    sheet = load_workbook(io.BytesIO(to_xlsx(result))).worksheets[0]
+    assert sheet["C4"].value == "'=鋁框" and sheet["C4"].data_type == "s"
