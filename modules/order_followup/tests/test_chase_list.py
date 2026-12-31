@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 from datetime import UTC, date, datetime
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -326,6 +327,126 @@ def test_stop_date_of_one_material() -> None:
     today = day(1, stock(0), need(10, 5), order(5, 5), promises=[promise(1, 11, "MANUAL")])
     assert stop_date(today, PLAIN, "M-1") == march(10)
     assert stop_date(today, PLAIN, "M-7") is None
+
+
+def test_the_delivery_that_ends_the_stop_and_the_largest_lack() -> None:
+    # 5 lack on the 2nd. The 3 of the 2nd come too late and are too few; 4 more are needed on the
+    # 4th: 6 lack. The 10 of the 8th end it on the 9th. The 9 of the 10th open a new stop.
+    item = only(
+        chase(
+            day(
+                1,
+                stock(0),
+                need(2, 5),
+                need(4, 4, "WO-2"),
+                need(10, 9, "WO-3"),
+                order(2, 3, "PO-1"),
+                order(8, 10, "PO-2"),
+            )
+        )
+    )
+    assert (item.stop_date, int(item.missing_qty), int(item.missing_total)) == (
+        march(2),
+        5,
+        6,
+    )
+    assert item.next_delivery is not None and item.next_delivery.po_id == "PO-1"
+    assert item.ended_by is not None and item.ended_by.po_id == "PO-2"
+    assert item.days_late == 7 and item.work_orders == ("WO-1", "WO-2", "WO-3")
+    # Nothing ends it: the largest lack up to the horizon, the 22nd.
+    item = only(chase(day(1, stock(0), need(2, 5), need(22, 4, "WO-2"), need(23, 9, "WO-3"))))
+    assert (item.ended_by, item.days_late, int(item.missing_total)) == (None, None, 9)
+
+
+def test_the_supplier_belongs_to_the_order_to_chase() -> None:
+    late = order(8, 10, "PO-2").model_copy(update={"supplier_name": "乙公司"})
+    item = only(chase(day(1, stock(0), need(2, 5), order(2, 3), late)))
+    assert item.supplier_name == "乙公司"
+
+
+def test_a_quantity_without_a_date_does_not_count() -> None:
+    told = [promise(1, 5), promise(1, 4, "MANUAL", quantity=4)]
+    key = ("PO-1", 1, 1)
+    today = day(1, stock(0), need(9, 10), order(5, 10), promises=told, undated={key: Decimal(6)})
+    item = only(chase(today))
+    assert (int(item.missing_qty), int(item.undated_qty), item.next_party) == (6, 6, "BUYER")
+    # The 4 have come. The rest still has no date and must not take their place.
+    came = day(
+        5, stock(4), need(9, 10), order(5, 10, received=4), promises=told, undated={key: Decimal(6)}
+    )
+    item = only(chase(came))
+    assert (int(item.missing_qty), int(item.undated_qty), item.receipts) == (6, 6, ())
+    assert (item.next_party, item.supplier_name) == ("BUYER", "甲公司")
+
+
+def test_the_smaller_quantity_counts_until_somebody_decides() -> None:
+    counted = day(1, stock(9), need(4, 10), counts=[count(3)])
+    item = only(chase(counted))
+    assert (int(item.missing_qty), item.counted) == (7, True)
+    # The newer export says 100: the count still holds, and nothing got better.
+    result = chase(day(2, stock(100), need(4, 10), old_counts=[count(3)]), counted)
+    item = only(result)
+    assert (int(item.missing_qty), item.state, item.counted) == (7, "UNCHANGED", True)
+    assert [(int(c.counted_qty), int(c.erp_qty)) for c in result.count_conflicts] == [(3, 100)]
+    # The export says less than the count: the export holds.
+    lower = day(2, stock(1), need(4, 10), old_counts=[count(3)])
+    item = only(chase(lower, counted))
+    assert (int(item.missing_qty), item.state, item.counted) == (9, "WORSE", False)
+    # The day after it says 2. Which number is right is still open: not better.
+    again = day(3, stock(2), need(4, 10), old_counts=[count(3)])
+    assert only(chase(again, lower)).state == "UNCHANGED"
+    # The need is smaller: that is better whichever number is right.
+    less = day(3, stock(2), need(4, 5), old_counts=[count(3)])
+    assert only(chase(less, lower)).state == "BETTER"
+    # Enough by either number, but still undecided: it stays on the list.
+    short = day(2, stock(1), need(4, 3), old_counts=[count(3)])
+    item = only(chase(day(3, stock(100), need(4, 3), old_counts=[count(3)]), short))
+    assert (item.state, item.stop_date) == ("UNCHANGED", march(4))
+    # Both say the same: no conflict.
+    assert chase(day(2, stock(3), need(4, 10), old_counts=[count(3)])).count_conflicts == ()
+
+
+def test_a_day_that_passes_moves_no_stop() -> None:
+    before = day(1, stock(0), need(1, 5), need(2, 4, "WO-2"))
+    item = only(chase(day(2, stock(0), need(1, 5), need(2, 4, "WO-2")), before))
+    # The lack is larger than on the last list, which is WORSE; the stop is not earlier.
+    assert item.state == "WORSE" and item.stop_date == march(2)
+    assert item.previous_stop_date == march(1) and item.previous_missing_qty == 5
+    assert int(item.missing_qty) == 9
+    change = list(
+        csv.reader(
+            io.StringIO(to_csv(chase(day(2, stock(0), need(1, 9)), before)).decode("utf-8-sig"))
+        )
+    )
+    assert change[2][20] == "缺得更多"
+
+
+def test_an_incomplete_file_solves_nothing_for_another_reason() -> None:
+    short = ImportProblem(file="needs", row=None, code="FILE_INCOMPLETE", used=True)
+    today = day(2, stock(0), problems=[RowProblem(blocks=False, problem=short)])
+    item = only(chase(today, day(1, stock(0), need(4, 5))))
+    assert (item.state, item.solved_reason) == ("SOLVED", "FILE_INCOMPLETE")
+
+
+def test_the_file_has_every_row_of_the_list_in_words() -> None:
+    bad = ImportProblem(file="orders", row=7, code="BAD_DATE", detail="x")
+    problems = [RowProblem(material_id="M-9", blocks=True, problem=bad)]
+    result = chase(
+        day(
+            4,  # a Thursday: the 9th is within five workdays, but not in this week
+            *(stock(0, m=m) for m in ("M-1", "M-2", "M-3")),
+            need(5, 1, m="M-1"),
+            need(9, 1, m="M-2"),
+            need(23, 1, m="M-3"),
+            need(5, 1, m="M-9"),
+            problems=problems,
+        )
+    )
+    rows = list(csv.reader(io.StringIO(to_csv(result).decode("utf-8-sig"))))
+    assert rows[2][1] == "M-9" and rows[2][-1] == "日期不正確(採購單檔第 7 列)"
+    assert [r[1] for r in rows[3:]] == [i.material_id for i in result.items]
+    assert [r[0] for r in rows[3:]] == ["今天與明天", "到 2027-03-11", "之後"]
+    assert all(len(r) == len(rows[1]) for r in rows[2:])
 
 
 def test_the_meeting_list() -> None:

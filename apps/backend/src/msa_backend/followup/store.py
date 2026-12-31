@@ -173,3 +173,10 @@ class FollowupStore:
 
     def save_counts(self, counts: list[ManualCount]) -> None:
         self.write("counts", [c.model_dump(mode="json") for c in counts])
+
+    def old_counts(self) -> list[ManualCount]:
+        """Counted before the latest export, which says something else; nobody decided yet."""
+        return [ManualCount.model_validate(c) for c in self.read("old_counts", [])]
+
+    def save_old_counts(self, counts: list[ManualCount]) -> None:
+        self.write("old_counts", [c.model_dump(mode="json") for c in counts])
