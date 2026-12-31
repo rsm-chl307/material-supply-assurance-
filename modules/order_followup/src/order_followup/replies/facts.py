@@ -52,6 +52,7 @@ class Reading:
     typed: bool = False  # by a person, so an unusual value is meant
     from_later: bool = False  # the price holds for later orders
     announces: bool = False  # only "is delayed": the day may stand in another sentence
+    mentioned: list[date] = field(default_factory=list)  # days in the words, whatever they mean
     may_suggest: bool = True  # False: the words themselves say that the day is not fixed
 
     def says_price(self) -> bool:
@@ -390,6 +391,8 @@ def read_facts(
         elif basis is not DateBasis.SHIPMENT and d.value < received_on:
             used[-1] = (d.start, None, basis)  # a promise does not lie in the past
             reading.unclear.append(quote)
+        elif basis is not DateBasis.SHIPMENT:
+            reading.mentioned.append(d.value)
     if any(basis is DateBasis.ARRIVAL for _, _, basis in used):
         used = [u for u in used if u[2] is not DateBasis.SHIPMENT]
 

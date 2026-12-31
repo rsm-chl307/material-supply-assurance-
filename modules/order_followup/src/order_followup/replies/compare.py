@@ -7,6 +7,7 @@ import re
 from collections.abc import Callable
 from datetime import date
 from decimal import Decimal
+from typing import Any
 
 from followup_contracts import (
     DateBasis,
@@ -337,6 +338,12 @@ def compare_line(schedules: list[OpenPoLine], readings: list[Reading]) -> LineRe
             suggested = ordered_deliveries(schedules)
     if status is not LineStatus.UNCLEAR and not in_doubt:
         suggested = ()
+
+    # 8. Days in the unclear words: the person is asked what they mean. Not if the words refuse
+    #    a day, leave one out or ask.
+    mentioned: list[date] = []
+    if status is LineStatus.UNCLEAR and not refuses_or_asks(unclear):
+        mentioned = sorted({day for r in readings for day in r.mentioned})
     return LineResult(
         po_id=first.po_id,
         line_no=first.line_no,
@@ -349,7 +356,15 @@ def compare_line(schedules: list[OpenPoLine], readings: list[Reading]) -> LineRe
         topics=tuple(topic for topic in Topic if topic in topics),
         suggested=suggested,
         suggested_price=suggested_price,
+        mentioned_days=tuple(mentioned),
     )
+
+
+def refuses_or_asks(quotes: list[str]) -> bool:
+    text = blank_all(w.plain(" ".join(quotes)), w.WITHOUT_TAX)
+    text = blank_all(blank_all(text, w.POLITE), w.NO_CHANGE)
+    patterns = (w.NEGATION, w.QUESTION, w.CANCEL, w.NOT_THIS_DAY)
+    return any(pattern.search(text) for pattern in patterns)
 
 
 def compare_message(
@@ -397,6 +412,7 @@ def compare_message(
                 if not said_day:
                     alone = not any(o.code == "DATE" for o in message.other_sentences)
                     doubtful_part = Reading(quote=r.quote, parts=r.parts, unclear=[r.quote])
+                    doubtful_part.mentioned = r.mentioned
                     doubtful_part.may_suggest = alone and r.may_suggest
                     readings.append(doubtful_part)
                     used.add(id(r))
@@ -431,15 +447,21 @@ def compare_message(
     for i, line in enumerate(lines):
         if loose and line.status is LineStatus.SAME:
             topics = topics_of(loose[:5], False)
-            update = {
+            update: dict[str, Any] = {
                 "status": LineStatus.UNCLEAR,
                 "unclear": tuple(loose[:5]),
                 "topics": topics,
             }
+            days = {d.promised_date for d in line.deliveries if d.promised_date is not None}
+            if not refuses_or_asks(loose):
+                update["mentioned_days"] = tuple(sorted(days))
             lines[i] = line.model_copy(update=update)
         elif loose and line.status is LineStatus.UNCLEAR:
             # Words that are not understood may speak of this line, too: nothing is suggested.
-            lines[i] = line.model_copy(update={"suggested": (), "suggested_price": None})
+            nothing: dict[str, Any] = {"suggested": (), "suggested_price": None}
+            if refuses_or_asks(loose):
+                nothing["mentioned_days"] = ()
+            lines[i] = line.model_copy(update=nothing)
 
     # Nothing is passed over: what no line shows stands among the other sentences.
     shown = [quote for line in lines for quote in (*line.unclear, line.quote or "")]
@@ -454,11 +476,13 @@ def compare_message(
             not_shown.append(r.quote)
     others = list(message.other_sentences)
     for i, sentence in enumerate(others):
-        if sentence.code == "NOT_READ" and w.CANCEL.search(w.plain(sentence.quote)):
+        if sentence.code in ("NOT_READ", "NOT_UNDERSTOOD") and w.CANCEL.search(
+            w.plain(sentence.quote)
+        ):
             others[i] = sentence.model_copy(update={"code": "CANCEL"})
     for quote in dict.fromkeys(not_shown):
         if not any(quote in words for words in shown):  # `shown` may join several quotes
-            code = "CANCEL" if w.CANCEL.search(w.plain(quote)) else "NOT_READ"
+            code = "CANCEL" if w.CANCEL.search(w.plain(quote)) else "NOT_UNDERSTOOD"
             others.append(OtherSentence(quote=quote, code=code))
 
     comparison = ReplyComparison(
@@ -512,6 +536,8 @@ def assign_line(
     )
     for d in reply.deliveries:
         reading.parts.append(Part(d.promised_date, d.quantity, d.basis, reply.quote))
+        if d.promised_date is not None and d.basis is not DateBasis.SHIPMENT:
+            reading.mentioned.append(d.promised_date)
     result = compare_line(schedules, [reading])
     if present is None or present.status in (LineStatus.NOT_MENTIONED, LineStatus.SAME):
         return result
@@ -546,6 +572,7 @@ def assign_line(
         topics=tuple(t for t in Topic if t in (*present.topics, *result.topics)),
         suggested=present.suggested or result.suggested,
         suggested_price=present.suggested_price or result.suggested_price,
+        mentioned_days=() if differences else present.mentioned_days or result.mentioned_days,
     )
 
 
@@ -613,6 +640,7 @@ def correct_line(
             "topics": tuple(topic for topic in Topic if topic in topics),
             "suggested": suggested,
             "suggested_price": suggested_price,
+            "mentioned_days": () if deliveries else present.mentioned_days,
         }
     )
 

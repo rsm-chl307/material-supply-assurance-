@@ -59,8 +59,11 @@ from followup_contracts import (
     ReportVerdict,
     SummaryAuthor,
     SupplierDraft,
+    Topic,
 )
-from order_followup.replies.compare import open_quantity, plan, show
+from order_followup.replies import words as w
+from order_followup.replies.compare import open_quantity, plan, show, topics_of
+from order_followup.replies.facts import blank_all
 
 FIELD_NAMES = {
     DifferenceField.DATE: "交期",
@@ -71,6 +74,7 @@ FIELD_NAMES = {
 }
 
 
+ON_WHICH_DAY = (DifferenceField.DATE, DifferenceField.SPLIT)
 NEED_DECISION = ("PRICE", "PERCENT", "SURCHARGE", "CANCEL")  # among the other sentences
 
 
@@ -78,6 +82,22 @@ def is_open(line: LineResult) -> bool:
     """The supplier has to say more: not mentioned, or not clear."""
     not_known = line.status is LineStatus.NOT_MENTIONED and line.confirmed_on is None
     return not_known or line.status is LineStatus.UNCLEAR or bool(line.unclear)
+
+
+def price_open(line: LineResult, comparison: ReplyComparison) -> bool:
+    """A price is named for this line, and it is not certain which one holds. A price that stands
+    among the other sentences is decided there."""
+    if Topic.PRICE not in line.topics:
+        return False
+    told = {s.quote for s in comparison.other_sentences}
+    about_price = [q for q in line.unclear if Topic.PRICE in topics_of([q], False)]
+    return any(q not in told for q in about_price or line.unclear)
+
+
+def says_difficult(line: LineResult) -> bool:
+    """The words refuse the ordered day without naming another one."""
+    text = blank_all(blank_all(w.plain(" ".join(line.unclear)), w.POLITE), w.NO_CHANGE)
+    return not line.differences and w.DIFFICULT.search(text) is not None
 
 
 def build_report(
@@ -120,7 +140,7 @@ def build_report(
             steps.append(NextStep(code="UPDATE_ERP", po_id=line.po_id, line_no=line.line_no))
         if Decision.ASK_INTERNAL in decisions:
             internal.append(NextStep(code="ASK_INTERNAL", po_id=line.po_id, line_no=line.line_no))
-        if is_open(line) or Decision.ASK_BACK in decisions:
+        if is_open(line) or decisions & {Decision.ASK_BACK, Decision.REFUSE}:
             waiting.append(
                 NextStep(code="WAIT_FOR_SUPPLIER", po_id=line.po_id, line_no=line.line_no)
             )
@@ -178,6 +198,13 @@ def build_report(
                     text += f"（物控 {d.internal_answer.answered_by}：{opinion}"
                     text += f"，{d.internal_answer.note}）" if d.internal_answer.note else "）"
                 sentences.append(text + "。")
+            if price_open(line, comparison):
+                about_price = [q for q in line.unclear if Topic.PRICE in topics_of([q], False)]
+                words_said = " / ".join(about_price or line.unclear)
+                name = f"{line.po_id} 第 {line.line_no} 項單價"
+                sentences.append(
+                    f"{name}：訊息提到價格但不確定，尚未同意，再詢問供應商「{words_said}」。"
+                )
             if line.stop_date is not None and (line.material_id, line.stop_date) not in stops_told:
                 stops_told.add((line.material_id, line.stop_date))
                 basis = "回覆" if line.differences else "目前"
@@ -229,6 +256,10 @@ class Question:
     agreed: bool = False
     checking: bool = False  # we have not agreed yet
     cancel: bool = False  # does the supplier really want to cancel?
+    not_this_order: bool = False  # a price for later orders only
+    difficult: bool = False  # the supplier says that the ordered day does not work
+    certain: bool = False  # the values stand clearly in the message, so they are not asked again
+    later: bool = False  # the new day is later than the ordered one
     named: tuple[tuple[DifferenceField, str], ...] = ()  # values of the supplier
 
 
@@ -300,18 +331,36 @@ def build_draft(
             if q.cancel:
                 rows.append(f"{head}：您提到取消或無法供貨，請確認是否如此；確認之前訂單照舊。")
             elif q.refused:
-                rows.append(f"{head}：{wanted}的變更我們無法接受，請依訂單執行並回覆確認。")
+                rows.append(
+                    f"{head}：您提出的{said or wanted}我們無法接受，請依訂單執行並回覆確認。"
+                )
+            elif q.not_this_order:
+                rows.append(f"{head}：您提出的{said or wanted}不適用本訂單，本訂單維持原{wanted}。")
             elif q.agreed:
                 rows.append(f"{head}：我們同意{said}。")
             elif q.checking:
                 rows.append(f"{head}：您提出的{said}仍在內部確認中，我們尚未同意。")
             else:
                 asked = []
+                if q.difficult:
+                    asked.append(
+                        "您表示訂單的日期有困難，請告知最早可到貨的日期，以及能否先交一部分"
+                    )
                 for f in q.fields:
-                    if f in values:
+                    if q.difficult and f in ON_WHICH_DAY:
+                        continue
+                    if q.certain and f in values:
+                        asked.append(f"您提出的{names[f][0]}「{values[f]}」我們已收到，尚未同意")
+                    elif f in values:
                         asked.append(f"您提到 {values[f]}，請確認這是否為{names[f][0]}")
                     else:
                         asked.append(f"請確認{names[f][0]}")
+                if q.certain and q.later:
+                    asked.append("請問能否提早到貨，或先交一部分")
+                elif q.certain and DifferenceField.QUANTITY in q.fields:
+                    asked.append("請說明與訂單數量的差異如何處理")
+                elif q.certain and set(q.fields) & set(ON_WHICH_DAY):
+                    asked.append("請問能否依訂單的日期與數量到貨")
                 if DifferenceField.PRICE in q.fields:
                     asked.append("請說明單價是否含稅，以及從哪一張訂單開始")
                 rows.append(f"{head}：{'；'.join(asked)}。")
@@ -326,8 +375,12 @@ def build_draft(
                 )
             elif q.refused:
                 rows.append(
-                    f"{head}: we cannot accept the change of {wanted}. "
-                    "Please keep to the order and confirm."
+                    f"{head}: we cannot accept {said or wanted}. Please keep to the order and confirm."
+                )
+            elif q.not_this_order:
+                rows.append(
+                    f"{head}: {said or wanted} does not apply to this order. {wanted.capitalize()} of this "
+                    "order stays as it is."
                 )
             elif q.agreed:
                 rows.append(f"{head}: we agree to {said}.")
@@ -335,13 +388,30 @@ def build_draft(
                 rows.append(f"{head}: we are still checking {said} and have not agreed yet.")
             else:
                 asked = []
+                if q.difficult:
+                    asked.append(
+                        "you say that the ordered day is difficult; please tell us the earliest "
+                        "possible day of arrival, and whether a part can come first"
+                    )
                 for f in q.fields:
-                    if f in values:
+                    if q.difficult and f in ON_WHICH_DAY:
+                        continue
+                    if q.certain and f in values:
+                        asked.append(
+                            f"we have noted {names[f][1]} {values[f]} and have not agreed yet"
+                        )
+                    elif f in values:
                         asked.append(
                             f"you wrote {values[f]}; please confirm that this is {names[f][1]}"
                         )
                     else:
                         asked.append(f"please confirm {names[f][1]}")
+                if q.certain and q.later:
+                    asked.append("is an earlier day possible, or can a part come first?")
+                elif q.certain and DifferenceField.QUANTITY in q.fields:
+                    asked.append("what happens with the difference to the ordered quantity?")
+                elif q.certain and set(q.fields) & set(ON_WHICH_DAY):
+                    asked.append("can you deliver on the day and with the quantity of the order?")
                 if DifferenceField.PRICE in q.fields:
                     asked.append("does the price include tax, and from which order is it valid?")
                 rows.append(f"{head}: {'; '.join(asked)}.".replace("?.", "?"))
@@ -357,7 +427,7 @@ def build_draft(
 
     orders = ", ".join(about or dict.fromkeys(q.schedules[0].po_id for q in questions))
     asks_date = any(
-        not (q.refused or q.agreed or q.checking or q.cancel)
+        not (q.refused or q.agreed or q.checking or q.cancel or q.not_this_order)
         and {DifferenceField.DATE, DifferenceField.SPLIT} & set(q.fields)
         for q in questions
     )

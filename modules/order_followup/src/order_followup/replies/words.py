@@ -48,15 +48,30 @@ POLITE = words(
     r"|\b(?:could|can|would) you (?:please |kindly )?(?:confirm|acknowledge) (?:the )?receipt|請問收到了?嗎?"
 )
 # "Dear Ms. Lin," and "王小姐早安": the name stands where a name belongs.
+# Talk about the weather, holidays and health: whole phrases, so no news can hide in them.
+SMALL_TALK = words(
+    r"(?:最近|近來|近日)?(?:天氣|氣溫|早晚)[^，,。!\n\d]{0,6}(?:變化大?|轉涼|轉冷|變冷|炎熱|很熱|很冷|多變|溫差大)|天[冷熱涼](?:了)?|(?:也)?(?:請|記得|要)?(?:您|你|大家)?(?:多|好好)?(?:保重|保暖|注意(?:身體|保暖|健康)|照顧身體)(?:身體|健康)?|(?:記得)?多穿(?:點|些|件)?衣服?|多喝水"
+    r"|(?:中秋節?|端午節?|聖誕節?|元宵節?|春節|新年|新春|佳節|母親節|父親節|教師節|生日|週末|假期|連假)(?:快樂|愉快)|恭喜發財|大家辛苦了?|加油(?=\s*(?:$|[，,。!~]))|祝(?:您|你|貴司|貴公司|大家)?(?:業績長紅|業務興隆|生意興隆|事事順心|一切順利|工作順利|身體健康|萬事如意|闔家平安)|(?<=[祝司])業績長紅"
+    r"|好久不見|好久沒聯絡|(?:近來|最近|一切|週末|假期|年)(?:都)?(?:過得|還)?(?:可好|好嗎|還好嗎)\??|(?:昨天|今天|剛剛|上次|前幾天)?(?:的)?(?:電話|來電)?(?:中)?打擾(?:了|您了)?|(?:謝謝|感謝)(?:您|你|貴司|貴公司)?(?:昨天|上次|前幾天|今天)?的?(?:熱情)?(?:招待|款待|撥冗|撥空|來電|來訪|禮物|咖啡)|(?:有空|改天|下次)(?:再)?(?:來|一起|請您|請你)?(?:來)?(?:喝咖啡|喝茶|吃飯|坐坐|泡茶|聊聊)"
+    r"|恭喜(?:您|你|貴司|貴公司)?(?:得獎|升官|升遷|高升|開幕|喬遷)|(?:剛|才剛?|一直)?(?:開完會|在開會)(?=[，,])|(?:抱歉|不好意思)(?:這麼)?(?:晚|遲)回(?:覆|信)?"
+    r"|\bplease consider the environment before printing(?: this (?:e-?mail|message|mail))?\b|\bthis (?:e-?mail|message) (?:and (?:any|its) attachments? )?(?:is|are|may be|may contain) confidential[a-z ,]{0,60}\b(?:addressee|recipient)s?\b"
+    r"|\blooking forward to (?:seeing|meeting|working with|hearing from) you(?: (?:soon|again|in [a-z]{3,15}|next (?:week|month|time)))?(?=\s*(?:$|[,.!]))"
+    r"|\bhow are you(?: doing| today)?\b\??|\b(?:it was |it's |it is )?(?:very |so )?(?:nice|great|good|a pleasure) (?:to (?:meet|see|talk to|speak (?:to|with)|hear from)|meeting|seeing|talking to) you(?: (?:again|all|yesterday|today|last week|at the (?:fair|show|exhibition|meeting)))?\b"
+    r"|\b(?:i |we )?hope (?:that )?(?:you|all is|everything is)(?: (?:had|have|are having|are|well|fine|going))?(?: (?:a |an )?(?:nice|good|great|pleasant|lovely|relaxing|well|fine) ?(?:weekend|week|day|time|holidays?|start(?: in(?:to)? the week)?|vacation|trip)?)?(?: with (?:you|your family)(?: and (?:you|your family|your team))?)?(?=\s*(?:$|[,.!\n]))"
+    r"|\b(?:i |we )?wish(?:ing)? you (?:all )?(?:and your (?:family|team) )?(?:a |an )?(?:very )?(?:nice|good|great|pleasant|lovely|happy|merry|wonderful) (?:weekend|week|day|evening|holidays?|new year|christmas|time|month)\b|\benjoy (?:the|your) (?:holidays?|weekend|vacation|evening|summer|day)\b|\bhappy (?:holidays|new year|birthday|chinese new year|easter)\b|\bmerry christmas\b"
+    r"|\b(?:thanks|thank you) for (?:the |your |our )?(?:quick |nice |kind |good |friendly )?(?:call|chat|talk|visit|hospitality|reminder|meeting)(?: (?:yesterday|today|last week))?\b|\b(?:please )?(?:give|send|pass) (?:my|our) (?:best |kind |warm )?regards to (?:mr\.?|ms\.?|mrs\.?|dr\.?|your)? ?[a-z]{2,15}\b|\bcongratulations(?: (?:on|for) (?:the|your) (?:award|promotion|anniversary|new office))?\b"
+    r"|\bi (?:was|have been) (?:on a business trip|on holiday|on vacation|out of (?:the )?office|travell?ing)(?=\s*(?:$|[,.!]))|\bwe are (?:very )?busy but (?:fine|well|ok|happy)\b"
+)
 GREETING = re.compile(
     r"^\s*(?:[Dd]ear|[Hh]i|[Hh]ello|[Hh]ey|DEAR|哈囉|嗨|親愛的)?\s?[A-Z][a-z]+(?:\s[A-Z][a-z]+)?-(?:san|sama)(?=\s?(?:[,，:!。]|$))"
+    r"|^\s*[Gg]ood (?:morning|afternoon|evening|day),? [A-Z][a-z]+(?:\s[A-Z][a-z]+)?(?=\s?(?:[,，:!。]|$))"
     r"|^\s*(?:哈囉|嗨|親愛的)\s?[A-Z]?[A-Za-z]+(?=\s?(?:[,，:!。]|$))"
     r"|^\s*(?:[Dd]ear|[Hh]i|[Hh]ello|[Hh]ey|HI|DEAR)\s(?:Mr\.?|Ms\.?|Mrs\.?|Dr\.?)?\s?[A-Z][a-z]+(?:\s[A-Z][a-z]+)?(?=\s?(?:[,，:!。]|$))"
     r"|^\s*(?:[Dd]ear|DEAR)\s[A-Za-z]+(?: [A-Za-z]+)?(?=\s?,?\s*$)"
     r"|^[\s\x01]*(?:[Dd]ear |[Hh]i |[Hh]ello )?[\u4e00-\u9fff]{1,3}\s?(?:先生|小姐|女士|經理|課長|副理|主任|總監|專員)好?"
     r"|\b(?:[Tt]alk|[Ss]peak|[Ss]ee you|[Hh]ear from you) (?:to you )?soon\b(?:,?\s?[A-Z][a-z]+(?=\s*[.!]?\s*$))?"
     r"|(?:^|(?<=[.,!]))\s?(?:[Cc]heers|[Rr]egards|[Tt]hanks),?\s[A-Z][a-z]+(?=\s*[.!]?\s*$)"
-    r"|^\s*(?:[Dd]ear |[Hh]i |[Hh]ello )?[A-Z][a-z]+\s?(?=您好|你好|早安|午安|,?\s?good (?:morning|afternoon))"
+    r"|^\s*(?:[Dd]ear |[Hh]i |[Hh]ello )?[A-Z][a-z]+\s?(?=您好|你好|妳好|早安|午安|,?\s?good (?:morning|afternoon))"
 )
 QUESTION = words(
     r"\?|嗎|可否|能否|是否|可不可以|能不能|行不行|好不好|請問|\b(?:can|could|may|shall|would) (?:we|you|it|i|this|that|the|they)\b"
@@ -65,16 +80,25 @@ QUESTION = words(
 )
 HEDGE = words(
     r"\bweeks? of\b|再說(?!明)|再看|(?:那|當|該)(?:一)?[週周]|大概|大約|每(?:週|天|日|月)|\bweekly\b|\bdaily\b|\bper week\b|(?<![合簽])約(?![定好])|可能|應該|或許|也許|左右|前後|暫定|暫時|爭取|盡量|儘量|盡力|力拼|原則上|最快|最早|以後|之後|目標|估計|如果|假如|倘若|若(?!干)|除非|前提|為準|看情況|不一定|不確定|未定|待定|還沒定"
-    r"|收到.{0,8}後|付款後|(?:OK|核可|核准|認可|承認|同意|簽回|簽樣|打樣|試樣|驗收|測試)(?:了|完成)?(?:之|以)?後|(?<!期)待(?!遇)|\babout\b|\baround\b|\bapprox|\broughly\b|\bmaybe\b|\bmight\b|\bpossibl[ey]\b|\bprobabl[ey]\b|\bperhaps\b|\btentative|\bhope|\bshould\b|\btry(?:ing)?\b|\baim|\btarget|\bearliest\b"
+    r"|收到.{0,8}後|付款後|(?:OK|核可|核准|認可|承認|同意|簽回|簽樣|打樣|試樣|驗收|測試)(?:了|完成)?(?:之|以)?後|(?<!期)(?<!耐心等)待(?!遇)|\babout\b|\baround\b|\bapprox|\broughly\b|\bmaybe\b|\bmight\b|\bpossibl[ey]\b|\bprobabl[ey]\b|\bperhaps\b|\btentative|\bhope|\bshould\b|\btry(?:ing)?\b|\baim|\btarget|\bearliest\b"
     r"|\bafter\b|\bnot before\b|\bif\b|\bunless\b|\bsubject to\b|\bprovided\b|\bdepend|\bonce\b|\bonly when\b|\bbest effort"
 )
 PENDING = words(
-    r"待.{0,6}確認|確認中|未確認|尚未|還沒|尚待|再回覆|再通知|再告知|再確認|確認後|另行|會再|洽詢中|查詢中|詢問中|追蹤中|\btb[ACD]\b|to be (?:advised|confirmed|determined)|\bpending\b|\bnot yet\b"
+    r"再談|再議|再商量|待.{0,6}確認|確認中|未確認|尚未|還沒|尚待|再回覆|再通知|再告知|再確認|確認後|另行|會再|洽詢中|查詢中|詢問中|追蹤中|\btb[ACD]\b|to be (?:advised|confirmed|determined)|\bpending\b|\bnot yet\b"
     r"|\bwill (?:get back|advise|update|check|confirm|let you|revert|inform)|\bchecking\b|\bstill (?:waiting|checking)"
 )
 NEGATION = words(
     r"無法|不能|不可(?!抗)|沒辦法|沒法|未能|不行|不會|來不及|趕不|到不了|交不出|不及|不是|並非|不OK|有困難|困難|(?<![沒無])有問題|出問題|(?:做|趕|排|生產)不(?:出|完|了|及)|異常|不同意|不接受|難以|做不到|達不到"
     r"|\bcannot\b|\bcan ?not\b|\bcan't\b|\bunable\b|\bwon't\b|\bnot\b|\bisn't\b|\baren't\b|\bdon't\b|\bimpossible\b|\bfail|\bdifficult|\bproblems? with\b|\bhave (?:a|some) (?:problem|issue)|\bnever\b|\bno longer\b"
+)
+# Beside a day: the words refuse it, leave it out or only wish for it.
+NOT_THIS_DAY = words(
+    r"不|沒|無|非|未|別|勿|休想|免談|拒|太[趕早快急緊近遠晚久]|過於|來得及|除了?|以外|之外|例外|難|恐|怕|想得美|隨便|哪|何|怎|是否|幾號|放假|休假|停工"
+    r"|\b(?:no|nor|not|none|never|neither|without|except|excluding|other than|apart from|too|hardly|barely|refus\w*|reject\w*|declin\w*|den(?:y|ied)|unlikely|doubt\w*|instead|unfortunately not|out of the question|joking|miracle|dream\w*|afraid|unrealistic|challeng\w*|tight|closed|holiday)\b|n't\b"
+)
+# The supplier says that the ordered day does not work.
+DIFFICULT = words(
+    r"太趕|太緊|太急|趕不|來不及|沒辦法|無法|不行|做不|不可能|有困難|\b(?:cannot|can't|can not|unable|impossible|no chance|no way|not possible|not feasible|won't make)\b|\btoo (?:tight|early|soon|short|ambitious)\b"
 )
 NO_LATER = words(r"不會?晚於|不遲於|不會?超過|(?:no|not) later than|at the latest|最晚|最遲|最慢")
 CHANGE = words(
@@ -302,7 +326,7 @@ DURATION = words(
     r"(?:\d{1,3}|[一二兩三四五六七八九十半幾]{1,2}|數|\bone|\btwo|\bthree|\bfour|\ba few|\bsome|\ba|\bseveral)\s?(?:[-~]\s?\d{1,3}\s?)?(?:個)?\s?(?:工作天|工作日|天|日內|日後|日|週|星期|禮拜|個?月|(?:working |business |calendar )?days?|weeks?|wks?|months?)(?![a-z])"
 )
 
-PRICE_WORD = words(r"單價|價格|報價|售價|新價|漲價|降價|調價|調漲|調降|\bpric\w*|@")
+PRICE_WORD = words(r"單價|價格|價錢|報價|售價|新價|漲價|降價|調價|調漲|調降|\bpric\w*|@")
 PRICE_CHANGE = words(
     r"漲價|降價|調價|調漲|調降|(?:單價|價格|報價|售價)[^，,。]{0,12}(?:調|漲|降|變|改)|\bpric\w*[^,.;]{0,30}(?:increas|adjust|chang|revis|rais|rise|higher|up\b|reduc|lower)|(?:increas|adjust|chang|revis|rais|rise|higher|reduc|lower)[^,.;]{0,30}\bpric"
 )
