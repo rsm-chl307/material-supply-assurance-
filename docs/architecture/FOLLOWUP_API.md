@@ -84,6 +84,7 @@ Codes. Warnings: BANK_ACCOUNT_CHANGED, INSTRUCTION_IN_MESSAGE, SPECIFICATION_MES
 | Call | Body / answer |
 |---|---|
 | `POST /promises` | a quantity below the open one needs `rest`: `"ERP_DATE"`, `"UNKNOWN"` or `{"promised_date"}`; without it 422 `rest_missing` with the remaining quantity in `details`. All entries of one call share a `T-` id |
+| `DELETE /imports/{kind}` | takes back an uploaded file; answers `{"kinds": [...]}`, the files that are left |
 | `DELETE /counts/{material_id}` | also ends a conflict: the ERP counts. `PUT /counts` ends it the other way |
 | `POST /replies/{id}/answer` | material control: `{po_id, line_no, field, acceptable, note, by}`; answer `ChaseList`. The buyer still decides |
 | `POST /replies/{id}/sentences` | `{index, decision: "ASK_BACK"\|"NOTED"}` for `other_sentences[index]`. PRICE, PERCENT, SURCHARGE and CANCEL need it before `done` (409 `sentence_undecided`) |
@@ -95,3 +96,5 @@ Codes. Warnings: BANK_ACCOUNT_CHANGED, INSTRUCTION_IN_MESSAGE, SPECIFICATION_MES
 - `NOT_THIS_ORDER` leaves the order as it is and appears in the report.
 - Stock counts: while a count and a newer export disagree, the smaller quantity counts and `count_conflicts` lists it; the state is then never BETTER or SOLVED because of the stock.
 - `FILE_INCOMPLETE`: a file with less than half the rows of the day before; nothing is then called solved for another reason.
+- `ended_by` is the delivery on the first day that closes without a lack; a stop that opens again later is separate. Supplier, buyer and the number of moved dates follow this delivery.
+- WORSE is a larger lack, also at a stop that already began; a day that passes is no change.
