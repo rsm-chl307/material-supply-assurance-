@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from followup_contracts import PromisedDate, PromiseSource
 
 from msa_backend.followup.app import create_app
+from msa_backend.followup.store import FollowupStore
 
 BASE = "/api/followup"
 DEMO = Path(
@@ -243,6 +244,66 @@ def test_a_file_can_be_taken_back_and_the_export_time_typed(client: TestClient) 
     assert client.delete(f"{BASE}/imports/stock").status_code == 200
     files = import_day(client, "2027-03-01").json()["files"]
     assert {f["exported_at"] for f in files} == {"2027-03-01T07:30:00+08:00"}
+
+
+def test_a_typed_date_can_be_taken_back(client: TestClient) -> None:
+    first = import_day(client, "2027-03-01", ORDERS.replace("3/2", "3/9")).json()
+    assert first["items"][0]["stop_date"] == "2027-03-04" and first["entered_dates"] == []
+    said = {"po_id": "PO-1", "line_no": 1, "by": "王"}
+    client.post(f"{BASE}/promises", json={**said, "promised_date": "2027-03-03"})
+    chase = client.post(f"{BASE}/promises", json={**said, "promised_date": "2027-03-02"}).json()
+    # The material left the list; the date that did it can still be found. Only the newest counts.
+    assert chase["items"] == []
+    assert [(e["call_id"], e["material_id"]) for e in chase["entered_dates"]] == [("T-0002", "M-1")]
+    chase = client.delete(f"{BASE}/promises/T-0002").json()
+    assert [e["call_id"] for e in chase["entered_dates"]] == ["T-0001"]
+    chase = client.delete(f"{BASE}/promises/T-0001").json()
+    assert chase["items"] == first["items"] and chase["entered_dates"] == []
+    for unknown in ("T-0001", "R-0001", "x"):
+        again = client.delete(f"{BASE}/promises/{unknown}")
+        assert (again.status_code, again.json()["error"]["code"]) == (404, "call_not_found")
+    # An id is not used twice: a repeated DELETE never hits a newer call.
+    chase = client.post(f"{BASE}/promises", json={**said, "promised_date": "2027-03-02"}).json()
+    assert chase["entered_dates"][0]["call_id"] == "T-0003"
+
+
+def test_taking_back_a_date_leaves_what_others_know(tmp_path: Path) -> None:
+    client, store = client_for(tmp_path / "data"), FollowupStore(tmp_path / "data")
+    import_day(client, "2027-03-01", ORDERS.replace("3/2", "3/9"))
+    reply = PromisedDate(
+        po_id="PO-1",
+        line_no=1,
+        known_on=date(2027, 3, 1),
+        promised_date=date(2027, 3, 15),
+        source=PromiseSource.SUPPLIER_REPLY,
+        reply_id="R-0001",
+    )
+    store.add_promises([reply])
+    said = {"po_id": "PO-1", "line_no": 1, "by": "王", "promised_date": "2027-03-10"}
+    said |= {"quantity": "4", "rest": "UNKNOWN"}
+    client.post(f"{BASE}/promises", json=said)
+    item = client.delete(f"{BASE}/promises/T-0001").json()["items"][0]
+    assert item["next_delivery"]["promised_date"] == "2027-03-15"  # the accepted reply again
+
+    # Somebody typed the told date into the ERP: without the call, the ERP is newer than the reply.
+    client.post(f"{BASE}/promises", json=said)
+    chase = import_day(client, "2027-03-02", ORDERS.replace("3/2", "3/10")).json()
+    assert [e["call_id"] for e in chase["entered_dates"]] == ["T-0002"]
+    item = client.delete(f"{BASE}/promises/T-0002").json()["items"][0]
+    assert (item["next_delivery"]["promised_date"], item["undated_qty"]) == ("2027-03-10", "0")
+
+
+def test_importing_a_day_again_keeps_what_was_typed_since(client: TestClient) -> None:
+    import_day(client, "2027-03-01")
+    changed = ORDERS.replace("3/2", "3/9")
+    import_day(client, "2027-03-02", changed)
+    said = {"po_id": "PO-1", "line_no": 1, "by": "王", "promised_date": "2027-03-03"}
+    client.post(f"{BASE}/promises", json=said)
+    chase = import_day(client, "2027-03-02", changed).json()
+    assert [e["call_id"] for e in chase["entered_dates"]] == ["T-0001"]
+    # A new date in the corrected file is newer than the call.
+    chase = import_day(client, "2027-03-02", ORDERS.replace("3/2", "3/10")).json()
+    assert chase["entered_dates"] == []
 
 
 TWO = "採購單號,項次,料號,廠商代號,訂購量,單位,預交日\nPO-1,1,M-1,S-1,5,PCS,2027/3/2\n"

@@ -16,6 +16,7 @@ from followup_contracts import (
     ChaseItem,
     ChaseList,
     ChaseSettings,
+    EnteredDate,
     ErpSnapshot,
     ImportProblem,
     ManualCount,
@@ -447,6 +448,68 @@ def test_the_file_has_every_row_of_the_list_in_words() -> None:
     assert [r[1] for r in rows[3:]] == [i.material_id for i in result.items]
     assert [r[0] for r in rows[3:]] == ["今天與明天", "到 2027-03-11", "之後"]
     assert all(len(r) == len(rows[1]) for r in rows[2:])
+
+
+def told(known: int, day: int, call: str, quantity: int | None = None) -> Any:
+    entry = promise(known, day, "MANUAL", quantity)
+    return entry.model_copy(update={"reply_id": call, "entered_by": "王"})
+
+
+def test_a_date_corrected_on_the_same_day_is_one_move() -> None:
+    first, second = told(2, 9, "T-0001"), told(2, 11, "T-0002")
+    rows = (stock(0), need(4, 5), order(8, 5))
+    item = only(chase(day(2, *rows, promises=[promise(1, 8), first, second])))
+    assert (item.times_later, item.times_earlier) == (1, 0)
+    # On a later day it is a second move, and so is a supplier's reply of the same day.
+    item = only(chase(day(3, *rows, promises=[promise(1, 8), first, told(3, 11, "T-0002")])))
+    assert item.times_later == 2
+    reply = told(2, 9, "R-0001")
+    item = only(chase(day(2, *rows, promises=[promise(1, 8), reply, second])))
+    assert item.times_later == 2
+
+
+def test_a_count_is_no_stock_that_came_in() -> None:
+    # Counted 0 while the ERP says 8. WO-1 takes the 8; WO-2 moves behind the delivery.
+    before = day(3, stock(8), need(3, 8), need(4, 5, "WO-2"), order(8, 5), counts=[count(0)])
+    today = day(4, stock(0), need(10, 5, "WO-2"), order(8, 5))
+    assert only(chase(today, before)).solved_reason == "NEED_CHANGED"
+    # A count that is not what solves it is not the reason either.
+    today = day(4, stock(0), need(10, 5, "WO-2"), order(8, 5), counts=[count(0)])
+    assert only(chase(today, before)).solved_reason == "NEED_CHANGED"
+    # The ERP was right after all, or a count solves it: the stock is the reason.
+    today = day(4, stock(8), need(3, 8), order(8, 5))
+    assert only(chase(today, before)).solved_reason == "STOCK_CORRECTED"
+    today = day(4, stock(0), need(4, 5, "WO-2"), order(8, 5), counts=[count(5)])
+    assert only(chase(today, before)).solved_reason == "STOCK_CORRECTED"
+
+
+def test_the_file_says_what_a_person_typed_and_that_a_file_is_incomplete() -> None:
+    short = ImportProblem(
+        file="needs", row=None, code="FILE_INCOMPLETE", detail="9 -> 2", used=True
+    )
+    problems = [RowProblem(blocks=False, problem=short)]
+    result = chase(day(1, stock(9), need(2, 5), counts=[count(0)], problems=problems))
+    typed = [
+        EnteredDate(
+            call_id="T-0001",
+            po_id="PO-1",
+            line_no=1,
+            schedule_no=1,
+            material_id=material,
+            parts=(told(1, 9, "T-0001", 4),),
+        )
+        for material in ("M-1", "M-7")
+    ]
+    result = result.model_copy(update={"entered_dates": tuple(typed)})
+    rows = list(csv.reader(io.StringIO(to_csv(result).decode("utf-8-sig"))))
+    assert "工單用料檔可能不完整(列數 9 -> 2)" in rows[1][0] and rows[2][0] == "分類"
+    by_phone = "電話問到的交期,不是 ERP 的:PO-1-1 2027-03-09 來 4(王)"
+    counted = f"庫存是人點的:0; {by_phone}; 最多缺算到 {result.horizon_end}"
+    assert (rows[3][1], rows[3][-1]) == ("M-1", counted)
+    assert (rows[4][0], rows[4][1], rows[4][-1]) == ("不在清單上", "M-7", by_phone)
+    sheet = load_workbook(io.BytesIO(to_xlsx(result))).active
+    assert sheet is not None and sheet.freeze_panes == "A4"
+    assert sheet.cell(2, 1).value == rows[1][0] and sheet.cell(4, 24).value == counted
 
 
 def test_the_meeting_list() -> None:

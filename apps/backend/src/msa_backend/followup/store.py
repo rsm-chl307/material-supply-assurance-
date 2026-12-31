@@ -7,6 +7,7 @@ import os
 import shutil
 import threading
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -96,6 +97,12 @@ class FollowupStore:
                 for o in self.snapshot(day).orders:
                     before.setdefault((o.po_id, o.line_no, o.schedule_no), o)
 
+            # What this day already said when it was imported the first time.
+            said: dict[PromiseKey, tuple[date, Decimal]] = {}
+            if snapshot.as_of in self.days():
+                for o in self.snapshot(snapshot.as_of).orders:
+                    said[(o.po_id, o.line_no, o.schedule_no)] = (o.due_date, o.ordered_qty)
+
             for o in snapshot.orders:
                 key = (o.po_id, o.line_no, o.schedule_no)
                 old = before.get(key)
@@ -117,16 +124,18 @@ class FollowupStore:
                     and old.ordered_qty == o.ordered_qty
                 ):
                     continue
-                kept.append(
-                    PromisedDate(
-                        po_id=o.po_id,
-                        line_no=o.line_no,
-                        schedule_no=o.schedule_no,
-                        known_on=snapshot.as_of,
-                        promised_date=o.due_date,
-                        source=PromiseSource.ERP_EXPORT,
-                    )
+                entry = PromisedDate(
+                    po_id=o.po_id,
+                    line_no=o.line_no,
+                    schedule_no=o.schedule_no,
+                    known_on=snapshot.as_of,
+                    promised_date=o.due_date,
+                    source=PromiseSource.ERP_EXPORT,
                 )
+                if said.get(key) == (o.due_date, o.ordered_qty):
+                    kept.insert(0, entry)  # not newer than what a person entered since
+                else:
+                    kept.append(entry)
             self._write_promises(kept)
             body = {
                 "snapshot": snapshot.model_dump(mode="json"),
@@ -142,6 +151,48 @@ class FollowupStore:
     def add_promises(self, new: list[PromisedDate]) -> None:
         with self.lock:
             self._write_promises([*self.promises(), *new])
+
+    def remove_call(self, call_id: str) -> bool:
+        """Take back the dates typed in one call. False: there is no such call."""
+        with self.lock:
+            history = self.promises()
+            kept = [p for p in history if p.reply_id != call_id]
+            if len(kept) == len(history):
+                return False
+            call = next(p for p in history if p.reply_id == call_id)
+            key = (call.po_id, call.line_no, call.schedule_no)
+
+            # An export that took over the typed date got no entry of its own (save_snapshot).
+            # Without the call it is a change in the ERP, and newer than everything before it.
+            old: OpenPoLine | None = None
+            for day in self.days():
+                order: OpenPoLine | None = None
+                for o in self.snapshot(day).orders:
+                    if (o.po_id, o.line_no, o.schedule_no) == key:
+                        order = o
+                if order is None:
+                    continue
+                newest: PromisedDate | None = None
+                for p in history:
+                    if (p.po_id, p.line_no, p.schedule_no) == key and p.known_on <= day:
+                        newest = p
+                changed = old is not None and (old.due_date, old.ordered_qty) != (
+                    order.due_date,
+                    order.ordered_qty,
+                )
+                if changed and newest is not None and newest.reply_id == call_id:
+                    entry = PromisedDate(
+                        po_id=order.po_id,
+                        line_no=order.line_no,
+                        schedule_no=order.schedule_no,
+                        known_on=day,
+                        promised_date=order.due_date,
+                        source=PromiseSource.ERP_EXPORT,
+                    )
+                    kept.insert(0, entry)  # the export came before what was typed that day
+                old = order
+            self._write_promises(kept)
+            return True
 
     def set_reply_promises(
         self, reply_id: str, lines: set[tuple[str, int]], new: list[PromisedDate]

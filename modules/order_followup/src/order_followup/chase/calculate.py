@@ -75,7 +75,8 @@ class Balance:
 class MaterialState:
     material_id: str
     unit: str
-    on_hand: Decimal
+    on_hand: Decimal  # as it counts here, possibly counted by a person
+    erp_stock: Decimal
     inspection: Decimal
     counted: bool
     conflict: CountConflict | None
@@ -292,6 +293,7 @@ def material_states(
             material_id=material,
             unit=unit,
             on_hand=on_hand,
+            erp_stock=row.on_hand_qty if row else ZERO,
             inspection=row.in_inspection_qty if row else ZERO,
             counted=material in counts or (conflict is not None and on_hand < conflict.erp_qty),
             conflict=conflict,
@@ -334,15 +336,19 @@ def solved_reason(
     before: MaterialState, now: MaterialState, day: DayData, previous: DayData, end: date
 ) -> SolvedReason:
     """Why the stop of the previous day is gone from the horizon, which ends on `end`."""
-    if now.counted and now.conflict is None:
-        return SolvedReason.STOCK_CORRECTED
+    supplies = [(r.usable_from, r.quantity) for r in now.receipts if r.usable_from is not None]
+    if now.counted:
+        with_erp_stock = balance_of(now.erp_stock, now.needs, supplies).stop_date
+        if with_erp_stock is not None and with_erp_stock <= end:
+            return SolvedReason.STOCK_CORRECTED  # only the count solves it
 
-    # How much came into the usable stock: its growth and what the work orders took meanwhile.
+    # How much came into the ERP stock: its growth and what the work orders took meanwhile.
+    # A person's count is no movement: mixed in, it would look like stock that came or went.
     issued_now: dict[str, Decimal] = {}
     for n in day.snapshot.needs:
         if n.material_id == now.material_id:
             issued_now[n.work_order_id] = issued_now.get(n.work_order_id, ZERO) + n.issued_qty
-    came_in = now.on_hand - before.on_hand
+    taken = ZERO
     issued_before: dict[str, Decimal] = {}
     for n in previous.snapshot.needs:
         if n.material_id != now.material_id:
@@ -352,9 +358,10 @@ def solved_reason(
             issued_before[n.work_order_id] = done + n.issued_qty
         elif n.need_date < day.snapshot.as_of:
             # The work order is gone and was due: it took what it still needed.
-            came_in += max(n.required_qty - n.issued_qty, ZERO)
+            taken += max(n.required_qty - n.issued_qty, ZERO)
     for work_order, quantity in issued_before.items():
-        came_in += issued_now[work_order] - quantity
+        taken += issued_now[work_order] - quantity
+    came_in = now.erp_stock - before.erp_stock + taken
 
     if came_in > 0:
         received_now = {(o.po_id, o.line_no, o.schedule_no): o.received_qty for o in now.orders}
@@ -367,11 +374,15 @@ def solved_reason(
             return SolvedReason.RECEIVED
 
     # Would the orders of today have been enough yesterday?
-    supplies = [(r.usable_from, r.quantity) for r in now.receipts if r.usable_from is not None]
     with_orders = balance_of(before.on_hand, before.needs, supplies).stop_date
     if with_orders is None or with_orders > end:
         return SolvedReason.ORDER_CHANGED
     if came_in > 0:
+        return SolvedReason.STOCK_CORRECTED
+    # Would it still stop today with the stock that counted yesterday, less what was taken?
+    stock_left = max(before.on_hand - taken, ZERO)
+    with_old_stock = balance_of(stock_left, now.needs, supplies).stop_date
+    if with_old_stock is not None and with_old_stock <= end:
         return SolvedReason.STOCK_CORRECTED
     if now.needs != before.needs:
         return SolvedReason.NEED_CHANGED
@@ -537,7 +548,13 @@ def build_list(
         if order is not None:
             schedule = (order.po_id, order.line_no, order.schedule_no)
             entries = [p for p in day.promises if (p.po_id, p.line_no, p.schedule_no) == schedule]
-            for group in promise_groups(entries):
+            groups = promise_groups(entries)
+            for number, group in enumerate(groups):
+                # A typed date that was replaced on the same day was a correction, not a move.
+                typed = (group[0].reply_id or "").startswith("T-")
+                newer = groups[number + 1] if number + 1 < len(groups) else None
+                if typed and newer is not None and newer[0].known_on == group[0].known_on:
+                    continue
                 # A split delivery is complete with its last part.
                 split = [p.promised_date for p in group if p.quantity is not None]
                 moves.append(max(split) if split else group[-1].promised_date)

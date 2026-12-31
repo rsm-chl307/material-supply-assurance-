@@ -76,9 +76,15 @@ Cell = str | int | Decimal | None
 
 
 def meeting_rows(chase: ChaseList) -> list[list[Cell]]:
-    """Title, header, what cannot be calculated, then every row of the list in its order."""
+    """Title, warnings, header, what cannot be calculated, then the list in its order. At the end
+    what a person typed for a material that is not on the list: it may be the reason for that."""
     title = f"追料清單 {chase.as_of}(資料來源:{chase.data_origin.value})"
-    rows: list[list[Cell]] = [[title], list(HEADER)]
+    rows: list[list[Cell]] = [[title]]
+    for p in chase.problems:
+        if p.code == "FILE_INCOMPLETE":
+            name = FILE[p.file]
+            rows.append([f"注意:{name}可能不完整(列數 {p.detail}),少掉的料不一定真的解決"])
+    rows.append(list(HEADER))
     for u in chase.undetermined:
         reasons: list[str] = []
         for p in u.problems:
@@ -89,7 +95,25 @@ def meeting_rows(chase: ChaseList) -> list[list[Cell]]:
         rows.append([*row, *[None] * (len(HEADER) - 5), "; ".join(reasons)])
 
     tomorrow = add_workdays(chase.as_of, 1, chase.settings)
-    conflicts = {c.material_id: c for c in chase.count_conflicts}
+    # What a person typed, for the last column.
+    notes: dict[str, list[str]] = {}
+    typed_names: dict[str, str | None] = {}
+    for c in chase.count_conflicts:
+        text = f"點到 {c.counted_qty:f}、ERP {c.erp_qty:f},還沒決定,先用較小的"
+        notes.setdefault(c.material_id, []).append(text)
+        typed_names[c.material_id] = c.material_name
+    for e in chase.entered_dates:
+        dates: list[str] = []
+        for typed in e.parts:
+            quantity = f" 來 {typed.quantity:f}" if typed.quantity is not None else ""
+            dates.append(f"{typed.promised_date}{quantity}")
+        text = f"電話問到的交期,不是 ERP 的:{e.po_id}-{e.line_no} {'、'.join(dates)}"
+        if e.parts[0].entered_by:
+            text += f"({e.parts[0].entered_by})"
+        notes.setdefault(e.material_id, []).append(text)
+        typed_names[e.material_id] = e.material_name
+
+    in_conflict = {c.material_id for c in chase.count_conflicts}
     for item in chase.items:
         stop, before = item.stop_date, item.previous_stop_date
         if stop is None:
@@ -126,12 +150,15 @@ def meeting_rows(chase: ChaseList) -> list[list[Cell]]:
         if item.solved_reason is not None:
             change += f"({SOLVED[item.solved_reason]})"
 
-        note = ""
-        conflict = conflicts.get(item.material_id)
-        if conflict is not None:
-            note = f"點到 {conflict.counted_qty:f}、ERP {conflict.erp_qty:f},還沒決定,先用較小的"
-        elif item.counted:
-            note = "庫存是人點的"
+        note = notes.pop(item.material_id, [])
+        if item.counted and item.material_id not in in_conflict:
+            counted = "庫存是人點的"
+            if item.days:
+                first = item.days[0]
+                counted = f"庫存是人點的:{first.balance - first.incoming + first.needed:f}"
+            note.insert(0, counted)
+        if stop is not None and ended_by is None:
+            note.append(f"最多缺算到 {chase.horizon_end}")
         rows.append(
             [
                 part,
@@ -157,9 +184,13 @@ def meeting_rows(chase: ChaseList) -> list[list[Cell]]:
                 change,
                 str(before) if before else "",
                 item.previous_missing_qty,
-                note,
+                "; ".join(note),
             ]
         )
+
+    for material, texts in notes.items():
+        name_only: list[Cell] = ["不在清單上", material, typed_names[material]]
+        rows.append([*name_only, *[None] * (len(HEADER) - 4), "; ".join(texts)])
 
     # Text from a file must not start a formula in Excel.
     for cells in rows:
@@ -182,9 +213,10 @@ def to_xlsx(chase: ChaseList) -> bytes:
     sheet = book.active
     assert sheet is not None
     sheet.title = "追料清單"
-    for row in meeting_rows(chase):
+    rows = meeting_rows(chase)
+    for row in rows:
         sheet.append(row)
-    sheet.freeze_panes = "A3"
+    sheet.freeze_panes = f"A{rows.index(list(HEADER)) + 2}"
     out = io.BytesIO()
     book.save(out)
     return out.getvalue()

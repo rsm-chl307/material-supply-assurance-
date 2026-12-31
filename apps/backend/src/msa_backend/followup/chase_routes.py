@@ -15,6 +15,7 @@ from followup_contracts import (
     ChaseList,
     ChaseSettings,
     ChaseState,
+    EnteredDate,
     ErpCode,
     ImportProblem,
     ManualCount,
@@ -171,7 +172,8 @@ def chase_list(store: FollowupStore, day: date | None = None) -> ChaseList:
         chase = build_list(day_data(store, day), previous, store.settings(), days[0])
         if day == days[-1]:
             questions = tuple(internal_questions(store))
-            chase = chase.model_copy(update={"questions": questions})
+            entered = tuple(entered_dates(store))
+            chase = chase.model_copy(update={"questions": questions, "entered_dates": entered})
         # The history keeps what the list of a day showed last.
         if day == days[-1] or str(day) not in store.read("summaries", {}):
             summaries = store.read("summaries", {})
@@ -179,6 +181,36 @@ def chase_list(store: FollowupStore, day: date | None = None) -> ChaseList:
             if summaries.get(str(day)) != summary:
                 store.write("summaries", {**summaries, str(day): summary})
         return chase
+
+
+def entered_dates(store: FollowupStore) -> list[EnteredDate]:
+    """The typed dates that count today, also for a material that is not on the list."""
+    snapshot = store.snapshot(store.days()[-1])
+    names = {p.material_id: p.name for p in snapshot.parts}
+    history: dict[tuple[str, int, int], list[PromisedDate]] = {}
+    for p in store.promises():
+        history.setdefault((p.po_id, p.line_no, p.schedule_no), []).append(p)
+    entered: list[EnteredDate] = []
+    for o in snapshot.orders:
+        entries = history.get((o.po_id, o.line_no, o.schedule_no), [])
+        if not entries or o.received_qty >= o.ordered_qty:
+            continue
+        newest = promise_groups(entries)[-1]
+        call_id = newest[0].reply_id
+        if call_id is None or not call_id.startswith("T-"):
+            continue
+        entered.append(
+            EnteredDate(
+                call_id=call_id,
+                po_id=o.po_id,
+                line_no=o.line_no,
+                schedule_no=o.schedule_no,
+                material_id=o.material_id,
+                material_name=names.get(o.material_id),
+                parts=tuple(newest),
+            )
+        )
+    return entered
 
 
 def summary_of(chase: ChaseList) -> dict[str, int]:
@@ -564,12 +596,15 @@ def post_promise(body: PromiseBody, store: Store) -> ChaseList:
         if len(parts) == 2 and parts[0][0] == parts[1][0]:
             parts = [(body.promised_date, None)]  # both on one day: the whole open quantity
 
-        # One call has one id, so that a later call replaces it as a whole.
-        numbers = [0]
+        # One call has one id, so that a later call replaces it as a whole. The id of a call that
+        # was taken back is not used again.
+        numbers = [store.read("last_call", 0)]
         for p in store.promises():
             if p.reply_id is not None and p.reply_id.startswith("T-"):
                 numbers.append(int(p.reply_id[2:]))
-        call_id = f"T-{max(numbers) + 1:04d}"
+        number = max(numbers) + 1
+        store.write("last_call", number)
+        call_id = f"T-{number:04d}"
         entries: list[PromisedDate] = []
         for promised_date, quantity in sorted(parts, key=lambda part: part[0]):
             entries.append(
@@ -586,6 +621,16 @@ def post_promise(body: PromiseBody, store: Store) -> ChaseList:
                 )
             )
         store.add_promises(entries)
+        return chase_list(store)
+
+
+@router.delete("/promises/{call_id}")
+def delete_promise(call_id: str, store: Store) -> ChaseList:
+    """Take back what was typed in one call; what was known before counts again."""
+    with store.lock:
+        # A supplier's reply ("R-...") is decided on its own page.
+        if not call_id.startswith("T-") or not store.remove_call(call_id):
+            raise ApiError(404, "call_not_found", "There is no such typed date")
         return chase_list(store)
 
 
