@@ -44,6 +44,7 @@ jobs:
           - modules/action_recommendation
           - modules/order_followup
           - apps/backend
+          - apps/erp-simulator
           - services/logistics-collector
           - services/erp-pipeline
     defaults:

@@ -51,6 +51,8 @@
 
 > **流程調整紀錄（2026-12-19，CA-049）：** Owner 改由 Claude Code 接續開發。§D 尚有 CA-029 截止前的過期敘述，且計畫 §7 也保留舊下一步；本次依 CA-047／048 的已完成證據修正當前進度與交接任務卡，不更動歷史 §C2 紀錄、已確認決策或授權閘門。§A 無新階段可勾選。
 
+> **流程調整紀錄（2027-01-01，CA-181）：** Owner 以 ADR-074 延伸 stage 36，要求先建立本機 ERP 模擬操作台驗證資料變動，才繼續後續產品階段。原 §A 能力清單沒有對應的新完成項目，因此不補勾；§B／§C2 記錄執行，§D 改列 Owner 的本機試用。
+
 ### Stage 0 — 產品與技術規劃
 - [x] 產品定位、核心問題與使用者確認（CA-001）
 - [x] 專案範圍與非目標確認（CA-001）
@@ -117,6 +119,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-181 | 2027-01-01 | Codex | 本機 ERP 模擬操作台、重新讀取 ERP、a–e 瀏覽器驗收（ADR-074） | Completed with limitations；僅合成資料與本機 | 本次 commit；網站本機 commit |
 | CA-108 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 擷取器 0.5.0（修正真實背板文件的讀取錯誤）；登入設定接上預覽；公開文件標記材料 | Completed；未看過的真實文件尚未評分 | 本次 commit |
 | CA-109 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 真實 Google 登入成功；開啟登入的 Cloud Shell 腳本 | Completed（本機）；腳本尚未在雲端執行 | 本次 commit |
 | CA-110 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 新增材料的 AI 建議：登入即可使用，本機開啟 | Completed；等 Owner 試用後才部署 | 本次 commit |
@@ -330,6 +333,15 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-181 — ERP 模擬操作台與重新讀取（ADR-074）
+
+- **日期／授權：** 2027-01-01；Owner 明確核准 ADR-074。執行者 Codex，未委派子代理。範圍僅本機 `msa_erp_demo` 與 SYNTHETIC 資料；未部署、未使用付費 API、未推送網站。
+- **內容：** 新增 `apps/erp-simulator/` FastAPI／HTML 操作台與 `scripts/run_erp_simulator.sh`；在既有 `erp_sim_rw` 權限下以同一交易刪除／插入一列，加入唯一列、非負數量、收料上限、來源與本機請求保護。後端新增 `POST /api/followup/source/refresh`，重讀 mart 並取代已顯示日期，同時保留本機決定；網站資料來源頁新增按鈕與中英文文字、失效並更新追料與會議快取。新增 CI 與 `scripts/check_all.sh` 元件；沒有 migration。
+- **驗收證據：** `docs/development/36_ERP_PIPELINE_AND_MEETING.md` §10 的 a–e 手算與瀏覽器結果。CHANGES 與強制 FULL 的追料清單相同；最後還原的 `ChaseList` 所有欄位與初始 JSON 完全相同。使用另開的 8781／5182 和暫存 follow-up 目錄；現有 8780 未重啟或停止。資料型別 SYNTHETIC，不是實際 ERP 或商業效果驗證。
+- **測試：** 網站 `npm test` 246 passed、0 failed、0 skipped；`npm run typecheck`（tsc）、`npm run lint`（oxlint）通過。後端 `MSA_FOLLOWUP_ROOT=/tmp/msa-ca181-ci scripts/check_all.sh apps/backend`：ruff、mypy 通過，pytest 352 passed、0 failed、22 skipped（未帶 secrets）；本機 PostgreSQL 的 `uv run pytest -q tests/test_followup_erp.py tests/test_followup_meeting.py`：13 passed、0 failed、0 skipped。pipeline 本機 PostgreSQL `uv run pytest -q`：56 passed、0 failed、0 skipped；無資料庫 `scripts/check_all.sh services/erp-pipeline`：9 passed、0 failed、47 skipped，ruff／mypy 通過。操作台本機 PostgreSQL `uv run pytest -q`：9 passed、0 failed、0 skipped；無資料庫 `scripts/check_all.sh apps/erp-simulator`：4 passed、0 failed、5 skipped，ruff／mypy 通過。初次資料庫回歸因舊測試假設最近四筆執行紀錄固定，1 failed、12 passed；調整為驗證最近紀錄排序與所顯示日期的 run 後重跑 13 passed。CI 的 PostgreSQL 測試明確略過。
+- **限制：** 操作台近期修改紀錄僅留在程序記憶體。還原依序執行既有 `simulate`、`run` CLI；若第二步失敗，須排除後再重新讀取。尚未由真實使用者試用。API／雲端費用 US$0（未呼叫）；本機 PostgreSQL 與瀏覽器使用既有資源。
+- **Commit：** 本次 commit；網站 `522d368`（`feat/followup`，只 commit 不 push）。**最終狀態：** Completed with limitations（Owner 試用仍待完成）。
 
 ### CA-180 — 去掉與前次的比較
 
@@ -2478,6 +2490,8 @@
 ---
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
+
+> CA-181（2027-01-01）：ADR-074 操作台與重新讀取已完成，`msa_erp_demo` 停在 2027-01-14 原始狀態。下一步：Owner 在本機試用 stage 36 §10 的流程；之後才依 ADR-071 討論第 4 階段。網站 `feat/followup` 不推送，部署與真實 ERP 均需另行授權。
 
 > CA-179（2027-01-01）：ADR-073 第 1～4 步完成（只在本機）。下一步：Owner 試用；Owner 決定讀信 AI 計畫；之後 ADR-071 第 4 階段。
 >

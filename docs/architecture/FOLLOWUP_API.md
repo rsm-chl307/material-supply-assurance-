@@ -34,6 +34,7 @@ The example folder (`MSA_FOLLOWUP_DEMO`, SYNTHETIC, made by `msa-synthetic follo
 | `GET /state` | `{as_of, days: [date], files: [SourceFile], open_replies, waiting_replies, stop_count, undetermined_count, demo: bool, demo_days: [date], demo_days_left}`; `demo_days` are all days of the example, also those not yet imported; `as_of` null: nothing imported |
 | `POST /demo` | loads the SYNTHETIC example, first day and the days before it; answer as `/state` |
 | `GET /source` | `{kind: "FILES"}` or `{kind: "ERP", reachable, last_run, rows_with_problems}`: last good run of the ERP pipeline (`mart.freshness`) and its rows with problems |
+| `POST /source/refresh` | ERP source only (ADR-074): rereads the latest day already shown from `mart`, replaces its stored snapshot with `save_day`, and returns `/state`. A failed read leaves the stored morning unchanged (`503 erp_unreachable`); files or a missing ERP morning return `409`. Repeating the call is idempotent. Existing replies, manual counts, phone dates and settings remain. Requires `X-Followup: 1` and an allowed Origin. |
 | `GET /meeting?day=` | data of the meeting mode, see `MEETING_MODE.md` |
 | `POST /demo/next-day` | imports the next example day |
 | `POST /demo/day` `{day}` | imports the example days up to this one, in order; an earlier day changes nothing (look at it with `GET /chase?day=`); 404 `day_unknown`, 409 `demo_not_loaded` |

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ERP 模擬操作台</title>
+  <style>
+    :root{font-family:Inter,"Noto Sans TC",system-ui,sans-serif;color:#193041;background:#f4f7f9}
+    *{box-sizing:border-box}body{margin:0}header{background:#13364b;color:white;padding:22px max(24px,calc((100vw - 1120px)/2))}
+    h1{font-size:25px;margin:0 0 5px}header p{margin:0;color:#c9dce5;font-size:13px}
+    main{max-width:1120px;margin:24px auto;padding:0 20px}section{background:white;border:1px solid #dce5ea;border-radius:10px;padding:20px;margin:16px 0;box-shadow:0 2px 8px #1733480a}
+    h2{font-size:17px;margin:0 0 14px}h3{font-size:14px;margin:14px 0 6px;color:#286077}
+    input,select,button{font:inherit;border-radius:6px;padding:9px 11px}input,select{border:1px solid #b9c9d2;background:white}
+    button{background:#146482;color:white;border:0;cursor:pointer}button:hover{background:#0d4a62}button:disabled{opacity:.55;cursor:default}
+    button.secondary{background:#e9f1f4;color:#17465b}button.danger{background:#a3453e}
+    .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row input{flex:1;min-width:200px}
+    .muted{color:#607483;font-size:13px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+    table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:9px 6px;border-bottom:1px solid #e8eef1;text-align:left}td:last-child{text-align:right}
+    .scroll{overflow:auto;max-height:300px} .notice{padding:12px;border-radius:6px;background:#eaf5fa;margin:12px 0;white-space:pre-wrap}
+    .error{background:#fff0ed;color:#953c32}.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+    code{font-family:ui-monospace,monospace;font-size:12px}#editor{border-left:4px solid #146482}
+  </style>
+</head>
+<body>
+<header><h1>ERP 模擬操作台</h1><p>本機驗證工具 · SYNTHETIC · 固定 2027-01-14</p></header>
+<main>
+  <section><div class="row"><strong id="asof">讀取中</strong><span class="muted" id="exported"></span></div>
+    <div class="controls"><input id="search" placeholder="搜尋料號、料名、採購單或工單"><button id="find">搜尋</button></div>
+    <p class="muted">先修改 ERP，再更新 pipeline，最後到資料來源頁重新讀取 ERP。修改前不會影響追料畫面。</p>
+  </section>
+  <div id="message" aria-live="polite"></div>
+  <section id="editor" hidden><h2 id="editTitle">修改</h2><div id="before"></div>
+    <div class="controls"><label id="valueLabel" for="value">新值</label><input id="value"><select id="choice" hidden></select>
+      <button id="save">儲存修改</button><button id="cancel" class="secondary">取消</button></div></section>
+  <div class="grid"><section><h2>採購單</h2><div id="orders" class="scroll"></div></section>
+    <section><h2>庫存</h2><div id="stock" class="scroll"></div></section>
+    <section><h2>檢驗批</h2><div id="lots" class="scroll"></div></section>
+    <section><h2>工單用料</h2><div id="needs" class="scroll"></div></section>
+    <section><h2>安全庫存</h2><div id="planning" class="scroll"></div></section>
+    <section><h2>本次修改紀錄</h2><div id="history" class="scroll"></div></section></div>
+  <section><h2>資料更新</h2><div class="controls"><button id="pipeline">更新 pipeline</button>
+    <button id="restore" class="danger">還原 2027-01-14 原始狀態</button></div>
+    <div id="pipelineResult" class="notice" hidden></div></section>
+</main>
+<script>
+let data=null, selected=null;
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function notice(text,error=false){$('message').innerHTML=`<div class="notice ${error?'error':''}">${esc(text)}</div>`}
+async function request(path,method='GET',body){
+  const options={method,headers:{}};
+  if(method!=='GET') {options.headers['X-ERP-Simulator-Token']=data.token;options.headers['Content-Type']='application/json';options.body=JSON.stringify(body??{})}
+  const response=await fetch(path,options);
+  const value=await response.json();
+  if(!response.ok)throw Error(value.detail||`HTTP ${response.status}`);
+  return value;
+}
+function table(id,rows,columns,actions){
+  $(id).innerHTML=rows.length?`<table><thead><tr>${columns.map(c=>`<th>${esc(c[0])}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map((r,i)=>
+    `<tr>${columns.map(c=>`<td>${esc(r[c[1]])}</td>`).join('')}<td>${actions(r).map(a=>`<button class="secondary" data-table="${id}" data-index="${i}" data-action="${a[0]}">${a[1]}</button>`).join(' ')}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">沒有符合項目</p>';
+}
+async function load(){
+  data=await request(`/api/state?search=${encodeURIComponent($('search').value)}`);
+  $('asof').textContent=`ERP：${data.as_of}`;$('exported').textContent=`匯出時間 ${data.exported_at}`;
+  table('orders',data.orders,[['採購單','po_no'],['料號','item_no'],['應收','ordered_qty'],['已收','received_qty'],['交期','due_date']],
+    ()=>[['due','改交期'],['receipt','收料']]);
+  table('stock',data.stock,[['料號','item_no'],['倉別','warehouse_code'],['數量','qty']],
+    r=>r.warehouse_code==='W01'?[['stock','調整']]:[]);
+  table('lots',data.lots,[['批號','lot_no'],['料號','item_no'],['數量','qty'],['結果','result']],
+    r=>r.result==='OPEN'?[['inspection','檢驗']]:[]);
+  table('needs',data.needs,[['工單','wo_no'],['料號','item_no'],['需求日','need_date'],['需求量','required_qty']],
+    ()=>[['need_date','改日期'],['required_qty','改數量']]);
+  table('planning',data.planning,[['料號','item_no'],['安全庫存','safety_stock']],()=>[['safety','調整']]);
+  $('history').innerHTML=data.history.length?data.history.slice().reverse().map(h=>
+    `<p><code>${esc(h.exported_at)}</code> ${esc(h.operation)}<br><span class="muted">${esc(JSON.stringify(h.before))} → ${esc(JSON.stringify(h.after))}</span></p>`).join(''):'<p class="muted">尚無修改</p>';
+}
+document.addEventListener('click',e=>{
+  const button=e.target.closest('[data-action]');if(!button)return;
+  const {table:indexTable,index,action}=button.dataset;
+  const row=data[indexTable][Number(index)];selected={action,row};
+  const labels={due:'修改交期',receipt:'採購收料',stock:'庫存調整',inspection:'檢驗結果',need_date:'修改需求日',required_qty:'修改需求量',safety:'修改安全庫存'};
+  $('editTitle').textContent=labels[action];$('before').textContent=`修改前：${JSON.stringify(row)}`;
+  $('choice').hidden=action!=='inspection';$('value').hidden=action==='inspection';
+  if(action==='inspection'){$('choice').innerHTML='<option value="ACCEPTED">放行至 W01</option><option value="REJECTED">判退至 W09</option>'}
+  else{$('value').type=['due','need_date'].includes(action)?'date':'number';$('value').min='0';$('value').step='any';$('value').value=''}
+  $('valueLabel').textContent=action==='inspection'?'結果':action==='receipt'?'收料數量':'新值';
+  $('editor').hidden=false;$('editor').scrollIntoView({behavior:'smooth'});
+});
+$('save').onclick=async()=>{
+  const {action,row}=selected,value=action==='inspection'?$('choice').value:$('value').value;
+  let body={kind:action,value};
+  if(action==='due'||action==='receipt')body={...body,po_no:row.po_no,line_no:row.line_no,schedule_no:row.schedule_no,
+    expected:action==='due'?row.due_date:row.received_qty};
+  if(action==='inspection')body={...body,lot_no:row.lot_no,expected:'OPEN'};
+  if(action==='stock')body={...body,item_no:row.item_no,expected:row.qty};
+  if(action==='safety')body={...body,item_no:row.item_no,expected:row.safety_stock};
+  if(action==='need_date'||action==='required_qty')body={...body,kind:'need',field:action,wo_no:row.wo_no,item_no:row.item_no,
+    need_date:row.need_date,required_qty:row.required_qty};
+  try{const result=await request('/api/change','POST',body);$('editor').hidden=true;
+    notice(`已儲存：${JSON.stringify(result.before)} → ${JSON.stringify(result.after)}。尚未更新 pipeline。`);await load()}
+  catch(error){notice(error.message,true)}
+};
+$('cancel').onclick=()=>$('editor').hidden=true;
+$('find').onclick=()=>load().catch(e=>notice(e.message,true));
+$('search').onkeydown=e=>{if(e.key==='Enter')$('find').click()};
+$('pipeline').onclick=async()=>{try{const r=await request('/api/pipeline','POST');$('pipelineResult').hidden=false;
+  $('pipelineResult').textContent=`${r.result}\n到資料來源頁按「重新讀取 ERP」後，追料與會議畫面才會更新。`;notice('Pipeline 已更新。');await load()}
+  catch(error){notice(error.message,true)}};
+$('restore').onclick=async()=>{if(!confirm('將 ERP 還原為 2027-01-14 原始狀態，並重新執行 pipeline。確定繼續？'))return;
+  const phrase=prompt('請輸入 RESTORE 2027-01-14 再確認');if(phrase!=='RESTORE 2027-01-14')return;
+  try{const r=await request('/api/restore','POST',{confirm:phrase});$('pipelineResult').hidden=false;$('pipelineResult').textContent=r.result;
+    notice('ERP 與 pipeline 已還原。請到資料來源頁重新讀取 ERP。');await load()}
+  catch(error){notice(error.message,true)}};
+load().catch(e=>notice(e.message,true));
+</script>
+</body></html>

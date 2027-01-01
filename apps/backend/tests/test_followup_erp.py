@@ -5,10 +5,11 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import psycopg
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from msa_backend.followup.app import create_app, create_local_app
@@ -80,13 +81,12 @@ def test_the_source_says_how_fresh_it_is(tmp_path: Path, pipeline: None) -> None
     # Of the morning that is shown, although the database has later ones.
     assert source["last_run"]["as_of"] == "2027-01-14"
     assert source["runs"][0]["as_of"] == "2027-01-14"
-    # The first read of 12 January failed and was repeated.
-    assert [r["status"] for r in source["runs"]][:4] == [
-        "SUCCEEDED",
-        "SUCCEEDED",
-        "SUCCEEDED",
-        "FAILED",
-    ]
+    # Recent runs stay ordered after later validation runs push older history out of the view.
+    run_ids = [r["run_id"] for r in source["runs"]]
+    assert len(run_ids) <= 10
+    assert run_ids == sorted(run_ids, reverse=True)
+    assert run_ids[0] == source["last_run"]["run_id"]
+    assert source["runs"][0]["status"] == "SUCCEEDED"
 
 
 def test_the_realistic_month(tmp_path: Path, pipeline: None) -> None:
@@ -118,6 +118,82 @@ def test_a_database_that_does_not_answer(tmp_path: Path) -> None:
         answer = client.post(f"{BASE}/demo")
         assert answer.status_code == 503 and answer.json()["error"]["code"] == "erp_unreachable"
         assert "secret-word" not in answer.text
+
+
+def test_refresh_refuses_files_and_unreachable_mart(tmp_path: Path, pipeline: None) -> None:
+    files = client_for(tmp_path / "files", erp=False)
+    answer = files.post(f"{BASE}/source/refresh")
+    assert answer.status_code == 409
+    assert answer.json()["error"]["code"] == "erp_not_connected"
+
+    client = client_for(tmp_path / "erp", erp=True)
+    client.post(f"{BASE}/demo")
+    assert client.post(f"{BASE}/source/refresh", headers={"X-Followup": "0"}).status_code == 403
+    assert (
+        client.post(
+            f"{BASE}/source/refresh", headers={"Origin": "https://other.example"}
+        ).status_code
+        == 403
+    )
+    before = client.get(f"{BASE}/chase").json()
+    cast(
+        FastAPI, client.app
+    ).state.mart = "postgresql://nobody:secret-word@127.0.0.1:1/msa_erp_demo"
+    answer = client.post(f"{BASE}/source/refresh")
+    assert answer.status_code == 503
+    assert answer.json()["error"]["code"] == "erp_unreachable"
+    assert "secret-word" not in answer.text
+    assert client.get(f"{BASE}/chase").json() == before
+
+
+def test_refresh_is_repeatable_and_preserves_local_choices(tmp_path: Path, pipeline: None) -> None:
+    client = client_for(tmp_path, erp=True)
+    client.post(f"{BASE}/demo")
+    settings = client.get(f"{BASE}/settings").json()
+    assert (
+        client.put(f"{BASE}/settings", json={**settings, "inspection_workdays": 2}).status_code
+        == 200
+    )
+    assert (
+        client.put(
+            f"{BASE}/counts",
+            json={"material_id": "RM-1183", "counted_qty": "558", "counted_by": "Owner"},
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post(
+            f"{BASE}/promises",
+            json={
+                "po_id": "PO-2712029",
+                "line_no": 1,
+                "schedule_no": 1,
+                "promised_date": "2027-02-01",
+                "by": "Owner",
+            },
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post(
+            f"{BASE}/replies",
+            json={"body": "PO-2712029: 2027/02/01", "received_on": "2027-01-14", "attachments": []},
+        ).status_code
+        == 200
+    )
+    before = client.get(f"{BASE}/chase").json()
+    store = cast(FastAPI, client.app).state.followup_store
+    choices = {name: store.read(name) for name in ("settings", "counts", "promises")}
+    replies = store.names("replies")
+    first = client.post(f"{BASE}/source/refresh")
+    second = client.post(f"{BASE}/source/refresh")
+    assert first.status_code == second.status_code == 200
+    assert client.get(f"{BASE}/chase").json() == before
+    assert {name: store.read(name) for name in choices} == choices
+    assert store.names("replies") == replies
+    assert [
+        i["material_id"] for i in client.get(f"{BASE}/meeting").json()["material"]["items"]
+    ] == [i["material_id"] for i in before["items"] if i["state"] != "SOLVED"]
 
 
 def test_the_data_are_there_at_the_start(

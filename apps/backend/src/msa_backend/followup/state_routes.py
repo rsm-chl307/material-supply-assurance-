@@ -7,6 +7,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+import psycopg
 from fastapi import APIRouter, Request
 from followup_contracts import ChaseSettings
 from order_followup.chase.fields import KINDS, Kind
@@ -168,6 +169,24 @@ def get_source(request: Request, store: Store) -> dict[str, Any]:
     days = store.days()
     shown = days[-1] if days else None
     return {"kind": "ERP", **read_freshness(mart, shown)}
+
+
+@router.post("/source/refresh")
+def refresh_source(request: Request, store: Store) -> dict[str, Any]:
+    """Replace the shown ERP morning after the pipeline has run again."""
+    mart: str | None = request.app.state.mart
+    if mart is None:
+        raise ApiError(409, "erp_not_connected", "This source uses files, not the ERP")
+    with store.lock:
+        days = store.days()
+        if not days or any(f.name != "ERP" for f in store.files(days[-1])):
+            raise ApiError(409, "erp_day_missing", "There is no ERP morning to refresh")
+        try:
+            morning = read_morning(mart, days[-1])
+        except psycopg.Error as error:
+            raise ApiError(503, "erp_unreachable", "The ERP data cannot be read now") from error
+        save_day(store, *morning)
+        return state_of(request, store)
 
 
 @router.get("/demo/messages")
