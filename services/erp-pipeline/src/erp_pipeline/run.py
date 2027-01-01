@@ -44,6 +44,76 @@ def run(conn: psycopg.Connection[TupleRow]) -> RunResult:
         conn.execute("SELECT pg_advisory_unlock(%s)", (LOCK,))
 
 
+def read_erp(conn: psycopg.Connection[TupleRow], as_of: date) -> tuple[str, int]:
+    """Bring raw.image up to date. Returns how it was read and the number of changed rows.
+
+    Normally only the changes since the last good run are read. On Sundays, and whenever something
+    does not add up, everything is read again, so that an error cannot live on for weeks.
+    """
+    # 1. Take the changes. They are gone from the log only if the whole run succeeds.
+    conn.execute(
+        "CREATE TEMP TABLE change (table_name text, op text, payload jsonb) ON COMMIT DROP"
+    )
+    conn.execute(
+        "WITH taken AS (DELETE FROM erp.change_log RETURNING table_name, op, payload)"
+        " INSERT INTO change SELECT * FROM taken"
+    )
+    counted = conn.execute(
+        "SELECT count(*), count(*) FILTER (WHERE op = 'EMPTIED'),"
+        " EXISTS (SELECT FROM raw.image) FROM change"
+    ).fetchone()
+    assert counted is not None
+    changed, emptied, known = counted
+    full = emptied > 0 or not known or as_of.isoweekday() == 7
+
+    # 2. Apply them. A row can be there twice, so rows are counted and not only compared.
+    if not full:
+        conn.execute(
+            "CREATE TEMP TABLE net ON COMMIT DROP AS"
+            " SELECT table_name, payload,"
+            " sum(CASE op WHEN 'ADDED' THEN 1 ELSE -1 END)::int AS number"
+            " FROM change GROUP BY table_name, payload"
+        )
+        conn.execute(
+            "DELETE FROM raw.image WHERE image_id IN ("
+            " SELECT image_id FROM ("
+            "  SELECT i.image_id, n.number, row_number() OVER"
+            "   (PARTITION BY i.table_name, i.payload ORDER BY i.image_id) AS place"
+            "  FROM net n JOIN raw.image i ON i.table_name = n.table_name"
+            "   AND md5(i.payload::text) = md5(n.payload::text) AND i.payload = n.payload"
+            "  WHERE n.number < 0) found"
+            " WHERE place <= -number)"
+        )
+        conn.execute(
+            "INSERT INTO raw.image (table_name, payload)"
+            " SELECT table_name, payload FROM net, generate_series(1, number)"
+        )
+        conn.execute("DROP TABLE net")
+        for name in TABLES:
+            same = conn.execute(
+                sql.SQL(
+                    "SELECT (SELECT count(*) FROM {}) ="
+                    " (SELECT count(*) FROM raw.image WHERE table_name = %s)"
+                ).format(sql.Identifier("erp", name)),
+                (name,),
+            ).fetchone()
+            if same != (True,):
+                full = True
+
+    # 3. Or read everything.
+    if full:
+        conn.execute("DELETE FROM raw.image")
+        for name in TABLES:
+            conn.execute(
+                sql.SQL(
+                    "INSERT INTO raw.image (table_name, payload) SELECT %s, to_jsonb(t) FROM {} t"
+                ).format(sql.Identifier("erp", name)),
+                (name,),
+            )
+    conn.execute("DROP TABLE change")
+    return ("FULL" if full else "CHANGES"), changed
+
+
 def _run_locked(conn: psycopg.Connection[TupleRow]) -> RunResult:
     # 1. Record the start. We hold the lock, so an older RUNNING entry is a run that was killed.
     with conn.transaction():
@@ -75,16 +145,15 @@ def _run_locked(conn: psycopg.Connection[TupleRow]) -> RunResult:
             conn.execute("DELETE FROM ops.day WHERE as_of = %s", (as_of,))
             conn.execute("INSERT INTO ops.day (as_of, run_id) VALUES (%s, %s)", (as_of, run_id))
 
-            # 4. Every row unchanged into raw, numbered in the order of its text.
-            for name in TABLES:
-                conn.execute(
-                    sql.SQL(
-                        "INSERT INTO raw.source_row (run_id, table_name, row_no, payload)"
-                        ' SELECT %s, %s, row_number() OVER (ORDER BY t::text COLLATE "C"),'
-                        " to_jsonb(t) FROM {} t"
-                    ).format(sql.Identifier("erp", name)),
-                    (run_id, name),
-                )
+            # 4. The ERP as it is now, unchanged into raw, numbered in the order of its text.
+            mode, changed = read_erp(conn, as_of)
+            conn.execute(
+                "INSERT INTO raw.source_row (run_id, table_name, row_no, payload)"
+                " SELECT %s, table_name, row_number() OVER"
+                ' (PARTITION BY table_name ORDER BY payload::text COLLATE "C"), payload'
+                " FROM raw.image",
+                (run_id,),
+            )
 
             # 5. The transformations, file by file.
             for step in STEPS:
@@ -99,8 +168,9 @@ def _run_locked(conn: psycopg.Connection[TupleRow]) -> RunResult:
             assert counted is not None
             conn.execute(
                 "UPDATE ops.run SET as_of = %s, exported_at = %s, status = 'SUCCEEDED',"
-                " finished_at = clock_timestamp() WHERE run_id = %s",
-                (as_of, exported_at, run_id),
+                " finished_at = clock_timestamp(), read_mode = %s, changed_rows = %s"
+                " WHERE run_id = %s",
+                (as_of, exported_at, mode, changed, run_id),
             )
     except Exception as error:
         # Whatever it was: the transaction is rolled back and the failure is recorded.

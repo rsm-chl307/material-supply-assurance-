@@ -69,8 +69,15 @@ COLUMNS = {
     "purchase_order_line": "po_no line_no supplier_no item_no uom unit_price currency buyer_code"
     " order_date",
     "purchase_order_schedule": "po_no line_no schedule_no ordered_qty received_qty due_date"
-    " first_due_date",
-    "goods_receipt": "receipt_no po_no line_no schedule_no item_no qty receipt_date",
+    " first_due_date confirmed_date shipped_date",
+    "goods_receipt": "receipt_no po_no line_no schedule_no item_no qty receipt_date entry_date"
+    " movement reverses",
+    # Only the realistic month fills these; here the ERP is as if nobody maintained them.
+    "item_planning": "item_no safety_stock receiving_days planner",
+    "item_supplier": "item_no supplier_no priority lead_days min_qty multiple_qty unit_price"
+    " currency status",
+    "purchase_requisition": "pr_no item_no qty uom request_date need_date status po_no",
+    "inspection_lot": "lot_no receipt_no item_no qty lot_date result",
 }
 
 
@@ -233,7 +240,7 @@ def build_erp(example: Path) -> dict[str, dict[str, list[list[Any]]]]:
             row += ["USD" if s in (4, 7, 12) else "TWD", f"B-0{s % 2 + 1}"]
             old_lines.append([*row, text(calendar[due] - timedelta(days=28))])
             dates = [text(calendar[new_due]), text(calendar[due])]
-            old_schedules.append([po, 1, 1, quantity, quantity, *dates])
+            old_schedules.append([po, 1, 1, quantity, quantity, *dates, "", ""])
             receipts.append((arrived, [po, 1, 1, code(m), quantity]))
 
     # 6. Morning by morning: the example files, and what follows from them.
@@ -328,7 +335,7 @@ def build_erp(example: Path) -> dict[str, dict[str, list[list[Any]]]]:
             due_text = text(due) if isinstance(due, datetime) else str(due)
             first_due.setdefault(key3, due_text)
             seen_lines[key3] = [supplier_no, item, uom, price, currency, BUYERS[buyer], ordered]
-            row = [*key3, ordered, got, due_text, first_due[key3]]
+            row = [*key3, ordered, got, due_text, first_due[key3], "", ""]
             tables["purchase_order_schedule"].append(row)  # a doubled row stays doubled
             open_now.add(key3)
             if got > received.get(key3, 0):
@@ -341,14 +348,15 @@ def build_erp(example: Path) -> dict[str, dict[str, list[list[Any]]]]:
                     quantity = seen[6] - received.get(key3, 0)
                     receipts.append((today - 1, [*key3, seen[1], quantity]))
                     received[key3] = seen[6]
-                row = [*key3, seen[6], seen[6], first_due[key3], first_due[key3]]
+                row = [*key3, seen[6], seen[6], first_due[key3], first_due[key3], "", ""]
                 tables["purchase_order_schedule"].append(row)
         for po, line_no in sorted({(k[0], k[1]) for k in seen_lines}):
             seen = next(v for k, v in seen_lines.items() if k[:2] == (po, line_no))
             ordered_on = text(first - timedelta(days=21))
             tables["purchase_order_line"].append([po, line_no, *seen[:6], ordered_on])
         for i, (index, row) in enumerate(receipts):
-            receipt = [f"GR-{i + 1:05d}", *row, text(calendar[index])]
+            came = text(calendar[index])
+            receipt = [f"GR-{i + 1:05d}", *row, came, came, "RECEIPT", ""]
             tables["goods_receipt"].append(receipt)
 
         for item, _, warehouse, on_hand, uom in stock:

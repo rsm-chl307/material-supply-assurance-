@@ -34,15 +34,38 @@ def simulate(conn: psycopg.Connection[TupleRow], source: Path, day: date) -> dic
             if sorted(header) != sorted(columns):
                 raise Refused(f"{path}: the header must be {','.join(columns)}")
 
-            # DELETE and not TRUNCATE: a pipeline run at the same moment still sees the old rows.
-            conn.execute(sql.SQL("DELETE FROM {}").format(table))
+            # As in a real ERP, only what differs is written: the log of changes sees only that.
+            conn.execute(
+                sql.SQL("CREATE TEMP TABLE new_rows (LIKE {}) ON COMMIT DROP").format(table)
+            )
             copy = sql.SQL(
                 "COPY {} ({}) FROM STDIN WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')"
-            ).format(table, sql.SQL(", ").join(sql.Identifier(column) for column in header))
+            ).format(
+                sql.Identifier("new_rows"),
+                sql.SQL(", ").join(sql.Identifier(column) for column in header),
+            )
             cursor = conn.cursor()
             with cursor.copy(copy) as stream:
                 stream.write(path.read_bytes())
             rows[name] = cursor.rowcount
+            conn.execute(
+                sql.SQL(
+                    "CREATE TEMP TABLE added ON COMMIT DROP AS"
+                    " SELECT * FROM new_rows EXCEPT ALL SELECT * FROM {}"
+                ).format(table)
+            )
+            # Of equal rows, as many stay as the new day has.
+            conn.execute(
+                sql.SQL(
+                    "DELETE FROM {} WHERE ctid IN (SELECT o.id FROM"
+                    " (SELECT t.ctid AS id, t::text AS line, row_number() OVER"
+                    "  (PARTITION BY t::text) AS place FROM {} t) o LEFT JOIN"
+                    " (SELECT n::text AS line, count(*) AS number FROM new_rows n GROUP BY 1) k"
+                    " USING (line) WHERE o.place > coalesce(k.number, 0))"
+                ).format(table, table)
+            )
+            conn.execute(sql.SQL("INSERT INTO {} SELECT * FROM added").format(table))
+            conn.execute("DROP TABLE new_rows, added")
 
         # The files must be those of the day that was asked for.
         found = conn.execute("SELECT as_of FROM erp.system_state").fetchall()

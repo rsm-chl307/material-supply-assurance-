@@ -68,6 +68,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             days = list(day_folders(args.source, args.until))
         for day in days:
             if day is not None:
+                # Some mornings the first read fails: the ERP had not written its state yet.
+                # The run is repeated as soon as the ERP is ready.
+                early = args.source / day.isoformat() / "system_state.first.csv"
+                if args.command == "days" and early.is_file():
+                    with connect(SIM) as conn:
+                        conn.execute("DELETE FROM erp.system_state")
+                    try:
+                        with connect(PIPELINE) as conn:
+                            run(conn)
+                    except RunFailed as error:
+                        print(f"{day}: first read: {error}")
                 with connect(SIM) as conn:
                     rows = simulate(conn, args.source, day)
                 print(f"{day}: {sum(rows.values())} rows in {len(rows)} tables loaded")

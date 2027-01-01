@@ -68,8 +68,10 @@ def test_missing_file_is_refused_before_the_database_is_touched(
 
 def test_every_source_table_is_loaded_checked_and_typed() -> None:
     source = runpy.run_path(str(VERSIONS / "0001_erp_source.py"))["TABLES"]
-    in_source = re.findall(r"CREATE TABLE erp\.(\w+)", source)
-    typed = runpy.run_path(str(VERSIONS / "0002_ops_raw_staging.py"))["TYPED"]
+    later = runpy.run_path(str(VERSIONS / "0006_realistic_month.py"))
+    in_source = re.findall(r"CREATE TABLE erp\.(\w+)", source + later["TABLES"])
+    typed = [*runpy.run_path(str(VERSIONS / "0002_ops_raw_staging.py"))["TYPED"], *later["TYPED"]]
+    assert sorted(later["SOURCE_TABLES"].split()) == sorted(TABLES)  # each has its log
     assert sorted(TABLES) == sorted(in_source) == sorted(typed)
 
     inserts = re.findall(r"INSERT INTO staging\.(\w+)", (SQL_FOLDER / "03_typed.sql").read_text())

@@ -19,7 +19,11 @@ WITH key_of (table_name, fields) AS (VALUES
     ('production_report',       ARRAY['report_no']),
     ('purchase_order_line',     ARRAY['po_no', 'line_no']),
     ('purchase_order_schedule', ARRAY['po_no', 'line_no', 'schedule_no']),
-    ('goods_receipt',           ARRAY['receipt_no', 'po_no', 'line_no', 'schedule_no'])
+    ('goods_receipt',           ARRAY['receipt_no', 'po_no', 'line_no', 'schedule_no']),
+    ('item_planning',           ARRAY['item_no']),
+    ('item_supplier',           ARRAY['item_no', 'supplier_no']),
+    ('purchase_requisition',    ARRAY['pr_no']),
+    ('inspection_lot',          ARRAY['lot_no'])
 ), cleaned AS (
     SELECT r.table_name, r.row_no, c.payload
     FROM raw.source_row r

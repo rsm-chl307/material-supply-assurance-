@@ -53,6 +53,7 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
 "src/synthetic_data/followup.py" = ["RUF001"]  # Chinese messages
+"src/synthetic_data/factory_month.py" = ["RUF001"]  # Chinese messages
 
 [tool.ruff.lint.isort]
 known-first-party = ["synthetic_data", "domain_contracts", "conftest"]

@@ -19,11 +19,12 @@ WHERE n.run_id = %(run_id)s;
 INSERT INTO core.purchase_order (
     run_id, source_row, line_source_row, po_no, line_no, schedule_no, material_id,
     supplier_no, supplier_name, buyer_code, buyer_name, ordered_qty, received_qty, unit,
-    unit_price, currency, order_date, due_date, first_due_date, is_open)
+    unit_price, currency, order_date, due_date, first_due_date, is_open,
+    confirmed_date, shipped_date)
 SELECT s.run_id, s.row_no, l.row_no, s.po_no, s.line_no, s.schedule_no, l.item_no,
        l.supplier_no, v.supplier_name, l.buyer_code, b.buyer_name, s.ordered_qty, s.received_qty,
        l.unit, l.unit_price, l.currency, l.order_date, s.due_date, s.first_due_date,
-       s.ordered_qty > s.received_qty
+       s.ordered_qty > s.received_qty, s.confirmed_date, s.shipped_date
 FROM staging.purchase_order_schedule s
 JOIN staging.purchase_order_line l
   ON l.run_id = s.run_id AND l.po_no = s.po_no AND l.line_no = s.line_no
@@ -31,11 +32,17 @@ LEFT JOIN staging.supplier v ON v.run_id = l.run_id AND v.supplier_no = l.suppli
 LEFT JOIN staging.buyer b ON b.run_id = l.run_id AND b.buyer_code = l.buyer_code
 WHERE s.run_id = %(run_id)s;
 
+-- A receipt that was reversed did not happen, and neither did the reversal.
 INSERT INTO core.goods_receipt (
-    run_id, source_row, receipt_no, po_no, line_no, schedule_no, material_id, qty, receipt_date)
-SELECT run_id, row_no, receipt_no, po_no, line_no, schedule_no, item_no, qty, receipt_date
-FROM staging.goods_receipt
-WHERE run_id = %(run_id)s;
+    run_id, source_row, receipt_no, po_no, line_no, schedule_no, material_id, qty, receipt_date,
+    entry_date)
+SELECT run_id, row_no, receipt_no, po_no, line_no, schedule_no, item_no, qty, receipt_date,
+       entry_date
+FROM staging.goods_receipt g
+WHERE run_id = %(run_id)s AND g.movement IS DISTINCT FROM 'REVERSAL'
+  AND NOT EXISTS (
+      SELECT FROM staging.goods_receipt x
+      WHERE x.run_id = g.run_id AND x.movement = 'REVERSAL' AND x.reverses = g.receipt_no);
 
 INSERT INTO core.stock (
     run_id, source_row, material_id, warehouse_code, usage_type, qty, unit)

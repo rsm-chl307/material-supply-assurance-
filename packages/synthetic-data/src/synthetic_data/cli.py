@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 import time
 from datetime import date
@@ -32,6 +33,7 @@ from synthetic_data.documents import (
 from synthetic_data.enterprise_coa_v2 import build_coa_benchmark
 from synthetic_data.enterprise_specs import build_enterprise_specs
 from synthetic_data.erp_demo import write_erp
+from synthetic_data.factory_month import build_month
 from synthetic_data.followup import write_followup
 from synthetic_data.spec_v3.build import PRESETS as V3_PRESETS
 from synthetic_data.spec_v3.build import CorpusError, build_corpus
@@ -104,6 +106,12 @@ def main(argv: list[str] | None = None) -> int:
     erp = sub.add_parser("erp-demo", help="tables of the simulated ERP per morning (ADR-072)")
     erp.add_argument("--example", type=Path, required=True, help="folder made by followup")
     erp.add_argument("--out", type=Path, required=True)
+    month = sub.add_parser("factory-month", help="a realistic month: ERP and messages (ADR-073)")
+    month.add_argument("--example", type=Path, required=True, help="messages, contacts, parts")
+    month.add_argument("--erp", type=Path, required=True, help="tables of the ERP per morning")
+    month.add_argument("--causes", type=Path, required=True, help="what was planted, for tests")
+    month.add_argument("--seed", type=int, default=1)
+    month.add_argument("--first-day", type=date.fromisoformat, default=date(2027, 1, 4))
     v2 = sub.add_parser("specs-v2", help="generate controlled English synthetic SPEC drafts")
     v2.add_argument("--seed", type=int, default=1)
     v2.add_argument("--out", type=Path, required=True)
@@ -179,6 +187,21 @@ def main(argv: list[str] | None = None) -> int:
         print(f"wrote {count} files to {args.out}; answers to {args.answers}")
         return 0
 
+    if args.command == "factory-month":
+        for folder in (args.example, args.erp):
+            if folder.exists() and any(folder.iterdir()):
+                print(f"{folder} is not empty", file=sys.stderr)
+                return 1
+        example, tables, causes = build_month(args.seed, args.first_day)
+        for folder, files in ((args.example, example), (args.erp, tables)):
+            for name, body in files.items():
+                path = folder / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(body)
+        args.causes.parent.mkdir(parents=True, exist_ok=True)
+        args.causes.write_text(json.dumps(causes, indent=1) + "\n", "utf-8")
+        print(f"{len(example)} files of the example, {len(tables)} of the ERP")
+        return 0
     if args.command == "erp-demo":
         try:
             count = write_erp(args.example, args.out)

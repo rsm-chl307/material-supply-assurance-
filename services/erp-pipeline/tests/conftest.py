@@ -184,6 +184,8 @@ GOOD: Tables = {
             "received_qty": 50,
             "due_date": "2001/01/26",
             "first_due_date": "2001/01/22",
+            "confirmed_date": "2001/01/04",
+            "shipped_date": "2001/01/24",
         },
         {
             "po_no": "PO-1",
@@ -193,6 +195,8 @@ GOOD: Tables = {
             "received_qty": 10,
             "due_date": "2001/02/09",
             "first_due_date": "2001/02/09",
+            "confirmed_date": "2001/01/04",
+            "shipped_date": "",
         },
     ],
     "goods_receipt": [
@@ -204,6 +208,47 @@ GOOD: Tables = {
             "item_no": "M-1",
             "qty": 50,
             "receipt_date": "2001/01/25",
+            "entry_date": "2001/01/26",
+            "movement": "RECEIPT",
+            "reverses": "",
+        }
+    ],
+    "item_planning": [
+        {"item_no": "M-1", "safety_stock": 40, "receiving_days": 1, "planner": "Planner One"}
+    ],
+    "item_supplier": [
+        {
+            "item_no": "M-1",
+            "supplier_no": "S-1",
+            "priority": 1,
+            "lead_days": 14,
+            "min_qty": 20,
+            "multiple_qty": 10,
+            "unit_price": "2.5",
+            "currency": "TWD",
+            "status": "APPROVED",
+        }
+    ],
+    "purchase_requisition": [
+        {
+            "pr_no": "PQ-1",
+            "item_no": "M-1",
+            "qty": 60,
+            "uom": "PCS",
+            "request_date": "2001/02/02",
+            "need_date": "2001/02/20",
+            "status": "OPEN",
+            "po_no": "",
+        }
+    ],
+    "inspection_lot": [
+        {
+            "lot_no": "QL-1",
+            "receipt_no": "GR-1",
+            "item_no": "M-1",
+            "qty": 50,
+            "lot_date": "2001/01/25",
+            "result": "ACCEPTED",
         }
     ],
 }

@@ -98,7 +98,32 @@ WITH rule (table_name, place, field, type, required, refuses) AS (VALUES
     ('goods_receipt',           4, 'schedule_no',      'whole',    true,  true),
     ('goods_receipt',           5, 'item_no',          'code',     true,  true),
     ('goods_receipt',           6, 'qty',              'quantity', true,  true),
-    ('goods_receipt',           7, 'receipt_date',     'date',     true,  true)
+    ('goods_receipt',           7, 'receipt_date',     'date',     true,  true),
+    ('goods_receipt',           8, 'entry_date',       'date',     false, false),
+    ('goods_receipt',           9, 'movement',         'movement', false, true),
+    ('item_planning',           1, 'item_no',          'code',     true,  true),
+    ('item_planning',           2, 'safety_stock',     'quantity', true,  true),
+    ('item_supplier',           1, 'item_no',          'code',     true,  true),
+    ('item_supplier',           2, 'supplier_no',      'code',     true,  true),
+    ('item_supplier',           3, 'priority',         'whole',    true,  true),
+    ('item_supplier',           4, 'lead_days',        'quantity', true,  true),
+    ('item_supplier',           5, 'min_qty',          'quantity', true,  true),
+    ('item_supplier',           6, 'multiple_qty',     'quantity', true,  true),
+    ('item_supplier',           7, 'unit_price',       'price',    false, false),
+    ('item_supplier',           8, 'currency',         'currency', false, false),
+    ('item_supplier',           9, 'status',           'approval', true,  true),
+    ('purchase_requisition',    1, 'pr_no',            'code',     true,  true),
+    ('purchase_requisition',    2, 'item_no',          'code',     true,  true),
+    ('purchase_requisition',    3, 'qty',              'quantity', true,  true),
+    ('purchase_requisition',    4, 'uom',              'unit',     true,  true),
+    ('purchase_requisition',    5, 'request_date',     'date',     true,  true),
+    ('purchase_requisition',    6, 'need_date',        'date',     false, false),
+    ('purchase_requisition',    7, 'status',           'request',  true,  true),
+    ('inspection_lot',          1, 'lot_no',           'code',     true,  true),
+    ('inspection_lot',          2, 'item_no',          'code',     true,  true),
+    ('inspection_lot',          3, 'qty',              'quantity', true,  true),
+    ('inspection_lot',          4, 'lot_date',         'date',     true,  true),
+    ('inspection_lot',          5, 'result',           'result',   true,  true)
 ), cell AS (
     SELECT r.table_name, r.row_no, rule.place, rule.field, rule.type, rule.required, rule.refuses,
            r.payload ->> rule.field AS value
@@ -125,6 +150,12 @@ WITH rule (table_name, place, field, type, required, refuses) AS (VALUES
                WHEN type = 'currency' AND staging.read_currency(value) IS NULL THEN 'BAD_CURRENCY'
                WHEN type = 'usage'
                     AND value NOT IN ('AVAILABLE', 'INSPECTION', 'FINISHED', 'SCRAP')
+                    THEN 'BAD_VALUE'
+               WHEN type = 'movement' AND value NOT IN ('RECEIPT', 'REVERSAL') THEN 'BAD_VALUE'
+               WHEN type = 'approval' AND value NOT IN ('APPROVED', 'BLOCKED') THEN 'BAD_VALUE'
+               WHEN type = 'request' AND value NOT IN ('OPEN', 'APPROVED', 'ORDERED')
+                    THEN 'BAD_VALUE'
+               WHEN type = 'result' AND value NOT IN ('OPEN', 'ACCEPTED', 'REJECTED')
                     THEN 'BAD_VALUE'
                WHEN type = 'status' AND value NOT IN ('RELEASED', 'IN_PROCESS', 'CLOSED')
                     THEN 'BAD_VALUE'
@@ -191,7 +222,12 @@ WITH reference (table_name, fields, target, needed) AS (VALUES
     ('purchase_order_line',     ARRAY['item_no'],               'item',             false),
     ('purchase_order_line',     ARRAY['buyer_code'],            'buyer',            false),
     ('purchase_order_schedule', ARRAY['po_no', 'line_no'],      'purchase_order_line', true),
-    ('goods_receipt', ARRAY['po_no', 'line_no', 'schedule_no'], 'purchase_order_schedule', false)
+    ('goods_receipt', ARRAY['po_no', 'line_no', 'schedule_no'], 'purchase_order_schedule', false),
+    ('item_planning',           ARRAY['item_no'],               'item',             false),
+    ('item_supplier',           ARRAY['item_no'],               'item',             false),
+    ('item_supplier',           ARRAY['supplier_no'],           'supplier',         false),
+    ('purchase_requisition',    ARRAY['item_no'],               'item',             false),
+    ('inspection_lot',          ARRAY['item_no'],               'item',             false)
 ), named AS (
     SELECT r.table_name, r.row_no, reference.fields, reference.target, reference.needed,
            k.target_key

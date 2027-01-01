@@ -9,7 +9,7 @@ import psycopg
 from psycopg.conninfo import conninfo_to_dict
 from psycopg.rows import TupleRow
 
-# The source tables of migration 0001; each has one file per day.
+# The source tables of migrations 0001 and 0006; each has one file per day.
 TABLES = (
     "system_state",
     "item",
@@ -30,6 +30,10 @@ TABLES = (
     "purchase_order_line",
     "purchase_order_schedule",
     "goods_receipt",
+    "item_planning",
+    "item_supplier",
+    "purchase_requisition",
+    "inspection_lot",
 )
 
 

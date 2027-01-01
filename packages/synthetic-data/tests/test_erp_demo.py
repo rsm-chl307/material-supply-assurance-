@@ -67,8 +67,10 @@ def test_documents_fit_together(folders: tuple[Path, Path]) -> None:
     before: dict[str, list[tuple[str, ...]]] = {}
     for _, erp in mornings(folders):
         today = erp.name.replace("-", "/")
+        not_maintained = {"item_planning", "item_supplier", "purchase_requisition"}
+        not_maintained.add("inspection_lot")  # only the realistic month has them
         for name in COLUMNS:
-            assert table(erp, name), name
+            assert bool(table(erp, name)) == (name not in not_maintained), name
         # Receipts add up to what the schedules say was received.
         got: Counter[tuple[str, ...]] = Counter()
         for r in table(erp, "goods_receipt"):

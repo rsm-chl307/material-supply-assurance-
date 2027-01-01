@@ -111,10 +111,10 @@ def test_a_number_leads_back_to_its_raw_row(db: Conn, tmp_path: Path, tables: Ta
     assert need["material_name"] == "Frame"
     names = db.execute(
         "SELECT payload ->> 'item_name' FROM raw.source_row"
-        " WHERE run_id = %s AND table_name = 'item' ORDER BY row_no",
+        " WHERE run_id = %s AND table_name = 'item' AND payload ->> 'item_no' = 'M-1'",
         (result.run_id,),
     ).fetchall()
-    assert names[0] == ("  Frame ",)
+    assert names == [("  Frame ",)]
 
 
 @pytest.mark.parametrize(
