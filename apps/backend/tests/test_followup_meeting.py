@@ -85,7 +85,7 @@ def test_the_meeting_shows_the_figures_of_the_shortage_list(
     stops = [i for i in chase["items"] if i["state"] != "SOLVED"]
     material = meeting["material"]
     assert [i["material_id"] for i in material["items"]] == [i["material_id"] for i in stops]
-    assert sum(d["stops"] for d in material["stops_per_day"]) == len(stops)
+    assert material["soon"] == len([i for i in stops if i["stop_date"] <= chase["near_end"]])
     assert len(material["undetermined"]) == len(chase["undetermined"])
     for point in meeting["points"] + meeting["more_points"]:
         assert point["count"] == len(point["items"]) > 0

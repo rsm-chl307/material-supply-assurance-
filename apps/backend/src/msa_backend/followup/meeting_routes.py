@@ -77,16 +77,10 @@ def stops_of(chase: ChaseList) -> list[ChaseItem]:
 
 def material_page(chase: ChaseList) -> dict[str, Any]:
     stops = stops_of(chase)
-    per_day: dict[date, int] = {}
-    day = chase.as_of
-    while day <= chase.horizon_end:
-        per_day[day] = 0
-        day = add_workdays(day, 1, chase.settings)
     work_orders: set[str] = set()
     items = []
     for i in stops:
         assert i.stop_date is not None
-        per_day[i.stop_date] = per_day.get(i.stop_date, 0) + 1
         work_orders |= set(i.work_orders)
         items.append(
             {
@@ -102,13 +96,13 @@ def material_page(chase: ChaseList) -> dict[str, Any]:
                 "supplier_name": i.supplier_name,
                 "next_party": i.next_party,
                 "state": i.state,
+                "in_inspection_qty": i.in_inspection_qty,
                 "recommendation": i.recommendation,
             }
         )
     return {
         "near_end": chase.near_end,
         "horizon_end": chase.horizon_end,
-        "stops_per_day": [{"day": d, "stops": n} for d, n in sorted(per_day.items())],
         "items": items,
         "soon": len([i for i in items if i["soon"]]),
         "without_cover": len([i for i in items if i["covered_by"] is None]),

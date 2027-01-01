@@ -46,14 +46,14 @@ The example folder (`MSA_FOLLOWUP_DEMO`, SYNTHETIC, made by `msa-synthetic follo
 |---|---|
 | `POST /imports/{kind}?filename=` | raw CSV or XLSX, `kind` = `needs`, `orders`, `stock`. Answer `ImportPreview`: `{kind, name, columns: [str], sample: [[str]], fields: [{name, required, column}], warehouses: {name: "USABLE"\|"INSPECTION"\|"IGNORE"}, rows, exported_at, problems: [ImportProblem]}`; `column` is the proposed or remembered mapping. Nothing is used yet |
 | `POST /imports/commit` | `{as_of, files: {kind: {mapping: {field: column}, exported_at, warehouses?}}}`, `warehouses` as in the preview; answer `ChaseList`. Same day again replaces that day |
-| `GET /chase?day=` | `ChaseList`, default the latest day |
+| `GET /chase?day=` | `ChaseList`, default the latest day. Since contracts 0.8.0 each item has a `recommendation` (action, latest arrival, approved suppliers, quantity to buy) and the list has `below_safety`; `near_end` and `horizon_end` are 7 and 30 calendar days ahead (`near_days`, `horizon_days`) |
 | `GET /chase/history` | `[{as_of, stop_count, undetermined_count}]` |
 | `PUT /counts` | `ManualCount` without the time; answer `ChaseList` |
 | `GET /counts` | `[ManualCount]` in force today |
 | `DELETE /counts/{material_id}` | answer `ChaseList` |
 | `POST /promises` | `{po_id, line_no, schedule_no, promised_date, quantity?, by}`, a date told by phone; answer `ChaseList` |
 | `GET /settings`, `PUT /settings` | `ChaseSettings`; PUT answers with the `ChaseList` |
-| `GET /chase/export?format=xlsx\|csv` | the meeting list: today and tomorrow, this week, changed since yesterday |
+| `GET /chase/export?format=xlsx\|csv` | the meeting list by expected stop date, with the recommended action and the quantity to buy |
 
 Notes: an undecided warehouse is `null` in the preview (`WAREHOUSE_UNKNOWN`); a commit without the decision answers 422 `warehouses_undecided` with the names in `details`. A commit needs all three files; a file without rows answers 422 `no_rows`, an empty orders file is accepted with `files.orders.confirm_empty: true`. Not blocking: `DELIVERY_NOT_MATCHED`, `OTHER_SHEET`, `NO_ROWS` (preview), `SAME_FILE_AS_BEFORE`, `NUMBER_DOUBTFUL`. `ImportProblem.file` is the kind, not the file name. Rows without a readable material number appear only in `problems`, so the page shows `problems` too. The example and own files never mix: 409 `demo_loaded` / `data_present`. A stop date of `null` from the backend also covers "cannot be calculated"; flow B must not word it as "no effect".
 

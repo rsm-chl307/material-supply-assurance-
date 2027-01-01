@@ -19,8 +19,9 @@ appear only after a click on the chart. The date is chosen as in the follow-up t
 
 **Definitions**
 
-- Shortages are the list of the follow-up tool itself, not a second calculation. `soon`: today or
-  the next workday. `covered_by`: null when no order ends the shortage.
+- Shortages are the list of the follow-up tool itself, not a second calculation. `soon`: within
+  seven days. Each item carries the recommended action; `below_safety` lists what lacks nothing but
+  falls below its safety stock. `covered_by`: null when no order ends the shortage.
 - On time: received not later than the date agreed **first**; a postponed date does not make a
   delivery punctual. Last 6 weeks against the 6 before. `change` is null with fewer than 3
   deliveries in a period. `late_and_open`: late and not received, so not in the share.

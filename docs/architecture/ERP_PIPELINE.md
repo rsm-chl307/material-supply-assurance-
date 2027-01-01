@@ -19,6 +19,7 @@ Database `msa_erp_demo`, local PostgreSQL. Addresses: `MSA_ERP_DEMO_{MIGRATOR,SI
 
 ## 2. Rules
 - One run per day (`as_of`). Repeating a run replaces that day and gives the same result. A failed run leaves the last good data in place, and the marts show only successful runs.
+- A run reads only what changed since the last good run (change log written by triggers). It reads everything on Sundays, on an empty image, or when the row counts differ.
 - The marts keep every day, so an earlier morning can be looked at.
 - Nothing is guessed: no conversion of units, no replaced date, no quantity for a missing row. Problems keep source table, key, field, code and the value found.
 - Exactly equal doubled rows count once and are reported. Rows with the same key and other content are both refused.
@@ -36,6 +37,8 @@ Database `msa_erp_demo`, local PostgreSQL. Addresses: `MSA_ERP_DEMO_{MIGRATOR,SI
 | `mart.production_day` | day, work center: planned, good, scrap | meeting: production result |
 | `mart.capacity_week` | snapshot day, work center, week: hours needed by open work orders, hours available | meeting: capacity |
 | `mart.customer_order` | day, sales order line: open quantity, promised date, linked work orders | meeting: orders to customers |
+| `mart.material_planning`, `mart.material_supplier`, `mart.open_requisition` | safety stock; approved suppliers with lead time and lot sizes; requisitions without an order | recommended action |
+| `mart.recent_run` | run, also a failed one: full or changes, rows changed | data source page |
 | `mart.day` | morning: run and time of the ERP export | choice of the date |
 | `mart.freshness` | last good run, its problems | every page |
 
