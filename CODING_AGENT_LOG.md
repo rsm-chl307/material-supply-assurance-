@@ -129,7 +129,7 @@
 | CA-174 | 2026-12-31 | Claude Code | 會議模式的資料：六頁各一組數字（ADR-072） | Completed |
 | CA-173 | 2026-12-31 | Claude Code | 物料跟催改從 ERP pipeline 讀資料；一個腳本啟動全站（ADR-072） | Completed |
 | CA-172 | 2026-12-31 | Claude Code（主 agent＋subagent） | 模擬 ERP 與 pipeline（ADR-072） | Completed |
-| CA-171 | 2026-12-31 | Claude Code（主 agent＋subagents） | 物料跟催的用詞、封面、缺料清單與選日期 | In Progress（回覆頁重做中） |
+| CA-171 | 2026-12-31 | Claude Code（主 agent＋subagents） | 物料跟催的用詞、封面、缺料清單與選日期 | Completed |
 | CA-170 | 2026-12-31 | Claude Code | 讀信改用 AI 的費用、測試與通過標準（只有計畫） | Completed；等待 Owner 決定 |
 | CA-169 | 2026-12-31 | Claude Code（主 agent＋subagents） | 追供應商工具：兩個角色走查後的修正，第三、四輪 QA（ADR-071，第 3 階段） | Completed with limitations |
 | CA-168 | 2026-12-31 | Claude Code（主 agent＋subagents） | 追供應商工具：兩輪 QA 與修正（ADR-071，第 3 階段） | Completed with limitations |
@@ -352,7 +352,7 @@
 - **內容：** 語言專家（**subagent**）整理用詞表並改寫文字；設計（**subagent**）重做封面、頁框、日期選擇與缺料清單；主 agent 加 `POST /demo/day`、改匯出檔與報告用詞，並逐一點過所有入口。
 - **原因：** Owner 回報用詞難懂、介面退化、提醒太多、不能回到前一天、封面太直接，以及會議模式與 SpecGuard 連不上（主 agent 沒有啟動這兩個服務）。
 - **測試：** 網站 210 passed、tsc 與 oxlint 通過；後端 63 passed。
-- **Commit：** `df8c416`、`9782f33`；網站 `a8fde2f`、`7042569`（只在本機，未推送）。**費用：** US$0。**最終狀態：** In Progress（供應商回覆頁重做中）
+- **Commit：** `df8c416`、`9782f33`；網站 `a8fde2f`、`7042569`（只在本機，未推送）。回覆頁之後完成並驗收：網站 211 passed、tsc 與 oxlint 通過，所有入口逐一點過。**費用：** US$0。**最終狀態：** Completed
 
 ### CA-170 — 讀信改用 AI 的計畫
 
@@ -2432,7 +2432,7 @@
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
 
-> CA-174（2026-12-31）：物料跟催已從模擬 ERP 讀資料，會議模式的資料完成。下一步：供應商回覆頁重做後驗收；會議模式七頁（先做今日重點、物料風險、供應商交期）；資料來源頁。等待 Owner：讀信 AI 計畫。
+> CA-174（2026-12-31）：物料跟催已從模擬 ERP 讀資料，會議模式的資料完成。下一步：會議模式七頁（先做今日重點、物料風險、供應商交期）；資料來源頁。等待 Owner：讀信 AI 計畫。
 >
 > CA-169（2026-12-31）：追供應商工具的修正與四輪 QA 完成。下一步：Owner 在本機試用（合成資料）；Owner 決定讀信方式（規則或 AI，付費測試須另外同意）；之後第 4 階段（規格信件與料件匯入）。
 

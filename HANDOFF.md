@@ -57,7 +57,7 @@ Direction and stages: `docs/planning/PRODUCT_DIRECTION.md`; API: `docs/architect
 
 ### Active: ERP pipeline and meeting mode (ADR-072, stage 36)
 
-Read `docs/development/36_ERP_PIPELINE_AND_MEETING.md` first. Done and pushed: simulated ERP, pipeline (`services/erp-pipeline`), follow-up tool reads from it, `GET /api/followup/meeting`. In work in the website worktree `/workspace/SupplyChain_Control_Tower_DataCo_followup` (`feat/followup`, never pushed, uncommitted changes belong to the design agent): replies page. Next: seven meeting pages by `docs/architecture/MEETING_MODE.md` (first 今日重點, 物料風險, 供應商交期; 情境比較 has no data yet), data source page with `GET /source`. Whole site locally: `scripts/run_local_site.sh`. Database approval covers only the local `msa_erp_demo` with SYNTHETIC data. Waiting for the Owner: `docs/planning/REPLY_READING_AI_PLAN.md`.
+Read `docs/development/36_ERP_PIPELINE_AND_MEETING.md` first. Done and pushed: simulated ERP, pipeline (`services/erp-pipeline`), follow-up tool reads from it, `GET /api/followup/meeting`. In work in the website worktree `/workspace/SupplyChain_Control_Tower_DataCo_followup` (`feat/followup`, never pushed; uncommitted changes belong to the design agent): seven meeting pages by `docs/architecture/MEETING_MODE.md` (first 今日重點, 物料風險, 供應商交期; 情境比較 has no data yet), data source page with `GET /source`. Whole site locally: `scripts/run_local_site.sh`. Database approval covers only the local `msa_erp_demo` with SYNTHETIC data. Waiting for the Owner: `docs/planning/REPLY_READING_AI_PLAN.md`.
 
 ### Next candidates (need Owner scope review)
 
