@@ -126,6 +126,7 @@
 | CA-159 | 2026-12-30 | Claude Code（主 agent） | 可讀性重構第 1–3 項（AGENTS.md §5.1），輸出不變 | Completed（本機，未部署）：新舊程式 5,711 個比對欄位零差異 | 本次 commit |
 | CA-160 | 2026-12-30 | Claude Code（主 agent） | 「單位由 AI 選擇」說明文字與部署前免費檢查 | Completed（本機，未部署、未公開） | 網站 `1aa610f`、本次 commit |
 | CA-161 | 2026-12-30 | Claude Code（主 agent） | 首頁直接顯示三份示範，一按看到結果 | Completed（本機，未公開） | 網站 `3b83fba`、`2d5ff73`、本次 commit |
+| CA-175 | 2027-01-01 | Claude Code（主 agent＋subagent） | 會議模式的畫面（ADR-072） | In Progress（前三頁完成） |
 | CA-174 | 2026-12-31 | Claude Code | 會議模式的資料：六頁各一組數字（ADR-072） | Completed |
 | CA-173 | 2026-12-31 | Claude Code | 物料跟催改從 ERP pipeline 讀資料；一個腳本啟動全站（ADR-072） | Completed |
 | CA-172 | 2026-12-31 | Claude Code（主 agent＋subagent） | 模擬 ERP 與 pipeline（ADR-072） | Completed |
@@ -324,6 +325,14 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-175 — 會議模式的畫面
+
+- **內容：** 設計 **subagent** 完成頁框、今日重點、物料風險、供應商交期；主 agent 審查結論句的程式與畫面並重跑檢查。
+- **測試：** 網站 229 passed（新增 18 項），tsc、oxlint 通過。
+- **發現、未修：** 「第 3 項數量只能交 800，單價調整為 55.2 元」只讀到單價，數量只留在引用的原文裡（讀信規則的限制；已決定不再加規則）。
+- **限制：** 整體改善或退步以 5 個百分點為界，是假設，未經主管確認。
+- **Commit：** 網站（只在本機，未推送）。**費用：** US$0。**最終狀態：** In Progress（生產達成、產能運用、訂單交付、情境比較、資料來源頁未完成）
 
 ### CA-174 — 會議模式的資料
 
