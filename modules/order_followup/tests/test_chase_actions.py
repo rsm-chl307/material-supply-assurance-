@@ -63,6 +63,7 @@ def test_how_much_to_buy_and_from_whom() -> None:
     )
     assert (found.action, found.buy_qty, found.lowest_balance) == ("BUY", 130, -50)
     main, other = found.options
+    assert (main.min_qty, other.min_qty) == (100, 200)
     # 130 is two and a half lots of 50, so 150. 21 and 2 days after the 1st is Wednesday the 24th;
     # usable on the 25th, five days after the 20th.
     assert (main.quantity, main.arrives, main.days_after_stop) == (150, march(24), 5)
@@ -78,6 +79,7 @@ def test_an_order_is_pulled_forward_before_more_is_bought() -> None:
     found = advice(planned(day(1, *rows), 20, supplier(1, 7, 10, 10)))
     assert (found.action, found.order.po_id, found.needed_by) == ("PULL_FORWARD", "PO-1", march(15))
     assert (found.buy_qty, found.options[0].quantity) == (40, 40)
+    assert found.order.supplier_id == only(planned(day(1, *rows), 20)).supplier_id
     # It is on its way already: nobody can send it earlier.
     sent = order(22, 100).model_copy(update={"shipped_date": march(1)})
     found = advice(planned(day(1, *rows[:2], sent), 20, supplier(1, 7, 10, 10)))

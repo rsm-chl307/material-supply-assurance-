@@ -208,6 +208,7 @@ def receipts_of(
                 usable_from=usable_from,
                 overdue_days=max((as_of - day).days, 0),
                 not_yet_in_erp=(day, quantity) != (order.due_date, still_open),
+                supplier_id=order.supplier_id,
             )
         )
     return receipts

@@ -46,6 +46,7 @@ class ReceiptUse(ContractModel):
     usable_from: date | None  # None: overdue without a new date, not counted
     overdue_days: int = Field(ge=0)
     not_yet_in_erp: bool = False
+    supplier_id: ErpCode | None = None
 
 
 class NextParty(StrEnum):
@@ -97,6 +98,7 @@ class PurchaseOption(ContractModel):
     usual_days_late: Decimal | None
     arrives: date  # lead time and the usual delay from now on, on a workday
     days_after_stop: int  # from the lack to the first day the goods can be used; <= 0: in time
+    min_qty: Qty  # the smallest order the supplier takes
     quantity: Qty  # rounded up to the minimum and the multiple
     unit_price: Price | None
     currency: str | None

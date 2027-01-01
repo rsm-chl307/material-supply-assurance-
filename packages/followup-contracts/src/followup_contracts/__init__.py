@@ -61,7 +61,7 @@ from followup_contracts.report import (
     SupplierDraft,
 )
 
-SCHEMA_VERSION = "0.8.0"
+SCHEMA_VERSION = "0.9.0"
 
 __all__ = [
     "SCHEMA_VERSION",

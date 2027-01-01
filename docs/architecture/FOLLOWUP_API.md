@@ -47,7 +47,7 @@ The example folder (`MSA_FOLLOWUP_DEMO`, SYNTHETIC, made by `msa-synthetic follo
 |---|---|
 | `POST /imports/{kind}?filename=` | raw CSV or XLSX, `kind` = `needs`, `orders`, `stock`. Answer `ImportPreview`: `{kind, name, columns: [str], sample: [[str]], fields: [{name, required, column}], warehouses: {name: "USABLE"\|"INSPECTION"\|"IGNORE"}, rows, exported_at, problems: [ImportProblem]}`; `column` is the proposed or remembered mapping. Nothing is used yet |
 | `POST /imports/commit` | `{as_of, files: {kind: {mapping: {field: column}, exported_at, warehouses?}}}`, `warehouses` as in the preview; answer `ChaseList`. Same day again replaces that day |
-| `GET /chase?day=` | `ChaseList`, default the latest day. Since contracts 0.8.0 each item has a `recommendation` (action, latest arrival, approved suppliers, quantity to buy) and the list has `below_safety`; `near_end` and `horizon_end` are 7 and 30 calendar days ahead (`near_days`, `horizon_days`) |
+| `GET /chase?day=` | `ChaseList`, default the latest day. Since contracts 0.8.0 each item has a `recommendation` (action, latest arrival, approved suppliers, quantity to buy; since 0.9.0 also the minimum order quantity, and the supplier of every delivery) and the list has `below_safety`; `near_end` and `horizon_end` are 7 and 30 calendar days ahead (`near_days`, `horizon_days`) |
 | `GET /chase/history` | `[{as_of, stop_count, undetermined_count}]` |
 | `PUT /counts` | `ManualCount` without the time; answer `ChaseList` |
 | `GET /counts` | `[ManualCount]` in force today |

@@ -119,3 +119,7 @@ The final 250/250 website result used `npm test -- --no-file-parallelism`. An ea
 **Limitations and handover.** The process-memory modification history disappears on restart. The simulator does not support real ERP data or an arbitrary date. A failed restore CLI run requires retrying restore; the next successful refresh restores the coherent website view. Keep the independent read-only backend and writer API boundary, and never turn the local-only website route on in the public build. No old HTML tests were removed; there were none. Owner trial remains open.
 
 **Commits.** CA-182: this repository's verified commit; website `feat/followup` `e3aa7f3` is a local commit only and must not be pushed.
+
+## 11. Handover text to purchasing (CA-183)
+
+`Handover.tsx` (website) builds one text for the page and for copying: until when the stock lasts, what is missing and until when, the delivery concerned, the request, then the other approved suppliers with lead time, expected arrival and minimum order. The Owner decided that the text makes no choice between suppliers, because the buyer decides. The quantity asked for is `missing_total`, the largest lack before the delivery that ends the shortage: the lack of the first day alone would only move the stop by a day. `followup-contracts` 0.9.0 adds `PurchaseOption.min_qty` and `ReceiptUse.supplier_id`; an open order of another supplier is named on its line. The example of 2027-01-14 has no material that lacks and has open orders at two suppliers; only a test covers that case.

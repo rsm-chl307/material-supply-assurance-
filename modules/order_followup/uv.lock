@@ -128,7 +128,7 @@ dev = [
 
 [[package]]
 name = "msa-followup-contracts"
-version = "0.8.0"
+version = "0.9.0"
 source = { editable = "../../packages/followup-contracts" }
 dependencies = [
     { name = "msa-domain-contracts" },

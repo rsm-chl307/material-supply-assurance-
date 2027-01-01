@@ -82,6 +82,7 @@ def with_actions(chase: ChaseList, day: DayData) -> ChaseList:
                     usual_days_late=s.usual_days_late,
                     arrives=arrives,
                     days_after_stop=(usable - stop).days,
+                    min_qty=s.min_qty,
                     quantity=quantity,
                     unit_price=s.unit_price,
                     currency=s.currency,
