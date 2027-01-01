@@ -57,11 +57,11 @@ Direction and stages: `docs/planning/PRODUCT_DIRECTION.md`; API: `docs/architect
 
 ### Active: ERP pipeline and meeting mode (ADR-072, stage 36)
 
-Read `docs/development/36_ERP_PIPELINE_AND_MEETING.md` first. Done and pushed: simulated ERP, pipeline (`services/erp-pipeline`), follow-up tool reads from it, `GET /api/followup/meeting`. Pages are done too (CA-175), local only, in the website worktree `/workspace/SupplyChain_Control_Tower_DataCo_followup` (`feat/followup` at `3099802`, never pushed): replies page, seven meeting pages (`docs/architecture/MEETING_MODE.md`), data source page. Next: trial by the Owner, then ADR-071 stage 4. Whole site locally: `scripts/run_local_site.sh`. Database approval covers only the local `msa_erp_demo` with SYNTHETIC data. Waiting for the Owner: `docs/planning/REPLY_READING_AI_PLAN.md`.
+Read `docs/development/36_ERP_PIPELINE_AND_MEETING.md` first. Done and pushed: simulated ERP, pipeline (`services/erp-pipeline`), follow-up tool reads from it, `GET /api/followup/meeting`. Pages are done too (CA-175), local only, in the website worktree `/workspace/SupplyChain_Control_Tower_DataCo_followup` (`feat/followup` at `31d1007`, never pushed): replies page, seven meeting pages (`docs/architecture/MEETING_MODE.md`), data source page. Next: trial by the Owner, then ADR-071 stage 4. Whole site locally: `scripts/run_local_site.sh`. Database approval covers only the local `msa_erp_demo` with SYNTHETIC data. Waiting for the Owner: `docs/planning/REPLY_READING_AI_PLAN.md`.
 
 ### Waiting for the trial: realistic month and to-do list (ADR-073)
 
-Steps 1 to 4 done (CA-177 to CA-179); stage 36 §9. The example is `data/synthetic/followup-month` and `erp-month` (30 mornings from 2027-01-04, opens on 2027-01-14). Website commit `3099802`, local only. Wording rules of the Owner: 預計因缺料停線, the real date, never 今天, 資料日 or 次一工作天. Left out on purpose: walk by role agents; the replies list is not split into the two groups.
+Steps 1 to 4 done (CA-177 to CA-179); stage 36 §9. The example is `data/synthetic/followup-month` and `erp-month` (30 mornings from 2027-01-04, opens on 2027-01-14). Website commit `31d1007`, local only. Wording rules of the Owner: 預計因缺料停線, the real date, never 今天, 資料日 or 次一工作天. Left out on purpose: walk by role agents; the replies list is not split into the two groups.
 
 ### Next candidates (need Owner scope review)
 
