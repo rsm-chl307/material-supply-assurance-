@@ -10,7 +10,7 @@ from pydantic import AwareDatetime, Field
 
 from domain_contracts.base import ContractModel, EntityId
 from domain_contracts.provenance import DataOrigin
-from followup_contracts.erp import ErpCode, PromisedDate, Qty, UnitText
+from followup_contracts.erp import ErpCode, Part, PromisedDate, Qty, UnitText
 from followup_contracts.replies import DifferenceField, InternalAnswer
 
 
@@ -194,6 +194,8 @@ class ChaseList(ContractModel):
     items: tuple[ChaseItem, ...]
     undetermined: tuple[Undetermined, ...]
     materials_checked: int = Field(ge=0)
+    # Checked, and nothing stops within the horizon. A missing name is its number.
+    without_stop: tuple[Part, ...] = ()
     count_conflicts: tuple[CountConflict, ...] = ()
     questions: tuple[InternalQuestion, ...] = ()
     entered_dates: tuple[EnteredDate, ...] = ()

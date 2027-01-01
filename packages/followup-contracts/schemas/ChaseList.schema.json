@@ -1,5 +1,5 @@
 {
-  "$comment": "followup-contracts schema_version 0.6.0; generated",
+  "$comment": "followup-contracts schema_version 0.7.0; generated",
   "$defs": {
     "ChaseItem": {
       "additionalProperties": false,
@@ -799,6 +799,49 @@
       "title": "NextParty",
       "type": "string"
     },
+    "Part": {
+      "additionalProperties": false,
+      "properties": {
+        "material_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+          "title": "Material Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "spec_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Spec Version"
+        },
+        "unit": {
+          "maxLength": 20,
+          "minLength": 1,
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "material_id",
+        "name",
+        "unit"
+      ],
+      "title": "Part",
+      "type": "object"
+    },
     "PromiseSource": {
       "enum": [
         "ERP_EXPORT",
@@ -1181,6 +1224,14 @@
         "$ref": "#/$defs/Undetermined"
       },
       "title": "Undetermined",
+      "type": "array"
+    },
+    "without_stop": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Part"
+      },
+      "title": "Without Stop",
       "type": "array"
     }
   },

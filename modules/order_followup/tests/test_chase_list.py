@@ -520,3 +520,17 @@ def test_the_meeting_list() -> None:
     assert rows[3][:4] == ["今天與明天", "M-1", "'=鋁框", "2027-03-02"]
     sheet = load_workbook(io.BytesIO(to_xlsx(result))).worksheets[0]
     assert sheet["C4"].value == "'=鋁框" and sheet["C4"].data_type == "s"
+
+
+def test_what_was_checked_and_does_not_stop_is_named() -> None:
+    result = chase(
+        day(
+            1,
+            *(stock(100), need(3, 50)),
+            *(stock(0, m="M-2"), need(3, 50, m="M-2")),
+            stock(5, m="M-3"),  # no work order needs it
+        )
+    )
+    assert [p.name for p in result.without_stop] == ["=鋁框"]
+    assert [i.material_id for i in result.items] == ["M-2"]
+    assert result.materials_checked == 2

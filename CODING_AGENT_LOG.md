@@ -126,6 +126,7 @@
 | CA-159 | 2026-12-30 | Claude Code（主 agent） | 可讀性重構第 1–3 項（AGENTS.md §5.1），輸出不變 | Completed（本機，未部署）：新舊程式 5,711 個比對欄位零差異 | 本次 commit |
 | CA-160 | 2026-12-30 | Claude Code（主 agent） | 「單位由 AI 選擇」說明文字與部署前免費檢查 | Completed（本機，未部署、未公開） | 網站 `1aa610f`、本次 commit |
 | CA-161 | 2026-12-30 | Claude Code（主 agent） | 首頁直接顯示三份示範，一按看到結果 | Completed（本機，未公開） | 網站 `3b83fba`、`2d5ff73`、本次 commit |
+| CA-176 | 2027-01-01 | Claude Code | Owner 試用意見：早會清單改說原物料、首頁去掉適用對象、會議選單去掉時間字樣 | Completed |
 | CA-175 | 2027-01-01 | Claude Code（主 agent＋subagent） | 會議模式的畫面（ADR-072） | Completed；等待 Owner 試用 |
 | CA-174 | 2026-12-31 | Claude Code | 會議模式的資料：六頁各一組數字（ADR-072） | Completed |
 | CA-173 | 2026-12-31 | Claude Code | 物料跟催改從 ERP pipeline 讀資料；一個腳本啟動全站（ADR-072） | Completed |
@@ -325,6 +326,12 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-176 — Owner 試用後的第一批修改
+
+- **內容：** 早會清單不再列檔名與列數，改成「依哪個時間的 ERP 資料，共檢查幾項生產所需原物料；停線、無法計算、無預計停線各幾項」，並可展開品名。契約 0.7.0 新增 `ChaseList.without_stop`。首頁所有產品去掉適用對象；會議選單去掉過去、現在、未來。
+- **測試：** `modules/order_followup` 1,312 passed；contracts 5 passed；後端相關測試通過；網站完整測試 245 passed，tsc、oxlint 通過。期間 `PlanGate.test.tsx` 有一次在多項檢查同時執行時失敗，單獨重跑三次與最後完整執行都通過。
+- **Commit：** 網站 `ce4780e`（只在本機）。**費用：** US$0。**最終狀態：** Completed
 
 ### CA-175 — 會議模式的畫面
 

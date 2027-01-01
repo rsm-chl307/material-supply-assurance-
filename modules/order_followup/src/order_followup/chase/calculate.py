@@ -24,6 +24,7 @@ from followup_contracts import (
     ManualCount,
     NextParty,
     OpenPoLine,
+    Part,
     PromisedDate,
     PromiseSource,
     ReceiptUse,
@@ -624,6 +625,11 @@ def build_list(
     for u in undetermined:
         in_list += [p for p in u.problems if p not in in_list]
     needed = {n.material_id for n in day.snapshot.needs if n.required_qty > n.issued_qty}
+    stopping = {i.material_id for i in ranked if i.stop_date is not None}
+    without_stop = [
+        Part(material_id=m, name=names.get(m) or m, unit=states[m].unit)
+        for m in sorted((needed & states.keys()) - stopping)
+    ]
     return ChaseList(
         as_of=as_of,
         previous_as_of=previous.snapshot.as_of if previous else None,
@@ -636,6 +642,7 @@ def build_list(
         items=tuple(ranked),
         undetermined=tuple(undetermined),
         materials_checked=len(needed & states.keys()),
+        without_stop=tuple(without_stop),
         count_conflicts=tuple(conflicts),
         problems=tuple(in_list),
     )

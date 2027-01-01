@@ -118,6 +118,8 @@ Codes. Warnings: BANK_ACCOUNT_CHANGED, INSTRUCTION_IN_MESSAGE, SPECIFICATION_MES
 - REFUSE waits for the supplier like ASK_BACK (`waiting_for: ["SUPPLIER"]`): nobody has agreed yet, and the stop remains. The buyer can close the reply by hand.
 - `done` gives a letter whenever something was refused, asked, is being checked internally, or was called NOT_THIS_ORDER; the letter says each of these.
 
+Contracts 0.7.0: `ChaseList.without_stop` names the checked materials that do not stop within the horizon (meeting list).
+
 Contracts 0.6.0, after the second walk of the material controller:
 
 - `ChaseList.entered_dates`: the typed dates that still count, also for materials that left the list. `DELETE /promises/{call_id}` takes one call back; what was known before counts again. Answer: `ChaseList`.
