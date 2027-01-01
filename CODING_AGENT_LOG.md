@@ -121,6 +121,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-185 | 2027-01-01 | Claude Code | ADR-076 測試信箱與 SpecGuard 併入供應商回覆、CA-184 獨立驗證 | Completed with limitations；本機合成資料，尚無獨立評分 | `ba290f6`；網站 `67760d2`（本機） |
 | CA-184 | 2027-01-01 | Codex | ADR-075 儲存表單與工單需求量錯誤修正 | Completed with limitations；本機合成資料、Owner 的 8790 待重啟 | 本次 commit；網站 `8ab6264`（本機） |
 | CA-183 | 2027-01-01 | Claude Code | 轉交採購清單改寫與 CA-182 獨立驗證 | Completed（只在本機）；CA-182 有 2 項待修 | 網站 `dd5ed7e` |
 | CA-182 | 2027-01-01 | Codex | ERP 模擬整合網站與審查修正（ADR-075） | Completed with limitations；僅本機合成資料，Owner 試用待完成 | 本次 commit；網站 `e3aa7f3`（本機） |
@@ -338,6 +339,17 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-185 — 測試信箱、SpecGuard 併入供應商回覆（ADR-076）
+
+- **日期／授權：** 2027-01-01；Owner 四項決定見 ADR-076。未委派子代理。
+- **內容：** 本機測試信箱逐封讀信 → 通訊錄確認寄件人 → 規則分類 → 交期比對與 SpecGuard 規格比對 → 給供應商及公司內部的草稿 → 由人按寄出，只進本機寄件匣。網站新增收件匣、信件頁、寄件匣，信件內直接覆核規格；`/specguard` 保留。契約 0.10.0（聯絡人角色）。另完成設計文件：未來上線的收信方式、產銷試算、虛擬人物信件任務說明。
+- **測試：** 後端 359 passed、23 skipped（skipped 為需資料庫或選用項目）；order_followup 1,326 項中，與其他檢查同時執行時 1 項計時測試逾時，單獨重跑通過；followup-contracts 5 passed；網站完整測試 259 passed（之後只改選單徽章，重跑 Mail 5 passed、Followup 59 passed）；ruff、mypy、tsc、oxlint 通過。
+- **瀏覽器：** 以獨立服務檢查 8 封開發信件的桌面畫面、手機寬度收件匣，以及勾選未找到項目、寄出、開啟交期比對。無頁面錯誤。
+- **CA-184 獨立驗證：** 檢驗放行、收料、工單需求量改 0 後表單都會關閉；還原後 `ChaseList` 與起始相同。通過。已重啟 8780、8790。
+- **發現：** 收料後貨品進入待驗，依現行規則放行前不算可用，因此停線日可能提前（RM-1316 由 1/26 變 1/18）。非程式錯誤，是否調整規則待 Owner 決定。
+- **限制：** 8 封信件是開發時使用，不是評分。掃描檔不讀；分類為規則，不是 AI。
+- **費用：** US$0。**Commit：** `ba290f6`；網站 `67760d2`（只在本機）。**最終狀態：** Completed with limitations
 
 ### CA-184 — ADR-075 儲存表單與工單需求量錯誤修正
 
@@ -2524,6 +2536,8 @@
 ---
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
+
+> CA-185（2027-01-01）：下一步為 Codex 撰寫虛擬信件（`docs/planning/VIRTUAL_MAIL_BRIEF.md`）後評分一次；同時可做產銷試算（`docs/planning/PRODUCTION_TRIAL_DESIGN.md`）。AI 讀信測試待 Owner 核准費用。
 
 > CA-184（2027-01-01）：ADR-075 兩項錯誤已修正並在隔離服務驗收；`msa_erp_demo` 停在 2027-01-14 07:40 原始狀態。Owner 目前的 8790 尚需協調重啟以載入 API 修正；網站 `feat/followup` 不推送。下一步仍是 Owner 本機試用 stage 36 §10.1，再依既有授權繼續。
 

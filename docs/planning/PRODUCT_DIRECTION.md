@@ -12,13 +12,13 @@ Status: **CONFIRMED by the Owner on 2026-12-31 (ADR-071), all 21 points.** Not y
 
 4. **Control Tower is for the material controller:** before the morning meeting, a list of materials in the order of the day the line would stop, with what changed since yesterday.
 5. **Buyer platform:** compares a supplier's message with the order and shows only what differs, what was not answered and what is missing.
-6. **SpecGuard** (specification check) stays, as one function of the buyer platform, no longer the main entrance.
+6. **SpecGuard** (specification check) stays, as one function of the buyer platform, no longer the main entrance. Since ADR-076 it checks the documents of incoming mails; its own page stays.
 7. **AI Copilot is the guide:** it takes the user to the right screen and explains. What is needed every day is on the main screen without asking.
-8. **Management is not a primary user:** scenarios, KPIs and heat maps move to a "meeting mode".
+8. **Management is not a primary user:** scenarios, KPIs and heat maps move to a "meeting mode". The rest of the old Control Tower becomes a production trial for production planning (ADR-076, `PRODUCTION_TRIAL_DESIGN.md`).
 
 ## 3. Buyer platform
 
-9. **Messages:** pasted or dropped first. A mailbox is connected only after this has proved useful.
+9. **Messages:** pasted or dropped first. A mailbox is connected only after this has proved useful. Changed by ADR-076: a local test mailbox exists (`docs/architecture/MAIL_FLOW.md`); a real one needs a separate decision.
 10. **Specification messages:** if the AI takes a message for a specification, the program looks for the part in the database. If it is not there, the user is asked whether to import it.
 11. **Import of a part:** the AI proposes the key items, or the user types them. **The user alone sets the limits.** Values of the supplier never become limits by themselves.
 12. **Report:** fixed fields (a schema). The program fills in every number; the AI only words the summary.
@@ -52,7 +52,7 @@ The Owner decided on 2026-12-31 that development goes on from stage to stage wit
 | 2 | "Order reply comparison + report" and "chase list" in parallel, then one website | both work locally |
 | 3 | QA, a second walk by both roles, corrections | the Owner tries it locally |
 | 4 | Specification messages and part import; Copilot reads the new data; choice of recipients with a preview only | QA |
-| 5 | Mailbox | separate decision |
+| 5 | Mailbox | separate decision; the local test mailbox of ADR-076 is built |
 
 ## 8. Flow A: material controller, every morning
 

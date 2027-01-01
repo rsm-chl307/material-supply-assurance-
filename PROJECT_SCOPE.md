@@ -21,6 +21,8 @@ The product connects material/specification compliance, inbound logistics, ETA u
 
 **Validation console (ADR-074/075, CONFIRMED):** a local-only ERP simulator changes SYNTHETIC rows in `msa_erp_demo` to verify the pipeline, shortage list and meeting mode. Its API is a separate process; the follow-up website offers the interface only in local follow-up mode. The backend remains read-only. This does not expand the product into a full ERP. The follow-up API can explicitly refresh its stored ERP morning after a pipeline run and reports the day read and whether its snapshot changed.
 
+**Mail flow (ADR-076, CONFIRMED):** supplier mails from a local test mailbox start the work of the buyer: order comparison, specification check and drafts. A person sends, and only to a local outbox. The Control Tower is reduced to a production trial on the simulated ERP (designed, not built).
+
 ### 1.1 Primary users and use cases
 
 | Role | Primary need |

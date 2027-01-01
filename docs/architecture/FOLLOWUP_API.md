@@ -131,3 +131,14 @@ Contracts 0.6.0, after the second walk of the material controller:
 - Sentence code `NOT_UNDERSTOOD`: words not understood; `NOT_READ` means only too long or too much.
 - An uncertain price blocks `done` with 409 `price_undecided`. It is typed with `/lines`, or asked with `/decisions` (field PRICE, ASK_BACK; any other decision gives 409 `price_not_known`). `Reply.price_asked` lists the lines asked this way.
 - `/reopen` gives 409 `reply_not_done` unless the reply is finished; the old result stays readable until the next `done`.
+
+## Mails (ADR-076, contracts 0.10.0)
+
+Rules: `MAIL_FLOW.md`. Writes need the header `X-Followup: 1`.
+
+- `GET /mail`: `{connected, mails}`; each row has `next`, the one step for a person, and `record` (null: not read yet).
+- `POST /mail/fetch`: reads the next new mail, `{read, left}`.
+- `GET /mail/{id}`; `GET /mail/{id}/drafts?ask=0:CTQ-ID,...`: drafts and the items not found. `ask` lists the items a person checked.
+- `POST /mail/{id}/send`: to the local outbox; 4xx `recipient_not_allowed` if the text must not go to this person. `GET /mail/outbox`.
+- `POST /mail/{id}/order`: the mail is also about an order. `POST /mail/{id}/done` with `{by}`; `by: null` opens it again.
+- `/spec/config`, `/spec/cases/...`: the routes of SpecGuard for the documents of the mails.
