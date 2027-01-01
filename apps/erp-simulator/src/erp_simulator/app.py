@@ -21,7 +21,7 @@ from fastapi.responses import JSONResponse
 from psycopg import sql
 from psycopg.conninfo import conninfo_to_dict
 from psycopg.rows import dict_row
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field
 
 DAY = date(2027, 1, 14)
 ROOT = Path(__file__).resolve().parents[4]
@@ -68,22 +68,27 @@ class StockChange(ChangeBody):
     value: Decimal
 
 
-class NeedChange(ChangeBody):
+class NeedDateChange(ChangeBody):
     kind: Literal["need"]
     wo_no: str
     item_no: str
     need_date: str
     required_qty: Decimal
-    field: Literal["need_date", "required_qty"]
-    value: date | Decimal
+    field: Literal["need_date"]
+    value: date
 
-    @model_validator(mode="after")
-    def value_matches_field(self) -> NeedChange:
-        if self.field == "need_date" and not isinstance(self.value, date):
-            raise ValueError("need_date requires a date")
-        if self.field == "required_qty" and not isinstance(self.value, Decimal):
-            raise ValueError("required_qty requires a quantity")
-        return self
+
+class NeedQuantityChange(ChangeBody):
+    kind: Literal["need"]
+    wo_no: str
+    item_no: str
+    need_date: str
+    required_qty: Decimal
+    field: Literal["required_qty"]
+    value: Decimal
+
+
+NeedChange = Annotated[NeedDateChange | NeedQuantityChange, Field(discriminator="field")]
 
 
 class SafetyChange(ChangeBody):

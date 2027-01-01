@@ -121,6 +121,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-184 | 2027-01-01 | Codex | ADR-075 儲存表單與工單需求量錯誤修正 | Completed with limitations；本機合成資料、Owner 的 8790 待重啟 | 本次 commit；網站 `8ab6264`（本機） |
 | CA-183 | 2027-01-01 | Claude Code | 轉交採購清單改寫與 CA-182 獨立驗證 | Completed（只在本機）；CA-182 有 2 項待修 | 網站 `dd5ed7e` |
 | CA-182 | 2027-01-01 | Codex | ERP 模擬整合網站與審查修正（ADR-075） | Completed with limitations；僅本機合成資料，Owner 試用待完成 | 本次 commit；網站 `e3aa7f3`（本機） |
 | CA-181 | 2027-01-01 | Codex | 本機 ERP 模擬操作台、重新讀取 ERP、a–e 瀏覽器驗收（ADR-074） | Completed with limitations；僅合成資料與本機 | 本次 commit；網站本機 commit |
@@ -337,6 +338,16 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-184 — ADR-075 儲存表單與工單需求量錯誤修正
+
+- **日期／授權：** 2027-01-01；Owner 指定為 ADR-075 內的錯誤修正。Codex 執行，未委派。先在主 repo `dev/foundation`、網站 `feat/followup` 各自 `git pull --ff-only`，均已是最新；網站起點 `dd5ed7e`。未改缺料計算、pipeline 或資料庫結構。
+- **內容：** 網站以採購單號＋項次＋批次、檢驗批號或工單來源列辨識選取資料，不再用陣列位置。請求內容在 `try` 內組成；找不到原列時顯示可理解的錯誤，`finally` 一定解除忙碌狀態。寫入、更新與重新讀取全成功後關閉操作表單，保留結果與紀錄；中途失敗仍只重試剩餘步驟。操作台用 Pydantic 的巢狀 `field` 區分需求日 `date` 與需求量 `Decimal`，保留「不得小於已發料」規則。
+- **先失敗再修正：** 新增的兩項網站測試在修正前 2 failed、3 passed，且檢驗再次點擊重現未捕捉例外；修正後焦點測試 5 passed。需求量 `0`、`86400`、`210` 的模型測試修正前 2 failed、1 passed、1 skipped；修正後三者皆作數量。資料庫回復交易另驗證三個值可依序寫入；已發料大於 0 時，改 0 仍拒絕。
+- **真實瀏覽器：** Chromium 封鎖 `fonts.googleapis.com`／`fonts.gstatic.com`；使用獨立 5182／8782／8791 與 `/tmp/msa-ca184-browser`。RM-1183 放行 QL-00331、RM-1316 全數收 PO-2701025 2,800 KG、WO-260158 需求量改 0 都成功，表單關閉而結果／紀錄保留；PO-2701029 未被收料，只有一筆新收料。各次缺料追蹤與會議模式一致；每次還原後最終 `ChaseList` 全欄位與起始 JSON 相同，資料庫為 1/14 07:40。截圖在 `tmp/ca184_browser/`。只停止自行啟動的驗收服務，沒有停止 8780、8790、5181、8770、8000。
+- **測試：** `scripts/check_all.sh apps/erp-simulator`：8 passed、8 skipped，ruff、mypy 通過；有資料庫的 `uv run pytest -q`：16 passed、0 skipped（異動在回復交易內）。網站 `npm test -- --no-file-parallelism`：254 passed、0 failed、0 skipped；`npm run typecheck`、`npm run lint` 通過。第一次 `check_all.sh` 停在新測試的 ruff 格式檢查，格式化後完整重跑通過；沒有刪除或弱化既有測試。SPEC 測試未帶入密鑰變數，也未重跑與本次無關的元件。
+- **限制／費用：** 本機合成資料與瀏覽器驗證，尚非真實 ERP。Owner 現有的 8790 程序仍載入舊版 API；需要 Owner 協調重啟後才會生效，本次未碰該服務。沒有付費 API 呼叫或新增計費雲端資源；既有 CI 帳務未另查。
+- **Commit：** 本次 commit；網站 `8ab6264`（`feat/followup`，只在本機，不 push）。**最終狀態：** Completed with limitations（Owner 的 8790 待重啟）。
 
 ### CA-183 — 轉交採購清單改寫與 CA-182 獨立驗證
 
@@ -2513,6 +2524,8 @@
 ---
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
+
+> CA-184（2027-01-01）：ADR-075 兩項錯誤已修正並在隔離服務驗收；`msa_erp_demo` 停在 2027-01-14 07:40 原始狀態。Owner 目前的 8790 尚需協調重啟以載入 API 修正；網站 `feat/followup` 不推送。下一步仍是 Owner 本機試用 stage 36 §10.1，再依既有授權繼續。
 
 > CA-182（2027-01-01）：ADR-075 網站版 ERP 模擬與審查修正已完成，`msa_erp_demo` 停在 2027-01-14 07:40 原始狀態。下一步：Owner 在本機試用 stage 36 §10.1 的新頁面；之後才依 ADR-071 討論第 4 階段。網站 `feat/followup` 不推送，部署與真實 ERP 均需另行授權。
 

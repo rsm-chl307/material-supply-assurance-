@@ -6,6 +6,7 @@ import os
 import subprocess
 from collections.abc import Iterator
 from contextlib import contextmanager
+from decimal import Decimal
 from typing import Any
 
 import psycopg
@@ -43,6 +44,22 @@ def test_missing_fields_and_local_page_guard() -> None:
     )
     assert answer.status_code == 422
     assert answer.json() == {"error": {"code": "invalid_input"}}
+
+
+@pytest.mark.parametrize("quantity", ["0", "86400", "210"])
+def test_work_order_quantity_is_not_parsed_as_a_date(quantity: str) -> None:
+    body = TypeAdapter(console.Edit).validate_python(
+        {
+            "kind": "need",
+            "wo_no": "WO-260171",
+            "item_no": "RM-1183",
+            "need_date": "2027/01/21",
+            "required_qty": "250",
+            "field": "required_qty",
+            "value": quantity,
+        }
+    )
+    assert body.value == Decimal(quantity)
 
 
 def test_wrong_database_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -218,6 +235,42 @@ def test_due_need_and_safety_are_replace_only(db: psycopg.Connection[dict[str, A
             "value": planning["safety_stock"] + 1,
         }
     )
+
+
+def test_zero_work_order_quantity_respects_issued_quantity(
+    db: psycopg.Connection[dict[str, Any]],
+) -> None:
+    empty_issue = db.execute(
+        "SELECT * FROM erp.work_order_material WHERE issued_qty = 0 AND required_qty > 0 LIMIT 1"
+    ).fetchone()
+    assert empty_issue is not None
+    request = {
+        "kind": "need",
+        "wo_no": empty_issue["wo_no"],
+        "item_no": empty_issue["item_no"],
+        "need_date": empty_issue["need_date"],
+        "required_qty": empty_issue["required_qty"],
+        "field": "required_qty",
+        "value": "0",
+    }
+    assert change(request)["after"]["required_qty"] == "0"
+    request.update(required_qty=0, value="86400")
+    assert change(request)["after"]["required_qty"] == "86400"
+    request.update(required_qty=86400, value="210")
+    assert change(request)["after"]["required_qty"] == "210"
+    issued = db.execute(
+        "SELECT * FROM erp.work_order_material WHERE issued_qty > 0 LIMIT 1"
+    ).fetchone()
+    assert issued is not None
+    request.update(
+        wo_no=issued["wo_no"],
+        item_no=issued["item_no"],
+        need_date=issued["need_date"],
+        required_qty=issued["required_qty"],
+        value="0",
+    )
+    with pytest.raises(Exception, match="below issued"):
+        change(request)
 
 
 def test_database_interruption_is_clear(monkeypatch: pytest.MonkeyPatch) -> None:
