@@ -1,5 +1,5 @@
 {
-  "$comment": "followup-contracts schema_version 0.9.0; generated",
+  "$comment": "followup-contracts schema_version 0.10.0; generated",
   "$defs": {
     "ActionCode": {
       "description": "What to do first about a lack. The first one of this order that helps is recommended:\ngoods that are here or ordered come before a new purchase.",

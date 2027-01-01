@@ -21,8 +21,6 @@ import os
 import re
 import secrets
 import shutil
-import subprocess
-import sys
 import threading
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -57,6 +55,7 @@ from msa_backend.spec_ai import AiService, AiSettings, ai_router
 from msa_backend.spec_cases import CaseStore, StoreError
 from msa_backend.spec_gate import CLIENT_HEADER, KEY_HEADER, Gate
 from msa_backend.spec_password import PasswordGate
+from msa_backend.spec_probe import read_safely
 from msa_backend.spec_setup import SetupService, setup_router
 from msa_backend.spec_store import Firestore
 
@@ -237,7 +236,6 @@ def create_app(
     samples = load_samples(settings.samples_dir)
     spaces = Workspaces(settings, clock)
     spaces.sweep()
-    reading = threading.BoundedSemaphore(1)  # one untrusted file at a time
     ai = ai or AiService(
         AiSettings(),
         clock,
@@ -282,27 +280,7 @@ def create_app(
         )
 
     def probe(path: Path) -> None:
-        if not reading.acquire(timeout=20):
-            raise StoreError(503, "busy", "Other files are being read; try again shortly")
-        try:
-            args = [str(path), str(settings.register_file), str(settings.max_pages)]
-            done = subprocess.run(
-                [sys.executable, "-m", "msa_backend.spec_probe", *args],
-                timeout=settings.read_timeout_s,
-                capture_output=True,
-                check=False,
-                env={"PATH": os.environ.get("PATH", ""), "OPENBLAS_NUM_THREADS": "1"},
-            )
-        except subprocess.TimeoutExpired as exc:
-            raise StoreError(422, "too_complex", "Reading this file takes too long") from exc
-        finally:
-            reading.release()
-        if done.returncode == 2:
-            raise StoreError(
-                413, "too_many_pages", f"The PDF has more than {settings.max_pages} pages"
-            )
-        if done.returncode != 0:
-            raise StoreError(422, "unreadable_file", "The file cannot be read")
+        read_safely(path, settings.register_file, settings.max_pages, settings.read_timeout_s)
 
     def check_change(request: Request, token: str) -> None:
         origin = request.headers.get("origin")

@@ -24,6 +24,7 @@ from followup_contracts.erp import (
     ApprovedSupplier,
     Contact,
     ContactKind,
+    ContactRole,
     ErpCode,
     ErpSnapshot,
     ManualCount,
@@ -61,7 +62,7 @@ from followup_contracts.report import (
     SupplierDraft,
 )
 
-SCHEMA_VERSION = "0.9.0"
+SCHEMA_VERSION = "0.10.0"
 
 __all__ = [
     "SCHEMA_VERSION",
@@ -73,6 +74,7 @@ __all__ = [
     "ChaseState",
     "Contact",
     "ContactKind",
+    "ContactRole",
     "CountConflict",
     "DateBasis",
     "DayBalance",

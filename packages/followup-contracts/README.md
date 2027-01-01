@@ -1,4 +1,4 @@
-# followup-contracts 0.9.0
+# followup-contracts 0.10.0
 
 Data shared by the chase list, the supplier replies and the website (ADR-071, `docs/planning/PRODUCT_DIRECTION.md`). No business logic.
 

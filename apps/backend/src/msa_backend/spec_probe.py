@@ -11,11 +11,39 @@ from __future__ import annotations
 
 import os
 import resource
+import subprocess
 import sys
+import threading
 from pathlib import Path
+
+from msa_backend.spec_cases import StoreError
 
 MEMORY = 900 * 1024 * 1024  # normal files need under 500; the service has 2 GB in all
 CPU_SECONDS = 60
+_READING = threading.BoundedSemaphore(1)  # one untrusted file at a time
+
+
+def read_safely(path: Path, register: Path, max_pages: int, timeout_s: float) -> None:
+    """The trial read, started by a service. Raises when the file must not be read."""
+    if not _READING.acquire(timeout=20):
+        raise StoreError(503, "busy", "Other files are being read; try again shortly")
+    try:
+        args = [str(path), str(register), str(max_pages)]
+        done = subprocess.run(
+            [sys.executable, "-m", "msa_backend.spec_probe", *args],
+            timeout=timeout_s,
+            capture_output=True,
+            check=False,
+            env={"PATH": os.environ.get("PATH", ""), "OPENBLAS_NUM_THREADS": "1"},
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise StoreError(422, "too_complex", "Reading this file takes too long") from exc
+    finally:
+        _READING.release()
+    if done.returncode == 2:
+        raise StoreError(413, "too_many_pages", f"The PDF has more than {max_pages} pages")
+    if done.returncode != 0:
+        raise StoreError(422, "unreadable_file", "The file cannot be read")
 
 
 def main() -> int:

@@ -167,12 +167,22 @@ class ContactKind(StrEnum):
     SUPPLIER = "SUPPLIER"
 
 
+class ContactRole(StrEnum):
+    """What a colleague decides about; the program chooses the recipient of a draft by it."""
+
+    PURCHASING = "PURCHASING"
+    MATERIAL_CONTROL = "MATERIAL_CONTROL"
+    QUALITY = "QUALITY"
+    MANAGER = "MANAGER"
+
+
 class Contact(ContractModel):
     contact_id: EntityId
     name: Text
     email: str = Field(pattern=r"^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$", max_length=200)
     kind: ContactKind
     supplier_id: ErpCode | None = None
+    role: ContactRole | None = None  # colleagues only
 
     @model_validator(mode="after")
     def _supplier_contact_names_its_supplier(self) -> Self:

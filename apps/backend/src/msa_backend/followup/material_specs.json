@@ -1,0 +1,121 @@
+{
+ "note": "SYNTHETIC example: which specification of SpecGuard belongs to which material of the simulated ERP. Materials that are not listed have no limits yet.",
+ "materials": {
+  "RM-1001": {
+   "family": "ALUMINUM_FRAME",
+   "variant": "LONG_SIDE"
+  },
+  "RM-1008": {
+   "family": "ALUMINUM_FRAME",
+   "variant": "SHORT_SIDE"
+  },
+  "RM-1015": {
+   "family": "JUNCTION_BOX",
+   "variant": "SPLIT_3BOX"
+  },
+  "RM-1029": {
+   "family": "ENCAPSULANT_FILM",
+   "variant": "POE_FRONT"
+  },
+  "RM-1036": {
+   "family": "ENCAPSULANT_FILM",
+   "variant": "EPE_REAR"
+  },
+  "RM-1043": {
+   "family": "TOPCON_CELL",
+   "variant": "G12R_16BB"
+  },
+  "RM-1218": {
+   "family": "SOLAR_GLASS",
+   "variant": "FRONT_AR"
+  },
+  "RM-1253": {
+   "family": "ALUMINUM_FRAME",
+   "variant": "LONG_SIDE"
+  },
+  "RM-1260": {
+   "family": "ALUMINUM_FRAME",
+   "variant": "SHORT_SIDE"
+  },
+  "RM-1267": {
+   "family": "JUNCTION_BOX",
+   "variant": "SPLIT_3BOX"
+  },
+  "RM-1281": {
+   "family": "ENCAPSULANT_FILM",
+   "variant": "POE_FRONT"
+  },
+  "RM-1288": {
+   "family": "ENCAPSULANT_FILM",
+   "variant": "EPE_REAR"
+  },
+  "RM-1295": {
+   "family": "TOPCON_CELL",
+   "variant": "G12R_16BB"
+  },
+  "RM-1470": {
+   "family": "SOLAR_GLASS",
+   "variant": "FRONT_AR"
+  }
+ },
+ "item_names_zh": {
+  "GL.THICKNESS": "厚度",
+  "GL.TRANSMITTANCE": "光伏透射率",
+  "GL.IRON": "氧化鐵含量",
+  "GL.LENGTH": "長度",
+  "GL.DIAGONAL": "對角線差",
+  "GL.BOW": "整體彎曲度",
+  "GL.SURFACE_STRESS": "表面壓應力",
+  "GL.FRAGMENTATION": "碎片數",
+  "GL.AR_DH_LOSS": "濕熱後減反射膜透射率損失",
+  "GL.AR_ABRASION_LOSS": "磨耗後減反射膜透射率損失",
+  "GL.ANTIMONY": "氧化銻含量",
+  "GL.VISUAL": "外觀",
+  "EN.TYPE": "膠膜類型",
+  "EN.THICKNESS": "厚度",
+  "EN.TRANSMITTANCE": "透光率（380–1100 nm）",
+  "EN.UV_TRANSMITTANCE": "紫外透光率（280–380 nm）",
+  "EN.CROSSLINK": "交聯度",
+  "EN.PEEL_GLASS": "對玻璃剝離強度",
+  "EN.SHRINK_MD": "縱向熱收縮率",
+  "EN.SHRINK_TD": "橫向熱收縮率",
+  "EN.VOLUME_RESISTIVITY": "體積電阻率",
+  "EN.DYI_UV": "紫外老化後黃變",
+  "EN.DYI_DH": "濕熱老化後黃變",
+  "EN.SHELF_LIFE": "保存期限",
+  "AF.ALLOY_TEMPER": "合金牌號與狀態",
+  "AF.ANODIC_THICKNESS": "陽極氧化膜厚",
+  "AF.SEALING": "封孔品質",
+  "AF.HARDNESS": "韋氏硬度",
+  "AF.WALL_THICKNESS": "壁厚",
+  "AF.PROFILE_HEIGHT": "型材高度",
+  "AF.CUT_LENGTH": "切割長度",
+  "AF.CUT_ANGLE": "切割角度",
+  "AF.TENSILE": "抗拉強度",
+  "AF.YIELD": "降伏強度",
+  "AF.ELONGATION": "伸長率",
+  "AF.MG_CONTENT": "鎂含量",
+  "CE.EFFICIENCY": "效率分檔",
+  "CE.PMPP": "單片最大功率",
+  "CE.LENGTH": "電池片長度",
+  "CE.WIDTH": "電池片寬度",
+  "CE.THICKNESS": "電池片厚度",
+  "CE.BUSBARS": "主柵數",
+  "CE.EL": "EL 檢測",
+  "CE.LID": "光致衰減",
+  "CE.BIFACIALITY": "雙面率",
+  "CE.TC_PMAX": "最大功率溫度係數",
+  "JB.RATED_VOLTAGE": "額定電壓",
+  "JB.RATED_CURRENT": "額定電流",
+  "JB.IP_RATING": "防護等級",
+  "JB.DIODE_IFAV": "二極體平均整流電流",
+  "JB.DIODE_VRRM": "二極體反向峰值電壓",
+  "JB.DIODE_TJ": "二極體接面溫度",
+  "JB.CABLE_CSA": "線纜截面積",
+  "JB.CABLE_LENGTH": "線纜長度",
+  "JB.CONNECTOR": "連接器型號",
+  "JB.CONTACT_RESISTANCE": "接觸電阻",
+  "JB.FLAMMABILITY": "阻燃等級",
+  "JB.CERTIFICATE": "安規證書"
+ }
+}
