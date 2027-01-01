@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Request
+from followup_contracts import ChaseSettings
 from order_followup.chase.fields import KINDS, Kind
 from pydantic import BaseModel, ConfigDict
 
@@ -68,10 +69,14 @@ def load_demo_day(store: FollowupStore, folder: Path, mart: str | None, day: dat
 def start_example(store: FollowupStore, folder: Path, mart: str | None) -> None:
     """The example from its first day; what was there before is gone."""
     manifest = json.loads((folder / "manifest.json").read_text("utf-8"))
+    if mart is None and manifest.get("needs_erp"):
+        raise ApiError(503, "erp_unreachable", "This example is only in the ERP database")
     if mart is not None:
         read_morning(mart, date.fromisoformat(manifest["start_day"]))  # can it be read at all?
     store.clear()
     store.write("demo", {"loaded": True})
+    if manifest.get("holidays"):  # goods are not received on these days
+        store.save_settings(ChaseSettings(holidays=manifest["holidays"]))
     for day in manifest["days"]:
         if day <= manifest["start_day"]:
             load_demo_day(store, folder, mart, date.fromisoformat(day))
@@ -155,12 +160,14 @@ def go_to_demo_day(body: DemoDay, request: Request, store: Store) -> dict[str, A
 
 
 @router.get("/source")
-def get_source(request: Request) -> dict[str, Any]:
+def get_source(request: Request, store: Store) -> dict[str, Any]:
     """Where the data come from and how fresh they are."""
     mart: str | None = request.app.state.mart
     if mart is None:
         return {"kind": "FILES"}
-    return {"kind": "ERP", **read_freshness(mart)}
+    days = store.days()
+    shown = days[-1] if days else None
+    return {"kind": "ERP", **read_freshness(mart, shown)}
 
 
 @router.get("/demo/messages")

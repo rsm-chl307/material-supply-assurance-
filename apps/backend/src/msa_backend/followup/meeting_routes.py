@@ -77,7 +77,6 @@ def stops_of(chase: ChaseList) -> list[ChaseItem]:
 
 def material_page(chase: ChaseList) -> dict[str, Any]:
     stops = stops_of(chase)
-    tomorrow = add_workdays(chase.as_of, 1, chase.settings)
     per_day: dict[date, int] = {}
     day = chase.as_of
     while day <= chase.horizon_end:
@@ -95,7 +94,7 @@ def material_page(chase: ChaseList) -> dict[str, Any]:
                 "material_name": i.material_name,
                 "unit": i.unit,
                 "stop_date": i.stop_date,
-                "soon": i.stop_date <= tomorrow,
+                "soon": i.stop_date <= chase.near_end,
                 "missing_total": i.missing_total,
                 "work_orders": i.work_orders,
                 "covered_by": i.ended_by.promised_date if i.ended_by else None,
@@ -103,15 +102,18 @@ def material_page(chase: ChaseList) -> dict[str, Any]:
                 "supplier_name": i.supplier_name,
                 "next_party": i.next_party,
                 "state": i.state,
+                "recommendation": i.recommendation,
             }
         )
     return {
+        "near_end": chase.near_end,
         "horizon_end": chase.horizon_end,
         "stops_per_day": [{"day": d, "stops": n} for d, n in sorted(per_day.items())],
         "items": items,
         "soon": len([i for i in items if i["soon"]]),
         "without_cover": len([i for i in items if i["covered_by"] is None]),
         "work_orders": len(work_orders),
+        "below_safety": chase.below_safety,
         "undetermined": [
             {
                 "material_id": u.material_id,
@@ -333,6 +335,12 @@ def points_of(
                 "count": len(uncovered),
                 "items": uncovered,
             }
+        )
+
+    later = [i for i in material["items"] if i["covered_by"] is not None and not i["soon"]]
+    if later:
+        points.append(
+            {"code": "STOPS_LATER", "page": "material", "count": len(later), "items": later}
         )
 
     unknown = material["undetermined"]

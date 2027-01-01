@@ -197,7 +197,9 @@ def build_month(seed: int, first: date) -> tuple[dict[str, bytes], dict[str, byt
         quantity = -(-quantity // lot[m]) * lot[m]
         number = numbers.get(s, 0) + 1
         numbers[s] = number
-        late = max(0, rng.choice([-2, -1, 0, 0, 0, 1, 2]) + USUALLY_LATE.get(s, 0))
+        late = rng.choice([0, 0, 0, 0, 0, 0, 0, 0, 1, 2])
+        if s in USUALLY_LATE and rng.random() < 0.6:
+            late = USUALLY_LATE[s] + rng.randint(-1, 1)
         new = Delivery(m, s, quantity, requested, requested + 3, due, due, workday_on(due + late))
         new.shown = due
         new.po = f"PO-27{s + 1:02d}{number:03d}"

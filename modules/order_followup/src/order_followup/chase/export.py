@@ -8,14 +8,13 @@ from decimal import Decimal
 
 from openpyxl import Workbook
 
-from followup_contracts import ChaseList, ChaseState, NextParty, SolvedReason
-from order_followup.chase.calculate import add_workdays
+from followup_contracts import ActionCode, ChaseList, ChaseState, NextParty, SolvedReason
 
 HEADER = (
     "分類",
     "料號",
     "品名",
-    "停線日",
+    "預計缺料停線日",
     "影響工單",
     "首日缺量",
     "累計缺量",
@@ -31,7 +30,9 @@ HEADER = (
     "延後次數",
     "提前次數",
     "待檢驗數量",
-    "後續處理",
+    "負責",
+    "推薦處置",
+    "建議加購",
     "與前次比較",
     "前次停線日",
     "前次缺量",
@@ -42,6 +43,14 @@ PARTY = {
     NextParty.QUALITY: "品保",
     NextParty.PURCHASE_REQUEST: "請購",
     NextParty.NOBODY: "",
+}
+ACTION = {
+    ActionCode.RELEASE_INSPECTION: "優先檢驗並放行待驗物料",
+    ActionCode.GET_OVERDUE: "催交逾期批次並取得確定到貨日",
+    ActionCode.PULL_FORWARD: "請供應商提前交貨",
+    ActionCode.ORDER_REQUESTED: "將請購單轉為採購單",
+    ActionCode.BUY: "向可及時交貨的供應商加購",
+    ActionCode.BUY_AND_RESCHEDULE: "加購並調整工單順序",
 }
 STATE = {
     ChaseState.FIRST: "首次匯入",
@@ -94,7 +103,6 @@ def meeting_rows(chase: ChaseList) -> list[list[Cell]]:
         row: list[Cell] = ["無法計算", u.material_id, u.material_name, first_need]
         rows.append([*row, *[None] * (len(HEADER) - 5), "; ".join(reasons)])
 
-    tomorrow = add_workdays(chase.as_of, 1, chase.settings)
     # What a person typed, for the last column.
     notes: dict[str, list[str]] = {}
     typed_names: dict[str, str | None] = {}
@@ -118,12 +126,10 @@ def meeting_rows(chase: ChaseList) -> list[list[Cell]]:
         stop, before = item.stop_date, item.previous_stop_date
         if stop is None:
             part = "已解除"
-        elif stop <= tomorrow:
-            part = "今天與明天"
         elif stop <= chase.near_end:
-            part = f"到 {chase.near_end}"
+            part = f"{chase.near_end} 前"
         else:
-            part = "之後"
+            part = f"{chase.horizon_end} 前"
 
         delivery = item.next_delivery
         coming = str(delivery.promised_date) if delivery else "無交期"
@@ -149,6 +155,19 @@ def meeting_rows(chase: ChaseList) -> list[list[Cell]]:
                 change = "交貨逾期"
         if item.solved_reason is not None:
             change += f"({SOLVED[item.solved_reason]})"
+
+        action, buy = "", ""
+        advice = item.recommendation
+        if advice is not None:
+            action = ACTION[advice.action]
+            if advice.order is not None:
+                action += f"({advice.order.po_id}-{advice.order.line_no})"
+            if advice.needed_by is not None:
+                action += f",最晚 {advice.needed_by} 到貨"
+            offers = [
+                f"{o.supplier_name} {o.quantity:f}(約 {o.arrives} 到貨)" for o in advice.options
+            ]
+            buy = "; ".join(offers)
 
         note = notes.pop(item.material_id, [])
         if item.counted and item.material_id not in in_conflict:
@@ -181,6 +200,8 @@ def meeting_rows(chase: ChaseList) -> list[list[Cell]]:
                 item.times_earlier,
                 item.in_inspection_qty,
                 PARTY[item.next_party],
+                action,
+                buy,
                 change,
                 str(before) if before else "",
                 item.previous_missing_qty,

@@ -1,6 +1,19 @@
 {
-  "$comment": "followup-contracts schema_version 0.7.0; generated",
+  "$comment": "followup-contracts schema_version 0.8.0; generated",
   "$defs": {
+    "ActionCode": {
+      "description": "What to do first about a lack. The first one of this order that helps is recommended:\ngoods that are here or ordered come before a new purchase.",
+      "enum": [
+        "RELEASE_INSPECTION",
+        "GET_OVERDUE",
+        "PULL_FORWARD",
+        "ORDER_REQUESTED",
+        "BUY",
+        "BUY_AND_RESCHEDULE"
+      ],
+      "title": "ActionCode",
+      "type": "string"
+    },
     "ChaseItem": {
       "additionalProperties": false,
       "properties": {
@@ -199,6 +212,17 @@
           "title": "Receipts",
           "type": "array"
         },
+        "recommendation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Recommendation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "solved_reason": {
           "anyOf": [
             {
@@ -349,6 +373,13 @@
           "title": "Holidays",
           "type": "array"
         },
+        "horizon_days": {
+          "default": 30,
+          "maximum": 180,
+          "minimum": 1,
+          "title": "Horizon Days",
+          "type": "integer"
+        },
         "inspection_workdays": {
           "default": 0,
           "maximum": 60,
@@ -356,18 +387,11 @@
           "title": "Inspection Workdays",
           "type": "integer"
         },
-        "later_workdays": {
-          "default": 10,
-          "maximum": 120,
-          "minimum": 0,
-          "title": "Later Workdays",
-          "type": "integer"
-        },
-        "near_workdays": {
-          "default": 5,
+        "near_days": {
+          "default": 7,
           "maximum": 60,
           "minimum": 1,
-          "title": "Near Workdays",
+          "title": "Near Days",
           "type": "integer"
         },
         "preparation_workdays": {
@@ -788,6 +812,80 @@
       "title": "InternalQuestion",
       "type": "object"
     },
+    "LowStock": {
+      "additionalProperties": false,
+      "description": "Never lacking within the horizon, but for a time below the safety stock.",
+      "properties": {
+        "below_from": {
+          "format": "date",
+          "title": "Below From",
+          "type": "string"
+        },
+        "lowest_balance": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Lowest Balance"
+        },
+        "lowest_on": {
+          "format": "date",
+          "title": "Lowest On",
+          "type": "string"
+        },
+        "material_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+          "title": "Material Id",
+          "type": "string"
+        },
+        "material_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Material Name"
+        },
+        "safety_stock": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Safety Stock"
+        },
+        "unit": {
+          "maxLength": 20,
+          "minLength": 1,
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "material_id",
+        "unit",
+        "safety_stock",
+        "below_from",
+        "lowest_balance",
+        "lowest_on"
+      ],
+      "title": "LowStock",
+      "type": "object"
+    },
     "NextParty": {
       "description": "Whom the material controller asks next.",
       "enum": [
@@ -798,6 +896,58 @@
       ],
       "title": "NextParty",
       "type": "string"
+    },
+    "OpenRequisition": {
+      "additionalProperties": false,
+      "description": "Somebody asked for the material, but there is no order yet.",
+      "properties": {
+        "material_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+          "title": "Material Id",
+          "type": "string"
+        },
+        "need_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Need Date"
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Quantity"
+        },
+        "request_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+          "title": "Request Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id",
+        "material_id",
+        "quantity"
+      ],
+      "title": "OpenRequisition",
+      "type": "object"
     },
     "Part": {
       "additionalProperties": false,
@@ -941,6 +1091,107 @@
       "title": "PromisedDate",
       "type": "object"
     },
+    "PurchaseOption": {
+      "additionalProperties": false,
+      "description": "What to buy from one approved supplier so that the safety stock is there again.",
+      "properties": {
+        "arrives": {
+          "format": "date",
+          "title": "Arrives",
+          "type": "string"
+        },
+        "currency": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Currency"
+        },
+        "days_after_stop": {
+          "title": "Days After Stop",
+          "type": "integer"
+        },
+        "lead_days": {
+          "title": "Lead Days",
+          "type": "integer"
+        },
+        "priority": {
+          "minimum": 1,
+          "title": "Priority",
+          "type": "integer"
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Quantity"
+        },
+        "supplier_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+          "title": "Supplier Id",
+          "type": "string"
+        },
+        "supplier_name": {
+          "title": "Supplier Name",
+          "type": "string"
+        },
+        "unit_price": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unit Price"
+        },
+        "usual_days_late": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Usual Days Late"
+        }
+      },
+      "required": [
+        "supplier_id",
+        "supplier_name",
+        "priority",
+        "lead_days",
+        "usual_days_late",
+        "arrives",
+        "days_after_stop",
+        "quantity",
+        "unit_price",
+        "currency"
+      ],
+      "title": "PurchaseOption",
+      "type": "object"
+    },
     "ReceiptUse": {
       "additionalProperties": false,
       "description": "An expected delivery as the calculation used it.",
@@ -1012,6 +1263,104 @@
         "overdue_days"
       ],
       "title": "ReceiptUse",
+      "type": "object"
+    },
+    "Recommendation": {
+      "additionalProperties": false,
+      "description": "A proposal by fixed rules. Nothing is ordered, and suppliers are not ranked by cost.",
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/ActionCode"
+        },
+        "buy_qty": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Buy Qty"
+        },
+        "lowest_balance": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Lowest Balance"
+        },
+        "needed_by": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Needed By"
+        },
+        "options": {
+          "items": {
+            "$ref": "#/$defs/PurchaseOption"
+          },
+          "title": "Options",
+          "type": "array"
+        },
+        "order": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReceiptUse"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "requisition": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpenRequisition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "safety_stock": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Safety Stock"
+        }
+      },
+      "required": [
+        "action",
+        "needed_by",
+        "safety_stock",
+        "lowest_balance",
+        "buy_qty",
+        "options"
+      ],
+      "title": "Recommendation",
       "type": "object"
     },
     "SolvedReason": {
@@ -1135,6 +1484,14 @@
       "format": "date",
       "title": "As Of",
       "type": "string"
+    },
+    "below_safety": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/LowStock"
+      },
+      "title": "Below Safety",
+      "type": "array"
     },
     "count_conflicts": {
       "default": [],

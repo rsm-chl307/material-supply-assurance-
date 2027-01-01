@@ -30,7 +30,7 @@ def test_each_scenario_changes_one_thing() -> None:
         ("M-2", march(5)),
         ("M-3", march(8)),
     ]
-    assert (present.soon, present.work_orders) == (2, 4)
+    assert (present.soon, present.work_orders) == (4, 4)  # all within a week
     assert not (present.solved or present.later or present.worse)
     assert found["INSPECTION_TODAY"].solved == ("M-1",)
     assert found["OVERDUE_TODAY"].solved == ("M-2",)

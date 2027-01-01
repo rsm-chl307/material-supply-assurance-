@@ -178,10 +178,14 @@ def test_settings_change_the_dates() -> None:
 
 
 def test_the_horizon() -> None:
-    result = chase(day(1, stock(0), need(23, 1)))  # 15 workdays after the 1st is the 22nd
-    assert (result.near_end, result.horizon_end, result.items) == (march(8), march(22), ())
-    item = only(chase(day(1, stock(0), need(22, 1), need(23, 1, "WO-2"))))
+    # 30 calendar days after the 1st is the 31st; one week after it is the 8th.
+    april = need(31, 1, "WO-2").model_copy(update={"need_date": date(2027, 4, 1)})
+    result = chase(day(1, stock(0), april))
+    assert (result.near_end, result.horizon_end, result.items) == (march(8), march(31), ())
+    item = only(chase(day(1, stock(0), need(31, 1), april)))
     assert item.work_orders == ("WO-1",)
+    with pytest.raises(ValueError, match="longer than the whole list"):
+        ChaseSettings(near_days=31)
 
 
 def test_negative_stock_is_calculated() -> None:
@@ -354,8 +358,9 @@ def test_the_delivery_that_ends_the_stop_and_the_largest_lack() -> None:
     assert item.next_delivery is not None and item.next_delivery.po_id == "PO-1"
     assert item.ended_by is not None and item.ended_by.po_id == "PO-2"
     assert item.days_late == 7 and item.work_orders == ("WO-1", "WO-2", "WO-3")
-    # Nothing ends it: the largest lack up to the horizon, the 22nd.
-    item = only(chase(day(1, stock(0), need(2, 5), need(22, 4, "WO-2"), need(23, 9, "WO-3"))))
+    # Nothing ends it: the largest lack up to the horizon, the 31st.
+    april = need(31, 9, "WO-3").model_copy(update={"need_date": date(2027, 4, 1)})
+    item = only(chase(day(1, stock(0), need(2, 5), need(31, 4, "WO-2"), april)))
     assert (item.ended_by, item.days_late, int(item.missing_total)) == (None, None, 9)
 
 
@@ -419,7 +424,7 @@ def test_a_day_that_passes_moves_no_stop() -> None:
             io.StringIO(to_csv(chase(day(2, stock(0), need(1, 9)), before)).decode("utf-8-sig"))
         )
     )
-    assert change[2][20] == "缺量增加"
+    assert change[2][22] == "缺量增加"
 
 
 def test_an_incomplete_file_solves_nothing_for_another_reason() -> None:
@@ -434,7 +439,7 @@ def test_the_file_has_every_row_of_the_list_in_words() -> None:
     problems = [RowProblem(material_id="M-9", blocks=True, problem=bad)]
     result = chase(
         day(
-            4,  # a Thursday: the 9th is within five workdays, but not in this week
+            4,  # a Thursday: the 9th is within a week
             *(stock(0, m=m) for m in ("M-1", "M-2", "M-3")),
             need(5, 1, m="M-1"),
             need(9, 1, m="M-2"),
@@ -446,7 +451,7 @@ def test_the_file_has_every_row_of_the_list_in_words() -> None:
     rows = list(csv.reader(io.StringIO(to_csv(result).decode("utf-8-sig"))))
     assert rows[2][1] == "M-9" and rows[2][-1] == "日期不正確(採購單檔第 7 列)"
     assert [r[1] for r in rows[3:]] == [i.material_id for i in result.items]
-    assert [r[0] for r in rows[3:]] == ["今天與明天", "到 2027-03-11", "之後"]
+    assert [r[0] for r in rows[3:]] == ["2027-03-11 前", "2027-03-11 前", "2027-04-03 前"]
     assert all(len(r) == len(rows[1]) for r in rows[2:])
 
 
@@ -509,7 +514,7 @@ def test_the_file_says_what_a_person_typed_and_that_a_file_is_incomplete() -> No
     assert (rows[4][0], rows[4][1], rows[4][-1]) == ("不在清單上", "M-7", by_phone)
     sheet = load_workbook(io.BytesIO(to_xlsx(result))).active
     assert sheet is not None and sheet.freeze_panes == "A4"
-    assert sheet.cell(2, 1).value == rows[1][0] and sheet.cell(4, 24).value == counted
+    assert sheet.cell(2, 1).value == rows[1][0] and sheet.cell(4, 26).value == counted
 
 
 def test_the_meeting_list() -> None:
@@ -517,7 +522,7 @@ def test_the_meeting_list() -> None:
     rows = list(csv.reader(io.StringIO(to_csv(result).decode("utf-8-sig"))))
     assert "SYNTHETIC" in rows[0][0]
     assert rows[2][:2] == ["無法計算", "M-2"]
-    assert rows[3][:4] == ["今天與明天", "M-1", "'=鋁框", "2027-03-02"]
+    assert rows[3][:4] == ["2027-03-08 前", "M-1", "'=鋁框", "2027-03-02"]
     sheet = load_workbook(io.BytesIO(to_xlsx(result))).worksheets[0]
     assert sheet["C4"].value == "'=鋁框" and sheet["C4"].data_type == "s"
 

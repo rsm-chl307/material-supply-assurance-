@@ -5,12 +5,21 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 from enum import StrEnum
+from typing import Self
 
-from pydantic import AwareDatetime, Field
+from pydantic import AwareDatetime, Field, model_validator
 
 from domain_contracts.base import ContractModel, EntityId
 from domain_contracts.provenance import DataOrigin
-from followup_contracts.erp import ErpCode, Part, PromisedDate, Qty, UnitText
+from followup_contracts.erp import (
+    ErpCode,
+    OpenRequisition,
+    Part,
+    Price,
+    PromisedDate,
+    Qty,
+    UnitText,
+)
 from followup_contracts.replies import DifferenceField, InternalAnswer
 
 
@@ -66,6 +75,58 @@ class DayBalance(ContractModel):
     balance: Decimal  # below zero: missing
 
 
+class ActionCode(StrEnum):
+    """What to do first about a lack. The first one of this order that helps is recommended:
+    goods that are here or ordered come before a new purchase."""
+
+    RELEASE_INSPECTION = "RELEASE_INSPECTION"
+    GET_OVERDUE = "GET_OVERDUE"  # the overdue goods would be enough: get them and a date
+    PULL_FORWARD = "PULL_FORWARD"  # the order that ends the lack must come earlier
+    ORDER_REQUESTED = "ORDER_REQUESTED"  # a requisition waits to become an order
+    BUY = "BUY"
+    BUY_AND_RESCHEDULE = "BUY_AND_RESCHEDULE"  # nobody can deliver in time
+
+
+class PurchaseOption(ContractModel):
+    """What to buy from one approved supplier so that the safety stock is there again."""
+
+    supplier_id: ErpCode
+    supplier_name: str
+    priority: int = Field(ge=1)
+    lead_days: int
+    usual_days_late: Decimal | None
+    arrives: date  # lead time and the usual delay from now on, on a workday
+    days_after_stop: int  # from the lack to the first day the goods can be used; <= 0: in time
+    quantity: Qty  # rounded up to the minimum and the multiple
+    unit_price: Price | None
+    currency: str | None
+
+
+class Recommendation(ContractModel):
+    """A proposal by fixed rules. Nothing is ordered, and suppliers are not ranked by cost."""
+
+    action: ActionCode
+    needed_by: date | None  # the last day on which the goods may arrive
+    order: ReceiptUse | None = None  # which delivery to get or to pull forward
+    requisition: OpenRequisition | None = None
+    safety_stock: Qty | None  # None: not kept in the ERP, so it counts as zero
+    lowest_balance: Decimal  # within the horizon, with everything ordered so far
+    buy_qty: Qty  # before rounding: safety stock less the lowest balance
+    options: tuple[PurchaseOption, ...]
+
+
+class LowStock(ContractModel):
+    """Never lacking within the horizon, but for a time below the safety stock."""
+
+    material_id: ErpCode
+    material_name: str | None = None
+    unit: UnitText
+    safety_stock: Qty
+    below_from: date
+    lowest_balance: Decimal
+    lowest_on: date
+
+
 class ChaseItem(ContractModel):
     rank: int = Field(ge=1)
     material_id: ErpCode
@@ -95,6 +156,7 @@ class ChaseItem(ContractModel):
     # As if the overdue goods came today. None with overdue=True: then nothing would stop.
     stop_date_if_overdue_arrives: date | None = None
     next_party: NextParty
+    recommendation: Recommendation | None = None  # None: solved
     counted: bool = False  # the stock was counted by a person, not taken from the ERP
     days: tuple[DayBalance, ...]
     receipts: tuple[ReceiptUse, ...]
@@ -137,8 +199,14 @@ class ChaseSettings(ContractModel):
     saturday_is_workday: bool = False
     holidays: tuple[date, ...] = ()
     extra_workdays: tuple[date, ...] = ()
-    near_workdays: int = Field(default=5, ge=1, le=60)
-    later_workdays: int = Field(default=10, ge=0, le=120)
+    near_days: int = Field(default=7, ge=1, le=60)  # calendar days: the first group of the list
+    horizon_days: int = Field(default=30, ge=1, le=180)  # calendar days: the list looks so far
+
+    @model_validator(mode="after")
+    def _near_is_not_after_the_horizon(self) -> Self:
+        if self.near_days > self.horizon_days:
+            raise ValueError("the near range is longer than the whole list")
+        return self
 
 
 class CountConflict(ContractModel):
@@ -187,7 +255,7 @@ class ChaseList(ContractModel):
     previous_as_of: date | None
     data_origin: DataOrigin
     horizon_end: date
-    near_end: date  # up to here the items are shown at once
+    near_end: date  # the last day of the first group (one week by default)
     history_since: date
     settings: ChaseSettings
     files: tuple[SourceFile, ...]
@@ -196,6 +264,7 @@ class ChaseList(ContractModel):
     materials_checked: int = Field(ge=0)
     # Checked, and nothing stops within the horizon. A missing name is its number.
     without_stop: tuple[Part, ...] = ()
+    below_safety: tuple[LowStock, ...] = ()
     count_conflicts: tuple[CountConflict, ...] = ()
     questions: tuple[InternalQuestion, ...] = ()
     entered_dates: tuple[EnteredDate, ...] = ()

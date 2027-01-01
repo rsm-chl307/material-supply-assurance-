@@ -56,6 +56,7 @@ class OpenPoLine(ContractModel):
     price_per: Decimal = Field(default=Decimal(1), gt=0)  # price for so many units
     currency: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
     buyer: str | None = None
+    shipped_date: date | None = None  # on its way since; None: not known or not shipped
 
 
 class StockRow(ContractModel):
@@ -74,6 +75,37 @@ class Part(ContractModel):
     spec_version: str | None = None
 
 
+class MaterialPlanning(ContractModel):
+    """What the ERP plans with. The stock should not fall below the safety stock."""
+
+    material_id: ErpCode
+    safety_stock: Qty
+
+
+class ApprovedSupplier(ContractModel):
+    """Who may deliver a material, and on what terms."""
+
+    material_id: ErpCode
+    supplier_id: ErpCode
+    supplier_name: Text
+    priority: int = Field(ge=1)  # 1 is the main supplier
+    lead_days: int = Field(ge=0, le=999)  # calendar days, as the ERP says
+    usual_days_late: Decimal | None = Field(default=None, ge=0)  # measured; None: no delivery yet
+    min_qty: Qty
+    multiple_qty: Qty
+    unit_price: Price | None = None
+    currency: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
+
+
+class OpenRequisition(ContractModel):
+    """Somebody asked for the material, but there is no order yet."""
+
+    request_id: ErpCode
+    material_id: ErpCode
+    quantity: Qty
+    need_date: date | None = None
+
+
 class ErpSnapshot(ContractModel):
     """The state of one morning."""
 
@@ -83,6 +115,10 @@ class ErpSnapshot(ContractModel):
     orders: tuple[OpenPoLine, ...]
     stock: tuple[StockRow, ...]
     parts: tuple[Part, ...] = ()
+    # Empty when the ERP does not keep them, or when the data came from three files.
+    planning: tuple[MaterialPlanning, ...] = ()
+    suppliers: tuple[ApprovedSupplier, ...] = ()
+    requisitions: tuple[OpenRequisition, ...] = ()
 
     @model_validator(mode="after")
     def _no_duplicates(self) -> Self:

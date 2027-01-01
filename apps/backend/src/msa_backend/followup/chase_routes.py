@@ -26,6 +26,7 @@ from followup_contracts import (
     PromiseSource,
     SourceFile,
 )
+from order_followup.chase.actions import with_actions
 from order_followup.chase.calculate import DayData, build_list, promise_groups, stop_date
 from order_followup.chase.export import to_csv, to_xlsx
 from order_followup.chase.fields import FIELDS, KINDS, Kind, WarehouseUse
@@ -171,7 +172,9 @@ def chase_list(store: FollowupStore, day: date | None = None) -> ChaseList:
             raise ApiError(404, "day_unknown", "Nothing was imported for this day")
         before = [d for d in days if d < day]
         previous = day_data(store, before[-1]) if before else None
-        chase = build_list(day_data(store, day), previous, store.settings(), days[0])
+        data = day_data(store, day)
+        chase = build_list(data, previous, store.settings(), days[0])
+        chase = with_actions(chase, data)
         if day == days[-1]:
             questions = tuple(internal_questions(store))
             entered = tuple(entered_dates(store))

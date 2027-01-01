@@ -79,7 +79,7 @@ def test_the_meeting_shows_the_figures_of_the_shortage_list(
 ) -> None:
     client = client_for(tmp_path, erp=True)
     client.post(f"{BASE}/demo")
-    client.post(f"{BASE}/demo/day", json={"day": "2027-01-12"})
+    client.post(f"{BASE}/demo/day", json={"day": "2027-01-15"})
     meeting = client.get(f"{BASE}/meeting").json()
     chase = client.get(f"{BASE}/chase").json()
     stops = [i for i in chase["items"] if i["state"] != "SOLVED"]

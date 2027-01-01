@@ -12,9 +12,12 @@ from typing import Any
 
 import psycopg
 from followup_contracts import (
+    ApprovedSupplier,
     ErpSnapshot,
     ImportProblem,
+    MaterialPlanning,
     OpenPoLine,
+    OpenRequisition,
     Part,
     StockRow,
     WorkOrderNeed,
@@ -61,6 +64,17 @@ def read_morning(
             " ORDER BY source_table, source_row",
             (day,),
         ).fetchall()
+        planning_rows = conn.execute(
+            "SELECT * FROM mart.material_planning WHERE as_of = %s ORDER BY material_id", (day,)
+        ).fetchall()
+        supplier_rows = conn.execute(
+            "SELECT * FROM mart.material_supplier WHERE as_of = %s"
+            " ORDER BY material_id, priority, supplier_id",
+            (day,),
+        ).fetchall()
+        request_rows = conn.execute(
+            "SELECT * FROM mart.open_requisition WHERE as_of = %s ORDER BY pr_no", (day,)
+        ).fetchall()
         found = conn.execute("SELECT exported_at FROM mart.day WHERE as_of = %s", (day,)).fetchone()
     # Without needs or stock the list would be empty, which reads as "nothing is missing".
     if found is None or not need_rows or not stock_rows:
@@ -94,6 +108,7 @@ def read_morning(
             unit_price=None if r["unit_price"] is None else plain(r["unit_price"]),
             currency=r["currency"],
             buyer=r["buyer_name"],
+            shipped_date=r["shipped_date"],
         )
         for r in order_rows
     ]
@@ -119,6 +134,34 @@ def read_morning(
         orders=tuple(orders),
         stock=tuple(stock),
         parts=tuple(parts.values()),
+        planning=tuple(
+            MaterialPlanning(material_id=r["material_id"], safety_stock=plain(r["safety_stock"]))
+            for r in planning_rows
+        ),
+        suppliers=tuple(
+            ApprovedSupplier(
+                material_id=r["material_id"],
+                supplier_id=r["supplier_id"],
+                supplier_name=r["supplier_name"] or r["supplier_id"],
+                priority=r["priority"],
+                lead_days=r["lead_days"],
+                usual_days_late=r["usual_days_late"],
+                min_qty=plain(r["min_qty"]),
+                multiple_qty=plain(r["multiple_qty"]),
+                unit_price=None if r["unit_price"] is None else plain(r["unit_price"]),
+                currency=r["currency"],
+            )
+            for r in supplier_rows
+        ),
+        requisitions=tuple(
+            OpenRequisition(
+                request_id=r["pr_no"],
+                material_id=r["material_id"],
+                quantity=plain(r["qty"]),
+                need_date=r["need_date"],
+            )
+            for r in request_rows
+        ),
     )
 
     # 3. What could not be used, and where the rows come from.
@@ -160,16 +203,39 @@ def read_morning(
     return snapshot, problems, sources
 
 
-def read_freshness(url: str) -> dict[str, Any]:
-    """The last good run and its problems. If the database is down, the page says so."""
+def read_freshness(url: str, shown: date | None) -> dict[str, Any]:
+    """How the morning that is shown was read, its problems, and the runs before it. If the
+    database is down, the page says so. The example may hold later mornings already: they are not
+    mentioned."""
     try:
         conn = connect(url)
     except ApiError:
         return {"reachable": False}
     with conn:
         fresh = conn.execute("SELECT * FROM mart.freshness").fetchone()
+        if fresh is not None and shown is not None and shown < fresh["as_of"]:
+            fresh = conn.execute(
+                "SELECT d.as_of, d.run_id, d.exported_at, d.finished_at,"
+                " count(p.code) AS problems,"
+                " count(DISTINCT p.material_id) FILTER (WHERE p.blocks) AS blocked_materials,"
+                " 'SUCCEEDED' AS last_attempt_status, d.finished_at AS last_attempt_at,"
+                " d.as_of AS last_attempt_as_of"
+                " FROM mart.day d LEFT JOIN mart.followup_problem p USING (as_of)"
+                " WHERE d.as_of = %s"
+                " GROUP BY d.as_of, d.run_id, d.exported_at, d.finished_at",
+                (shown,),
+            ).fetchone()
+        if fresh is None:
+            return {"reachable": True, "last_run": None, "rows_with_problems": [], "runs": []}
         problems = conn.execute(
-            "SELECT p.* FROM mart.followup_problem p JOIN mart.freshness f USING (as_of)"
-            " ORDER BY p.blocks DESC, p.material_id, p.source_table LIMIT 200"
+            "SELECT * FROM mart.followup_problem WHERE as_of = %s"
+            " ORDER BY blocks DESC, material_id, source_table LIMIT 200",
+            (fresh["as_of"],),
         ).fetchall()
-    return {"reachable": True, "last_run": fresh, "rows_with_problems": problems}
+        # A failed run knows no day; it stands between the others by its number.
+        runs = conn.execute(
+            "SELECT * FROM mart.recent_run WHERE run_id <= %s OR as_of IS NULL AND %s"
+            " ORDER BY run_id DESC LIMIT 10",
+            (fresh["run_id"], fresh["last_attempt_status"] != "SUCCEEDED"),
+        ).fetchall()
+    return {"reachable": True, "last_run": fresh, "rows_with_problems": problems, "runs": runs}

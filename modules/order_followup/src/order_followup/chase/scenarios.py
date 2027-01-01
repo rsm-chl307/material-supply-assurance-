@@ -6,7 +6,7 @@ scenario says whether a supplier can really do it.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 from domain_contracts.base import ContractModel
 from followup_contracts import ChaseSettings, ErpCode
@@ -41,7 +41,7 @@ class Scenario(ContractModel):
     code: str
     shift_workdays: int
     stops: tuple[ScenarioStop, ...]  # within the horizon, first one first
-    soon: int  # today or on the next workday
+    soon: int  # within the near range of the settings, one week by default
     work_orders: int
     # Compared with the present: no stop any more, stops later, stops earlier or newly.
     solved: tuple[ErpCode, ...]
@@ -53,7 +53,7 @@ def compare(day: DayData, settings: ChaseSettings) -> tuple[Scenario, ...]:
     """Every scenario for all materials that can be calculated; the present one is the first."""
     as_of = day.snapshot.as_of
     end = horizon_end(as_of, settings)
-    tomorrow = add_workdays(as_of, 1, settings)
+    near_end = as_of + timedelta(days=settings.near_days)
     until_usable = settings.workdays_until_usable + settings.inspection_workdays
     # Goods that leave today cannot be used before this day.
     earliest = add_workdays(as_of, until_usable, settings)
@@ -103,7 +103,7 @@ def compare(day: DayData, settings: ChaseSettings) -> tuple[Scenario, ...]:
                     ScenarioStop(material_id=m, material_name=names.get(m), stop_date=d)
                     for m, d in stops
                 ),
-                soon=len([d for d in stop_dates.values() if d <= tomorrow]),
+                soon=len([d for d in stop_dates.values() if d <= near_end]),
                 work_orders=len(work_orders),
                 solved=tuple(sorted(solved)),
                 later=tuple(sorted(later)),

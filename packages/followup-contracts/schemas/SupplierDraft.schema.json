@@ -1,5 +1,5 @@
 {
-  "$comment": "followup-contracts schema_version 0.7.0; generated",
+  "$comment": "followup-contracts schema_version 0.8.0; generated",
   "additionalProperties": false,
   "description": "A text for the user to send. The program never sends it.",
   "properties": {

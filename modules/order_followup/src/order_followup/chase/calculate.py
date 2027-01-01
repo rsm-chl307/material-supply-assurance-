@@ -319,7 +319,7 @@ def material_states(
 
 
 def horizon_end(as_of: date, settings: ChaseSettings) -> date:
-    return add_workdays(as_of, settings.near_workdays + settings.later_workdays, settings)
+    return as_of + timedelta(days=settings.horizon_days)
 
 
 def stop_date(day: DayData, settings: ChaseSettings, material_id: str) -> date | None:
@@ -635,7 +635,7 @@ def build_list(
         previous_as_of=previous.snapshot.as_of if previous else None,
         data_origin=day.snapshot.data_origin,
         horizon_end=end,
-        near_end=add_workdays(as_of, settings.near_workdays, settings),
+        near_end=as_of + timedelta(days=settings.near_days),
         history_since=history_since,
         settings=settings,
         files=tuple(day.files),

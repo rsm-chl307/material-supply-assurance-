@@ -1,6 +1,7 @@
 """Shared data of supplier follow-up (docs/planning/PRODUCT_DIRECTION.md, ADR-071)."""
 
 from followup_contracts.chase import (
+    ActionCode,
     ChaseItem,
     ChaseList,
     ChaseSettings,
@@ -10,19 +11,25 @@ from followup_contracts.chase import (
     EnteredDate,
     ImportProblem,
     InternalQuestion,
+    LowStock,
     NextParty,
+    PurchaseOption,
     ReceiptUse,
+    Recommendation,
     SolvedReason,
     SourceFile,
     Undetermined,
 )
 from followup_contracts.erp import (
+    ApprovedSupplier,
     Contact,
     ContactKind,
     ErpCode,
     ErpSnapshot,
     ManualCount,
+    MaterialPlanning,
     OpenPoLine,
+    OpenRequisition,
     Part,
     PromisedDate,
     PromiseSource,
@@ -54,10 +61,12 @@ from followup_contracts.report import (
     SupplierDraft,
 )
 
-SCHEMA_VERSION = "0.7.0"
+SCHEMA_VERSION = "0.8.0"
 
 __all__ = [
     "SCHEMA_VERSION",
+    "ActionCode",
+    "ApprovedSupplier",
     "ChaseItem",
     "ChaseList",
     "ChaseSettings",
@@ -80,17 +89,22 @@ __all__ = [
     "InternalReport",
     "LineResult",
     "LineStatus",
+    "LowStock",
     "ManualCount",
+    "MaterialPlanning",
     "MessageKind",
     "MessageWarning",
     "NextParty",
     "NextStep",
     "OpenPoLine",
+    "OpenRequisition",
     "OtherSentence",
     "Part",
     "PromiseSource",
     "PromisedDate",
+    "PurchaseOption",
     "ReceiptUse",
+    "Recommendation",
     "ReplyComparison",
     "ReplyLine",
     "ReportVerdict",

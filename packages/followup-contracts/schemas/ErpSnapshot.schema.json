@@ -1,6 +1,123 @@
 {
-  "$comment": "followup-contracts schema_version 0.7.0; generated",
+  "$comment": "followup-contracts schema_version 0.8.0; generated",
   "$defs": {
+    "ApprovedSupplier": {
+      "additionalProperties": false,
+      "description": "Who may deliver a material, and on what terms.",
+      "properties": {
+        "currency": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Z]{3}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Currency"
+        },
+        "lead_days": {
+          "maximum": 999,
+          "minimum": 0,
+          "title": "Lead Days",
+          "type": "integer"
+        },
+        "material_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+          "title": "Material Id",
+          "type": "string"
+        },
+        "min_qty": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Min Qty"
+        },
+        "multiple_qty": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Multiple Qty"
+        },
+        "priority": {
+          "minimum": 1,
+          "title": "Priority",
+          "type": "integer"
+        },
+        "supplier_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+          "title": "Supplier Id",
+          "type": "string"
+        },
+        "supplier_name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Supplier Name",
+          "type": "string"
+        },
+        "unit_price": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit Price"
+        },
+        "usual_days_late": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Usual Days Late"
+        }
+      },
+      "required": [
+        "material_id",
+        "supplier_id",
+        "supplier_name",
+        "priority",
+        "lead_days",
+        "min_qty",
+        "multiple_qty"
+      ],
+      "title": "ApprovedSupplier",
+      "type": "object"
+    },
     "DataOrigin": {
       "description": "Evidence class of a record (PROJECT_SCOPE.md \u00a73.1). Never blend these in reporting.",
       "enum": [
@@ -11,6 +128,37 @@
       ],
       "title": "DataOrigin",
       "type": "string"
+    },
+    "MaterialPlanning": {
+      "additionalProperties": false,
+      "description": "What the ERP plans with. The stock should not fall below the safety stock.",
+      "properties": {
+        "material_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+          "title": "Material Id",
+          "type": "string"
+        },
+        "safety_stock": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Safety Stock"
+        }
+      },
+      "required": [
+        "material_id",
+        "safety_stock"
+      ],
+      "title": "MaterialPlanning",
+      "type": "object"
     },
     "OpenPoLine": {
       "additionalProperties": false,
@@ -109,6 +257,19 @@
           "title": "Schedule No",
           "type": "integer"
         },
+        "shipped_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shipped Date"
+        },
         "supplier_id": {
           "maxLength": 64,
           "minLength": 1,
@@ -156,6 +317,58 @@
         "due_date"
       ],
       "title": "OpenPoLine",
+      "type": "object"
+    },
+    "OpenRequisition": {
+      "additionalProperties": false,
+      "description": "Somebody asked for the material, but there is no order yet.",
+      "properties": {
+        "material_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+          "title": "Material Id",
+          "type": "string"
+        },
+        "need_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Need Date"
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Quantity"
+        },
+        "request_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+          "title": "Request Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id",
+        "material_id",
+        "quantity"
+      ],
+      "title": "OpenRequisition",
       "type": "object"
     },
     "Part": {
@@ -374,11 +587,35 @@
       "title": "Parts",
       "type": "array"
     },
+    "planning": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/MaterialPlanning"
+      },
+      "title": "Planning",
+      "type": "array"
+    },
+    "requisitions": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/OpenRequisition"
+      },
+      "title": "Requisitions",
+      "type": "array"
+    },
     "stock": {
       "items": {
         "$ref": "#/$defs/StockRow"
       },
       "title": "Stock",
+      "type": "array"
+    },
+    "suppliers": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ApprovedSupplier"
+      },
+      "title": "Suppliers",
       "type": "array"
     }
   },
