@@ -13,9 +13,10 @@ from typing import Any
 from fastapi import APIRouter, Request
 from followup_contracts import ChaseItem, ChaseList, ChaseState
 from order_followup.chase.calculate import add_workdays
+from order_followup.chase.scenarios import compare
 
 from msa_backend.errors import ApiError
-from msa_backend.followup.chase_routes import Store, chase_list
+from msa_backend.followup.chase_routes import Store, chase_list, day_data
 from msa_backend.followup.erp_source import connect
 
 router = APIRouter()
@@ -33,7 +34,9 @@ def get_meeting(request: Request, store: Store, day: date | None = None) -> dict
     mart: str | None = request.app.state.mart
     if mart is None:
         raise ApiError(409, "erp_not_connected", "The meeting mode needs the ERP pipeline")
-    chase = chase_list(store, day)
+    with store.lock:
+        chase = chase_list(store, day)
+        scenarios = compare(day_data(store, chase.as_of), chase.settings)
     with connect(mart) as conn:
         rows: dict[str, list[dict[str, Any]]] = {}
         for view in (
@@ -64,6 +67,7 @@ def get_meeting(request: Request, store: Store, day: date | None = None) -> dict
         "production": production,
         "capacity": capacity,
         "customers": customers,
+        "scenarios": {"horizon_end": chase.horizon_end, "rows": scenarios},
     }
 
 

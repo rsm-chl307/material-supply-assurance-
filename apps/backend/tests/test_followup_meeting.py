@@ -89,8 +89,15 @@ def test_the_meeting_shows_the_figures_of_the_shortage_list(
     assert len(material["undetermined"]) == len(chase["undetermined"])
     for point in meeting["points"] + meeting["more_points"]:
         assert point["count"] == len(point["items"]) > 0
-    # An order at risk for a missing material names a material of the list.
+    # The present scenario is the list itself.
+    present = meeting["scenarios"]["rows"][0]
     listed = {i["material_id"] for i in stops}
+    assert {(s["material_id"], s["stop_date"]) for s in present["stops"]} == {
+        (i["material_id"], i["stop_date"]) for i in stops
+    }
+    assert present["work_orders"] == material["work_orders"]
+    assert present["soon"] == material["soon"]
+    # An order at risk for a missing material names a material of the list.
     for order in meeting["customers"]["rows"]:
         assert {m["material_id"] for m in order["materials"]} <= listed
 
