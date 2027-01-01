@@ -19,7 +19,7 @@ The product connects material/specification compliance, inbound logistics, ETA u
 
 **Direction since 2026-12-31 (ADR-071, CONFIRMED):** the product is a daily tool for supplier follow-up. Primary users are the **buyer** ("Supplier replies") and the **material controller** ("Materials to chase today"); see `docs/planning/PRODUCT_DIRECTION.md`. Where this document sets another priority, ADR-071 applies: the specification check is one function of the buyer platform, management views are a meeting mode, and arrival-time prediction (§6) is paused. The other sections stay valid for their subject.
 
-**Validation console (ADR-074, CONFIRMED):** a local-only ERP simulator changes SYNTHETIC rows in `msa_erp_demo` to verify the pipeline, shortage list and meeting mode. It does not expand the product into a full ERP. The follow-up API can explicitly refresh its stored ERP morning after a pipeline run.
+**Validation console (ADR-074/075, CONFIRMED):** a local-only ERP simulator changes SYNTHETIC rows in `msa_erp_demo` to verify the pipeline, shortage list and meeting mode. Its API is a separate process; the follow-up website offers the interface only in local follow-up mode. The backend remains read-only. This does not expand the product into a full ERP. The follow-up API can explicitly refresh its stored ERP morning after a pipeline run and reports the day read and whether its snapshot changed.
 
 ### 1.1 Primary users and use cases
 

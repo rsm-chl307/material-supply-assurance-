@@ -53,6 +53,8 @@
 
 > **流程調整紀錄（2027-01-01，CA-181）：** Owner 以 ADR-074 延伸 stage 36，要求先建立本機 ERP 模擬操作台驗證資料變動，才繼續後續產品階段。原 §A 能力清單沒有對應的新完成項目，因此不補勾；§B／§C2 記錄執行，§D 改列 Owner 的本機試用。
 
+> **流程調整紀錄（2027-01-01，CA-182）：** Owner 以 ADR-075 延伸本機驗證流程，將操作台整合到物料跟催網站並修正 CA-181 審查問題。§A 沒有對應的新完整產品能力，不補勾；§B／§C2 記錄驗收，§D 改列新版頁面的 Owner 試用。
+
 ### Stage 0 — 產品與技術規劃
 - [x] 產品定位、核心問題與使用者確認（CA-001）
 - [x] 專案範圍與非目標確認（CA-001）
@@ -119,6 +121,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-182 | 2027-01-01 | Codex | ERP 模擬整合網站與審查修正（ADR-075） | Completed with limitations；僅本機合成資料，Owner 試用待完成 | 本次 commit；網站 `e3aa7f3`（本機） |
 | CA-181 | 2027-01-01 | Codex | 本機 ERP 模擬操作台、重新讀取 ERP、a–e 瀏覽器驗收（ADR-074） | Completed with limitations；僅合成資料與本機 | 本次 commit；網站本機 commit |
 | CA-108 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 擷取器 0.5.0（修正真實背板文件的讀取錯誤）；登入設定接上預覽；公開文件標記材料 | Completed；未看過的真實文件尚未評分 | 本次 commit |
 | CA-109 | 2026-12-24 | Claude Code（主 agent，Opus 5.6） | 真實 Google 登入成功；開啟登入的 Cloud Shell 腳本 | Completed（本機）；腳本尚未在雲端執行 | 本次 commit |
@@ -333,6 +336,16 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-182 — ERP 模擬整合網站與審查修正（ADR-075）
+
+- **日期／授權：** 2027-01-01；Owner 明確核准 ADR-075，延伸 ADR-074。執行者 Codex，未委派子代理。只使用本機 `msa_erp_demo` 的合成資料；沒有部署、付費 API、真實 ERP／資料或網站 push。
+- **內容：** 在網站 `feat/followup` 新增 `/followup/erp`，以既有頁框呈現選物料、事件、儲存並更新、前後結果與人可讀的紀錄。一次操作依序寫 ERP、執行既有 CLI、重新讀取追料快照；失敗只重試剩餘步驟，防止重複收料。1/15 擋下編輯，確認後才回到 1/14；自有匯入檔不清除。操作台改為 API-only，刪除舊 HTML／路由；搜尋加入料名、料號、採購單及工單，Pydantic 區分操作內容，缺欄位回 422，固定錯誤代碼由網站翻譯。重新讀取回傳日期與該日是否真有變動。`run_local_site.sh` 啟動 API；沒有改缺料計算、pipeline 規則或資料庫結構。
+- **驗收證據：** Chromium 在獨立的 5182／8782／8791 與 `/tmp/msa-ca182-browser` 重跑 a～d：RM-1183 放行後不再預計停線；RM-1316 的 PO-2701029 改 1/25 後首日從 1/26 變 2/1；RM-1008 可用庫存 0 後 1/15 新增到一週內；還原後 `ChaseList` 所有欄位與起始 JSON 完全相同。每一步物料風險與會議模式相同。四種搜尋、1/15 禁止修改與「沒有變動」、雙擊及失敗重試只產生一筆收料、超量／負庫存／缺欄位 422 均通過。正式版關閉 flag 後，瀏覽器訪問路徑為找不到頁面，選單也不存在。桌面／手機、深淺色截圖與橫向溢位檢查見 `tmp/ca182_browser/`。最後確認資料庫 1/14 07:40 與追料原始清單。
+- **測試：** `MSA_FOLLOWUP_ROOT=/tmp/msa-ca182-check scripts/check_all.sh apps/backend apps/erp-simulator`：後端 352 passed、23 skipped；操作台 5 passed、7 skipped；ruff、mypy 均通過，SPEC 未帶 secrets。帶本機 PostgreSQL 的後端 ERP／會議測試 14 passed；操作台 12 passed，資料庫異動測試都會回復交易。網站最後以 `npm test -- --no-file-parallelism` 250 passed、0 failed、0 skipped；`npm run typecheck`、`npm run lint`、`VITE_FOLLOWUP=0 npm run build` 通過且沒有 ERP 頁面 chunk。較早一次平行完整測試 250 passed；改載入條件後一次平行完整測試 249 passed、1 failed（既有 W3 頁面逾時），該檔單獨 7 passed；另一輪與建置同時執行時出現至少 7 項逾時，提早中止，逐檔重跑後全過。沒有改動或弱化舊測試。舊頁沒有測試可移除（0 項）。
+- **驗收隔離：** 重啟測試網站時曾漏設 `FOLLOWUP_ORIGIN`，第一次瀏覽器腳本誤指向現有 8780；其 Origin 保護拒絕寫入，腳本立即停止。唯讀核對 8780 仍是 1/14 原始狀態。後續固定代理到 8782 與暫存目錄，沒有停止或重啟 Owner 的服務。
+- **限制／費用：** 近期修改紀錄仍只在程序記憶體；還原 CLI 若失敗須重試還原。真實使用者與真實 ERP 未驗證。API／雲端費用 US$0（沒有呼叫）；本機服務與既有 PostgreSQL 用於驗收。
+- **Commit：** 本次 commit；網站 `e3aa7f3`（`feat/followup`，只在本機，不 push）。**最終狀態：** Completed with limitations（Owner 試用待完成）。
 
 ### CA-181 — ERP 模擬操作台與重新讀取（ADR-074）
 
@@ -2490,6 +2503,8 @@
 ---
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
+
+> CA-182（2027-01-01）：ADR-075 網站版 ERP 模擬與審查修正已完成，`msa_erp_demo` 停在 2027-01-14 07:40 原始狀態。下一步：Owner 在本機試用 stage 36 §10.1 的新頁面；之後才依 ADR-071 討論第 4 階段。網站 `feat/followup` 不推送，部署與真實 ERP 均需另行授權。
 
 > CA-181（2027-01-01）：ADR-074 操作台與重新讀取已完成，`msa_erp_demo` 停在 2027-01-14 原始狀態。下一步：Owner 在本機試用 stage 36 §10 的流程；之後才依 ADR-071 討論第 4 階段。網站 `feat/followup` 不推送，部署與真實 ERP 均需另行授權。
 

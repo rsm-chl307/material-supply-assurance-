@@ -10,16 +10,18 @@ import threading
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any, Literal
 
 import psycopg
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import JSONResponse
 from psycopg import sql
 from psycopg.conninfo import conninfo_to_dict
 from psycopg.rows import dict_row
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 DAY = date(2027, 1, 14)
 ROOT = Path(__file__).resolve().parents[4]
@@ -28,6 +30,77 @@ SOURCE = ROOT / "data" / "synthetic" / "erp-month"
 GUARD = threading.RLock()
 TOKEN = secrets.token_urlsafe(32)
 HISTORY: list[dict[str, Any]] = []
+
+
+class ChangeBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class DueChange(ChangeBody):
+    kind: Literal["due"]
+    po_no: str
+    line_no: int
+    schedule_no: int
+    expected: str
+    value: date
+
+
+class ReceiptChange(ChangeBody):
+    kind: Literal["receipt"]
+    po_no: str
+    line_no: int
+    schedule_no: int
+    expected: Decimal
+    value: Decimal
+
+
+class InspectionChange(ChangeBody):
+    kind: Literal["inspection"]
+    lot_no: str
+    expected: Literal["OPEN"]
+    value: Literal["ACCEPTED", "REJECTED"]
+
+
+class StockChange(ChangeBody):
+    kind: Literal["stock"]
+    item_no: str
+    expected: Decimal
+    value: Decimal
+
+
+class NeedChange(ChangeBody):
+    kind: Literal["need"]
+    wo_no: str
+    item_no: str
+    need_date: str
+    required_qty: Decimal
+    field: Literal["need_date", "required_qty"]
+    value: date | Decimal
+
+    @model_validator(mode="after")
+    def value_matches_field(self) -> NeedChange:
+        if self.field == "need_date" and not isinstance(self.value, date):
+            raise ValueError("need_date requires a date")
+        if self.field == "required_qty" and not isinstance(self.value, Decimal):
+            raise ValueError("required_qty requires a quantity")
+        return self
+
+
+class SafetyChange(ChangeBody):
+    kind: Literal["safety"]
+    item_no: str
+    expected: Decimal
+    value: Decimal
+
+
+Edit = Annotated[
+    DueChange | ReceiptChange | InspectionChange | StockChange | NeedChange | SafetyChange,
+    Field(discriminator="kind"),
+]
+
+
+class RestoreBody(ChangeBody):
+    confirm: Literal["RESTORE 2027-01-14"]
 
 
 def database_url() -> str:
@@ -130,14 +203,17 @@ def erp_date(value: Any) -> str:
 def cli(*args: str) -> str:
     database_url()
     pipeline_url()
-    result = subprocess.run(
-        ["uv", "run", "msa-erp", *args],
-        cwd=PIPELINE,
-        text=True,
-        capture_output=True,
-        timeout=120,
-        check=False,
-    )
+    try:
+        result = subprocess.run(
+            ["uv", "run", "msa-erp", *args],
+            cwd=PIPELINE,
+            text=True,
+            capture_output=True,
+            timeout=120,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise HTTPException(503, "msa-erp did not finish") from error
     if result.returncode:
         # CLI errors can include connection addresses. Never return or log stderr.
         raise HTTPException(503, f"msa-erp {args[0]} failed (exit {result.returncode})")
@@ -148,22 +224,57 @@ app = FastAPI(title="Local synthetic ERP simulator", docs_url=None, redoc_url=No
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
 
 
+@app.exception_handler(RequestValidationError)
+def invalid_request(_request: Request, _error: RequestValidationError) -> JSONResponse:
+    return JSONResponse({"error": {"code": "invalid_input"}}, status_code=422)
+
+
+@app.exception_handler(HTTPException)
+def failed_request(_request: Request, error: HTTPException) -> JSONResponse:
+    message = str(error.detail)
+    if "expected one matching row" in message or "expected at most one matching row" in message:
+        code = "row_not_unique"
+    elif "changed; search again" in message or "no longer open" in message:
+        code = "stale_row"
+    elif "already this value" in message:
+        code = "unchanged_value"
+    elif "exceeds the quantity still due" in message:
+        code = "receipt_exceeds_due"
+    elif "cannot be negative" in message:
+        code = "negative_quantity"
+    elif "below issued quantity" in message:
+        code = "below_issued"
+    elif "exceeds stock in W02" in message:
+        code = "inspection_exceeds_waiting"
+    elif "valid quantity" in message or "date in YYYY-MM-DD" in message:
+        code = "invalid_input"
+    elif "later export minute" in message:
+        code = "export_day_full"
+    elif "Restore the 2027-01-14" in message:
+        code = "source_day_mismatch"
+    elif "Confirm the restore" in message:
+        code = "restore_confirmation"
+    elif "msa-erp" in message:
+        code = "source_update_failed"
+    elif "database is unavailable" in message:
+        code = "database_unavailable"
+    else:
+        code = "invalid_input" if error.status_code == 422 else "source_conflict"
+    return JSONResponse({"error": {"code": code}}, status_code=error.status_code)
+
+
 @app.middleware("http")
 async def local_writes(request: Request, call_next: Any) -> Any:
     if request.method not in ("GET", "HEAD"):
         origin = request.headers.get("origin")
-        if origin not in ("http://127.0.0.1:8790", "http://localhost:8790"):
-            return JSONResponse(
-                {"detail": "Only this local page may change ERP data"}, status_code=403
-            )
+        allowed = os.environ.get(
+            "MSA_ERP_SIM_ORIGINS", "http://127.0.0.1:5181,http://localhost:5181"
+        ).split(",")
+        if origin not in allowed:
+            return JSONResponse({"error": {"code": "local_page_required"}}, status_code=403)
         if request.headers.get("x-erp-simulator-token") != TOKEN:
-            return JSONResponse({"detail": "Page token missing"}, status_code=403)
+            return JSONResponse({"error": {"code": "page_token_missing"}}, status_code=403)
     return await call_next(request)
-
-
-@app.get("/")
-def page() -> FileResponse:
-    return FileResponse(Path(__file__).with_name("index.html"))
 
 
 @app.get("/api/state")
@@ -176,61 +287,67 @@ def state(search: str = "") -> dict[str, Any]:
                 raise HTTPException(409, "ERP system_state is missing or duplicated")
             items = (
                 conn.execute(
-                    "SELECT item_no, item_name, uom FROM erp.item"
-                    " WHERE item_no ILIKE %s OR item_name ILIKE %s ORDER BY item_no LIMIT 30",
-                    (f"%{term}%", f"%{term}%"),
+                    "SELECT i.item_no, i.item_name, i.uom FROM erp.item i"
+                    " WHERE i.item_no ILIKE %s OR i.item_name ILIKE %s"
+                    " OR EXISTS (SELECT 1 FROM erp.purchase_order_line l"
+                    " WHERE l.item_no = i.item_no AND l.po_no ILIKE %s)"
+                    " OR EXISTS (SELECT 1 FROM erp.work_order_material w"
+                    " WHERE w.item_no = i.item_no AND w.wo_no ILIKE %s)"
+                    " ORDER BY i.item_no LIMIT 30",
+                    (f"%{term}%",) * 4,
                 ).fetchall()
                 if term
                 else []
             )
+            matched = [item["item_no"] for item in items]
             orders = (
                 conn.execute(
                     "SELECT l.po_no, l.line_no, l.item_no, s.schedule_no, s.ordered_qty,"
                     " s.received_qty, s.due_date, s.first_due_date FROM erp.purchase_order_line l"
                     " JOIN erp.purchase_order_schedule s USING (po_no, line_no)"
-                    " WHERE l.po_no ILIKE %s OR l.item_no ILIKE %s"
-                    " ORDER BY l.po_no, l.line_no, s.schedule_no LIMIT 40",
-                    (f"%{term}%", f"%{term}%"),
+                    " WHERE l.item_no = ANY(%s) AND s.ordered_qty > s.received_qty"
+                    " ORDER BY l.po_no, l.line_no, s.schedule_no",
+                    (matched,),
                 ).fetchall()
-                if term
+                if matched
                 else []
             )
             stock = (
                 conn.execute(
                     "SELECT item_no, warehouse_code, qty, uom FROM erp.stock"
-                    " WHERE item_no ILIKE %s ORDER BY item_no, warehouse_code LIMIT 40",
-                    (f"%{term}%",),
+                    " WHERE item_no = ANY(%s) ORDER BY item_no, warehouse_code",
+                    (matched,),
                 ).fetchall()
-                if term
+                if matched
                 else []
             )
             planning = (
                 conn.execute(
                     "SELECT item_no, safety_stock FROM erp.item_planning"
-                    " WHERE item_no ILIKE %s ORDER BY item_no LIMIT 30",
-                    (f"%{term}%",),
+                    " WHERE item_no = ANY(%s) ORDER BY item_no",
+                    (matched,),
                 ).fetchall()
-                if term
+                if matched
                 else []
             )
             needs = (
                 conn.execute(
                     "SELECT wo_no, item_no, need_date, required_qty, issued_qty"
-                    " FROM erp.work_order_material WHERE (item_no ILIKE %s OR wo_no ILIKE %s)"
-                    " AND required_qty > issued_qty ORDER BY need_date, wo_no LIMIT 50",
-                    (f"%{term}%", f"%{term}%"),
+                    " FROM erp.work_order_material WHERE item_no = ANY(%s)"
+                    " AND required_qty > issued_qty ORDER BY need_date, wo_no",
+                    (matched,),
                 ).fetchall()
-                if term
+                if matched
                 else []
             )
             lots = (
                 conn.execute(
                     "SELECT lot_no, receipt_no, item_no, qty, result FROM erp.inspection_lot"
-                    " WHERE item_no ILIKE %s OR lot_no ILIKE %s"
-                    " ORDER BY lot_no DESC LIMIT 30",
-                    (f"%{term}%", f"%{term}%"),
+                    " WHERE item_no = ANY(%s) AND result = 'OPEN'"
+                    " ORDER BY lot_no DESC",
+                    (matched,),
                 ).fetchall()
-                if term
+                if matched
                 else []
             )
         return {
@@ -250,32 +367,43 @@ def state(search: str = "") -> dict[str, Any]:
 
 
 @app.post("/api/change")
-def change(body: dict[str, Any]) -> dict[str, Any]:
-    kind = body.get("kind")
+def change(body: Edit) -> dict[str, Any]:
+    values = body.model_dump(mode="json")
+    kind = values["kind"]
     before: dict[str, Any] = {}
     after: dict[str, Any] = {}
+    material_id = ""
+    reference = ""
     with GUARD:
         try:
             with connect() as conn, conn.transaction():
+                current = conn.execute("SELECT as_of FROM erp.system_state").fetchall()
+                if len(current) != 1 or current[0]["as_of"] != DAY.strftime("%Y/%m/%d"):
+                    raise HTTPException(409, "Restore the 2027-01-14 morning first")
                 system = one(conn, "system_state", {"as_of": DAY.strftime("%Y/%m/%d")})
                 if kind == "due":
-                    key = {k: body[k] for k in ("po_no", "line_no", "schedule_no")}
+                    key = {k: values[k] for k in ("po_no", "line_no", "schedule_no")}
                     row = one(conn, "purchase_order_schedule", key)
-                    if row["due_date"] != body.get("expected"):
+                    line = one(
+                        conn, "purchase_order_line", {k: values[k] for k in ("po_no", "line_no")}
+                    )
+                    material_id, reference = line["item_no"], values["po_no"]
+                    if row["due_date"] != values.get("expected"):
                         raise HTTPException(409, "Delivery date changed; search again")
-                    value: str | Decimal = erp_date(body.get("value"))
+                    value: str | Decimal = erp_date(values.get("value"))
                     if value == row["due_date"]:
                         raise HTTPException(409, "Delivery date is already this value")
                     before, after = {"due_date": row["due_date"]}, {"due_date": value}
                     replace(conn, "purchase_order_schedule", row, after)
                 elif kind == "receipt":
-                    key = {k: body[k] for k in ("po_no", "line_no", "schedule_no")}
+                    key = {k: values[k] for k in ("po_no", "line_no", "schedule_no")}
                     row = one(conn, "purchase_order_schedule", key)
                     line = one(
-                        conn, "purchase_order_line", {k: body[k] for k in ("po_no", "line_no")}
+                        conn, "purchase_order_line", {k: values[k] for k in ("po_no", "line_no")}
                     )
-                    qty = number(body.get("value"))
-                    if qty == 0 or row["received_qty"] != number(body.get("expected")):
+                    material_id, reference = line["item_no"], values["po_no"]
+                    qty = number(values.get("value"))
+                    if qty == 0 or row["received_qty"] != number(values.get("expected")):
                         raise HTTPException(
                             409, "Received quantity changed or is zero; search again"
                         )
@@ -323,10 +451,11 @@ def change(body: dict[str, Any]) -> dict[str, Any]:
                             (line["item_no"], after["W02"], line["uom"]),
                         )
                 elif kind == "inspection":
-                    row = one(conn, "inspection_lot", {"lot_no": body["lot_no"]})
-                    if row["result"] != "OPEN" or body.get("expected") != "OPEN":
+                    row = one(conn, "inspection_lot", {"lot_no": values["lot_no"]})
+                    material_id, reference = row["item_no"], values["lot_no"]
+                    if row["result"] != "OPEN" or values.get("expected") != "OPEN":
                         raise HTTPException(409, "Inspection lot is no longer open")
-                    result = body.get("value")
+                    result = values.get("value")
                     if result not in ("ACCEPTED", "REJECTED"):
                         raise HTTPException(422, "Choose release or rejection")
                     waiting = one(
@@ -353,37 +482,42 @@ def change(body: dict[str, Any]) -> dict[str, Any]:
                             (row["item_no"], destination, after[destination], waiting["uom"]),
                         )
                 elif kind == "stock":
-                    row = one(conn, "stock", {"item_no": body["item_no"], "warehouse_code": "W01"})
-                    if row["qty"] != number(body.get("expected")):
+                    material_id = values["item_no"]
+                    row = one(
+                        conn, "stock", {"item_no": values["item_no"], "warehouse_code": "W01"}
+                    )
+                    if row["qty"] != number(values.get("expected")):
                         raise HTTPException(409, "Stock changed; search again")
-                    value = number(body.get("value"))
+                    value = number(values.get("value"))
                     if value == row["qty"]:
                         raise HTTPException(409, "Stock is already this value")
                     before, after = {"W01": row["qty"]}, {"W01": value}
                     replace(conn, "stock", row, {"qty": value})
                 elif kind == "need":
-                    key = {k: body[k] for k in ("wo_no", "item_no", "need_date", "required_qty")}
+                    material_id, reference = values["item_no"], values["wo_no"]
+                    key = {k: values[k] for k in ("wo_no", "item_no", "need_date", "required_qty")}
                     row = one(conn, "work_order_material", key)
-                    if body.get("field") == "need_date":
-                        value = erp_date(body.get("value"))
-                    elif body.get("field") == "required_qty":
-                        value = number(body.get("value"))
+                    if values.get("field") == "need_date":
+                        value = erp_date(values.get("value"))
+                    elif values.get("field") == "required_qty":
+                        value = number(values.get("value"))
                         if value < row["issued_qty"]:
                             raise HTTPException(
                                 422, "Required quantity cannot be below issued quantity"
                             )
                     else:
                         raise HTTPException(422, "Choose demand date or quantity")
-                    field = str(body["field"])
+                    field = str(values["field"])
                     if value == row[field]:
                         raise HTTPException(409, "Demand is already this value")
                     before, after = {field: row[field]}, {field: value}
                     replace(conn, "work_order_material", row, after)
                 elif kind == "safety":
-                    row = one(conn, "item_planning", {"item_no": body["item_no"]})
-                    if row["safety_stock"] != number(body.get("expected")):
+                    material_id = values["item_no"]
+                    row = one(conn, "item_planning", {"item_no": values["item_no"]})
+                    if row["safety_stock"] != number(values.get("expected")):
                         raise HTTPException(409, "Safety stock changed; search again")
-                    value = number(body.get("value"))
+                    value = number(values.get("value"))
                     if value == row["safety_stock"]:
                         raise HTTPException(409, "Safety stock is already this value")
                     before, after = {"safety_stock": row["safety_stock"]}, {"safety_stock": value}
@@ -401,10 +535,15 @@ def change(body: dict[str, Any]) -> dict[str, Any]:
                     system,
                     {"exported_at": new_time.strftime("%Y/%m/%d %H:%M")},
                 )
+                item = one(conn, "item", {"item_no": material_id})
         except psycopg.Error as error:
             raise HTTPException(503, "Local ERP database is unavailable") from error
         entry = {
             "operation": kind,
+            "material_id": material_id,
+            "material_name": item["item_name"],
+            "unit": item["uom"],
+            "reference": reference,
             "before": before,
             "after": after,
             "exported_at": new_time.strftime("%Y/%m/%d %H:%M"),
@@ -427,9 +566,7 @@ def run_pipeline() -> dict[str, str]:
 
 
 @app.post("/api/restore")
-def restore(body: dict[str, Any]) -> dict[str, str]:
-    if body.get("confirm") != "RESTORE 2027-01-14":
-        raise HTTPException(409, "Confirm the restore on the page")
+def restore(body: RestoreBody) -> dict[str, str]:
     with GUARD:
         cli("simulate", "--source", str(SOURCE), "--day", DAY.isoformat())
         result = cli("run")
@@ -440,4 +577,4 @@ def restore(body: dict[str, Any]) -> dict[str, str]:
 def serve() -> None:
     database_url()
     pipeline_url()
-    uvicorn.run(app, host="127.0.0.1", port=8790)
+    uvicorn.run(app, host="127.0.0.1", port=int(os.environ.get("MSA_ERP_SIM_PORT", "8790")))

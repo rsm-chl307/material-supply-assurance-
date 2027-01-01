@@ -188,12 +188,28 @@ def test_refresh_is_repeatable_and_preserves_local_choices(tmp_path: Path, pipel
     first = client.post(f"{BASE}/source/refresh")
     second = client.post(f"{BASE}/source/refresh")
     assert first.status_code == second.status_code == 200
+    assert first.json()["refreshed_day"] == second.json()["refreshed_day"] == "2027-01-14"
+    assert first.json()["changed"] is second.json()["changed"] is False
     assert client.get(f"{BASE}/chase").json() == before
     assert {name: store.read(name) for name in choices} == choices
     assert store.names("replies") == replies
     assert [
         i["material_id"] for i in client.get(f"{BASE}/meeting").json()["material"]["items"]
     ] == [i["material_id"] for i in before["items"] if i["state"] != "SOLVED"]
+
+
+def test_refresh_reports_the_shown_day_even_if_an_older_source_day_changed(
+    tmp_path: Path, pipeline: None
+) -> None:
+    client = client_for(tmp_path, erp=True)
+    client.post(f"{BASE}/demo")
+    assert client.post(f"{BASE}/demo/day", json={"day": "2027-01-15"}).status_code == 200
+    before = client.get(f"{BASE}/chase").json()
+    answer = client.post(f"{BASE}/source/refresh")
+    assert answer.status_code == 200
+    assert answer.json()["refreshed_day"] == "2027-01-15"
+    assert answer.json()["changed"] is False
+    assert client.get(f"{BASE}/chase").json() == before
 
 
 def test_the_data_are_there_at_the_start(

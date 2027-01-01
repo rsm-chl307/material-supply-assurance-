@@ -181,12 +181,15 @@ def refresh_source(request: Request, store: Store) -> dict[str, Any]:
         days = store.days()
         if not days or any(f.name != "ERP" for f in store.files(days[-1])):
             raise ApiError(409, "erp_day_missing", "There is no ERP morning to refresh")
+        shown = days[-1]
+        previous = store.snapshot(shown)
         try:
-            morning = read_morning(mart, days[-1])
+            morning = read_morning(mart, shown)
         except psycopg.Error as error:
             raise ApiError(503, "erp_unreachable", "The ERP data cannot be read now") from error
+        changed = previous != morning[0]
         save_day(store, *morning)
-        return state_of(request, store)
+        return {**state_of(request, store), "refreshed_day": str(shown), "changed": changed}
 
 
 @router.get("/demo/messages")
