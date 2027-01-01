@@ -1,7 +1,7 @@
 # 36 — Simulated ERP, pipeline and meeting mode (ADR-072)
 
 ## 1. Status and scope
-In work since 2026-12-31. Done: simulated ERP, pipeline, follow-up tool reads from it, data of the meeting mode. Open: the pages of the meeting mode, the scenario page, a page for the data source. Local and SYNTHETIC only; nothing is deployed.
+Built 2026-12-31 to 2027-01-01: simulated ERP, pipeline, follow-up tool reads from it, seven pages of the meeting mode, page of the data source. Open: trial by the Owner. Local and SYNTHETIC only; nothing is deployed.
 
 ## 2. What was built
 | Part | Where |
@@ -10,6 +10,8 @@ In work since 2026-12-31. Done: simulated ERP, pipeline, follow-up tool reads fr
 | Database, transformations, views | `services/erp-pipeline/` (`msa-erp simulate / run / days / status`) |
 | Reader for the follow-up tool | `apps/backend/src/msa_backend/followup/erp_source.py` |
 | Data of the meeting mode | `meeting_routes.py` beside it; definitions in `docs/architecture/MEETING_MODE.md` |
+| Scenarios | `modules/order_followup/src/order_followup/chase/scenarios.py` |
+| Pages | website repository, `web/src/pages/MeetingPage.tsx`, `web/src/components/meeting/` (conclusions in `sentences.ts`), `components/followup/chase/DataSourcePage.tsx` |
 | Start of the whole site | `scripts/run_local_site.sh` |
 
 Architecture and rules: `docs/architecture/ERP_PIPELINE.md`.
@@ -51,4 +53,4 @@ CI has no PostgreSQL: there the database tests are skipped, so run them here bef
 - If the example data change, delete `data/synthetic/erp-demo`, generate again and run `msa-erp days`.
 
 ## 8. Commits
-`b594656` (decision, skeleton), `0a894df` (generator), `dcd2789` and `9567a79` (pipeline), `0aba61a`, `84b10e0` (follow-up reads it), `4c09b96` (meeting data).
+`b594656` (decision, skeleton), `0a894df` (generator), `dcd2789` and `9567a79` (pipeline), `0aba61a`, `84b10e0` (follow-up reads it), `4c09b96` (meeting data), `17b5565` (scenarios). Website, local only: `17b75c3`, `ae232d1`, `7f71a8e`.
