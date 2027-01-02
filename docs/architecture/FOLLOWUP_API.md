@@ -142,3 +142,16 @@ Rules: `MAIL_FLOW.md`. Writes need the header `X-Followup: 1`.
 - `POST /mail/{id}/send`: to the local outbox; 4xx `recipient_not_allowed` if the text must not go to this person. `GET /mail/outbox`.
 - `POST /mail/{id}/order`: the mail is also about an order. `POST /mail/{id}/done` with `{by}`; `by: null` opens it again.
 - `/spec/config`, `/spec/cases/...`: the routes of SpecGuard for the documents of the mails.
+
+## Goods in inspection (ADR-077, contracts 0.11.0)
+
+`ChaseItem.lots` lists the goods in inspection with the day they are expected and whether they count. `ChaseList.waiting_release` names materials that last only if quality releases goods in time: `release_by`, and `stop_date_if_not`.
+
+## Production trial (ADR-076)
+
+All take `?day=` (default: the latest day) and need the ERP source (409 `erp_not_connected`).
+
+- `GET /trial/options`: open order lines and production lines.
+- `POST /trial` with one change: `{kind: "STOP", line, first_day, last_day}`, `{kind: "MORE", so_no, line_no, pieces}` or `{kind: "EARLIER", so_no, line_no, new_date}`. Answer: `late` (with `new`, `ready`, `days_late`, `days_late_before`, `new_materials`), `relieved`, `materials`, `added`, `moved_work_orders`. Nothing is stored.
+- `POST /trial/meeting`: the same, and keeps the change for the meeting of that day. `GET`: `{kept}` (null: none). `DELETE`: removes it.
+- Refused: `customer_order_unknown`, `line_unknown`, `date_not_earlier`, `days_not_possible`, `calendar_too_short`, `no_work_order_to_copy`.

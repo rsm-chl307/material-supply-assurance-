@@ -38,6 +38,7 @@ Database `msa_erp_demo`, local PostgreSQL. Addresses: `MSA_ERP_DEMO_{MIGRATOR,SI
 | `mart.capacity_week` | snapshot day, work center, week: hours needed by open work orders, hours available | meeting: capacity |
 | `mart.customer_order` | day, sales order line: open quantity, promised date, linked work orders | meeting: orders to customers |
 | `mart.material_planning`, `mart.material_supplier`, `mart.open_requisition` | safety stock; approved suppliers with lead time and lot sizes; requisitions without an order | recommended action |
+| `mart.open_work_order`, `mart.routing_step`, `mart.work_center_hours` | the plan for the production trial | open work orders, minutes per piece and line, hours per line and day |
 | `mart.open_inspection_lot` | goods waiting for quality, with their arrival | stock in inspection (ADR-077) |
 | `mart.recent_run` | run, also a failed one: full or changes, rows changed | data source page |
 | `mart.day` | morning: run and time of the ERP export | choice of the date |

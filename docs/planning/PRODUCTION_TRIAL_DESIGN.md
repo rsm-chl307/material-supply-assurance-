@@ -1,6 +1,6 @@
 # Design: production trial (產銷試算)
 
-ADR-076 (1). Replaces the Control Tower for production planning. Status: designed, not built.
+ADR-076 (1). Replaces the Control Tower for production planning. Status: built locally (CA-188, `docs/development/39_PRODUCTION_TRIAL.md`); independent check open.
 
 **One question:** a customer orders more, wants it earlier, or a line stops: which orders will be late, and why?
 
@@ -34,7 +34,7 @@ No overtime, no second supplier, no change of sequence by the program. It shows 
 
 - No change: equal to the meeting mode for all 30 mornings.
 - Ten cases calculated by hand, by someone other than the developer.
-- A stopped line never makes an order earlier; fewer hours never reduce the number of late orders.
+- A stopped line never makes an order earlier; fewer hours never let an order leave sooner. (Corrected in CA-188: the *number* of orders at risk can fall, because production may move behind a delivery.)
 - Answer within 2 seconds.
 
 After acceptance the old Control Tower pages leave menu and cover of the local version. The public site stays as it is until the Owner approves a publication.

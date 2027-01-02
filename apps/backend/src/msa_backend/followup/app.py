@@ -63,6 +63,7 @@ def create_app(
         meeting_routes,
         reply_routes,
         state_routes,
+        trial_routes,
     )
 
     app.state.spec_access = mail_routes.spec_access
@@ -72,6 +73,7 @@ def create_app(
     app.include_router(reply_routes.router, prefix=BASE)
     app.include_router(meeting_routes.router, prefix=BASE)
     app.include_router(mail_routes.router, prefix=BASE)
+    app.include_router(trial_routes.router, prefix=BASE)
     app.include_router(spec_cases.router, prefix=BASE)  # SpecGuard for the cases of the mails
 
     @app.get(f"{BASE}/health")
