@@ -58,9 +58,11 @@ Details and pitfalls: `docs/development/25_SPEC_V2_COA_BENCHMARK_P3.md` §§3, 7
 Done (CA-185): test mailbox → order comparison and SpecGuard → drafts → local outbox. Next, in this order:
 1. Mail score: done (CA-189, `docs/validation/MAIL_FLOW_SCORE_CA189.md`); the set is development material now.
 2. **Production trial:** built (CA-188, stage 39). Open: ten cases calculated by someone else; then remove the old Control Tower from the local menu and cover.
-3. **AI reading of messages:** tested once (CA-191), benefit reached, safety missed in 4 of 200 messages; not connected. Repaired on known messages. A new blind test needs new messages and approval (measured US$0.04).
-4. **Copilot:** passed with a model (56 of 60, keywords 31); switching it on for use needs approval. The case keeps its fixed order.
-5. **Ten trial cases:** with Codex (`/workspace/followup-qa/trial-1/PROMPT.md`). When `trial-1-answers/cases.json` is there, compare it with `POST /trial`. Do not read it before the code is committed.
+3. **AI reading of messages:** blind test CA-191 missed the safety goal in 4 of 200 messages; not connected. **Approved by the Owner on 2027-01-02:** one more blind test on 200 new synthetic messages, `gpt-6-luna`, at most US$0.10 more.
+4. **Copilot:** passed with a model. **Approved on 2027-01-02:** switch it on locally, total cap US$0.10, synthetic data only. The case keeps its fixed order.
+5. **Ten trial cases:** calculated by Codex in `/workspace/followup-qa/trial-1-answers/`, to be compared with `POST /api/followup/trial`.
+
+The Owner hands items 3 to 5 to Codex. Task briefs, outside Git, in `/workspace/followup-qa/codex/`: `1-AUTHOR.md`, `2-LABELLER.md` (new session, after 1), `3-DEVELOPER.md` (may run beside 1 and 2), `4-BLIND-TEST.md` (after 2 and 3), `5-COMPARE-TRIAL.md` (not beside 3 or 4). Until task 4 is done, a developer does not open `/workspace/followup-qa/blind-2/`.
 
 ### Active: supplier follow-up (ADR-071, stage 35)
 

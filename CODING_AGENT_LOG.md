@@ -2596,6 +2596,8 @@
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
 
+> 2027-01-02：Owner 同意開啟本機 Copilot 的 AI（總上限 US$0.10）和讀信再盲測一次（新增上限 US$0.10），並改由 Codex 執行。五份任務提示詞在 `/workspace/followup-qa/codex/`（Git 之外），順序見 `HANDOFF.md`。尚未執行。
+
 > CA-191（2027-01-02）：AI 試用完成。下一步等 Owner 決定：Copilot 是否開啟 AI、讀信是否用新訊息再盲測一次；等 Codex 交試算十題後由主代理比對。
 
 > CA-190（2027-01-02）：信件評分、Copilot 與缺料個案完成。下一步等 Owner 決定：AI 讀信測試、Copilot／個案的模型試用（`docs/planning/ASSISTANT_TRIAL_PLAN.md`）、試算十題手算由誰做。
