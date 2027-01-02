@@ -222,6 +222,19 @@ AI review is enough for everything else; login and permission code also needs a 
 - Only the Owner sets `REVIEWED` or changes the list; agents may propose.
 - Open entries do not block `dev/foundation`. Remind the Owner of them before a merge to `main` or a deployment that includes the file.
 
+### 8.3 Keep agent context small without reducing verification
+
+Owner instruction, 2027-01-01. This concerns conversation/tool-output tokens, not the product's LLM API quota in §7. It does not reduce the tests, browser checks, documentation or review required elsewhere in this file.
+
+1. **Read once, by topic.** Start from Git status, the relevant IDs and headings, then bounded file sections. Reuse already-read facts in the same task; reopen a file only when it changed or a specific question remains. Keep the authoritative-register rule in §1.
+2. **Freeze before broad checks.** Use focused red/green tests during edits. Run each affected component's full required checks after the last implementation edit. If a later edit can change a result, rerun the affected checks; avoid a full suite while another build or editor is changing its files.
+3. **Return small tool outputs.** Ask for a diff summary, named hunks or a test summary first. Bound search and command output; inspect detailed failures only when needed. Keep evidence available in ignored `tmp/` when appropriate, but never store or print secrets there. Do not hide a failed or skipped check.
+4. **Batch browser work and CI observation.** Put related browser cases in one isolated run with a recorded baseline and guaranteed cleanup. Poll CI with a concise status at sensible intervals rather than streaming repeated job logs. Continue to perform every authorized acceptance case.
+5. **Link instead of copying history.** Keep `HANDOFF.md` current and short; put detailed evidence in the stage document, and make the coding log a concise record that links to it. Preserve all three required updates (§10) and report exact results (§11).
+6. **Measure honestly.** If a token-usage meter is available, record before/after counts for a comparable task. If it is unavailable, report qualitative causes and do not invent a token total or savings percentage.
+
+Skipping a required test, browser case, review, or documentation update to save tokens is a scope change and requires the Owner's explicit decision before doing so.
+
 ## 9. Testing and quality
 
 - Follow the repository's existing test framework and commands; do not invent commands before inspecting project configuration.
