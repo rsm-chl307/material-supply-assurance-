@@ -56,6 +56,7 @@ if args.ai:
     app.state.assistant_ai = from_environment(os.environ, args.out)
     if app.state.assistant_ai is None or not app.state.assistant_ai.available():
         raise SystemExit("no model: MSA_FOLLOWUP_AI, the key or the kill switch")
+    app.state.case_ai = app.state.assistant_ai
 
 
 def ask(question: str, material: str | None) -> dict:

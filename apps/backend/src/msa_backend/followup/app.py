@@ -50,6 +50,8 @@ def create_app(
     app.state.mart = mart  # address of the marts of the ERP pipeline; None: files only
     app.state.mailbox = Mailbox(mail) if mail is not None and mail.is_dir() else None
     app.state.assistant_ai = None  # no model: the assistant works by rules
+    # A case keeps the fixed order: with a model it found nothing more (ASSISTANT_TRIAL_CA191.md).
+    app.state.case_ai = None
     app.state.spec_register = register  # limits of SpecGuard
     specs = Path(__file__).with_name("material_specs.json")
     app.state.material_specs = json.loads(specs.read_text("utf-8"))

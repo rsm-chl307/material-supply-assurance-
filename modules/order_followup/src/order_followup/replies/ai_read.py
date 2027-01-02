@@ -27,6 +27,11 @@ from order_followup.replies.read import MessageReading, Statement
 MOST_PIECES = 150  # a longer message is read by the rules
 LONGEST_MESSAGE = 12_000
 
+CALLED_OLD = w.words(
+    r"原(?!料|因|物|廠|則)|本來|\boriginal|\binstead of|\brather than|\bprevious|\bwas\b|\bwere\b"
+)
+CHANGES_LATER = w.words(r"月(?:份)?(?:起|開始|後|以後)|起再|\bfrom (?:next|the next)\b")
+
 MEANINGS = ("AGREES", "VALUES", "PERSON")
 OTHER_KINDS = {
     "PRICE": "PRICE",
@@ -230,6 +235,14 @@ def read_filled_form(
             read_values(entry, reading, own, key, received_on, order_of_date)
         if reading.unclear or words_of_doubt(quote):  # then none of its values is certain
             reading = Reading(quote=quote, unclear=[quote], may_suggest=False)
+        elif not reading.from_later:
+            # "This order stays at 98; from May it is 103": right for the order, and still news.
+            for n in cited:
+                text = w.plain(pieces[n].text)
+                if later_price(text):
+                    sentence = OtherSentence(quote=pieces[n].text, code="PRICE")
+                    if sentence not in result.other_sentences:
+                        result.other_sentences.append(sentence)
         result.statements.append(Statement(Scope.LINE, reading, key[0], key[1]))
 
     # 2. Other sentences that matter.
@@ -262,6 +275,14 @@ def read_filled_form(
             if w.CANCEL.search(text) or dated:
                 result.other_sentences.append(OtherSentence(quote=piece.text, code="NOT_READ"))
     return result
+
+
+def later_price(text: str) -> bool:
+    """A price that changes from some later time on."""
+    moves = w.PRICE_WORD.search(text) or w.UP.search(text) or w.DOWN.search(text)
+    moves = moves or w.PRICE_MOVES.search(text)
+    starts = w.FROM_LATER.search(text) or CHANGES_LATER.search(text)
+    return moves is not None and starts is not None
 
 
 def words_of_doubt(quote: str) -> bool:
@@ -304,7 +325,7 @@ def read_values(
             except ValueError:
                 doubt = True
                 continue
-            if day not in days_said:
+            if day not in days_said or day < received_on:
                 doubt = True
         quantity: Decimal | None = None
         rest = delivery["quantity"] == "REST"
@@ -318,6 +339,16 @@ def read_values(
             continue
         basis = DateBasis.SHIPMENT if delivery["kind"] == "SHIPMENT" else DateBasis.ARRIVAL
         reading.parts.append(Part(day, quantity, basis, quote, rest=rest))
+
+    # "On time on 5/13." and then "It will be 5/20.": a sentence that gives only another day, and
+    # does not call it the old one, contradicts the day that was read.
+    days_read = {p.day for p in reading.parts if p.day}
+    for sentence in quote.split(" / "):
+        plain = w.plain(sentence)
+        others = {d.value for d in find_dates(plain, received_on, order_of_date)} - {None}
+        old = CALLED_OLD.search(plain) or w.CHANGE.search(plain) or w.NEGATION.search(plain)
+        if days_read and others and not others & days_read and not old:
+            doubt = True
 
     later = entry["later_by_days"]
     if later and not reading.parts:

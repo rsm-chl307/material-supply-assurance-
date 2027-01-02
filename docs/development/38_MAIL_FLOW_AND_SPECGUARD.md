@@ -26,7 +26,7 @@ Eight development mails (SYNTHETIC) end at the expected next step. They were use
  Test counts: CA-185.
 
 ## 6. Limitations and open items
-- Rules sort the mails; the AI test waits for approval (`docs/planning/REPLY_READING_AI_PLAN.md`).
+- Rules sort and read the mails. **Reading by a model (CA-191):** `modules/order_followup/src/order_followup/replies/ai_read.py`, variant C. Blind test: benefit reached, safety missed in 4 of 200 messages, so it is not connected to the service (`docs/validation/REPLY_READING_AI_BLIND_CA191.md`). The model never sees ordered values; code checks every value against the words.
 - Goods in inspection: changed by ADR-077 (stage 36 §11).
 - No online version.
 

@@ -161,5 +161,5 @@ All take `?day=` (default: the latest day) and need the ERP source (409 `erp_not
 Read only; nothing is stored. ERP source needed for customer orders and other suppliers.
 
 - `GET /assistant`: `{ai}`, whether a model is available.
-- `POST /assistant/ask` `{question, material_id?}`: `{read_by: AI|RULES, query, findings, candidates, topic, screen}`. A finding is `{code, values, screen}`; the page writes the sentence. Several matching names: `candidates`.
-- `POST /assistant/case` `{material_id}`: `{as_of, material_id, material_name, chosen_by, looks, findings (with id), important}`. Unknown material: 404 `material_unknown`.
+- `POST /assistant/ask` `{question, material_id?, day?}`: `{read_by: AI|RULES, query, findings, candidates, topic, screen}`. A finding is `{code, values, screen}`; the page writes the sentence. Several matching names: `candidates`.
+- `POST /assistant/case` `{material_id, day?}`: `{as_of, material_id, material_name, chosen_by, looks, findings (with id), important}`. Unknown material: 404 `material_unknown`.

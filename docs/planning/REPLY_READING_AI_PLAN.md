@@ -1,6 +1,6 @@
 # Plan: supplier messages read by an AI model
 
-**Status: APPROVED by the Owner on 2027-01-02 (cap US$0.60). Steps 0 to 2 done; code and instructions frozen as variant C before the blind test.** Basis: ADR-071 and `docs/validation/FOLLOWUP_QA_CA169.md`.
+**Status: APPROVED by the Owner on 2027-01-02 (cap US$0.60). All steps done: benefit reached, safety missed in 4 of 200 messages, so it is **not used** (`docs/validation/REPLY_READING_AI_BLIND_CA191.md`). A new blind test needs new messages and approval.** Basis: ADR-071 and `docs/validation/FOLLOWUP_QA_CA169.md`.
 
 ## 1. Why
 Reading by rules does not generalise: with 75 new ordinary messages, 29 were finished without an unclear line, and 36 of 100 order lines were false alarms. Each repair helped mainly the known messages.

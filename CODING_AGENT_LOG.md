@@ -123,6 +123,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-191 | 2027-01-02 | Claude Code | ADR-076 AI 試用：Copilot、個案、讀信 | Completed with limitations；Copilot 通過；個案無效益；讀信安全項目未過，不啟用 | `33bfebf` 與本次 commit；網站 `fa40f75`（本機） |
 | CA-190 | 2027-01-02 | Claude Code | ADR-076 Copilot 與缺料個案 | Completed with limitations；規則版，未呼叫模型 | 本次 commit；網站 `a134b40`（本機） |
 | CA-189 | 2027-01-02 | Claude Code | ADR-076 30 封信件評分 | Completed；評分一次後修正一項 | `1b217f6` |
 | CA-188 | 2027-01-02 | Claude Code | ADR-076 產銷試算 | Completed with limitations；本機合成資料，十題獨立手算未做 | 本次 commit；網站 `2dd573c`（本機） |
@@ -346,6 +347,17 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-191 — AI 試用：Copilot、缺料個案、讀供應商訊息（ADR-076）
+
+- **日期／授權：** 2027-01-02；Owner「先寫3.的prompt給codex 然後執行1. 2.」（上限 US$0.10 與 US$0.60）。
+- **子代理（只寫資料夾外檔案）：** 一位寫 60 題與 20 個案例；一位寫 200 封訊息；一位不看答案獨立標註 200 封。主代理核對數量、雜湊值與格式。
+- **Copilot：** 60 題對 56 題，關鍵字版 31 題，10 個更改要求全部拒絕；通過。評分程式第一次多比對了無關欄位，更正後以存檔回答重算。
+- **個案：** AI 與固定順序都是 20／20，AI 多查 28 次；維持固定順序。第一次執行因服務不理會所選日期而無效，修正後重跑一次。
+- **讀信（版本 `33bfebf`，200 封、363 行，只跑一次）：** 一般訊息完成 71 %（規則 16 %），假警報 5 %（規則 32 %）；但 2 行把矛盾或已過的日期當成確定，2 封漏顯示之後漲價的句子。依事先規則不啟用。事後已用程式檢查修正，只在已知訊息上確認，不是新分數。完整分項見 `docs/validation/REPLY_READING_AI_BLIND_CA191.md`。
+- **試算驗算：** 規則、三個早上的資料和 Codex 提示詞放在 `/workspace/followup-qa/trial-1/`。寫規則時發現並修正：加量的用料排在同日既有工單之前。
+- **驗證：** order_followup 1,369 passed；後端無資料庫 360 passed、35 skipped；以本機資料庫另跑 assistant 與 trial 12 passed；網站 267 passed；ruff、mypy、tsc、oxlint 通過。
+- **費用：** US$0.0224＋US$0.0741＝US$0.0965；專案測試累計約 US$0.851。**最終狀態：** Completed with limitations
 
 ### CA-190 — Copilot 與缺料個案（ADR-076）
 
@@ -2583,6 +2595,8 @@
 ---
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
+
+> CA-191（2027-01-02）：AI 試用完成。下一步等 Owner 決定：Copilot 是否開啟 AI、讀信是否用新訊息再盲測一次；等 Codex 交試算十題後由主代理比對。
 
 > CA-190（2027-01-02）：信件評分、Copilot 與缺料個案完成。下一步等 Owner 決定：AI 讀信測試、Copilot／個案的模型試用（`docs/planning/ASSISTANT_TRIAL_PLAN.md`）、試算十題手算由誰做。
 

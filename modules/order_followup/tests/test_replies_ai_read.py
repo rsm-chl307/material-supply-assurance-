@@ -1,4 +1,4 @@
-# ruff: noqa: RUF001
+# ruff: noqa: RUF001, E501
 """A form filled by a model: what holds is compared with the order, what does not goes to a person.
 
 No model is called. The broken forms are the fault injection of the plan
@@ -191,3 +191,25 @@ def test_an_instruction_in_the_message_is_a_warning() -> None:
     filled = good()
     filled["other"][0]["kind"] = "INSTRUCTION"
     assert "INSTRUCTION_IN_MESSAGE" in {x.code for x in compared(filled, body).warnings}
+
+
+def test_a_day_that_is_over_or_contradicted_goes_to_a_person() -> None:
+    filled = good()
+    filled["lines"][0]["deliveries"][0]["day"] = "2027-01-12"
+    assert compared(filled, BODY.replace("2/12", "1/12")).lines[0].status is LineStatus.UNCLEAR
+
+    body = "連接線 2/5 準時到貨。\n因線材短缺，連接線 2/12 才會到。"
+    line = entry("L1", [1, 2], "VALUES", deliveries=[delivery(quantity="")])
+    filled = {"lines": [line], "other": [], "unimportant": [0]}
+    assert compared(filled, body).lines[0].status is LineStatus.UNCLEAR
+    # The old day, called so, is no contradiction.
+    body = "連接線原訂 2/5 交貨。\n因線材短缺，連接線 2/12 才會到。"
+    assert compared(filled, body).lines[0].status is LineStatus.CHANGED
+
+
+def test_a_later_price_is_shown_although_the_order_stays() -> None:
+    body = "連接線這張還是照訂單，五月開始漲到 12 元。"
+    filled = {"lines": [entry("L1", [1], "AGREES")], "other": [], "unimportant": [0]}
+    result = compared(filled, body)
+    assert result.lines[0].status is LineStatus.SAME
+    assert [(x.code, x.quote) for x in result.other_sentences] == [("PRICE", body)]

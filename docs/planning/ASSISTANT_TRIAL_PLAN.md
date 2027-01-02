@@ -1,6 +1,6 @@
 # Trial of the Copilot and the case agent with a model
 
-Status: **BLOCKED, waiting for the Owner** (paid calls). Source: ADR-076. Both work without a model today (stage 40); this trial decides whether the model is worth switching on.
+Status: **DONE on 2027-01-02** with approval of the Owner: Copilot passed, case agent without benefit (`docs/validation/ASSISTANT_TRIAL_CA191.md`). Source: ADR-076. Both work without a model today (stage 40); this trial decides whether the model is worth switching on.
 
 | Part | Set | Judged |
 |---|---|---|

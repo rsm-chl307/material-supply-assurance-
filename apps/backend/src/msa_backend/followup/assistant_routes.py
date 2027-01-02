@@ -359,7 +359,7 @@ def number_them(known: list[Finding], new: list[Finding]) -> list[Finding]:
 
 @router.post("/assistant/case")
 def prepare_case(body: CaseBody, request: Request, store: Store) -> dict[str, Any]:
-    ai: AssistantAI | None = request.app.state.assistant_ai
+    ai: AssistantAI | None = request.app.state.case_ai
     with store.lock:
         desk = Desk(request, store, body.day)
     if body.material_id not in desk.materials:

@@ -58,7 +58,8 @@ def use(client: TestClient, model: Model, folder: Path, environ: dict[str, str])
         ),
         environ=environ,
     )
-    cast(FastAPI, client.app).state.assistant_ai = AssistantAI(gateway)
+    state = cast(FastAPI, client.app).state
+    state.assistant_ai = state.case_ai = AssistantAI(gateway)
 
 
 @pytest.fixture

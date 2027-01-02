@@ -33,7 +33,7 @@ ADR-076 (1); CA-188. Built locally, on SYNTHETIC ERP data. Open: ten cases calcu
 - The materials of additional pieces follow an open work order of the product; without one the trial refuses.
 
 ## 7. Handover
-Independent check: ten cases by hand. Afterwards remove the `tower` entries in `FollowupShell.tsx` and `HomePage.tsx` (local version only).
+Independent check: ten cases by hand, given to Codex on 2027-01-02. Data, rules and task: `/workspace/followup-qa/trial-1/` (`RULES.md`, `PROMPT.md`, outside Git); the answers will lie in `trial-1-answers/`. While writing the rules one fault was found and repaired: added pieces were served before the planned work of the same day. Afterwards remove the `tower` entries in `FollowupShell.tsx` and `HomePage.tsx` (local version only).
 
 ## 8. Commits
 See CA-188 in `CODING_AGENT_LOG.md`; website `2dd573c` (local).
