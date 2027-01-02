@@ -40,7 +40,7 @@ from msa_backend.followup.store import FollowupStore
 router = APIRouter()
 
 SMALLEST = Decimal("0.000001")
-ADDED = "TRIAL"  # the work order that does not exist yet
+ADDED = "ZZ-TRIAL"  # the work order that does not exist yet; planned work of a day comes first
 MOST_DAYS = 31  # a line that stands still longer is another question
 
 
