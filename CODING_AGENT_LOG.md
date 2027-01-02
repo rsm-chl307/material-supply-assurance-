@@ -123,6 +123,7 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-192 | 2027-01-02 | Codex | 本機 Copilot AI 開關與已存讀信回答修正 | Completed with limitations；AI 試問通過，讀信八行修正、兩行標籤爭議；既有效能測試在全套超時 | 程式凍結 `6527470`；文件本次 commit |
 | CA-191 | 2027-01-02 | Claude Code | ADR-076 AI 試用：Copilot、個案、讀信 | Completed with limitations；Copilot 通過；個案無效益；讀信安全項目未過，不啟用 | `33bfebf` 與本次 commit；網站 `fa40f75`（本機） |
 | CA-190 | 2027-01-02 | Claude Code | ADR-076 Copilot 與缺料個案 | Completed with limitations；規則版，未呼叫模型 | 本次 commit；網站 `a134b40`（本機） |
 | CA-189 | 2027-01-02 | Claude Code | ADR-076 30 封信件評分 | Completed；評分一次後修正一項 | `1b217f6` |
@@ -347,6 +348,14 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-192 — 本機 Copilot AI 開關、讀信已知錯誤修正（ADR-076）
+
+- **日期／授權：** 2027-01-02；Owner 授權本機 `gpt-6-luna`、只送合成資料、累計上限 US$0.10；讀信只重算已存回答，任務 4 才做新盲測。未委派子代理；未讀禁止的兩個資料夾。
+- **內容：** `MSA_FOLLOWUP_AI=1` 才在該次程序開 Copilot AI，未設定時維持關閉；只從本機 secrets 取 OpenAI 所需欄位，持久帳本在 `data/processed/followup/ai-ledger.sqlite3`，預設總上限 US$0.10。SpecGuard kill switch 仍為 1，個案仍用固定順序。AI 無回答或額度不足退回關鍵字。讀信以通用檢查修正八行；K2-119 與 K2-078 的標籤有爭議，不為其特寫規則；`INSTRUCTIONS` 未改。見 stage 38、40 與 `docs/validation/REPLY_READING_REPAIR_CA192.md`。
+- **實測與費用：** 8780 回 `{"ai":true}`，8781 預設關閉回 `{"ai":false}`。瀏覽器在 `localhost:5181` 問四題，查詢分別為 SHORTAGES、MATERIAL、WAITING_WORK、CHANGE_REQUESTED；「幫我改資料」畫面拒絕。四次付費呼叫的帳本累計 **US$0.000291**；讀信重算零費用，雲端資源零。成本是本地帳本實際值，非 API 平台帳單。
+- **驗證：** `uv run --no-sync pytest -q tests/test_replies_ai_read.py` 39 passed；`MSA_LLM_KILL_SWITCH=1 uv run --no-sync pytest -q tests/test_followup_assistant.py`（載入本機資料庫環境）9 passed。`scripts/check_all.sh apps/backend` 360 passed／0 failed／36 skipped，ruff、mypy 與 LLM import check 通過。`scripts/check_all.sh modules/order_followup` 三次全套各 1,379 passed／1 failed／0 skipped；失敗均是未修改的 `test_many_short_lines_are_read_quickly` 在此主機超出 2 秒約 0.01–0.08 秒；單跑該測試 1 passed。三組重算命令和完整分項見驗證報告；blind-1 C 57/80 一般訊息完成、8/146 假警報、無新增安全錯誤。
+- **限制／下步：** 全套讀信元件效能門檻未通過，不能宣稱完整驗收。blind-1 已成開發資料；任務 4 前不改凍結程式，也不啟用讀信 AI。程式凍結 commit `6527470`，文件本次 commit；網站 repo 未推送。最終狀態：Completed with limitations。
 
 ### CA-191 — AI 試用：Copilot、缺料個案、讀供應商訊息（ADR-076）
 
@@ -2595,6 +2604,8 @@
 ---
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
+
+> CA-192（2027-01-02）：Codex 任務 3 完成並凍結程式 `6527470`。下一步是任務 4：在獨立標註完成後，依 Owner 的 US$0.10 上限對全新 200 封合成信只做一次讀信盲測；任務 4 完成前不改凍結範圍。另有任務 5 比對試算十題，不能與任務 3／4 並行。既有效能測試全套超時限制詳見 CA-192 紀錄。
 
 > 2027-01-02：Owner 同意開啟本機 Copilot 的 AI（總上限 US$0.10）和讀信再盲測一次（新增上限 US$0.10），並改由 Codex 執行。五份任務提示詞在 `/workspace/followup-qa/codex/`（Git 之外），順序見 `HANDOFF.md`。尚未執行。
 
