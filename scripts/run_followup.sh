@@ -1,10 +1,20 @@
 #!/usr/bin/env bash
-# Supplier follow-up on this computer only (ADR-071): no AI call, no mail, SYNTHETIC examples.
-# Usage: scripts/run_followup.sh [port]     data: data/processed/followup/ (not in Git)
+# Supplier follow-up on this computer only (ADR-071): SYNTHETIC examples, local outbox.
+# Usage: scripts/run_followup.sh [port]     AI: MSA_FOLLOWUP_AI=1 scripts/run_followup.sh
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 port="${1:-8780}"
 export MSA_LLM_KILL_SWITCH=1
+if [ "${MSA_FOLLOWUP_AI:-0}" = 1 ]; then
+  secrets="$HOME/.config/material-supply-assurance/secrets.env"
+  if [ ! -f "$secrets" ]; then echo "Follow-up AI needs the local secrets file" >&2; exit 1; fi
+  OPENAI_API_KEY="$(unset OPENAI_API_KEY; . "$secrets" >/dev/null 2>&1; printf %s "${OPENAI_API_KEY:-}")"
+  OPENAI_PROJECT="$(unset OPENAI_PROJECT; . "$secrets" >/dev/null 2>&1; printf %s "${OPENAI_PROJECT:-}")"
+  if [ -z "$OPENAI_API_KEY" ]; then echo "Follow-up AI needs OPENAI_API_KEY" >&2; exit 1; fi
+  export OPENAI_API_KEY OPENAI_PROJECT
+  export MSA_FOLLOWUP_AI_TOTAL_USD="${MSA_FOLLOWUP_AI_TOTAL_USD:-0.10}"
+  export MSA_LLM_KILL_SWITCH=0
+fi
 export MSA_FOLLOWUP_ROOT="${MSA_FOLLOWUP_ROOT:-$root/data/processed/followup}"
 export MSA_FOLLOWUP_DEMO="${MSA_FOLLOWUP_DEMO:-$root/data/synthetic/followup-month}"
 export MSA_FOLLOWUP_ORIGINS="${MSA_FOLLOWUP_ORIGINS:-http://localhost:5181,http://127.0.0.1:5181}"

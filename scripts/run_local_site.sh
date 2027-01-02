@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# The whole website on this computer: http://localhost:5181 . No paid AI call. Ctrl+C stops all.
+# The whole website on this computer: http://localhost:5181 . Ctrl+C stops all.
 #   8780 supplier follow-up, 8790 ERP simulator, 8770 SpecGuard, 8000 Control Tower, 5181 the pages
 # Usage: scripts/run_local_site.sh [website folder]
+#   MSA_FOLLOWUP_AI=1 enables only follow-up AI (US$0.10 lifetime default).
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 site="${1:-$(dirname "$root")/SupplyChain_Control_Tower_DataCo_followup}"

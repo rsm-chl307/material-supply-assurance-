@@ -42,17 +42,23 @@ class Model:
         return ProviderResponse(ResponseStatus.COMPLETED, Usage(900, 200), text)
 
 
-def use(client: TestClient, model: Model, folder: Path, environ: dict[str, str]) -> None:
+def use(
+    client: TestClient,
+    model: Model,
+    folder: Path,
+    environ: dict[str, str],
+    budget_usd: Decimal = Decimal("0.05"),
+) -> None:
     gateway = LLMGateway(
         model,
         SqliteLedger(folder / "ledger.sqlite3"),
         PriceTable.from_toml(default_price_table_path()),
         BudgetConfig(
-            global_lifetime_usd=Decimal("0.05"),
-            global_daily_usd=Decimal("0.05"),
-            per_user_daily_usd=Decimal("0.05"),
-            per_agent_daily_usd=Decimal("0.05"),
-            per_request_max_usd=Decimal("0.005"),
+            global_lifetime_usd=budget_usd,
+            global_daily_usd=budget_usd,
+            per_user_daily_usd=budget_usd,
+            per_agent_daily_usd=budget_usd,
+            per_request_max_usd=min(budget_usd, Decimal("0.005")),
             max_output_tokens_cap=1500,
             max_attempts=1,
         ),
@@ -137,6 +143,15 @@ def test_the_kill_switch_leaves_the_rules(client: TestClient, tmp_path: Path) ->
     assert client.get(f"{BASE}/assistant").json() == {"ai": False}
     assert ask(client, "有哪些缺料")["read_by"] == "RULES" and model.sent == []
     assert from_environment({"OPENAI_API_KEY": "x"}, tmp_path) is None  # not switched on
+
+
+def test_spent_budget_uses_keywords_without_calling_model(
+    client: TestClient, tmp_path: Path
+) -> None:
+    model = Model(form("SHORTAGES"))
+    use(client, model, tmp_path, {}, budget_usd=Decimal("0.000001"))
+    assert ask(client, "有哪些缺料")["read_by"] == "RULES"
+    assert model.sent == []
 
 
 def case_of(client: TestClient, material_id: str) -> dict[str, Any]:

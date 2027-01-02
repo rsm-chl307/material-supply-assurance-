@@ -75,7 +75,7 @@ def from_environment(environ: Mapping[str, str], root: Path) -> AssistantAI | No
     key = environ.get("OPENAI_API_KEY", "")
     if environ.get("MSA_FOLLOWUP_AI") != "1" or not key:
         return None
-    total = Decimal(environ.get("MSA_FOLLOWUP_AI_TOTAL_USD", "0.05"))
+    total = Decimal(environ.get("MSA_FOLLOWUP_AI_TOTAL_USD", "0.10"))
     ledger = root / "ai-ledger.sqlite3"
     ledger.parent.mkdir(parents=True, exist_ok=True)
     return AssistantAI(

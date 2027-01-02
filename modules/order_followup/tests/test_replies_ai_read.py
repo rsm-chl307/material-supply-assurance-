@@ -213,3 +213,34 @@ def test_a_later_price_is_shown_although_the_order_stays() -> None:
     result = compared(filled, body)
     assert result.lines[0].status is LineStatus.SAME
     assert [(x.code, x.quote) for x in result.other_sentences] == [("PRICE", body)]
+
+
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        ("PO-4711 收到，謝謝", LineStatus.NOT_MENTIONED),
+        ("PO-4711 確認照訂單交貨", LineStatus.SAME),
+        ("PO-4711 交期如附件回簽單所示", LineStatus.UNCLEAR),
+        ("PO-4711 交期照訂單", LineStatus.SAME),
+        ("PO-4711 與另一訂單併單，2/12 一次交", LineStatus.UNCLEAR),
+        ("PO-4711 與另一訂單併單，2/5 一次交", LineStatus.SAME),
+        ("PO-4711 2/5 交貨", LineStatus.SAME),
+        ("PO-4711 單價 10 改含稅價，2/5 交", LineStatus.UNCLEAR),
+        ("PO-4711 單價 10 元，2/5 交", LineStatus.SAME),
+        ("PO-4711 2/5 交貨，另附變更通知請簽回", LineStatus.UNCLEAR),
+    ],
+)
+def test_agreement_needs_its_terms_and_evidence(body: str, expected: LineStatus) -> None:
+    meaning = "AGREES" if "收到" in body or "照訂單" in body else "VALUES"
+    more = {} if meaning == "AGREES" else {"deliveries": [delivery("2027-02-05", "")]}
+    filled = {"lines": [entry("L1", [1], meaning, **more)], "other": [], "unimportant": [0]}
+    assert compared(filled, body).lines[0].status is expected
+
+
+def test_relative_day_must_use_this_line_not_another_line() -> None:
+    relative = "PO-4711 第1項 2/5，第2項晚第1項兩天"
+    entry_two = entry("L2", [1], "VALUES", later_by_days=2)
+    filled = {"lines": [entry_two], "other": [], "unimportant": [0]}
+    assert compared(filled, relative).lines[1].status is LineStatus.UNCLEAR
+    own_due = "PO-4711 第2項比原交期晚兩天"
+    assert compared(filled, own_due).lines[1].status is LineStatus.CHANGED

@@ -230,6 +230,15 @@ def read_filled_form(
         if entry["meaning"] == "PERSON":
             reading.unclear.append(quote)
         elif entry["meaning"] == "AGREES":
+            # A receipt acknowledgement alone does not accept the order's terms.
+            receipt_only = re.search(
+                r"(?:收到|收悉|acknowledged|received)\s*[,，]?\s*"
+                r"(?:謝謝|thank you|thanks)?[.!。]?\s*$",
+                w.plain(quote),
+                re.IGNORECASE,
+            )
+            if receipt_only and not w.CONFIRM.search(w.plain(quote)):
+                continue
             reading.same = {"DATE"}
         else:
             read_values(entry, reading, own, key, received_on, order_of_date)
@@ -292,6 +301,11 @@ def words_of_doubt(quote: str) -> bool:
         return True
     if w.CONDITION_BESIDE_DAY.search(text) or w.HEDGE.search(text) or w.PENDING.search(text):
         return True
+    # A date or price cannot settle an order if another term must be read or accepted.
+    if re.search(r"回簽單|簽回單|交期如.{0,8}單上|變更通知|請簽回", text):
+        return True
+    if re.search(r"(?:單價|價格|報價).{0,16}(?:改|變為).{0,8}(?:含稅|未稅|稅前|稅後)", text):
+        return True
     # "Ex works on 2/19", "2/12 at the port": not the day on which the goods are here.
     leaves = w.SHIPMENT.search(text) is not None
     return leaves and w.ARRIVAL.search(blank_all(text, w.SHIPMENT)) is None
@@ -316,6 +330,7 @@ def read_values(
     numbers = numbers_in(without_dates)
     schedules = [o for o in own if (o.po_id, o.line_no) == key]
     doubt = False
+    combined = re.search(r"併單|合併(?:訂單|出貨)", text)
 
     for delivery in entry["deliveries"]:
         day: date | None = None
@@ -326,6 +341,8 @@ def read_values(
                 doubt = True
                 continue
             if day not in days_said or day < received_on:
+                doubt = True
+            if combined and any(day != order.due_date for order in schedules):
                 doubt = True
         quantity: Decimal | None = None
         rest = delivery["quantity"] == "REST"
@@ -354,7 +371,14 @@ def read_values(
     if later and not reading.parts:
         weeks = Decimal(abs(later)) / 7
         said = Decimal(abs(later)) in numbers or weeks in numbers
-        if said and len(schedules) == 1:
+        # The model may have derived this from a different line's date, not this line's due date.
+        other_line = re.search(
+            r"(?:項次|第\s*\d+\s*項|line\s*\d+).{0,12}"
+            r"(?:晚|遲|後|later than|after).{0,12}"
+            r"(?:項次|第\s*\d+\s*項|line\s*\d+)",
+            text,
+        )
+        if said and len(schedules) == 1 and not other_line:
             day = date.fromordinal(schedules[0].due_date.toordinal() + later)
             reading.parts.append(Part(day, None, DateBasis.ARRIVAL, quote))
         else:
