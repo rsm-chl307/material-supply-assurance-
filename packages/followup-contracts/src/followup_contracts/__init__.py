@@ -11,11 +11,13 @@ from followup_contracts.chase import (
     EnteredDate,
     ImportProblem,
     InternalQuestion,
+    LotUse,
     LowStock,
     NextParty,
     PurchaseOption,
     ReceiptUse,
     Recommendation,
+    ReleaseNeeded,
     SolvedReason,
     SourceFile,
     Undetermined,
@@ -27,6 +29,7 @@ from followup_contracts.erp import (
     ContactRole,
     ErpCode,
     ErpSnapshot,
+    InspectionLot,
     ManualCount,
     MaterialPlanning,
     OpenPoLine,
@@ -62,7 +65,7 @@ from followup_contracts.report import (
     SupplierDraft,
 )
 
-SCHEMA_VERSION = "0.10.0"
+SCHEMA_VERSION = "0.11.0"
 
 __all__ = [
     "SCHEMA_VERSION",
@@ -86,11 +89,13 @@ __all__ = [
     "ErpCode",
     "ErpSnapshot",
     "ImportProblem",
+    "InspectionLot",
     "InternalAnswer",
     "InternalQuestion",
     "InternalReport",
     "LineResult",
     "LineStatus",
+    "LotUse",
     "LowStock",
     "ManualCount",
     "MaterialPlanning",
@@ -107,6 +112,7 @@ __all__ = [
     "PurchaseOption",
     "ReceiptUse",
     "Recommendation",
+    "ReleaseNeeded",
     "ReplyComparison",
     "ReplyLine",
     "ReportVerdict",

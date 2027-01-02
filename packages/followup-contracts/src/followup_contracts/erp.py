@@ -68,6 +68,15 @@ class StockRow(ContractModel):
     unit: UnitText
 
 
+class InspectionLot(ContractModel):
+    """Goods that arrived and wait for quality to release them. A rejected lot is none of them."""
+
+    lot_no: ErpCode
+    material_id: ErpCode
+    quantity: Qty
+    arrived_on: date
+
+
 class Part(ContractModel):
     material_id: ErpCode
     name: Text
@@ -119,6 +128,7 @@ class ErpSnapshot(ContractModel):
     planning: tuple[MaterialPlanning, ...] = ()
     suppliers: tuple[ApprovedSupplier, ...] = ()
     requisitions: tuple[OpenRequisition, ...] = ()
+    lots: tuple[InspectionLot, ...] = ()  # open ones; their goods are in in_inspection_qty
 
     @model_validator(mode="after")
     def _no_duplicates(self) -> Self:

@@ -15,6 +15,7 @@ from followup_contracts import (
     ApprovedSupplier,
     ErpSnapshot,
     ImportProblem,
+    InspectionLot,
     MaterialPlanning,
     OpenPoLine,
     OpenRequisition,
@@ -74,6 +75,9 @@ def read_morning(
         ).fetchall()
         request_rows = conn.execute(
             "SELECT * FROM mart.open_requisition WHERE as_of = %s ORDER BY pr_no", (day,)
+        ).fetchall()
+        lot_rows = conn.execute(
+            "SELECT * FROM mart.open_inspection_lot WHERE as_of = %s ORDER BY lot_no", (day,)
         ).fetchall()
         found = conn.execute("SELECT exported_at FROM mart.day WHERE as_of = %s", (day,)).fetchone()
     # Without needs or stock the list would be empty, which reads as "nothing is missing".
@@ -152,6 +156,15 @@ def read_morning(
                 currency=r["currency"],
             )
             for r in supplier_rows
+        ),
+        lots=tuple(
+            InspectionLot(
+                lot_no=r["lot_no"],
+                material_id=r["material_id"],
+                quantity=plain(r["qty"]),
+                arrived_on=r["arrived_on"],
+            )
+            for r in lot_rows
         ),
         requisitions=tuple(
             OpenRequisition(

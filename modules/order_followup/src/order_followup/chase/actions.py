@@ -45,7 +45,7 @@ def with_actions(chase: ChaseList, day: DayData) -> ChaseList:
         on_hand = state.on_hand
         if item.days:
             on_hand = item.days[0].balance - item.days[0].incoming + item.days[0].needed
-        supplies = [(r.usable_from, r.quantity) for r in state.receipts if r.usable_from]
+        ordered = [(r.usable_from, r.quantity) for r in state.receipts if r.usable_from]
 
         # 1. The last workday on which goods may come so that they can be used on the stop date.
         needed_by = stop
@@ -96,7 +96,7 @@ def with_actions(chase: ChaseList, day: DayData) -> ChaseList:
             earlier = requisition is None or (r.need_date or stop) < (requisition.need_date or stop)
             if r.material_id == item.material_id and earlier:
                 requisition = r
-        released = balance_of(on_hand + state.inspection, state.needs, supplies).stop_date
+        released = balance_of(on_hand + state.inspection, state.needs, ordered).stop_date
         overdue = [r for r in state.receipts if r.usable_from is None]
         ended_by = item.ended_by
         order = None

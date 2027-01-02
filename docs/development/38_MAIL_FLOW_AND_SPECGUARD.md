@@ -24,7 +24,7 @@ Eight development mails (SYNTHETIC) end at the expected next step. They were use
 
 ## 6. Limitations and open items
 - Rules sort the mails; the AI test waits for approval (`docs/planning/REPLY_READING_AI_PLAN.md`).
-- Goods in inspection count as not usable until released. A delivery that arrives can therefore bring the stop date forward in the list. Owner decision open.
+- Goods in inspection: changed by ADR-077 (stage 36 §11).
 - No online version.
 
 ## 7. Handover

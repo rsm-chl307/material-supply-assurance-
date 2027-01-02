@@ -83,6 +83,8 @@ def compare(day: DayData, settings: ChaseSettings) -> tuple[Scenario, ...]:
                     moved = max(add_workdays(usable_from, shift, settings), earliest)
                     usable_from = min(moved, usable_from)
                 supplies.append((usable_from, r.quantity))
+            if not inspected:
+                supplies += [(lot.expected_on, lot.quantity) for lot in state.lots if lot.counts]
             balance = balance_of(stock, state.needs, supplies)
             if balance.stop_date is None or balance.stop_date > end:
                 continue

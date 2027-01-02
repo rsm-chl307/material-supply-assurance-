@@ -21,6 +21,8 @@ from followup_contracts import (
     DayBalance,
     ErpSnapshot,
     ImportProblem,
+    InspectionLot,
+    LotUse,
     ManualCount,
     NextParty,
     OpenPoLine,
@@ -28,6 +30,7 @@ from followup_contracts import (
     PromisedDate,
     PromiseSource,
     ReceiptUse,
+    ReleaseNeeded,
     SolvedReason,
     SourceFile,
     Undetermined,
@@ -84,6 +87,8 @@ class MaterialState:
     undated: Decimal
     needs: tuple[Need, ...]
     receipts: tuple[ReceiptUse, ...]
+    lots: tuple[LotUse, ...]  # in inspection, with a known arrival
+    supplies: tuple[tuple[date, Decimal], ...]  # receipts and lots that count, from which day
     orders: tuple[OpenPoLine, ...]
     balance: Balance
 
@@ -241,6 +246,9 @@ def material_states(
             first_need.setdefault(n.material_id, n.need_date)
             need = Need(max(ready, as_of), n.work_order_id, quantity)
             needs.setdefault(n.material_id, []).append(need)
+    lots_of: dict[str, list[InspectionLot]] = {}
+    for lot in sorted(snapshot.lots, key=lambda x: (x.arrived_on, x.lot_no), reverse=True):
+        lots_of.setdefault(lot.material_id, []).append(lot)
     orders: dict[str, list[OpenPoLine]] = {}
     for order in snapshot.orders:
         orders.setdefault(order.material_id, []).append(order)
@@ -288,6 +296,30 @@ def material_states(
             )
             on_hand = min(on_hand, counted.counted_qty)
         supplies = [(r.usable_from, r.quantity) for r in receipts if r.usable_from is not None]
+        # Goods in inspection come as planned until the expected day has passed. Not more than the
+        # stock in inspection; the latest lots are filled first: too late is safer than too early.
+        inspection = row.in_inspection_qty if row else ZERO
+        lots: list[LotUse] = []
+        left = inspection
+        for lot in lots_of.get(material, []):
+            quantity = min(lot.quantity, left)
+            left -= quantity
+            if quantity <= 0:
+                continue
+            workdays = settings.workdays_until_usable + settings.inspection_workdays
+            expected = add_workdays(lot.arrived_on, workdays, settings)
+            lots.append(
+                LotUse(
+                    lot_no=lot.lot_no,
+                    quantity=quantity,
+                    arrived_on=lot.arrived_on,
+                    expected_on=expected,
+                    counts=expected >= as_of,
+                )
+            )
+            if expected >= as_of:
+                supplies.append((expected, quantity))
+        lots.reverse()
         unit = units.get(material)
         if unit is None:
             unit = row.unit if row else orders[material][0].unit
@@ -296,12 +328,14 @@ def material_states(
             unit=unit,
             on_hand=on_hand,
             erp_stock=row.on_hand_qty if row else ZERO,
-            inspection=row.in_inspection_qty if row else ZERO,
+            inspection=inspection,
             counted=material in counts or (conflict is not None and on_hand < conflict.erp_qty),
             conflict=conflict,
             undated=still_open - sum((r.quantity for r in receipts), ZERO),
             needs=tuple(needs.get(material, [])),
             receipts=tuple(receipts),
+            lots=tuple(lots),
+            supplies=tuple(supplies),
             orders=tuple(orders.get(material, [])),
             balance=balance_of(on_hand, needs.get(material, []), supplies),
         )
@@ -338,11 +372,19 @@ def solved_reason(
     before: MaterialState, now: MaterialState, day: DayData, previous: DayData, end: date
 ) -> SolvedReason:
     """Why the stop of the previous day is gone from the horizon, which ends on `end`."""
-    supplies = [(r.usable_from, r.quantity) for r in now.receipts if r.usable_from is not None]
+    supplies = now.supplies
     if now.counted:
         with_erp_stock = balance_of(now.erp_stock, now.needs, supplies).stop_date
         if with_erp_stock is not None and with_erp_stock <= end:
             return SolvedReason.STOCK_CORRECTED  # only the count solves it
+
+    # New goods in inspection: they arrived, and without them it would still stop.
+    known_lots = {lot.lot_no for lot in before.lots}
+    if any(lot.counts and lot.lot_no not in known_lots for lot in now.lots):
+        ordered = [(r.usable_from, r.quantity) for r in now.receipts if r.usable_from]
+        without = balance_of(now.on_hand, now.needs, ordered).stop_date
+        if without is not None and without <= end:
+            return SolvedReason.RECEIVED
 
     # How much came into the ERP stock: its growth and what the work orders took meanwhile.
     # A person's count is no movement: mixed in, it would look like stock that came or went.
@@ -440,7 +482,7 @@ def build_list(
             continue
 
         overdue = [r for r in now.receipts if r.usable_from is None]
-        supplies = [(r.usable_from, r.quantity) for r in now.receipts if r.usable_from is not None]
+        supplies = now.supplies
 
         # Only a stock that nobody has decided on would solve it: the stop stays, with the stock
         # of the list before.
@@ -511,7 +553,8 @@ def build_list(
             has_order = bool(now.receipts) or now.undated > 0
             party = NextParty.BUYER if has_order else NextParty.PURCHASE_REQUEST
             if now.inspection > 0:
-                released = balance_of(now.on_hand + now.inspection, now.needs, supplies)
+                ordered = [(r.usable_from, r.quantity) for r in now.receipts if r.usable_from]
+                released = balance_of(now.on_hand + now.inspection, now.needs, ordered)
                 if released.stop_date is None or released.stop_date > stop:
                     party = NextParty.QUALITY
 
@@ -596,6 +639,7 @@ def build_list(
                 times_earlier=times_earlier,
                 overdue=bool(overdue),
                 in_inspection_qty=now.inspection,
+                lots=now.lots,
                 state=state,
                 previous_stop_date=stop_before,
                 previous_missing_qty=old.balance.missing if old and stop_before else None,
@@ -622,6 +666,30 @@ def build_list(
     )
     ranked = [item.model_copy(update={"rank": n}) for n, item in enumerate(items, start=1)]
 
+    # What would happen without the goods in inspection that are counted on.
+    waiting: list[ReleaseNeeded] = []
+    for material, now in states.items():
+        counting = tuple(lot for lot in now.lots if lot.counts)
+        if not counting:
+            continue
+        ordered = [(r.usable_from, r.quantity) for r in now.receipts if r.usable_from]
+        without = balance_of(now.on_hand, now.needs, ordered).stop_date
+        stop = now.balance.stop_date
+        if without is None or without > end or (stop is not None and stop <= without):
+            continue
+        waiting.append(
+            ReleaseNeeded(
+                material_id=material,
+                material_name=names.get(material),
+                unit=now.unit,
+                quantity=sum((lot.quantity for lot in counting), ZERO),
+                lots=counting,
+                release_by=max(add_workdays(without, -1, settings), as_of),
+                stop_date_if_not=without,
+            )
+        )
+    waiting.sort(key=lambda w: (w.stop_date_if_not, w.material_id))
+
     in_list = [p.problem for p in day.problems]
     for u in undetermined:
         in_list += [p for p in u.problems if p not in in_list]
@@ -644,6 +712,7 @@ def build_list(
         undetermined=tuple(undetermined),
         materials_checked=len(needed & states.keys()),
         without_stop=tuple(without_stop),
+        waiting_release=tuple(waiting),
         count_conflicts=tuple(conflicts),
         problems=tuple(in_list),
     )

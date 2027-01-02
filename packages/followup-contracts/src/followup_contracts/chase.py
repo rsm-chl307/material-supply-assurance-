@@ -76,6 +76,29 @@ class DayBalance(ContractModel):
     balance: Decimal  # below zero: missing
 
 
+class LotUse(ContractModel):
+    """Goods in inspection. They count from the day on which the inspection should be over; if that
+    day has passed without a release, they do not count until quality says something."""
+
+    lot_no: ErpCode
+    quantity: Qty
+    arrived_on: date
+    expected_on: date  # the inspection should be over, and the goods usable
+    counts: bool  # False: the expected day has passed
+
+
+class ReleaseNeeded(ContractModel):
+    """The material lasts only because goods in inspection are expected to be released."""
+
+    material_id: ErpCode
+    material_name: str | None = None
+    unit: UnitText
+    quantity: Qty
+    lots: tuple[LotUse, ...]
+    release_by: date  # the last workday on which a release still prevents the stop
+    stop_date_if_not: date  # the line stops then if nothing is released
+
+
 class ActionCode(StrEnum):
     """What to do first about a lack. The first one of this order that helps is recommended:
     goods that are here or ordered come before a new purchase."""
@@ -151,6 +174,7 @@ class ChaseItem(ContractModel):
     times_earlier: int = Field(ge=0)
     overdue: bool
     in_inspection_qty: Qty = Decimal(0)
+    lots: tuple[LotUse, ...] = ()  # of in_inspection_qty; the rest has no known date
     state: ChaseState
     previous_stop_date: date | None = None
     previous_missing_qty: Qty | None = None
@@ -267,6 +291,7 @@ class ChaseList(ContractModel):
     # Checked, and nothing stops within the horizon. A missing name is its number.
     without_stop: tuple[Part, ...] = ()
     below_safety: tuple[LowStock, ...] = ()
+    waiting_release: tuple[ReleaseNeeded, ...] = ()
     count_conflicts: tuple[CountConflict, ...] = ()
     questions: tuple[InternalQuestion, ...] = ()
     entered_dates: tuple[EnteredDate, ...] = ()

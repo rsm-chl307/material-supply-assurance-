@@ -129,3 +129,11 @@ The final 250/250 website result used `npm test -- --no-file-parallelism`. An ea
 ## 11. Handover text to purchasing (CA-183)
 
 `Handover.tsx` (website) builds one text for the page and for copying: until when the stock lasts, what is missing and until when, the delivery concerned, the request, then the other approved suppliers with lead time, expected arrival and minimum order. The Owner decided that the text makes no choice between suppliers, because the buyer decides. The quantity asked for is `missing_total`, the largest lack before the delivery that ends the shortage: the lack of the first day alone would only move the stop by a day. `followup-contracts` 0.9.0 adds `PurchaseOption.min_qty` and `ReceiptUse.supplier_id`; an open order of another supplier is named on its line. The example of 2027-01-14 has no material that lacks and has open orders at two suppliers; only a test covers that case.
+
+## 11. Goods in inspection (ADR-077, CA-186)
+
+An open lot counts from its arrival plus `workdays_until_usable` and `inspection_workdays`. After that day it does not count until it is released. `ChaseItem.lots` shows each lot; `ChaseList.waiting_release` lists materials that last only because of a release (release by, stop date if not). Shown in the chase list, morning list, handover to quality and the meeting page "material risk".
+
+Example: RM-1183 on 2027-01-13 is no lack but "release by 1/20, otherwise stop 1/21"; on 1/14 the expected day has passed, so it is a lack again. The other 29 mornings do not change.
+
+A stored morning does not know its lots until it is read again: reload the example, or refresh the day.

@@ -1,5 +1,5 @@
 {
-  "$comment": "followup-contracts schema_version 0.10.0; generated",
+  "$comment": "followup-contracts schema_version 0.11.0; generated",
   "$defs": {
     "ApprovedSupplier": {
       "additionalProperties": false,
@@ -128,6 +128,51 @@
       ],
       "title": "DataOrigin",
       "type": "string"
+    },
+    "InspectionLot": {
+      "additionalProperties": false,
+      "description": "Goods that arrived and wait for quality to release them. A rejected lot is none of them.",
+      "properties": {
+        "arrived_on": {
+          "format": "date",
+          "title": "Arrived On",
+          "type": "string"
+        },
+        "lot_no": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+          "title": "Lot No",
+          "type": "string"
+        },
+        "material_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+          "title": "Material Id",
+          "type": "string"
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Quantity"
+        }
+      },
+      "required": [
+        "lot_no",
+        "material_id",
+        "quantity",
+        "arrived_on"
+      ],
+      "title": "InspectionLot",
+      "type": "object"
     },
     "MaterialPlanning": {
       "additionalProperties": false,
@@ -564,6 +609,14 @@
     },
     "data_origin": {
       "$ref": "#/$defs/DataOrigin"
+    },
+    "lots": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/InspectionLot"
+      },
+      "title": "Lots",
+      "type": "array"
     },
     "needs": {
       "items": {

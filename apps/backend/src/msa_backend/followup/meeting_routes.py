@@ -82,6 +82,7 @@ def material_page(chase: ChaseList) -> dict[str, Any]:
     for i in stops:
         assert i.stop_date is not None
         work_orders |= set(i.work_orders)
+        covered = None if i.days_late is None else i.stop_date + timedelta(days=i.days_late)
         items.append(
             {
                 "material_id": i.material_id,
@@ -91,7 +92,8 @@ def material_page(chase: ChaseList) -> dict[str, Any]:
                 "soon": i.stop_date <= chase.near_end,
                 "missing_total": i.missing_total,
                 "work_orders": i.work_orders,
-                "covered_by": i.ended_by.promised_date if i.ended_by else None,
+                # Without an order that ends it, released goods do.
+                "covered_by": i.ended_by.promised_date if i.ended_by else covered,
                 "days_short": i.days_late,
                 "supplier_name": i.supplier_name,
                 "next_party": i.next_party,
@@ -108,6 +110,7 @@ def material_page(chase: ChaseList) -> dict[str, Any]:
         "without_cover": len([i for i in items if i["covered_by"] is None]),
         "work_orders": len(work_orders),
         "below_safety": chase.below_safety,
+        "waiting_release": chase.waiting_release,
         "undetermined": [
             {
                 "material_id": u.material_id,
@@ -318,6 +321,12 @@ def points_of(
     if overdue:
         points.append(
             {"code": "ORDERS_OVERDUE", "page": "customers", "count": len(overdue), "items": overdue}
+        )
+
+    waiting = material["waiting_release"]
+    if waiting:
+        points.append(
+            {"code": "RELEASE_NEEDED", "page": "material", "count": len(waiting), "items": waiting}
         )
 
     uncovered = [i for i in material["items"] if i["covered_by"] is None and not i["soon"]]

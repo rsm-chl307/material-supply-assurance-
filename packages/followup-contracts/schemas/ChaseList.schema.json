@@ -1,5 +1,5 @@
 {
-  "$comment": "followup-contracts schema_version 0.10.0; generated",
+  "$comment": "followup-contracts schema_version 0.11.0; generated",
   "$defs": {
     "ActionCode": {
       "description": "What to do first about a lack. The first one of this order that helps is recommended:\ngoods that are here or ordered come before a new purchase.",
@@ -102,6 +102,14 @@
           ],
           "default": "0",
           "title": "In Inspection Qty"
+        },
+        "lots": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/LotUse"
+          },
+          "title": "Lots",
+          "type": "array"
         },
         "material_id": {
           "maxLength": 64,
@@ -812,6 +820,54 @@
       "title": "InternalQuestion",
       "type": "object"
     },
+    "LotUse": {
+      "additionalProperties": false,
+      "description": "Goods in inspection. They count from the day on which the inspection should be over; if that\nday has passed without a release, they do not count until quality says something.",
+      "properties": {
+        "arrived_on": {
+          "format": "date",
+          "title": "Arrived On",
+          "type": "string"
+        },
+        "counts": {
+          "title": "Counts",
+          "type": "boolean"
+        },
+        "expected_on": {
+          "format": "date",
+          "title": "Expected On",
+          "type": "string"
+        },
+        "lot_no": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+          "title": "Lot No",
+          "type": "string"
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Quantity"
+        }
+      },
+      "required": [
+        "lot_no",
+        "quantity",
+        "arrived_on",
+        "expected_on",
+        "counts"
+      ],
+      "title": "LotUse",
+      "type": "object"
+    },
     "LowStock": {
       "additionalProperties": false,
       "description": "Never lacking within the horizon, but for a time below the safety stock.",
@@ -1391,6 +1447,76 @@
       "title": "Recommendation",
       "type": "object"
     },
+    "ReleaseNeeded": {
+      "additionalProperties": false,
+      "description": "The material lasts only because goods in inspection are expected to be released.",
+      "properties": {
+        "lots": {
+          "items": {
+            "$ref": "#/$defs/LotUse"
+          },
+          "title": "Lots",
+          "type": "array"
+        },
+        "material_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+          "title": "Material Id",
+          "type": "string"
+        },
+        "material_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Material Name"
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Quantity"
+        },
+        "release_by": {
+          "format": "date",
+          "title": "Release By",
+          "type": "string"
+        },
+        "stop_date_if_not": {
+          "format": "date",
+          "title": "Stop Date If Not",
+          "type": "string"
+        },
+        "unit": {
+          "maxLength": 20,
+          "minLength": 1,
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "material_id",
+        "unit",
+        "quantity",
+        "lots",
+        "release_by",
+        "stop_date_if_not"
+      ],
+      "title": "ReleaseNeeded",
+      "type": "object"
+    },
     "SolvedReason": {
       "enum": [
         "RECEIVED",
@@ -1609,6 +1735,14 @@
         "$ref": "#/$defs/Undetermined"
       },
       "title": "Undetermined",
+      "type": "array"
+    },
+    "waiting_release": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ReleaseNeeded"
+      },
+      "title": "Waiting Release",
       "type": "array"
     },
     "without_stop": {
