@@ -187,6 +187,19 @@ def test_what_cannot_be_read_or_has_no_limits_goes_to_a_person(
     assert "m3" not in mails  # it has not arrived on the day that is shown
 
 
+def test_a_document_that_a_colleague_passes_on_is_read_too(client: TestClient, box: Path) -> None:
+    write_mail(
+        box, "m1", "a@q.example", "EPE 膠膜", "供應商給的，請看附件", {"coa.csv": CERTIFICATE}
+    )
+    mail = fetch_all(client)["m1"]
+    assert mail["record"]["kind"] == "INTERNAL" and mail["record"]["reply_id"] is None
+    (spec,) = mail["record"]["specs"]
+    assert spec["case_id"] and mail["next"] != "READ"
+    # Nobody knows the supplier, so no draft is addressed to one.
+    drafts = client.get(f"{BASE}/mail/m1/drafts").json()["drafts"]
+    assert all(d["to"] == [] for d in drafts if d["audience"] == "SUPPLIER")
+
+
 def test_several_products_are_offered_to_a_person(client: TestClient, box: Path) -> None:
     two = CERTIFICATE.replace("Product,EF-221P", "Product,EF-221P,EF-300P")
     write_mail(box, "m1", "a@s1.example", "EPE 膠膜規格", "如附件", {"coa.csv": two})

@@ -146,23 +146,9 @@ def process(request: Request, store: FollowupStore, box: Mailbox, mail: Mail) ->
         "sent": [],
         "done_by": None,
     }
-    if contact is not None and contact.kind is ContactKind.INTERNAL:
-        record["kind"] = "INTERNAL"
-        return record
-
-    # 2. What the words say about orders.
     supplier_id = record["supplier_id"]
-    orders = snapshot.orders if snapshot else ()
-    own = [o for o in orders if o.supplier_id == supplier_id and open_quantity(o) > 0]
-    parts = snapshot.parts if snapshot else ()
-    names = tuple(a.name for a in mail.attachments)
-    reading = read_message(mail.subject, mail.body, names, received, own, orders, parts)
-    comparison, _ = compare_message("M-0", supplier_id or "UNKNOWN", own, reading)
-    record["warnings"] = sorted({w.code for w in comparison.warnings})
-    record["attachment_missing"] = bool(comparison.missing_attachments) and not mail.attachments
 
-    # 3. Each attached document that looks like a specification.
-    spec_words = "SPECIFICATION_MESSAGE" in record["warnings"]
+    # 2. Each attached document that looks like a specification, also when a colleague passes it on.
     env = spec_access(request, Response())
     for attachment in mail.attachments:
         if not attachment.name.lower().endswith(SUFFIXES):
@@ -173,6 +159,21 @@ def process(request: Request, store: FollowupStore, box: Mailbox, mail: Mail) ->
                 request, env, attachment.name, attachment.content, text, supplier_id, snapshot
             )
         )
+    if contact is not None and contact.kind is ContactKind.INTERNAL:
+        record["kind"] = "INTERNAL"
+        return record
+
+    # 3. What the words say about orders.
+    orders = snapshot.orders if snapshot else ()
+    own = [o for o in orders if o.supplier_id == supplier_id and open_quantity(o) > 0]
+    parts = snapshot.parts if snapshot else ()
+    names = tuple(a.name for a in mail.attachments)
+    reading = read_message(mail.subject, mail.body, names, received, own, orders, parts)
+    comparison, _ = compare_message("M-0", supplier_id or "UNKNOWN", own, reading)
+    record["warnings"] = sorted({w.code for w in comparison.warnings})
+    record["attachment_missing"] = bool(comparison.missing_attachments) and not mail.attachments
+
+    spec_words = "SPECIFICATION_MESSAGE" in record["warnings"]
     has_spec = spec_words or any(s.get("case_id") for s in record["specs"])
 
     # 4. An order reply is stored like a pasted message. A specification that only names its order
