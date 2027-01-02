@@ -4,11 +4,11 @@ Read after `AGENTS.md`. This file holds only current state, active gates and nex
 
 | Field | Current state |
 |---|---|
-| Branch / last verified code | `dev/foundation`; CA-188 is the latest verified work (check `git log`). Extractor 0.14.0 locally (CA-164, public), contracts 0.9.0, assessment 0.8.0 (ADR-063; the public service runs the same since 2026-12-31, second AI design); 0.4.0 was frozen at `37df2fc`. |
+| Branch / last verified code | `dev/foundation`; CA-190 is the latest verified work (check `git log`). Extractor 0.14.0 locally (CA-164, public), contracts 0.9.0, assessment 0.8.0 (ADR-063; the public service runs the same since 2026-12-31, second AI design); 0.4.0 was frozen at `37df2fc`. |
 | Last relevant regression | CA-184: simulator 16 passed with local PostgreSQL; without it 8 passed/8 skipped, ruff/mypy green; website 254 vitest passed, tsc/oxlint green. The older all-component baseline is 1,795 passed/19 skips at CA-095 (CI #119). |
 | Synthetic SPEC | v2: seven draft profiles, 168 linked COAs, three-mode benchmark (CA-051); v1 is historical only; v3.1 corpus is current (stage 26). All limits are assumptions. Domain contracts 0.9.0. |
 | Current work | **SPEC on the website (ADR-040, stage 28): public since 2026-12-23 at `operations-intelligence.pages.dev/specguard` (stage 30 §6).** Both versions work locally; the AI version replays stored replies (CA-084) on the same five standard documents (CA-091, 8 or 9 pages, split `demo`, a demonstration only), local password `local-demo`. Website code: `main` of the website repository at `ba6e267` (published 2026-12-31); worktree `/workspace/SupplyChain_Control_Tower_DataCo_specguard` (`feat/specguard`). A push to that `main` publishes the site and needs Owner approval. SPEC MVP = 13 steps (ADR-034; stage 27). **AI version (stage 29): blind test passed (CA-083, `docs/validation/SPEC_LLM_BLIND_CA083.md`): right value shown for 85 % of the items sent, 0 false PASS. On real public documents 5 of 89 (CA-116), then 18 of 68 (CA-121). A person accepts every value. Scans and conflicts are not sent. Live AI is on the public site behind the password, also for uploads with consent (ADR-043, stage 31).** |
-| Working tree | Root code last verified in CA-185; CA-186 changes process documentation only; the website branch `feat/followup` is committed locally (see `git log`, CA-188 `2dd573c`) and must not be pushed. `feat/specguard` equals the published website `main` (`ba6e267`, public since 2026-12-31). The service runs `6100fa59dd51` since the same day. Website uploads are stored as `UNVERIFIED` (ADR-041). Other agents edit the same trees: stage files by name, never `git add -A`. |
+| Working tree | Root code last verified in CA-185; CA-186 changes process documentation only; the website branch `feat/followup` is committed locally (see `git log`, CA-190 `a134b40`) and must not be pushed. `feat/specguard` equals the published website `main` (`ba6e267`, public since 2026-12-31). The service runs `6100fa59dd51` since the same day. Website uploads are stored as `UNVERIFIED` (ADR-041). Other agents edit the same trees: stage files by name, never `git add -A`. |
 | ERP validation (CA-184) | ADR-075 local `/followup/erp` remains API-only with a read-only follow-up backend. CA-184 closed the completed operation form, retained stable row selection and corrected numeric work-order quantities. Isolated browser trials and rollback-only database tests passed; final `ChaseList` matched the original and `msa_erp_demo` is at 2027-01-14 07:40. See stage 36 §10.1 and CA-184. Checked again independently in the browser (CA-185); the local :8790 and :8780 run the new code. |
 | Agent context (CA-186) | Apply `AGENTS.md` §8.3: bounded topic reads, focused tests before the final regression, concise outputs, grouped browser evidence and concise CI polling. Keep all required checks and records. Token totals are unknown without a usage meter; any cut in coverage requires an Owner decision. See stage 37. |
 
@@ -56,9 +56,10 @@ Details and pitfalls: `docs/development/25_SPEC_V2_COA_BENCHMARK_P3.md` §§3, 7
 ### Active: mail flow, then production trial (ADR-076, stage 38)
 
 Done (CA-185): test mailbox → order comparison and SpecGuard → drafts → local outbox. Next, in this order:
-1. Score once with the 30 mails of Codex (`/workspace/followup-qa/mail-1`, script in `mail-1-answers/`; developers never read the answers).
+1. Mail score: done (CA-189, `docs/validation/MAIL_FLOW_SCORE_CA189.md`); the set is development material now.
 2. **Production trial:** built (CA-188, stage 39). Open: ten cases calculated by someone else; then remove the old Control Tower from the local menu and cover.
 3. AI reading test: waits for the Owner's approval of cost.
+4. **Copilot and case agent:** built with fixed rules (CA-190, stage 40). The trial with a model (`docs/planning/ASSISTANT_TRIAL_PLAN.md`, cap US$0.10) waits for the Owner.
 
 ### Active: supplier follow-up (ADR-071, stage 35)
 

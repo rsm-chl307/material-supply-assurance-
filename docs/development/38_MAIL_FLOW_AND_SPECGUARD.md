@@ -20,7 +20,10 @@ See `docs/architecture/MAIL_FLOW.md`. In addition:
 Tests: `apps/backend/tests/test_followup_mail.py`, `modules/order_followup/tests/test_mail.py`, website `src/pages/Mail.test.tsx`.
 
 ## 5. Results
-Eight development mails (SYNTHETIC) end at the expected next step. They were used while building: **not a score**. Test counts: CA-185.
+Eight development mails (SYNTHETIC) end at the expected next step. They were used while building: **not a score**.
+
+**Score on 30 independent mails (CA-189, once, no model):** `docs/validation/MAIL_FLOW_SCORE_CA189.md`. Afterwards one gap was repaired: documents that a colleague passes on are read too. The set is now development material.
+ Test counts: CA-185.
 
 ## 6. Limitations and open items
 - Rules sort the mails; the AI test waits for approval (`docs/planning/REPLY_READING_AI_PLAN.md`).
@@ -28,7 +31,7 @@ Eight development mails (SYNTHETIC) end at the expected next step. They were use
 - No online version.
 
 ## 7. Handover
-Next: `docs/planning/VIRTUAL_MAIL_BRIEF.md` (Codex), then `docs/planning/PRODUCTION_TRIAL_DESIGN.md`. Developers do not read `/workspace/followup-qa/mail-1-answers`. Do not add sorting rules because of single mails.
+The mails of `/workspace/followup-qa/mail-1` are scored and may be read, with their answers. A new score needs new mails. Do not add sorting rules because of single mails.
 
 ## 8. Commits
 `ba290f6` (code); website `67760d2` (local).

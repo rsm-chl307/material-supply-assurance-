@@ -123,6 +123,8 @@
 
 | Task ID | 日期 | Agent／Model | 任務名稱 | 狀態 | Commit |
 |---|---|---|---|---|---|
+| CA-190 | 2027-01-02 | Claude Code | ADR-076 Copilot 與缺料個案 | Completed with limitations；規則版，未呼叫模型 | 本次 commit；網站 `a134b40`（本機） |
+| CA-189 | 2027-01-02 | Claude Code | ADR-076 30 封信件評分 | Completed；評分一次後修正一項 | `1b217f6` |
 | CA-188 | 2027-01-02 | Claude Code | ADR-076 產銷試算 | Completed with limitations；本機合成資料，十題獨立手算未做 | 本次 commit；網站 `2dd573c`（本機） |
 | CA-187 | 2027-01-02 | Claude Code | ADR-077 待驗貨依預計放行日計入 | Completed；本機合成資料 | `243114d`（訊息誤標 CA-186）；網站 `67f44f7`（本機） |
 | CA-186 | 2027-01-02 | Codex | 對話 token 消耗分析與低輸出流程規則 | Completed with limitations；無用量表，無數值節省率 | 本次 commit |
@@ -344,6 +346,21 @@
 ---
 
 ## C2. 執行紀錄（新紀錄加在最上方）
+
+### CA-190 — Copilot 與缺料個案（ADR-076）
+
+- **日期／授權：** 2027-01-02；Owner「接續加入ai agent/ ai copilot的預定功能」。未委派子代理。
+- **內容：** Copilot 回答問題並帶到對應畫面；缺料個案整理一項物料的相關資料與通知草稿。兩者只查詢、不寫入。模型只選擇查詢項目，數字由程式查出。見 stage 40。
+- **驗證：** 後端無資料庫 360 passed、33 skipped（需本機資料庫）；以本機資料庫另跑 assistant 6、mail 與 trial 12、erp 9 項，全部通過；其餘需資料庫而略過的測試本次未執行，因未改到相關程式。網站 266 passed；ruff、mypy、tsc、oxlint 通過。瀏覽器檢查桌面與手機，無頁面錯誤。一項網站測試原本要求這些頁面沒有 Copilot，因功能新增改為「只有新的 Copilot，且不呼叫控制塔的 Copilot」。網站第一次完整執行時 W3Pages 一項逾時，單獨及再次完整執行均通過。
+- **限制：** 尚未用模型，效果與費用未量測；試用計畫 `docs/planning/ASSISTANT_TRIAL_PLAN.md` 等 Owner 核准。
+- **費用：** US$0。**最終狀態：** Completed with limitations
+
+### CA-189 — 30 封獨立信件評分一次（ADR-076）
+
+- **日期／授權：** 2027-01-02；信件與答案由 Codex 撰寫，Owner 告知完成。評分版本 `74dd727`，無模型。
+- **結果：** 完整分項見 `docs/validation/MAIL_FLOW_SCORE_CA189.md`。寄件人與訂單變更沒有誤判；規格 178 項中 58 項正確、84 項交由人判斷、34 項漏讀、2 項不符（經查為答案有誤）。
+- **修正：** 漏讀來自同事轉寄的文件，已修正並加測試；修正後只在同一批已知信件上檢查，不是新分數。
+- **限制：** 文件版面單一，比要求的變化少。**費用：** US$0。**最終狀態：** Completed
 
 ### CA-188 — 產銷試算（ADR-076）
 
@@ -2566,6 +2583,8 @@
 ---
 
 ## D. 下一個預定任務：Owner 檢視 SPEC 網站版（stage 28）
+
+> CA-190（2027-01-02）：信件評分、Copilot 與缺料個案完成。下一步等 Owner 決定：AI 讀信測試、Copilot／個案的模型試用（`docs/planning/ASSISTANT_TRIAL_PLAN.md`）、試算十題手算由誰做。
 
 > CA-188（2027-01-02）：產銷試算與待驗貨算法完成。下一步：用 Codex 的 30 封信評分一次，然後做 Copilot 與個案 Agent（ADR-076）；試算的十題獨立手算待安排。
 

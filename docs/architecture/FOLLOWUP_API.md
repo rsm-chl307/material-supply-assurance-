@@ -155,3 +155,11 @@ All take `?day=` (default: the latest day) and need the ERP source (409 `erp_not
 - `POST /trial` with one change: `{kind: "STOP", line, first_day, last_day}`, `{kind: "MORE", so_no, line_no, pieces}` or `{kind: "EARLIER", so_no, line_no, new_date}`. Answer: `late` (with `new`, `ready`, `days_late`, `days_late_before`, `new_materials`), `relieved`, `materials`, `added`, `moved_work_orders`. Nothing is stored.
 - `POST /trial/meeting`: the same, and keeps the change for the meeting of that day. `GET`: `{kept}` (null: none). `DELETE`: removes it.
 - Refused: `customer_order_unknown`, `line_unknown`, `date_not_earlier`, `days_not_possible`, `calendar_too_short`, `no_work_order_to_copy`.
+
+## Copilot and case (ADR-076)
+
+Read only; nothing is stored. ERP source needed for customer orders and other suppliers.
+
+- `GET /assistant`: `{ai}`, whether a model is available.
+- `POST /assistant/ask` `{question, material_id?}`: `{read_by: AI|RULES, query, findings, candidates, topic, screen}`. A finding is `{code, values, screen}`; the page writes the sentence. Several matching names: `candidates`.
+- `POST /assistant/case` `{material_id}`: `{as_of, material_id, material_name, chosen_by, looks, findings (with id), important}`. Unknown material: 404 `material_unknown`.

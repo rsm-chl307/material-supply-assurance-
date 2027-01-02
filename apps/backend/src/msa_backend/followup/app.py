@@ -12,6 +12,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
 from msa_backend.errors import ApiError, install_error_handlers
+from msa_backend.followup import assistant_ai
 from msa_backend.followup.mailbox import Mailbox
 from msa_backend.followup.store import FollowupStore
 from msa_backend.routers import spec_cases
@@ -48,6 +49,7 @@ def create_app(
     app.state.demo = demo
     app.state.mart = mart  # address of the marts of the ERP pipeline; None: files only
     app.state.mailbox = Mailbox(mail) if mail is not None and mail.is_dir() else None
+    app.state.assistant_ai = None  # no model: the assistant works by rules
     app.state.spec_register = register  # limits of SpecGuard
     specs = Path(__file__).with_name("material_specs.json")
     app.state.material_specs = json.loads(specs.read_text("utf-8"))
@@ -58,6 +60,7 @@ def create_app(
 
     # The routes use store_of above, so they are imported here.
     from msa_backend.followup import (
+        assistant_routes,
         chase_routes,
         mail_routes,
         meeting_routes,
@@ -74,6 +77,7 @@ def create_app(
     app.include_router(meeting_routes.router, prefix=BASE)
     app.include_router(mail_routes.router, prefix=BASE)
     app.include_router(trial_routes.router, prefix=BASE)
+    app.include_router(assistant_routes.router, prefix=BASE)
     app.include_router(spec_cases.router, prefix=BASE)  # SpecGuard for the cases of the mails
 
     @app.get(f"{BASE}/health")
@@ -95,6 +99,9 @@ def create_local_app() -> FastAPI:
         os.environ.get("MSA_ERP_DEMO_MART_URL") or None,
         Path(mail) if mail else None,
         Path(register) if register else None,
+    )
+    app.state.assistant_ai = assistant_ai.from_environment(
+        os.environ, app.state.followup_store.root
     )
     # With the ERP pipeline the data are there without a click. If it does not answer now, the
     # page still opens and says so (GET /source).
