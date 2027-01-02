@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Callable
+from datetime import date
 from typing import Any, TypedDict
 
 from fastapi import APIRouter, Request
@@ -52,10 +53,12 @@ NEEDS_NAME = {"MATERIAL", "SUPPLIER", "ORDER"}
 class Question(ContractModel):
     question: str = Field(min_length=1, max_length=500)
     material_id: ErpCode | None = None  # the material that is open on the page
+    day: date | None = None  # the day that is shown; without it the latest
 
 
 class CaseBody(ContractModel):
     material_id: ErpCode
+    day: date | None = None
 
 
 @router.get("/assistant")
@@ -142,28 +145,39 @@ def first_match(words: tuple[tuple[str, str], ...], text: str) -> str | None:
     return None
 
 
+def closed_up(text: str) -> str:
+    """Lower case without spaces: people write 矽膠B款 for 矽膠 B款."""
+    return "".join(text.lower().split())
+
+
 def named_in(text: str, known: dict[str, str]) -> list[str]:
     """The numbers whose number or name stands in the text. A longer name hides a shorter one."""
-    low = text.lower()
-    found = [(number, name) for number, name in known.items() if number.lower() in low]
+    low = closed_up(text)
+    found = [(number, name) for number, name in known.items() if closed_up(number) in low]
     if not found:
-        found = [(number, name) for number, name in known.items() if name.lower() in low]
-        longest = max((len(name) for _, name in found), default=0)
-        found = [(number, name) for number, name in found if len(name) == longest]
+        found = [(number, name) for number, name in known.items() if closed_up(name) in low]
+        longest = max((len(closed_up(name)) for _, name in found), default=0)
+        found = [(number, name) for number, name in found if len(closed_up(name)) == longest]
     return [number for number, _ in found]
 
 
 def containing(part: str, known: dict[str, str]) -> list[str]:
-    """The numbers whose name contains these words, e.g. 膠帶 in 定位膠帶."""
-    part = part.strip().lower()
-    return [number for number, name in known.items() if len(part) >= 2 and part in name.lower()]
+    """The numbers of which this is a part: 膠帶 in 定位膠帶, or 1323 in RM-1323."""
+    part = closed_up(part)
+    if len(part) < 2:
+        return []
+    return [
+        number
+        for number, name in known.items()
+        if part in closed_up(name) or (len(part) >= 3 and part in closed_up(number))
+    ]
 
 
 @router.post("/assistant/ask")
 def ask(body: Question, request: Request, store: Store) -> dict[str, Any]:
     ai: AssistantAI | None = request.app.state.assistant_ai
     with store.lock:
-        desk = Desk(request, store, None)
+        desk = Desk(request, store, body.day)
     text = body.question
 
     # 1. What is meant? The model chooses; without it, names of the data and a few words.
@@ -347,7 +361,7 @@ def number_them(known: list[Finding], new: list[Finding]) -> list[Finding]:
 def prepare_case(body: CaseBody, request: Request, store: Store) -> dict[str, Any]:
     ai: AssistantAI | None = request.app.state.assistant_ai
     with store.lock:
-        desk = Desk(request, store, None)
+        desk = Desk(request, store, body.day)
     if body.material_id not in desk.materials:
         raise ApiError(404, "material_unknown", "There is no such material")
     start: Case = {

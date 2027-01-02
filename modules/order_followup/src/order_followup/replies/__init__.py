@@ -1,5 +1,6 @@
 """Reading a message, comparing it with the orders, report and draft (flow B)."""
 
+from order_followup.replies import ai_read
 from order_followup.replies.compare import (
     TYPED,
     assign_line,
@@ -25,6 +26,7 @@ __all__ = [
     "NEED_DECISION",
     "TYPED",
     "Question",
+    "ai_read",
     "assign_line",
     "build_draft",
     "build_report",

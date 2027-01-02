@@ -184,3 +184,23 @@ def test_a_case_with_a_model_stays_within_its_limits(client: TestClient, tmp_pat
     use(client, endless, tmp_path, {})
     assert len(case_of(client, "RM-1316")["looks"]) <= 6
     assert client.get(f"{BASE}/chase").json() | {"generated_at": 0} == before | {"generated_at": 0}
+
+
+def test_names_are_found_as_people_write_them(client: TestClient) -> None:
+    """矽膠B款 must not be taken for 矽膠, which is another material and not short."""
+    for question in ("矽膠B款撐得到月底嗎", "矽膠 B款", "rm-1316"):
+        stop = ask(client, question)["findings"][0]
+        assert (stop["code"], stop["values"]["name"]) == ("STOP", "矽膠 B款"), question
+
+
+def test_the_shown_day_is_the_day_of_the_answer(client: TestClient) -> None:
+    for day in ("2027-01-08", "2027-01-14"):
+        items = client.get(f"{BASE}/chase?day={day}").json()["items"]
+        item = next(i for i in items if i["stop_date"])
+        answer = client.post(
+            f"{BASE}/assistant/case", json={"material_id": item["material_id"], "day": day}
+        ).json()
+        assert answer["as_of"] == day
+        assert answer["findings"][0]["values"]["stop_date"] == item["stop_date"]
+        asked = ask(client, item["material_id"], day=day)["findings"][0]
+        assert asked["values"]["stop_date"] == item["stop_date"]

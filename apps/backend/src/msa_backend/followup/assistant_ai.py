@@ -22,6 +22,7 @@ from llm_gateway.providers.openai_responses import OPENAI_URL, OpenAIResponsesCl
 
 MODEL = "gpt-6-luna"
 MAX_OUTPUT_TOKENS = 1500  # with the hidden reasoning
+LONG_FORM_TOKENS = 5000  # a message with several order lines
 
 
 class AssistantAI:
@@ -32,7 +33,12 @@ class AssistantAI:
         return not self.gateway.kill_switch_active()
 
     def fill_form(
-        self, name: str, instructions: str, data: str, schema: dict[str, Any]
+        self,
+        name: str,
+        instructions: str,
+        data: str,
+        schema: dict[str, Any],
+        limit: int = MAX_OUTPUT_TOKENS,
     ) -> dict[str, Any] | None:
         """The filled form. None: no answer, and the caller goes on without the model."""
         payload: dict[str, Any] = {
@@ -43,7 +49,7 @@ class AssistantAI:
                 "format": {"type": "json_schema", "name": name, "strict": True, "schema": schema}
             },
             "reasoning": {"effort": "low"},
-            "max_output_tokens": MAX_OUTPUT_TOKENS,
+            "max_output_tokens": limit,
             "store": False,
         }
         request = LLMRequest(
@@ -52,7 +58,7 @@ class AssistantAI:
             model=MODEL,
             input_text="\n".join((instructions, json.dumps(schema), data)),
             payload=payload,
-            max_output_tokens=MAX_OUTPUT_TOKENS,
+            max_output_tokens=limit,
         )
         try:
             response = self.gateway.call(request).response
@@ -85,7 +91,7 @@ def from_environment(environ: Mapping[str, str], root: Path) -> AssistantAI | No
                 per_user_daily_usd=total,
                 per_agent_daily_usd=total,
                 per_request_max_usd=Decimal("0.005"),
-                max_output_tokens_cap=MAX_OUTPUT_TOKENS,
+                max_output_tokens_cap=LONG_FORM_TOKENS,
                 max_attempts=1,
             ),
             environ=environ,

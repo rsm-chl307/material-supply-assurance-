@@ -1,6 +1,6 @@
 # Plan: supplier messages read by an AI model
 
-**Status: PROPOSED on 2026-12-31, waiting for the Owner. Nothing is built, no call was made.** Basis: ADR-071 and `docs/validation/FOLLOWUP_QA_CA169.md`.
+**Status: APPROVED by the Owner on 2027-01-02 (cap US$0.60). Steps 0 to 2 done; code and instructions frozen as variant C before the blind test.** Basis: ADR-071 and `docs/validation/FOLLOWUP_QA_CA169.md`.
 
 ## 1. Why
 Reading by rules does not generalise: with 75 new ordinary messages, 29 were finished without an unclear line, and 36 of 100 order lines were false alarms. Each repair helped mainly the known messages.
@@ -23,7 +23,9 @@ One AI step in a fixed flow, no agent:
 | B | model, checked by code | one call per message |
 | C | as B, and where the rules read something else, the person decides | none, uses the reply of B |
 
-B or C is chosen in step 2 and fixed before the blind test.
+B or C is chosen in step 2 and fixed before the blind test. **Chosen on 2027-01-02: C.** On the known messages it is as good as B, and it adds a check.
+
+Added in step 2, in code only: a line goes to a person if its words hold a question, a cancellation, a condition, a hedge, or only a shipping day or port (`words_of_doubt`).
 
 ## 3. Cost
 Prices read on 2026-12-31: US$0.10 per million input tokens, US$0.50 per million output tokens ([model page](https://developers.openai.com/api/docs/models/gpt-6-luna)).
